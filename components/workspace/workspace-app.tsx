@@ -1,8 +1,7 @@
 'use client';
 
 import { Activity, useEffect, useMemo, useState } from 'react';
-import type { Project } from '../../lib/mygo';
-import { Desk } from '../../lib/mygo';
+import { Desk, type Project } from '../../lib/mygo';
 import { readableError } from '../../lib/utils';
 import { resolveGitRequest } from '../../lib/workspace-data';
 import { useWorkspace } from '../../lib/workspace-store';
@@ -28,24 +27,15 @@ import { Sidebar } from './sidebar';
 import { VersionView } from './version-view';
 import { SettingsIsland } from './settings-island';
 import { useAISettingsRoute, useBrowserSettingsRoute } from './use-ai-settings-route';
+import { useTrayActions } from './use-tray-actions';
 import { useWorkspaceNavigation } from './use-workspace-navigation';
 import { WorkspacePanels } from './workspace-panels';
 import { WorkspaceToolbar } from './workspace-toolbar';
 import styles from './workspace.module.scss';
 
 export function WorkspaceApp() {
-  const {
-    data,
-    error,
-    view,
-    versionId,
-    requirementId,
-    projectId,
-    newRequirementId,
-    git: gitRequest,
-    setGit,
-    reload,
-  } = useWorkspace();
+  const { data, error, view, versionId, requirementId, projectId,
+    newRequirementId, git: gitRequest, setGit, reload } = useWorkspace();
   const [versionEditor, editVersion] = useState<number>();
   const [creatingRequirement, setCreatingRequirement] = useState(false);
   const [projectEditor, editProject] = useState<ProjectEditorInput>();
@@ -83,6 +73,9 @@ export function WorkspaceApp() {
     window.addEventListener('keydown', search);
     return () => window.removeEventListener('keydown', search);
   }, [data, modalOpen, settingsOpen]);
+
+  useTrayActions({ editorOpen: modalOpen, showWorkspace,
+    showVersion, openNewRequirement: () => setCreatingRequirement(true) });
 
   function showWorkspace(action: () => void): void {
     aiSettings.close(false);

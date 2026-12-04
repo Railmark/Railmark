@@ -129,7 +129,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
               </span>
             )}
             {footerActions ?? <>
-              <Button variant="ghost" type="button" onClick={onInterrupt ?? cancel} disabled={busy || !open}>{cancelLabel}</Button>
+              <Button variant="ghost" type="button" onClick={onInterrupt ?? cancel} disabled={!open || (busy && !onInterrupt)}>{cancelLabel}</Button>
               <Tooltip delay={400} isDisabled={!canSubmit}>
                 <Button type="submit" variant={canSubmit || busy ? 'default' : 'secondary'} isPending={busy}
                   disabled={!canSubmit && !busy}>

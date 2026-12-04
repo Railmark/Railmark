@@ -8,11 +8,12 @@ import { Button } from '../ui/button'
 import { Spinner } from '../ui/spinner'
 import { StateLabel } from './status'
 
-export function InlineStatus({ label, state, onSave, hint }: {
+export function InlineStatus({ label, state, onSave, hint, className }: {
   label: string
   hint?: string
   state: string
   onSave: (state: string) => Promise<void>
+  className?: string
 }) {
   const errorId = useId()
   const pending = useRef(false)
@@ -39,7 +40,7 @@ export function InlineStatus({ label, state, onSave, hint }: {
     <div className="min-w-0">
       <Dropdown isOpen={open} onOpenChange={value => { if (!value || !pending.current) setOpen(value) }}>
         <Button type="button" variant="ghost" aria-label={label} title={hint} disabled={busy}
-          aria-describedby={error ? errorId : undefined}>
+          aria-describedby={error ? errorId : undefined} className={className}>
           {busy ? <><Spinner />保存中</> : <StateLabel state={state} />}
         </Button>
         <Dropdown.Popover>
@@ -56,8 +57,8 @@ export function InlineStatus({ label, state, onSave, hint }: {
   )
 }
 
-export function RequirementStatusPicker({ requirement }: { requirement: Requirement }) {
+export function RequirementStatusPicker({ requirement, className }: { requirement: Requirement, className?: string }) {
   const update = useWorkspace(state => state.updateRequirementState)
   return <InlineStatus label={`修改「${requirement.title}」的需求状态`} state={requirement.state} hint="需求状态单独维护，不会同时修改各项目的交付状态。"
-    onSave={state => update(requirement.id, state)} />
+    className={className} onSave={state => update(requirement.id, state)} />
 }

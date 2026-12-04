@@ -22,7 +22,7 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
           <ArrowLeft aria-hidden="true" />
         </ProjectIconAction>
         <div className="min-w-0 space-y-1">
-          <h1 id={aiSettingsHeadingId} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">AI 设置</h1>
+          <h1 id={aiSettingsHeadingId} tabIndex={-1} className="text-base font-semibold tracking-tight outline-none">AI 设置</h1>
           <p className="text-sm text-muted-foreground">需求文档导入和代码自动化共用同一个默认工具。</p>
         </div>
       </header>

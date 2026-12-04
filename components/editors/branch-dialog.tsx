@@ -25,10 +25,12 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   const [startRef, setStartRef] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const pending = useRef(false)
 
   useEffect(() => {
     let active = true
+    setError('')
     Desk.gitBranches(directoryId, path).then(items => {
       if (!active) return
       setBranches(items)
@@ -38,7 +40,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
       if (active) setError(readableError(error))
     })
     return () => { active = false }
-  }, [directoryId, path, baseBranch])
+  }, [directoryId, path, baseBranch, attempt])
 
   const start = branches?.find(branch => branch.ref === startRef)
   const projectContext = path.replace(/\/+$/, '').endsWith(`/${link.projectName}`)
@@ -95,6 +97,9 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
           )}
           {!branches && !error && <p role="status" className="text-xs text-muted-foreground">正在读取分支…</p>}
           <ErrorLine message={error} />
+          {error && !branches && (
+            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+          )}
           {creating && <p className="text-xs text-muted-foreground">立即创建本地分支。保存后才会关联到需求。</p>}
         </DialogBody>
         {creating && (

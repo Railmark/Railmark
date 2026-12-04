@@ -11,6 +11,7 @@ import { DiscardChangesDialog } from '../editors/discard-changes-dialog'
 import { useRequirementDraft } from '../editors/use-requirement-draft'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import { ErrorLine } from '../ui/form-parts'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Separator } from '../ui/separator'
 import { Activity } from './activity'
@@ -20,7 +21,7 @@ import { ProjectIconAction } from './project-icon-action'
 import { RequirementContent } from './requirement-content'
 import { RequirementInlineForm } from './requirement-inline-form'
 import type { RequirementEditTarget } from './requirement-inline-form'
-import { RequirementMoreMenu } from './requirement-more-menu'
+import { RequirementDeleteButton } from './requirement-delete-button'
 import { RequirementCategory, Status, VersionStatus } from './status'
 import { useVersionGitOverview } from './use-version-git-overview'
 
@@ -48,7 +49,7 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
   const [discard, setDiscard] = useState<{ run: () => void }>()
   const returnFocus = useRef<RequirementEditTarget>(undefined)
   const released = versions.some(item => item.id === requirement.versionId && item.state === 'released')
-  useVersionGitOverview(requirement.versionId, requirements.filter(item => item.versionId === requirement.versionId))
+  const { error: gitError, refresh: refreshGit } = useVersionGitOverview(requirement.versionId, requirements.filter(item => item.versionId === requirement.versionId))
 
   useLayoutEffect(() => {
     if (editing || !returnFocus.current) return
@@ -81,39 +82,43 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
 
   return (
     <article className="@container">
-      <header className="mb-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
-        <ProjectIconAction label={backLabel} className="mt-0.5 text-muted-foreground"
+      <header className="mb-3 flex items-start gap-2">
+        <ProjectIconAction label={backLabel} className="mt-0.5 shrink-0 text-muted-foreground"
           onClick={onBack} disabled={editor.busy}>
           <ArrowLeft aria-hidden="true" />
         </ProjectIconAction>
-        <h1 id="requirement-detail-title" data-detail-heading tabIndex={-1} className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere outline-none">
-          {editing ? requirement.title : (
-            <button id="edit-request-title" type="button" className="group inline-flex max-w-full items-center gap-2 rounded-md text-start outline-none hover:text-foreground/85 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={`编辑需求标题「${requirement.title}」`} title="编辑需求标题" onClick={() => beginEdit('request-title')}>
-              <span className="min-w-0 wrap-anywhere">{requirement.title}</span>
-              <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
-          )}
-        </h1>
-        {!editing && <div className="flex items-center gap-1">
-          <Button type="button" size="sm" variant="outline" onClick={() => setAutomating(true)}>
-            <Terminal aria-hidden="true" />CLI 自动化
-          </Button>
-          <RequirementMoreMenu requirement={requirement} />
-        </div>}
-        <div className="col-start-2 row-start-2 flex min-h-6.5 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          {editing ? <Status state={requirement.state} /> : <RequirementStatusPicker requirement={requirement} />}
-          {released && <VersionStatus state="released" />}
-          <RequirementCategory category={requirement.category} />
-          {requirement.direction && (
-            <Badge variant="outline" className="max-w-full justify-start">
-              <Tag aria-hidden="true" className="shrink-0" />
-              <span className="min-w-0 wrap-anywhere whitespace-normal">
-                <span className="sr-only">方向：</span>{requirement.direction}
-              </span>
-            </Badge>
-          )}
-          <time dateTime={requirement.updatedAt}>{displayDate(requirement.updatedAt, 'time')} 更新</time>
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 id="requirement-detail-title" data-detail-heading tabIndex={-1} className="w-fit max-w-full text-base leading-snug font-semibold tracking-tight wrap-anywhere outline-none">
+              {editing ? requirement.title : (
+                <button id="edit-request-title" type="button" className="group inline-flex max-w-full items-center gap-2 rounded-md text-start outline-none hover:text-foreground/85 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-0"
+                  aria-label={`编辑需求标题「${requirement.title}」`} title="编辑需求标题" onClick={() => beginEdit('request-title')}>
+                  <span className="min-w-0 wrap-anywhere">{requirement.title}</span>
+                  <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              )}
+            </h1>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              {editing ? <Status state={requirement.state} /> : <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />}
+              {released && <VersionStatus state="released" />}
+              <RequirementCategory category={requirement.category} />
+              {requirement.direction && (
+                <Badge variant="outline" className="max-w-full justify-start">
+                  <Tag aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 wrap-anywhere whitespace-normal">
+                    <span className="sr-only">方向：</span>{requirement.direction}
+                  </span>
+                </Badge>
+              )}
+              <time dateTime={requirement.updatedAt}>{displayDate(requirement.updatedAt, 'time')} 更新</time>
+            </div>
+          </div>
+          {!editing && <div className="flex shrink-0 items-center gap-1">
+            <Button type="button" size="sm" variant="outline" onClick={() => setAutomating(true)}>
+              <Terminal aria-hidden="true" />CLI 自动化
+            </Button>
+            <RequirementDeleteButton requirement={requirement} />
+          </div>}
         </div>
       </header>
       <div className="grid items-start gap-3 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(255px,1fr)]">
@@ -152,7 +157,13 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
                   onClick={() => beginEdit('request-projects')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-2">
+              {gitError && (
+                <div className="space-y-2">
+                  <ErrorLine message={gitError} />
+                  <Button type="button" size="xs" variant="outline" onClick={refreshGit}>重试</Button>
+                </div>
+              )}
               {editing === 'request-projects' ? inlineForm : (
                 <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects} versionId={requirement.versionId}
                   onProject={editing ? undefined : onProject} onGit={editing ? undefined : onGit} editable={!editing} />

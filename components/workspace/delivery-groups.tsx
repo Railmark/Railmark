@@ -37,8 +37,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
   return (
     <Table className="@container/deliveries min-w-0">
       <Table.ScrollContainer>
-        <Table.Content aria-label="关联项目"
-          className="table-fixed [&_[data-slot=table-cell]]:px-2 [&_[data-slot=table-cell]]:py-1.5 [&_[data-slot=table-column]]:ps-3 [&_[data-slot=table-column]]:pe-2">
+        <Table.Content aria-label="关联项目" className="table-fixed">
           <Table.Header>
             <Table.Column isRowHeader className="w-[36%]">{grouped ? '项目' : `${groups[0].label}项目`}</Table.Column>
             <Table.Column className="w-22 @min-[32rem]/deliveries:w-26">交付状态</Table.Column>

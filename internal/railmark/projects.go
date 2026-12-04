@@ -105,7 +105,11 @@ func saveDirectory(ctx context.Context, tx *sql.Tx, probe scannedDirectory, proj
 		if name == "" {
 			name = probe.Name
 		}
-		result, err := tx.ExecContext(ctx, "INSERT INTO projects (name) VALUES (?)", name)
+		sortOrder, err := nextProjectSortOrder(ctx, tx)
+		if err != nil {
+			return Directory{}, err
+		}
+		result, err := tx.ExecContext(ctx, "INSERT INTO projects (name, sort_order) VALUES (?, ?)", name, sortOrder)
 		if err != nil {
 			return Directory{}, err
 		}

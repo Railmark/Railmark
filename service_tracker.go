@@ -26,3 +26,9 @@ func (t *Tracker) RemoveDirectory(ctx context.Context, id int64) error {
 func (t *Tracker) RemoveProject(ctx context.Context, id int64) error {
 	return t.desk.store.RemoveProject(ctx, id)
 }
+
+// ReorderProjects 保存本地项目列表的自定义顺序，ids 需包含全部项目。
+func (t *Tracker) ReorderProjects(ctx context.Context, ids []int64) error {
+	_, err := t.desk.store.ReorderProjects(ctx, ids)
+	return err
+}

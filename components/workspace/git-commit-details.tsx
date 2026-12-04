@@ -24,6 +24,7 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, fi
 }) {
   const [data, setData] = useState<GitCommitFiles>()
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [index, selectFile] = useState(0)
   const hash = commit.fullHash
   const files = data?.files ?? []
@@ -31,13 +32,14 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, fi
 
   useEffect(() => {
     let active = true
+    setError('')
     Desk.gitCommitFiles(directoryId, hash).then(result => {
       if (active) setData(result)
     }).catch(error => {
       if (active) setError(readableError(error))
     })
     return () => { active = false }
-  }, [directoryId, hash])
+  }, [directoryId, hash, attempt])
 
   return (
     <div className="@container/git-details flex h-full min-h-0 min-w-0 flex-col text-xs">
@@ -58,7 +60,12 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, fi
         </div>
         <CommitInfo commit={commit} parent={data?.parent} />
       </header>
-      {error && <div className="overflow-auto p-2"><ErrorLine message={error} /></div>}
+      {error && (
+        <div className="space-y-2 overflow-auto p-2">
+          <ErrorLine message={error} />
+          <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+        </div>
+      )}
       {!data && !error && (
         <p role="status" className="flex items-center gap-1.5 p-2 text-muted-foreground">
           <Spinner aria-hidden="true" />正在读取改动文件…

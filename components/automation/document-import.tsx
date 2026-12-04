@@ -171,7 +171,7 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
                 </Field>
               </TabsContent>
             </Tabs>
-            {source && !checkingProvider && source.via !== 'ego' && source.via !== 'dws' && (
+            {source && !checkingProvider && ((source.via !== 'ego' && source.via !== 'dws') || (!draft && !available)) && (
               <ExecutionProvider settings={settings} />
             )}
           </fieldset>

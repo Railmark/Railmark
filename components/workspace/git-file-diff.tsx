@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import type { GitFilePatch } from '../../lib/mygo'
 import { Desk } from '../../lib/mygo'
 import { readableError } from '../../lib/utils'
+import { Button } from '../ui/button'
 import { ErrorLine } from '../ui/form-parts'
 import { Spinner } from '../ui/spinner'
 import { GitScrollArea } from './git-scroll-area'
@@ -24,23 +25,30 @@ export function GitFileDiff({ directoryId, hash, index, path }: {
 }) {
   const [data, setData] = useState<GitFilePatch>()
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
+    setError('')
     Desk.gitFilePatch(directoryId, hash, index).then(result => {
       if (active) setData(result)
     }).catch(error => {
       if (active) setError(readableError(error))
     })
     return () => { active = false }
-  }, [directoryId, hash, index])
+  }, [directoryId, hash, index, attempt])
 
   return (
     <section aria-label={`${path} 的差异`} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <h4 className="hidden shrink-0 truncate border-b bg-default/25 px-2.5 py-1.5 font-mono font-medium @min-[32rem]/git-details:block" title={path}>{path}</h4>
       <GitScrollArea horizontal className="flex-1 select-text"
         viewportProps={{ tabIndex: 0, role: 'region', 'aria-label': '文件差异内容' }}>
-        {error && <div className="p-2"><ErrorLine message={error} /></div>}
+        {error && (
+          <div className="space-y-2 p-2">
+            <ErrorLine message={error} />
+            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+          </div>
+        )}
         {!data && !error && <PatchLoading />}
         {data?.issue && <p className="p-2 text-muted-foreground">{data.issue}</p>}
         {data && !data.issue && (

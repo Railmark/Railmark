@@ -17,7 +17,14 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
   const [facts, setFacts] = useState<ReleaseFacts>()
   const [slow, setSlow] = useState(false)
   const done = useRef(onDone)
+  const opener = useRef<HTMLElement | null>(null)
   useEffect(() => { done.current = onDone })
+
+  // 核对前 400ms 不渲染对话框，所以在首次渲染时记下打开它的元素。
+  if (opener.current === null && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+    && document.activeElement !== document.body) {
+    opener.current = document.activeElement
+  }
 
   useEffect(() => {
     let active = true
@@ -47,6 +54,10 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
   return (
     <Dialog open onOpenChange={open => { if (!open) onDone(false) }}>
       <DialogContent role="alertdialog" showCloseButton={false} onInteractOutside={event => event.preventDefault()}
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+        }}
         className="sm:max-w-sm">
         <DialogHeader className="min-w-0 text-left">
           <DialogTitle className="wrap-anywhere">发布版本「{name}」？</DialogTitle>

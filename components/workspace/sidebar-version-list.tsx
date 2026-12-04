@@ -41,6 +41,7 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
   }
 
   function requestMove(next: Version[], ids: number[], nextState: string) {
+    if (releasing) return
     const version = nextState === 'released'
       ? ordered.find(item => ids.includes(item.id) && item.state === 'open')
       : undefined
@@ -53,7 +54,7 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
       {versionStates.map(group => (
         <SidebarVersionGroup key={group.id} label={group.label} versions={ordered}
           items={versionsInState(ordered, group.id, sortMode)} versionId={versionId} canDrag={canDrag}
-          renamingId={renamingId} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete}
+          renamingId={renamingId} moveDisabled={!!releasing} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete}
           onRename={setRenamingId} onMove={(ids, target) => requestMove(moveVersions(ordered, ids, group.id, target), ids, group.id)}
           onMoveState={(id, state) => requestMove(moveVersionToState(ordered, id, state), [id], state)}
           onPin={async (id, pinned) => {
@@ -75,13 +76,14 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
   )
 }
 
-function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renamingId, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
+function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renamingId, moveDisabled, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
   label: string
   versions: Version[]
   items: Version[]
   versionId: number
   canDrag: boolean
   renamingId: number
+  moveDisabled: boolean
   error?: string
   onOpen: (id: number) => void
   onEdit: (id: number) => void
@@ -117,23 +119,24 @@ function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renam
       <ListBox aria-label={label} items={items} selectionMode="single" selectionBehavior="replace"
         selectedKeys={selectedKey(versionId, items)}
         dragAndDropHooks={dragAndDropHooks} renderEmptyState={({ isDropTarget }) => (
-          <p className="min-h-8 px-2 py-2 text-xs text-muted-foreground">
-            {canDrag && isDropTarget ? '拖到这里即可移入此分组' : ''}
+          <p className={cn('min-h-8 px-2 py-2 text-xs text-muted-foreground', canDrag && !isDropTarget && 'opacity-60')}>
+            {canDrag && isDropTarget ? '拖到这里即可移入此分组' : canDrag ? '可以把版本拖到这里' : ''}
           </p>
         )}
-        className="min-h-8 gap-0.5 border-0 bg-transparent p-0 shadow-none outline-none"
+        className="workspace-list min-h-8 gap-0.5 border-0 bg-transparent p-0 shadow-none outline-none"
         onSelectionChange={keys => openSelection(keys, renamingId, onOpen)}
         onAction={key => openVersion(key, renamingId, onOpen)}>
         {item => (
           <ListBox.Item id={item.id} textValue={item.name} className={cn(
             'my-0.5 flex items-center rounded-lg px-1.5 py-1 text-sm outline-none',
             'selected:bg-default data-[selected=true]:bg-default',
-            'data-[dragging=true]:opacity-60',
+            'data-[dragging=true]:opacity-60 data-[pressed=true]:scale-100',
           )}>
             <SidebarVersionItem version={item} canDrag={canDrag} renaming={renamingId === item.id}
               onEdit={() => onEdit(item.id)} onDelete={trigger => onDelete(item, trigger)}
               onRename={() => onRename(item.id)} onRenamed={() => onRename(0)} onCancelRename={() => onRename(0)}
               onPin={pinned => onPin(item.id, pinned)}
+              moveDisabled={moveDisabled}
               onMoveState={state => onMoveState(item.id, state)} />
           </ListBox.Item>
         )}

@@ -81,7 +81,7 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
             return (
               <li key={commit.fullHash} className="py-0.5">
                 <Button type="button" variant={selected ? 'secondary' : 'ghost'} size="sm"
-                  className="h-auto min-h-10 w-full justify-start px-2 py-1 text-start text-[0.8125rem] leading-4"
+                  className="h-auto min-h-10 w-full justify-start px-2 py-1 text-start text-sm leading-4"
                   tabIndex={tabHash === commit.fullHash ? 0 : -1} onFocus={() => setActiveHash(commit.fullHash)}
                   aria-pressed={selected} onClick={event => onSelect(commit, event.currentTarget, event.detail === 0)}>
                   <span className="min-w-0 flex-1">

@@ -7,7 +7,7 @@ export function EmptyHeader({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('flex flex-col items-center gap-2', className)} {...props} />
 }
 export function EmptyTitle({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('text-base font-medium', className)} {...props} />
+  return <div className={cn('text-[0.875rem] font-medium', className)} {...props} />
 }
 export function EmptyDescription({ className, ...props }: ComponentProps<'p'>) {
   return <p className={cn('text-sm text-muted', className)} {...props} />

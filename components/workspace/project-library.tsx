@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, FolderGit2, Search } from 'lucide-react'
+import { ChevronDown, Folder, FolderGit2, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Project, Requirement } from '../../lib/mygo'
@@ -19,6 +19,7 @@ import { Description } from '@heroui/react/description'
 import { Disclosure } from '@heroui/react/disclosure'
 import { Toggle } from '../ui/toggle'
 import { EmptyPanel } from './empty-panel'
+import { ProjectSortableList } from './project-sortable-list'
 
 export function ProjectLibrary({ projects, requirements, onOpen, onImport, importing }: {
   projects: Project[]
@@ -53,6 +54,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
       counts.set(id, (counts.get(id) ?? 0) + 1)
     }
   }
+  const canDrag = !query.trim()
 
   async function changeGrouping(enabled: boolean): Promise<void> {
     if (savingGrouping) return
@@ -70,7 +72,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
   return (
     <section className="grid min-w-0 grid-cols-1 gap-3" aria-labelledby="project-library-title">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 id="project-library-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">本地项目</h1>
+        <h1 id="project-library-title" tabIndex={-1} className="text-base font-semibold tracking-tight outline-none">本地项目</h1>
         <div className="flex flex-wrap items-center gap-1.5">
           {directoryGroups.size > 0 && (
             <Toggle size="sm" pressed={groupByDirectory} aria-disabled={savingGrouping} aria-busy={savingGrouping}
@@ -96,20 +98,23 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
         <div className="space-y-3">
           {folders.map(folder => (
             <ProjectFolder key={folder.parent} parent={folder.parent} query={query.trim().toLowerCase()} count={folder.projects.length}>
-              {folder.projects.map(project => (
-                <ProjectRow key={project.id} project={project} count={counts.get(project.id) ?? 0} parentShown onOpen={onOpen} />
-              ))}
+              <ProjectSortableList label={folder.parent} projects={projects}
+                groupProjects={folder.projects} canDrag={canDrag}>
+                {project => (
+                  <ProjectRow project={project} count={counts.get(project.id) ?? 0} parentShown onOpen={onOpen} />
+                )}
+              </ProjectSortableList>
             </ProjectFolder>
           ))}
           {ungrouped.length > 0 && (
             <div>
               {sharedParent && <p className="truncate px-3 py-1 text-xs text-muted" title={sharedParent}>{sharedParent}</p>}
-              <ListBox aria-label="项目列表">
-                {ungrouped.map(project => (
-                  <ProjectRow key={project.id} project={project} count={counts.get(project.id) ?? 0}
+              <ProjectSortableList label="项目列表" projects={projects} groupProjects={ungrouped} canDrag={canDrag}>
+                {project => (
+                  <ProjectRow project={project} count={counts.get(project.id) ?? 0}
                     parentShown={!!sharedParent} onOpen={onOpen} />
-                ))}
-              </ListBox>
+                )}
+              </ProjectSortableList>
             </div>
           )}
         </div>
@@ -139,9 +144,7 @@ function ProjectFolder({ parent, query, count, children }: {
           <span className="shrink-0 text-xs text-muted tabular-nums">{count} 个项目</span>
         </Button>
       </CollapsibleTrigger>
-      <CollapsibleContent className="ps-6">
-        <ListBox aria-label={`${name}下的项目`}>{children}</ListBox>
-      </CollapsibleContent>
+      <CollapsibleContent className="ps-6">{children}</CollapsibleContent>
     </Collapsible>
   )
 }
@@ -156,6 +159,7 @@ function ProjectRow({ project, count, parentShown = false, onOpen }: {
   const singlePath = project.directories.length === 1 ? project.directories[0].path : undefined
   return (
     <ListBox.Item id={project.id} textValue={project.name} onAction={() => onOpen(project.id)}>
+      <Folder aria-hidden="true" className="size-4 shrink-0 text-foreground" />
       <div className="min-w-0 flex-1" title={singlePath}>
         <Label className="block max-w-full wrap-anywhere">{project.name}</Label>
         {detail && <Description className="block truncate">{detail}</Description>}

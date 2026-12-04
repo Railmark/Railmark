@@ -36,6 +36,7 @@ export function VersionView(props: VersionProps) {
   const { checks, checking, recentlyChecked, error, refresh } = useVersionGitOverview(version.id, requirements)
   const dates = versionDates(version)
   const unmerged = useDeliveryGit(state => unmergedDeliveries(state.versions[version.id]))
+  const reloadError = useDeliveryGit(state => state.reloadErrors[version.id])
 
   const problemProjects = new Set<number>()
   const versionProjects = new Set<number>()
@@ -61,7 +62,7 @@ export function VersionView(props: VersionProps) {
       <header className="space-y-2 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <h1 tabIndex={-1} className="min-w-0 text-2xl font-semibold break-words tracking-tight outline-none">{version.name}</h1>
+            <h1 tabIndex={-1} className="min-w-0 text-base font-semibold break-words tracking-tight outline-none">{version.name}</h1>
             <VersionStatus state={version.state} />
           </div>
           <div className="flex items-center gap-2">
@@ -87,7 +88,7 @@ export function VersionView(props: VersionProps) {
       </header>
       <Separator />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
-        <h2 className="flex basis-full items-baseline gap-2 text-base font-semibold sm:basis-auto">
+        <h2 className="flex basis-full items-baseline gap-2 text-[0.875rem] font-semibold sm:basis-auto">
           需求
           {showIssues && (
             <span className="text-xs font-normal tabular-nums text-muted-foreground">{filtered.length} / {requirements.length} 条</span>
@@ -106,7 +107,7 @@ export function VersionView(props: VersionProps) {
         )}
       </div>
 
-      <ErrorLine message={error} />
+      <ErrorLine message={error || (reloadError ? `未合并统计刷新失败：${reloadError}` : '')} />
       {filtered.length > 0 ? (
         <RequirementList versionId={version.id} requirements={filtered} checks={checks} selectedId={newRequirementId}
           onOpen={onOpen} onProject={onProject} onGit={onGit} />

@@ -58,7 +58,7 @@ export function DocumentDraftPreview({ draft, changes }: {
       <h3 id="document-draft-heading" ref={heading} tabIndex={-1} className="border-b pb-3 text-sm font-medium outline-none">草稿预览</h3>
       {!canApply && <p role="status" className="pt-3 text-sm text-muted-foreground">对应字段均已填写，可以从草稿复制需要的内容。</p>}
       <div className="space-y-1 py-3">
-        <h4 className="text-lg leading-snug font-semibold wrap-anywhere">{draft.title}</h4>
+        <h4 className="text-base leading-snug font-semibold wrap-anywhere">{draft.title}</h4>
         {canApply && !changes.title && <p className="text-xs text-muted-foreground">保留已填标题</p>}
       </div>
       {visibleFields.length > 0 && (

@@ -35,7 +35,9 @@ export function SearchDialog({ data, onClose, onRequirement, onProject }: {
           <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
             <PickerSearchField label="搜索全部版本和项目" placeholder="输入需求、项目或分支" autoFocus />
             <ListBox aria-label="搜索工作区" className="max-h-[55dvh] overflow-y-auto scrollbar"
-              renderEmptyState={() => '暂无匹配结果'}>
+              renderEmptyState={() => query.trim()
+                ? '没有匹配的需求或项目'
+                : data.requirements.length === 0 ? '还没有需求' : '暂无匹配结果'}>
               {requirements.length > 0 && (
                 <ListBox.Section>
                   <Header>{query ? '需求' : '最近更新的需求'}</Header>

@@ -30,4 +30,8 @@ export const Tracker = {
   removeProject(id: number): Promise<void> {
     return call("Tracker.RemoveProject", id);
   },
+  /** ReorderProjects 保存本地项目列表的自定义顺序，ids 需包含全部项目。 */
+  reorderProjects(ids: number[]): Promise<void> {
+    return call("Tracker.ReorderProjects", ids);
+  },
 } as const;

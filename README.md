@@ -24,6 +24,10 @@ npm run build
 
 Apple Silicon 安装镜像生成在 `build/darwin-arm64/`。打开 DMG，把 `Railmark.app` 拖到「应用程序」。
 
+GitHub 上，每次 push 和 pull request 都会在 Ubuntu 上运行 `npm run ci`，再运行 `npm run build:web` 构建前端。本地的 `npm run ci` 不包含前端构建，不会覆盖本机的 `out/`。
+
+要在 GitHub 上打包安装镜像，打开仓库的 Actions 页面，选择 CI，点击「Run workflow」手动运行。打包任务在 Apple Silicon 的 macOS 上运行 `npm run build`，完成后可以在这次运行的 Artifacts 里下载 `railmark-darwin-arm64`，里面是 DMG 安装镜像。
+
 ## 文档导入与 CLI 自动化
 
 - 新建需求时点击标题栏的「AI 解析文档」，读取钉钉文档、其他网页链接或粘贴正文，再用 Codex 或 Claude Code 生成草稿。预览后点击「填入空白字段」返回表单，选择版本与本地项目后创建需求。

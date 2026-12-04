@@ -1,6 +1,6 @@
 import { FieldError } from '@heroui/react/field-error'
 import { TextField } from '@heroui/react/textfield'
-import { GripVertical, PackageCheck, Pencil, Pin, PinOff, Tag, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
+import { Milestone, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Version } from '../../lib/mygo'
 import { useWorkspace } from '../../lib/workspace-store'
@@ -8,10 +8,11 @@ import { cn, readableError } from '../../lib/utils'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '../ui/context-menu'
 import { Input } from '../ui/input'
 
-export function SidebarVersionItem({ version, canDrag, renaming, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
+export function SidebarVersionItem({ version, canDrag, renaming, moveDisabled, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
   version: Version
   canDrag: boolean
   renaming: boolean
+  moveDisabled?: boolean
   onEdit: () => void
   onDelete: (trigger: HTMLElement | null) => void
   onRename: () => void
@@ -26,11 +27,13 @@ export function SidebarVersionItem({ version, canDrag, renaming, onEdit, onDelet
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div ref={trigger} tabIndex={-1} className="flex min-w-0 flex-1 items-center gap-1.5 outline-none">
-          {canDrag && !renaming && (
-            <GripVertical aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-          )}
-          <Tag aria-hidden="true" className="size-4 shrink-0" />
+        <div ref={trigger} tabIndex={-1} className={cn(
+          'flex min-w-0 flex-1 items-center gap-1.5 outline-none',
+          canDrag && !renaming && 'cursor-grab',
+        )}>
+          {version.state === 'released'
+            ? <PackageCheck aria-hidden="true" className="size-4 shrink-0 text-foreground" />
+            : <Milestone aria-hidden="true" className="size-4 shrink-0 text-foreground" />}
           {renaming ? (
             <VersionNameEditor version={version} onSaved={onRenamed} onCancel={onCancelRename} />
           ) : (
@@ -54,7 +57,7 @@ export function SidebarVersionItem({ version, canDrag, renaming, onEdit, onDelet
           {version.pinned ? <PinOff aria-hidden="true" className="size-4" /> : <Pin aria-hidden="true" className="size-4" />}
           {version.pinned ? '取消置顶' : '置顶'}
         </ContextMenuItem>
-        <ContextMenuItem textValue={version.state === 'released' ? '移回进行中' : '标记为已发布'} onSelect={() => { afterClose.current = () => onMoveState(version.state === 'released' ? 'open' : 'released') }}>
+        <ContextMenuItem textValue={version.state === 'released' ? '移回进行中' : '标记为已发布'} disabled={moveDisabled} onSelect={() => { afterClose.current = () => onMoveState(version.state === 'released' ? 'open' : 'released') }}>
           {version.state === 'released'
             ? <Undo2 aria-hidden="true" className="size-4" />
             : <PackageCheck aria-hidden="true" className="size-4" />}

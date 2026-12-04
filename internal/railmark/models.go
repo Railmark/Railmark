@@ -14,6 +14,7 @@ type Version struct {
 type Project struct {
 	ID          int64       `json:"id"`
 	Name        string      `json:"name"`
+	SortOrder   int64       `json:"sortOrder"`
 	Directories []Directory `json:"directories"`
 }
 

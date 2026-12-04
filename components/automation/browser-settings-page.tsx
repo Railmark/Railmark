@@ -28,7 +28,7 @@ export function BrowserSettingsPage({ onBack }: { onBack: () => void }) {
           <ArrowLeft aria-hidden="true" />
         </ProjectIconAction>
         <div className="min-w-0 space-y-1">
-          <h1 id={browserSettingsHeadingId} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">网页读取</h1>
+          <h1 id={browserSettingsHeadingId} tabIndex={-1} className="text-base font-semibold tracking-tight outline-none">网页读取</h1>
           <p className="text-sm text-muted-foreground [text-wrap:pretty]">导入钉钉以外的链接时，用这里的浏览器读取页面正文。</p>
         </div>
       </header>

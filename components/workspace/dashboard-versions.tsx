@@ -1,8 +1,6 @@
 import { Table } from '@heroui/react/table'
 import type { Requirement, Version } from '../../lib/mygo'
-import { Card, CardHeader, CardTitle } from '../ui/card'
 import { Progress } from '../ui/progress'
-import { ScrollArea } from '../ui/scroll-area'
 import { VersionStatus } from './status'
 
 export function DashboardVersions({ versions, requirements, onVersion }: {
@@ -12,12 +10,10 @@ export function DashboardVersions({ versions, requirements, onVersion }: {
 }) {
   const byVersion = Map.groupBy(requirements, item => item.versionId)
   return (
-    <Card variant="secondary" aria-labelledby="dashboard-versions" className="min-w-0">
-      <CardHeader className="min-h-8 justify-center">
-        <CardTitle id="dashboard-versions" role="heading" aria-level={2}>版本进度</CardTitle>
-      </CardHeader>
+    <section aria-labelledby="dashboard-versions" className="min-w-0">
+      <h2 id="dashboard-versions" className="mb-2 text-sm font-medium">版本进度</h2>
       <Table>
-        <ScrollArea horizontal>
+        <Table.ScrollContainer>
           <Table.Content aria-label="版本进度" className="min-w-[33rem] table-fixed">
             <Table.Header>
               <Table.Column isRowHeader>版本</Table.Column>
@@ -61,8 +57,8 @@ export function DashboardVersions({ versions, requirements, onVersion }: {
               })}
             </Table.Body>
           </Table.Content>
-        </ScrollArea>
+        </Table.ScrollContainer>
       </Table>
-    </Card>
+    </section>
   )
 }

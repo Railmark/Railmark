@@ -45,12 +45,13 @@ func main() {
 			log.Printf("读取外观偏好：%v", err)
 		}
 		mygo.App.OnQuit(func() { _ = service.store.Close() })
-		mygo.NewWindow(mygo.WindowOptions{
+		win := mygo.NewWindow(mygo.WindowOptions{
 			Title: "Railmark", URL: "/", Width: 1180, Height: 810,
 			MinWidth: 840, MinHeight: 590, StateKey: "workspace",
 			TitleBarStyle:        mygo.TitleBarHiddenInset,
 			TrafficLightPosition: &mygo.Point{X: 17, Y: 17},
 		})
+		setupTray(win, service)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

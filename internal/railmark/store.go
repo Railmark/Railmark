@@ -54,6 +54,11 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("升级版本表：%w", err)
 	}
+	if err := migrateProjectSchema(tx); err != nil {
+		tx.Rollback()
+		db.Close()
+		return nil, fmt.Errorf("升级项目表：%w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		db.Close()
 		return nil, err
@@ -116,7 +121,7 @@ func readWorkspace(ctx context.Context, tx *sql.Tx) (Workspace, error) {
 	if err != nil {
 		return data, err
 	}
-	data.Projects, err = readRows(ctx, tx, scanProject, "SELECT id, name FROM projects ORDER BY name COLLATE NOCASE, id")
+	data.Projects, err = readRows(ctx, tx, scanProject, "SELECT id, name, sort_order FROM projects ORDER BY sort_order, id")
 	if err != nil {
 		return data, err
 	}
@@ -247,7 +252,7 @@ func (s *Store) SelectVersion(ctx context.Context, id int64) error {
 
 func scanProject(row scanner) (Project, error) {
 	p := Project{Directories: []Directory{}}
-	err := row.Scan(&p.ID, &p.Name)
+	err := row.Scan(&p.ID, &p.Name, &p.SortOrder)
 	return p, err
 }
 

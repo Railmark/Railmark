@@ -22,6 +22,7 @@ interface WorkspaceState {
   setVersionSortMode: (mode: string) => Promise<void>
   saveVersion: (input: Version) => Promise<void>
   reorderVersions: (placements: VersionPlacement[]) => Promise<void>
+  reorderProjects: (ids: number[]) => Promise<void>
   pinVersion: (id: number, pinned: boolean) => Promise<void>
   reload: () => Promise<void>
   saveRequirementEdit: (id: number, changes: Partial<Omit<SaveRequirementInput, 'id'>>) => Promise<number>
@@ -86,6 +87,12 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   reorderVersions(placements) {
     return applyWorkspaceWrite(async () => {
       set({ data: await Desk.reorderVersions(placements), error: '' })
+    })
+  },
+  reorderProjects(ids) {
+    return applyWorkspaceWrite(async () => {
+      await Tracker.reorderProjects(ids)
+      set({ data: await Desk.workspace(), error: '' })
     })
   },
   pinVersion(id, pinned) {

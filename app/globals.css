@@ -2,6 +2,8 @@
 @import "@heroui/styles";
 
 @theme inline {
+  /* 正文以 13px 为基准；HeroUI 组件也用这个 token。 */
+  --text-sm: 0.8125rem;
   --font-sans: "Geist Variable", "PingFang SC", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
   /* Legacy page tokens are aliases only. HeroUI owns all theme values. */
@@ -36,4 +38,23 @@
     overscroll-behavior: none;
   }
   body { @apply bg-background font-sans text-sm text-foreground; }
+}
+
+/* 密集列表的焦点环贴合圆角，不要 2px 外扩偏移；按下时不缩放，避免环和背景错位。 */
+.workspace-list .list-box-item[data-focus-visible="true"],
+.workspace-list .list-box-item:focus-visible:not([data-focused]) {
+  --ring-offset-width: 0px;
+  --tw-ring-offset-width: 0px;
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.workspace-list .list-box-item:active,
+.workspace-list .list-box-item[data-pressed="true"] {
+  transform: none;
+}
+
+/* 进入详情时会聚焦标题；标题是整列宽的 h1，不要画出一个对不齐的大焦点框。 */
+[data-detail-heading]:focus,
+[data-detail-heading]:focus-visible {
+  outline: none;
+  box-shadow: none;
 }

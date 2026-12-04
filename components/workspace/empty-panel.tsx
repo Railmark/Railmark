@@ -8,7 +8,7 @@ export function EmptyPanel({ icon, title, body, action }: {
   action?: ReactNode
 }) {
   return (
-    <Empty className="flex-row flex-wrap justify-between gap-2 border px-3 py-3 text-start text-wrap md:p-3">
+    <Empty className="flex-row flex-wrap justify-between gap-2 rounded-lg border px-3 py-3 text-start text-wrap md:p-3">
       <EmptyHeader className="max-w-none min-w-0 flex-1 flex-row gap-2.5 text-start">
         <EmptyMedia variant="icon" className="mb-0">{icon}</EmptyMedia>
         <div className="min-w-0">

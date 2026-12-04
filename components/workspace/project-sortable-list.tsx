@@ -1,0 +1,54 @@
+'use client'
+
+import { ListBox } from '@heroui/react/list-box'
+import type { Key } from 'react-aria-components'
+import type { ReactNode } from 'react'
+import { DropIndicator, useDragAndDrop } from 'react-aria-components'
+import type { Project } from '../../lib/mygo'
+import { reorderWithinGroup } from '../../lib/project-order'
+import { cn, readableError } from '../../lib/utils'
+import { useWorkspace } from '../../lib/workspace-store'
+
+// 每个目录分组用自己的拖拽类型，别的分组拖过来的项目不会被接收。
+export function ProjectSortableList({ label, projects, groupProjects, canDrag, children }: {
+  label: string
+  projects: Project[]
+  groupProjects: Project[]
+  canDrag: boolean
+  children: (project: Project) => ReactNode
+}) {
+  const reorderProjects = useWorkspace(state => state.reorderProjects)
+  const dragType = `railmark/project/${label}`
+
+  async function move(keys: Set<Key>, target?: { id: number, position: 'before' | 'after' }): Promise<void> {
+    const moved = [...keys].map(key => Number(key)).filter(id => id > 0)
+    const next = reorderWithinGroup(projects, groupProjects.map(project => project.id), moved, target)
+    if (next.join() === projects.map(project => project.id).join()) return
+    try {
+      await reorderProjects(next)
+    } catch (error) {
+      useWorkspace.setState({ error: readableError(error) })
+    }
+  }
+
+  const { dragAndDropHooks } = useDragAndDrop({
+    isDisabled: !canDrag,
+    acceptedDragTypes: [dragType],
+    getItems: keys => [...keys].map(key => ({ [dragType]: String(key) })),
+    onReorder(event) {
+      void move(event.keys, {
+        id: Number(event.target.key),
+        position: event.target.dropPosition === 'after' ? 'after' : 'before',
+      })
+    },
+    renderDropIndicator: target => (
+      <DropIndicator target={target} className={({ isDropTarget }) => cn('mx-2 h-0.5 rounded-full', isDropTarget && 'bg-foreground')} />
+    ),
+  })
+
+  return (
+    <ListBox aria-label={label} items={groupProjects} dragAndDropHooks={dragAndDropHooks} className="workspace-list">
+      {project => children(project)}
+    </ListBox>
+  )
+}

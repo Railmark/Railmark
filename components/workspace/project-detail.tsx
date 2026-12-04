@@ -44,7 +44,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         <ProjectIconAction label={backLabel} className="shrink-0 text-muted-foreground" onClick={onBack}>
           <ArrowLeft aria-hidden="true" />
         </ProjectIconAction>
-        <h1 data-detail-heading tabIndex={-1} className="min-w-0 flex-1 text-2xl font-semibold tracking-tight wrap-anywhere outline-none">{project.name}</h1>
+        <h1 data-detail-heading tabIndex={-1} className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere outline-none">{project.name}</h1>
         <div role="group" aria-label="项目操作" className="flex shrink-0 items-center gap-1 pe-2">
           <ProjectIconAction label="重命名项目" tooltipSide="bottom" className="text-muted-foreground" onClick={onRename}>
             <Pencil aria-hidden="true" />
@@ -59,7 +59,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </div>
       </header>
       <section aria-labelledby="project-directories">
-        <h2 id="project-directories" className="mb-1.5 text-base font-semibold">本地目录</h2>
+        <h2 id="project-directories" className="mb-1.5 text-[0.875rem] font-semibold">本地目录</h2>
         <ItemGroup className="divide-y border-y">
           {project.directories.map(dir => (
             <div role="listitem" key={dir.id}>
@@ -102,7 +102,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </ItemGroup>
       </section>
       <section aria-labelledby="project-requirements">
-        <h2 id="project-requirements" className="mb-1.5 text-base font-semibold">关联版本与需求</h2>
+        <h2 id="project-requirements" className="mb-1.5 text-[0.875rem] font-semibold">关联版本与需求</h2>
         {associations.size ? (
           <div className="space-y-2">
             {versions.filter(version => associations.has(version.id)).map(version => (
@@ -135,7 +135,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
               </section>
             ))}
           </div>
-        ) : <p className="text-muted-foreground">暂无关联需求</p>}
+        ) : <p className="text-muted-foreground">还没有需求关联这个项目，可在需求的「关联项目」里添加。</p>}
       </section>
       {removing && <RemoveProjectDialog target={removing} onClose={() => setRemoving(undefined)}
         restoreFocus={() => {

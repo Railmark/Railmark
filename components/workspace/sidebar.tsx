@@ -93,7 +93,7 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
             </SidebarGroupActions>
             <SidebarGroupContent>
               {sortError && <p role="alert" className="px-2 py-1 text-xs text-danger">{sortError}</p>}
-              {!versions.length && <p className="px-2 py-2 text-xs text-muted-foreground">暂无版本</p>}
+              {!versions.length && <p className="px-2 py-2 text-xs text-muted-foreground">还没有版本，可点击右侧的 + 新建版本。</p>}
               {!!versions.length && (
                 <SidebarVersionList versions={versions} versionId={versionView ? versionId : 0} mode={sortMode}
                   onOpen={openVersion}

@@ -5,19 +5,20 @@ import { ListBox } from '@heroui/react/list-box'
 import { Select as HeroSelect } from '@heroui/react/select'
 import { ChevronDown } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
+import { cn } from '../../lib/utils'
 
 type RootProps = { 'aria-label'?: string, 'aria-labelledby'?: string, className?: string, children: ReactNode, value?: string, defaultValue?: string, disabled?: boolean,
   open?: boolean, onOpenChange?: (open: boolean) => void, onValueChange?: (value: string) => void }
 
-export function Select({ value, defaultValue, disabled, open, onValueChange, ...props }: RootProps) {
-  return <HeroSelect variant="secondary" value={value} defaultValue={defaultValue} isDisabled={disabled} isOpen={open}
+export function Select({ value, defaultValue, disabled, open, onValueChange, className, ...props }: RootProps) {
+  return <HeroSelect variant="secondary" className={cn('gap-0!', className)} value={value} defaultValue={defaultValue} isDisabled={disabled} isOpen={open}
     onChange={key => { if (key !== null) onValueChange?.(String(key)) }} {...props} />
 }
-export function SelectTrigger({ children, size, disabled, ...props }: Omit<ComponentProps<typeof HeroSelect.Trigger>, 'children'> & {
+export function SelectTrigger({ children, size, disabled, className, ...props }: Omit<ComponentProps<typeof HeroSelect.Trigger>, 'children'> & {
   children?: ReactNode, size?: 'sm' | 'default', disabled?: boolean, title?: string,
 }) {
   return (
-    <HeroSelect.Trigger isDisabled={disabled} {...props}>
+    <HeroSelect.Trigger isDisabled={disabled} className={cn('items-center', className)} {...props}>
       {children}
       <HeroSelect.Indicator className="size-4"><ChevronDown aria-hidden="true" /></HeroSelect.Indicator>
     </HeroSelect.Trigger>
