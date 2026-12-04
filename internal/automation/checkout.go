@@ -68,7 +68,7 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 
 任务 JSON：` + string(payload)
 	progress("CLI 正在分析并编辑副本…")
-	out, err := runAgent(ctx, provider, workspace, state, prompt, "", true)
+	out, err := runAgent(ctx, provider, workspace, state, prompt, "", agentEdit)
 	if err != nil {
 		return RunResult{}, err
 	}

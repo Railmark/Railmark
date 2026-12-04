@@ -5,6 +5,7 @@ import type { Workspace } from '../../lib/mygo'
 import { Button } from '../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '../ui/empty'
+import { dashboardVersions } from '../../lib/version-order'
 import { DashboardVersions } from './dashboard-versions'
 
 interface DashboardProps {
@@ -18,7 +19,7 @@ interface DashboardProps {
 export function Dashboard({ data, onCreate, onVersion, onProjects, onProject }: DashboardProps) {
   const { versions, requirements, projects } = data
   const active = new Set(versions.filter(version => version.state === 'open').map(version => version.id))
-  const pending = requirements.filter(requirement => requirement.state !== 'done').length
+  const pending = requirements.filter(requirement => active.has(requirement.versionId) && requirement.state !== 'done').length
   const metrics = [
     { label: '进行中的版本', value: active.size },
     { label: '未完成的需求', value: pending },
@@ -46,7 +47,7 @@ export function Dashboard({ data, onCreate, onVersion, onProjects, onProject }: 
       </Card>
 
       <div className="grid gap-3 @min-[54rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <DashboardVersions versions={versions} requirements={requirements} onVersion={onVersion} />
+        <DashboardVersions versions={dashboardVersions(versions)} requirements={requirements} onVersion={onVersion} />
         <Card variant="secondary" aria-labelledby="dashboard-projects" className="min-w-0">
           <CardHeader className="min-h-8 flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle id="dashboard-projects" role="heading" aria-level={2}>项目库</CardTitle>

@@ -11,7 +11,7 @@
     "dev:web": "next dev --hostname 127.0.0.1 --port 3419",
     "build": "go tool mygo build -platform darwin/arm64",
     "build:web": "next build",
-    "generate": "go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts",
+    "generate": "go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts",
     "typecheck": "tsc --noEmit",
     "ci": "npm run check:source && npm run typecheck && go test ./...",
     "check:source": "node scripts/check-source-length.mjs"
@@ -31,6 +31,7 @@
     "mygo-runtime": "0.9.1",
     "next": "16.4.6",
     "react": "19.3.1",
+    "react-aria-components": "1.22.1",
     "react-diff-view": "3.3.3",
     "react-dom": "19.3.1",
     "react-resizable-panels": "4.23.0",

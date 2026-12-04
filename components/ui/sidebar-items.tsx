@@ -79,9 +79,15 @@ function SidebarGroupLabel({
   )
 }
 
+function SidebarGroupActions({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="sidebar-group-actions" data-sidebar="group-actions"
+    className={cn('absolute top-2 right-2 flex items-center gap-0.5 group-data-[collapsible=icon]:hidden', className)} {...props} />
+}
+
 function SidebarGroupAction({ asChild = false, className, ...props }: React.ComponentProps<"button"> & { asChild?: boolean }) {
   return <Button asChild={asChild} variant="ghost" size="icon-sm" data-slot="sidebar-group-action" data-sidebar="group-action"
-    className={cn('absolute top-2 right-2 group-data-[collapsible=icon]:hidden', className)} {...props} />
+    className={cn('group-data-[collapsible=icon]:hidden [[data-slot=sidebar-group-actions]_&]:static',
+      '[[data-slot=sidebar-group-actions]_&]:top-auto [[data-slot=sidebar-group-actions]_&]:right-auto absolute top-2 right-2', className)} {...props} />
 }
 
 function SidebarGroupContent({
@@ -139,5 +145,5 @@ function SidebarMenuButton({ asChild = false, isActive = false, variant, size, t
 
 export {
   SidebarHeader, SidebarSeparator, SidebarContent, SidebarGroup, SidebarGroupLabel,
-  SidebarGroupAction, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
+  SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
 }

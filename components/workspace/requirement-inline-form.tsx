@@ -53,6 +53,12 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
     <form aria-label={editLabels[target]} className="@container space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       onSubmit={submit}
       onKeyDown={event => {
+        if (event.key === 'Escape' && !busy && !event.defaultPrevented && !event.nativeEvent.isComposing
+          && !(event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"], [data-slot="popover-content"]'))) {
+          event.preventDefault()
+          onCancel()
+          return
+        }
         if (busy || event.defaultPrevented || event.nativeEvent.isComposing || event.repeat || event.key !== 'Enter'
           || !(event.metaKey || event.ctrlKey) || !event.currentTarget.contains(event.target as Node)) return
         event.preventDefault()

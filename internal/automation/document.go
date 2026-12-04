@@ -21,6 +21,7 @@ type Document struct {
 	Title     string `json:"title"`
 	Markdown  string `json:"markdown"`
 	SourceURL string `json:"sourceUrl"`
+	Via       string `json:"via"` // dws、ego、codex 或 claude
 }
 
 func dingTalkURL(value string) (*url.URL, error) {
@@ -35,7 +36,26 @@ func dingTalkURL(value string) (*url.URL, error) {
 	return u, nil
 }
 
-func ReadDocument(ctx context.Context, source string) (Document, error) {
+// IsDingTalkLink reports whether the link is read through DingTalk DWS instead of the chosen CLI.
+func IsDingTalkLink(source string) bool {
+	u, err := url.Parse(strings.TrimSpace(source))
+	return err == nil && dingHost.MatchString(strings.ToLower(u.Hostname()))
+}
+
+// ReadDocument reads DingTalk documents with DWS. Other http(s) links are opened in Ego Lite
+// first, then handed to the chosen CLI, which can only read public pages.
+func ReadDocument(ctx context.Context, provider, source string, progress func(string)) (Document, error) {
+	if progress == nil {
+		progress = func(string) {}
+	}
+	if !IsDingTalkLink(source) {
+		u, err := webURL(source)
+		if err != nil {
+			return Document{}, err
+		}
+		return readLinkDocument(ctx, provider, u, progress)
+	}
+	progress("正在读取钉钉文档…")
 	u, err := dingTalkURL(source)
 	if err != nil {
 		return Document{}, err
@@ -80,7 +100,31 @@ func decodeDocument(out []byte, source string) (Document, error) {
 	if len(content.Markdown) > maxDocument {
 		return Document{}, errors.New("文档正文超过 512 KB，请粘贴本次需求相关的部分")
 	}
-	return Document{Title: content.Title, Markdown: content.Markdown, SourceURL: source}, nil
+	return Document{Title: content.Title, Markdown: content.Markdown, SourceURL: source, Via: "dws"}, nil
+}
+
+func readLinkDocument(ctx context.Context, provider string, u *url.URL, progress func(string)) (Document, error) {
+	progress("正在用 Ego Lite 打开链接…")
+	doc, err := readEgoDocument(ctx, u)
+	var ego *egoError
+	if err == nil || !errors.As(err, &ego) {
+		return doc, err
+	}
+	if ego.kind == egoLogin || ego.kind == egoErrorPage {
+		// 登录页和错误页再交给 CLI 也读不到正文，只会多等一轮或把错误页当成成功。
+		return Document{}, errors.New(ego.message + pasteHint)
+	}
+	label := providerLabels[provider]
+	if label == "" {
+		label = "CLI"
+	}
+	progress("Ego Lite 没读到，正在让 " + label + " 读取公开网页…")
+	doc, err = readWebDocument(ctx, provider, u)
+	if err == nil || ctx.Err() != nil {
+		return doc, err
+	}
+	return Document{}, errors.New("没读到链接正文。Ego Lite：" + ego.message + "；" + label + "（仅公开网页）：" +
+		strings.TrimRight(err.Error(), "。") + "。可以复制正文改用「粘贴正文」，或到「网页读取」设置检查 Ego Lite")
 }
 
 func operationError(ctx context.Context, action string) error {

@@ -20,7 +20,9 @@ import { ProjectIconAction } from './project-icon-action'
 import { RequirementContent } from './requirement-content'
 import { RequirementInlineForm } from './requirement-inline-form'
 import type { RequirementEditTarget } from './requirement-inline-form'
-import { RequirementCategory, Status } from './status'
+import { RequirementMoreMenu } from './requirement-more-menu'
+import { RequirementCategory, Status, VersionStatus } from './status'
+import { useVersionGitOverview } from './use-version-git-overview'
 
 interface DetailProps {
   ref?: Ref<RequirementNavigation>
@@ -45,6 +47,8 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
   const [editing, setEditing] = useState<RequirementEditTarget>()
   const [discard, setDiscard] = useState<{ run: () => void }>()
   const returnFocus = useRef<RequirementEditTarget>(undefined)
+  const released = versions.some(item => item.id === requirement.versionId && item.state === 'released')
+  useVersionGitOverview(requirement.versionId, requirements.filter(item => item.versionId === requirement.versionId))
 
   useLayoutEffect(() => {
     if (editing || !returnFocus.current) return
@@ -91,11 +95,15 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
             </button>
           )}
         </h1>
-        {!editing && <Button type="button" size="sm" variant="outline" onClick={() => setAutomating(true)}>
-          <Terminal aria-hidden="true" />CLI 自动化
-        </Button>}
+        {!editing && <div className="flex items-center gap-1">
+          <Button type="button" size="sm" variant="outline" onClick={() => setAutomating(true)}>
+            <Terminal aria-hidden="true" />CLI 自动化
+          </Button>
+          <RequirementMoreMenu requirement={requirement} />
+        </div>}
         <div className="col-start-2 row-start-2 flex min-h-6.5 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {editing ? <Status state={requirement.state} /> : <RequirementStatusPicker requirement={requirement} />}
+          {released && <VersionStatus state="released" />}
           <RequirementCategory category={requirement.category} />
           {requirement.direction && (
             <Badge variant="outline" className="max-w-full justify-start">
@@ -146,7 +154,7 @@ export function RequirementDetail({ ref, requirement, projects, requirements, ve
             </CardHeader>
             <CardContent>
               {editing === 'request-projects' ? inlineForm : (
-                <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects}
+                <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects} versionId={requirement.versionId}
                   onProject={editing ? undefined : onProject} onGit={editing ? undefined : onGit} editable={!editing} />
               )}
             </CardContent>

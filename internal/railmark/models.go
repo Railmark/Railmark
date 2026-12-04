@@ -7,6 +7,8 @@ type Version struct {
 	StartDate   string `json:"startDate"`
 	ReleaseDate string `json:"releaseDate"`
 	Description string `json:"description"`
+	SortOrder   int64  `json:"sortOrder"`
+	Pinned      bool   `json:"pinned"`
 }
 
 type Project struct {
@@ -101,6 +103,7 @@ type Workspace struct {
 	Projects        []Project     `json:"projects"`
 	LastVersionID   int64         `json:"lastVersionId"`
 	ProjectGrouping bool          `json:"projectGrouping"`
+	VersionSortMode string        `json:"versionSortMode"`
 }
 
 type GitSnapshot struct {
@@ -128,6 +131,19 @@ type GitSnapshot struct {
 	MoreRelease    bool        `json:"moreRelease"`
 	Branches       []GitBranch `json:"branches"`
 	BranchesIssue  string      `json:"branchesIssue"`
+	FetchError     string      `json:"fetchError"`
+}
+
+// DeliveryGit 是一个交付（需求 × 目录 × 分组）相对目标合入分支的未合并情况。
+// UnmergedBase 为空表示没有计算（未配置目标分支或读取失败）；不以 origin/ 开头表示退回了本地目标分支。
+type DeliveryGit struct {
+	RequirementID int64  `json:"requirementId"`
+	DirectoryID   int64  `json:"directoryId"`
+	Group         string `json:"group"`
+	UnmergedCount int    `json:"unmergedCount"`
+	UnmergedBase  string `json:"unmergedBase"`
+	Issue         string `json:"issue"`
+	FetchedAt     string `json:"fetchedAt"`
 }
 
 type GitCommit struct {

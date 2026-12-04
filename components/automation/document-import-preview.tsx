@@ -6,17 +6,21 @@ import { Button } from '../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible'
 import { ScrollArea } from '../ui/scroll-area'
 
-export function DocumentSourcePreview({ title, text, headingRef, onChangeSource }: {
+const sourceLabels: Record<string, string> = { dws: '钉钉 DWS', codex: 'Codex', claude: 'Claude Code' }
+
+export function DocumentSourcePreview({ title, via, text, headingRef, onChangeSource }: {
   title: string
+  via?: string
   text: string
   headingRef: Ref<HTMLHeadingElement>
   onChangeSource: () => void
 }) {
   return (
-    <Collapsible className="min-w-0 rounded-md border">
+    <Collapsible defaultOpen className="min-w-0 rounded-md border">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 p-2.5">
         <FileText aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         <h3 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-sm font-medium wrap-anywhere outline-none">{title}</h3>
+        {via && sourceLabels[via] && <span className="text-xs text-muted-foreground">经 {sourceLabels[via]} 读取</span>}
         <Button type="button" size="xs" variant="ghost" onClick={onChangeSource}>更换链接</Button>
         <CollapsibleTrigger asChild>
           <Button type="button" size="xs" variant="ghost" className="group">
@@ -26,7 +30,7 @@ export function DocumentSourcePreview({ title, text, headingRef, onChangeSource 
       </div>
       <CollapsibleContent>
         <ScrollArea type="hover" scrollbarSize="thin" className="h-32 min-w-0 overflow-hidden border-t"
-          viewportProps={{ tabIndex: 0, 'aria-label': '钉钉文档原文', className: '[&>div]:block!' }}>
+          viewportProps={{ tabIndex: 0, 'aria-label': '文档原文', className: '[&>div]:block!' }}>
           <pre className="px-3 py-2 font-sans text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap text-muted-foreground">{text}</pre>
         </ScrollArea>
       </CollapsibleContent>

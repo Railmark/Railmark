@@ -71,6 +71,32 @@ func (out *boundedOutput) Write(p []byte) (int, error) {
 }
 
 func command(ctx context.Context, path, dir string, env []string, stdin io.Reader, args ...string) ([]byte, error) {
+	// CLI stderr can contain configuration values, signed URLs or document snippets.
+	return run(ctx, path, dir, env, stdin, io.Discard, args...)
+}
+
+// commandWithStderr keeps the last few KB of stderr so callers can classify a failure.
+// Callers must not show the raw text to users.
+func commandWithStderr(ctx context.Context, path, dir string, env []string, stdin io.Reader, args ...string) ([]byte, []byte, error) {
+	stderr := &tailOutput{limit: 4 << 10}
+	out, err := run(ctx, path, dir, env, stdin, stderr, args...)
+	return out, stderr.Bytes(), err
+}
+
+type tailOutput struct {
+	bytes.Buffer
+	limit int
+}
+
+func (out *tailOutput) Write(p []byte) (int, error) {
+	_, _ = out.Buffer.Write(p)
+	if extra := out.Len() - out.limit; extra > 0 {
+		out.Next(extra)
+	}
+	return len(p), nil
+}
+
+func run(ctx context.Context, path, dir string, env []string, stdin io.Reader, stderr io.Writer, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir, cmd.Env, cmd.Stdin = dir, env, stdin
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -83,8 +109,7 @@ func command(ctx context.Context, path, dir string, env []string, stdin io.Reade
 	cmd.WaitDelay = time.Second
 	out := &boundedOutput{limit: maxOutput}
 	cmd.Stdout = out
-	// CLI stderr can contain configuration values, signed URLs or document snippets.
-	cmd.Stderr = io.Discard
+	cmd.Stderr = stderr
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()

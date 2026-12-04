@@ -16,7 +16,6 @@ import { ErrorLine, Field } from '../ui/form-parts'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../ui/select'
 import { ScrollArea } from '../ui/scroll-area'
 import { Item, ItemContent, ItemGroup, ItemTitle } from '../ui/item'
-import { AutomationProgress } from './automation-progress'
 import { useAutomationConfiguration } from './automation-settings-state'
 import { ExecutionProvider } from './execution-provider'
 import { useAutomationRun } from './use-automation'
@@ -37,8 +36,9 @@ export function RequirementAutomation({ requirement, onClose }: { requirement: R
   const submitLabel = running ? '正在执行…' : providerLabel ? `运行 ${providerLabel}` : '运行自动化'
 
   return (
-    <EditorSheet title="CLI 自动化" description={requirement.title} submitLabel={submitLabel}
-      busy={false} cancelLabel={running ? '停止' : '关闭'} submitDisabled={!target || !available || running} dirty={false}
+    <EditorSheet title="CLI 自动化" description={requirement.title}
+      submitLabel={running ? (task.status || '正在执行…') : submitLabel}
+      busy={running} cancelLabel={running ? '停止' : '关闭'} submitDisabled={!target || !available || running} dirty={false}
       error={task.error} onClose={onClose} onInterrupt={running ? task.cancel : undefined}
       onSubmit={async event => {
         event.preventDefault()
@@ -67,7 +67,6 @@ export function RequirementAutomation({ requirement, onClose }: { requirement: R
       <p className="text-xs leading-relaxed text-muted-foreground">
         {providerLabel ?? '执行工具'}会读取已保存的需求和项目代码。改动保存在所选分支的独立副本，供你检查和验证。
       </p>
-      {task.status && <AutomationProgress status={task.status} />}
       {task.notice && <p className="text-xs text-muted-foreground" role="status">{task.notice}</p>}
       {result && <AutomationResult result={result} />}
     </EditorSheet>

@@ -10,10 +10,11 @@ import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'
 import { OptionSelect } from '../ui/option-select'
 import { Textarea } from '../ui/textarea'
+import { ReleaseCheckDialog } from '../workspace/release-check-dialog'
 import { EditorSheet } from './editor-sheet'
 import { VersionDatePicker } from './version-date-picker'
 
-const blankVersion: Version = { id: 0, name: '', state: 'open', startDate: '', releaseDate: '', description: '' }
+const blankVersion: Version = { id: 0, name: '', state: 'open', startDate: '', releaseDate: '', description: '', sortOrder: 0, pinned: false }
 const fieldColumns = 'grid grid-cols-1 gap-3 @min-[18rem]:grid-cols-2'
 
 export function VersionEditor({ version, onClose, onSaved }: {
@@ -24,6 +25,7 @@ export function VersionEditor({ version, onClose, onSaved }: {
   const [draft, setDraft] = useState(version ?? blankVersion)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [release, setRelease] = useState<(confirmed: boolean) => void>()
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,6 +33,11 @@ export function VersionEditor({ version, onClose, onSaved }: {
     setBusy(true)
     setError('')
     try {
+      if (version?.state === 'open' && draft.state === 'released') {
+        const confirmed = await new Promise<boolean>(resolve => setRelease(() => resolve))
+        setRelease(undefined)
+        if (!confirmed) return
+      }
       const id = await Desk.saveVersion(draft)
       return () => onSaved(id)
     } catch (error) {
@@ -71,6 +78,7 @@ export function VersionEditor({ version, onClose, onSaved }: {
         <Textarea id="version-description" value={draft.description}
           onChange={event => setDraft({ ...draft, description: event.target.value })} />
       </Field>
+      {release && version && <ReleaseCheckDialog versionId={version.id} name={version.name} onDone={release} />}
     </EditorSheet>
   )
 }

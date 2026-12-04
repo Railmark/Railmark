@@ -6,6 +6,7 @@ import { call, type Channel } from "mygo-runtime";
 
 export interface Capabilities {
   dingTalk: boolean;
+  ego: boolean;
   providers: Provider[];
 }
 
@@ -18,6 +19,7 @@ export interface Document {
   title: string;
   markdown: string;
   sourceUrl: string;
+  via: string;
 }
 
 export interface Draft {
@@ -58,8 +60,8 @@ export const Automation = {
   openAutomationDirectory(name: string): Promise<void> {
     return call("Automation.OpenAutomationDirectory", name);
   },
-  readRequirementDocument(source: string, progress: Channel<string>): Promise<Document> {
-    return call("Automation.ReadRequirementDocument", source, progress);
+  readRequirementDocument(provider: string, source: string, progress: Channel<string>): Promise<Document> {
+    return call("Automation.ReadRequirementDocument", provider, source, progress);
   },
   runRequirementAutomation(requirementID: number, directoryID: number, group: string, branch: string, provider: string, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.RunRequirementAutomation", requirementID, directoryID, group, branch, provider, progress);

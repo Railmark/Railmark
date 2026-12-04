@@ -3,8 +3,10 @@
 import { Dropdown } from '@heroui/react/dropdown'
 import { Separator } from '@heroui/react/separator'
 import { mergeProps } from '@react-aria/utils'
-import { Children, cloneElement, createContext, isValidElement, useContext, useId, useRef, useState } from 'react'
+import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { cn } from '../../lib/utils'
 import { useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 
@@ -24,13 +26,29 @@ function useMenu() {
 export function ContextMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [point, setPoint] = useState({ x: 0, y: 0 })
+  const [mounted, setMounted] = useState(false)
   const anchor = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement>(null)
+  useEffect(() => { setMounted(true) }, [])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [open])
   return <Context value={{ open, setOpen, anchor, opener, show: (x, y) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setPoint({ x, y }); setOpen(true)
   } }}>
-    <div ref={anchor} aria-hidden="true" className="pointer-events-none fixed size-px" style={{ left: point.x, top: point.y }} />
+    {mounted && createPortal(
+      <div ref={anchor} aria-hidden="true" className="pointer-events-none fixed z-50 size-px" style={{ left: point.x, top: point.y }} />,
+      document.body,
+    )}
     {children}
   </Context>
 }
@@ -66,27 +84,37 @@ export function ContextMenuTrigger({ children, asChild, disabled, onKeyDown, onC
 }
 export function ContextMenuContent({ children, onCloseAutoFocus, className, ...props }: ComponentProps<'div'> & OverlayEvents) {
   const { anchor, open, setOpen, opener } = useMenu()
-  return <Dropdown isOpen={open} onOpenChange={setOpen}>
-    <Dropdown.Trigger aria-hidden="true" excludeFromTabOrder className="sr-only">操作</Dropdown.Trigger>
-    <Dropdown.Popover triggerRef={anchor} placement="bottom start">
-      <MenuLifecycle onCloseAutoFocus={event => {
-        onCloseAutoFocus?.(event)
-        if (!event.defaultPrevented && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
-      }}>
-        <Dropdown.Menu className={className} aria-label={props['aria-label'] ?? '操作'}>{children}</Dropdown.Menu>
-      </MenuLifecycle>
-    </Dropdown.Popover>
-  </Dropdown>
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  if (!mounted) return null
+  return createPortal(
+    <Dropdown isOpen={open} onOpenChange={setOpen}>
+      <Dropdown.Trigger aria-hidden="true" excludeFromTabOrder className="sr-only">操作</Dropdown.Trigger>
+      <Dropdown.Popover triggerRef={anchor} placement="bottom start">
+        <MenuLifecycle onCloseAutoFocus={event => {
+          onCloseAutoFocus?.(event)
+          if (!event.defaultPrevented && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+        }}>
+          <Dropdown.Menu className={className} aria-label={props['aria-label'] ?? '操作'}>{children}</Dropdown.Menu>
+        </MenuLifecycle>
+      </Dropdown.Popover>
+    </Dropdown>,
+    document.body,
+  )
 }
 function MenuLifecycle({ children, onCloseAutoFocus }: { children: ReactNode } & OverlayEvents) {
   useOverlayLifecycle({ onCloseAutoFocus })
   return children
 }
-export function ContextMenuItem({ onSelect, disabled, variant, children, ...props }: Omit<ComponentProps<typeof Dropdown.Item>, 'onSelect' | 'variant'> & {
+export function ContextMenuItem({ onSelect, disabled, variant, className, children, ...props }: Omit<ComponentProps<typeof Dropdown.Item>, 'onSelect' | 'variant'> & {
   onSelect?: (event: Event) => void, disabled?: boolean, variant?: 'default' | 'destructive',
 }) {
   const id = useId()
-  return <Dropdown.Item id={id} isDisabled={disabled} variant={variant === 'destructive' ? 'danger' : undefined}
-    onAction={() => onSelect?.(new Event('select', { cancelable: true }))} {...props}>{children}</Dropdown.Item>
+  const danger = variant === 'destructive'
+  return <Dropdown.Item id={id} isDisabled={disabled} variant={danger ? 'danger' : undefined}
+    className={cn(danger && 'text-danger', className)}
+    onAction={() => onSelect?.(new Event('select', { cancelable: true }))} {...props}>
+    {typeof children === 'function' ? children : <span data-slot="label" className="contents">{children}</span>}
+  </Dropdown.Item>
 }
 export const ContextMenuSeparator = Separator

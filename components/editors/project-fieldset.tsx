@@ -16,12 +16,13 @@ import type { LinkDraft } from './link-draft'
 import { ProjectChooser } from './project-chooser'
 import { ProjectLinkFields } from './project-link-fields'
 
-export function ProjectFieldset({ projects, requirements, links, onChange, error }: {
+export function ProjectFieldset({ projects, requirements, links, onChange, error, missing }: {
   projects: Project[]
   requirements: Requirement[]
   links: LinkDraft[]
   onChange: (links: LinkDraft[]) => void
   error: string
+  missing?: boolean
 }) {
   const [choosing, setChoosing] = useState<Group>()
   const [picking, setPicking] = useState<Group>()
@@ -71,8 +72,8 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
           <h3 id="request-projects" tabIndex={-1} className="text-sm font-semibold">本地项目</h3>
           {!links.length && <Badge variant="secondary">必填</Badge>}
         </div>
-        <FieldDescription id="request-projects-hint" role="status">
-          {links.length ? `已关联 ${links.length} 个目录` : '在前端或后端添加一个本地目录即可。'}
+        <FieldDescription id="request-projects-hint" role="status" className={missing && !links.length ? 'text-danger' : undefined}>
+          {links.length ? `已关联 ${links.length} 个目录` : missing ? '请关联项目：在前端或后端添加一个本地目录。' : '在前端或后端添加一个本地目录即可。'}
         </FieldDescription>
       </div>
       <div className="divide-y rounded-lg border">
@@ -93,8 +94,8 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
                   </Button>
                 )}
                 <Button type="button" variant={projects.length ? 'ghost' : 'secondary'} size="sm" aria-label={`${group.label}导入目录`}
-                  disabled={!!picking} onClick={() => void pick(group.id)}>
-                  <FolderOpen />{picking === group.id ? '选择中…' : '导入目录'}
+                  disabled={!!picking} isPending={picking === group.id} onClick={() => void pick(group.id)}>
+                  {picking !== group.id && <FolderOpen />}{picking === group.id ? '导入中…' : '导入目录'}
                 </Button>
               </div>
             </div>

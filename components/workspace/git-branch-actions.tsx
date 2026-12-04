@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GitBranch } from '../../lib/mygo'
 import { Alert, AlertDescription } from '../ui/alert'
@@ -44,5 +44,23 @@ export function GitIssues({ issues, children }: { issues: string[], children?: R
         {children && <div className="mt-2 flex flex-wrap items-center gap-2">{children}</div>}
       </AlertDescription>
     </Alert>
+  )
+}
+
+// 异常用警告样式；中性提示用默认样式。操作按钮跟在最后一块下面。
+export function GitAlerts({ issues, notices, children }: { issues: string[], notices: string[], children?: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      {issues.length > 0 && <GitIssues issues={issues}>{!notices.length && children}</GitIssues>}
+      {notices.length > 0 && (
+        <Alert>
+          <Info aria-hidden="true" />
+          <AlertDescription>
+            <ul className="space-y-1">{notices.map(notice => <li className="wrap-anywhere" key={notice}>{notice}</li>)}</ul>
+            {children && <div className="mt-2 flex flex-wrap items-center gap-2">{children}</div>}
+          </AlertDescription>
+        </Alert>
+      )}
+    </div>
   )
 }

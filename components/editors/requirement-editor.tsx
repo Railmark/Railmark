@@ -18,12 +18,14 @@ interface EditorProps {
   projects: Project[]
   requirements: Requirement[]
   onClose: () => void
+  onBrowserSettings?: () => void
   onSaved: (id: number, versionId: number) => void
 }
 
-export function RequirementEditor({ versionId, versions, projects, requirements, onClose, onSaved }: EditorProps) {
+export function RequirementEditor({ versionId, versions, projects, requirements, onClose, onBrowserSettings, onSaved }: EditorProps) {
   const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(versionId, projects)
   const [imported, setImported] = useState(false)
+  const [projectsMissing, setProjectsMissing] = useState(false)
   const [view, setView] = useState<'initial' | 'import' | 'form'>('initial')
   const [importFooter, setImportFooter] = useState<HTMLDivElement | null>(null)
   const importing = view === 'import'
@@ -58,9 +60,16 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
       )}
       submitLabel="创建需求" busy={busy} dirty={dirty} error={error} onClose={onClose}
       footerActions={importing ? <div ref={setImportFooter} className="contents" /> : undefined}
-      submitDisabled={importing} onBack={importing ? showForm : undefined}
+      submitDisabled={importing || !draft.title.trim()} onBack={importing ? showForm : undefined}
       onSubmit={async event => {
         event.preventDefault()
+        if (!links.length) {
+          setProjectsMissing(true)
+          const field = document.querySelector<HTMLElement>('[aria-labelledby="request-projects"] button:not([disabled])')
+          field?.scrollIntoView({ block: 'center' })
+          field?.focus({ preventScroll: true })
+          return undefined
+        }
         const id = await save(Desk.saveRequirement)
         return id ? () => onSaved(id, draft.versionId) : undefined
       }}>
@@ -75,12 +84,13 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
           <RequirementBackgroundField value={draft.background} onChange={background => update({ background })} compact />
           <RequirementImplementationField value={draft.implementation} onChange={implementation => update({ implementation })} />
         </RequirementFields>
-        <ProjectFieldset projects={projects} requirements={requirements} links={links} onChange={setProjects} error={error} />
+        <ProjectFieldset projects={projects} requirements={requirements} links={links} onChange={setProjects} error={error}
+          missing={projectsMissing} />
         <RequirementExtraFields key={imported ? 'imported' : 'manual'} draft={draft} onChange={update} />
       </fieldset>
       {view !== 'initial' && <div ref={importPane} hidden={!importing} tabIndex={-1} role="group"
         aria-label="文档导入" className="outline-none">
-        <DocumentImport current={draft} footer={importing ? importFooter : null} onApply={fields => {
+        <DocumentImport current={draft} footer={importing ? importFooter : null} onOpenSettings={onBrowserSettings} onApply={fields => {
           update(fields)
           setImported(true)
           focusTitle.current = true

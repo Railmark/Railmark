@@ -38,7 +38,7 @@ func GenerateDraft(ctx context.Context, provider string, document Document) (Dra
 资料 JSON：` + string(payload)
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
-	out, err := runAgent(ctx, provider, workspace, state, prompt, draftSchema, false)
+	out, err := runAgent(ctx, provider, workspace, state, prompt, draftSchema, agentText)
 	if err != nil {
 		return Draft{}, err
 	}

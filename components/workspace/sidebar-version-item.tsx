@@ -1,46 +1,133 @@
-import { Pencil, Tag, Trash2 } from 'lucide-react'
-import { useRef } from 'react'
+import { FieldError } from '@heroui/react/field-error'
+import { TextField } from '@heroui/react/textfield'
+import { GripVertical, PackageCheck, Pencil, Pin, PinOff, Tag, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import type { Version } from '../../lib/mygo'
+import { useWorkspace } from '../../lib/workspace-store'
+import { cn, readableError } from '../../lib/utils'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '../ui/context-menu'
-import { SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar-items'
+import { Input } from '../ui/input'
 
-export function SidebarVersionItem({ version, active, onOpen, onEdit, onDelete }: {
+export function SidebarVersionItem({ version, canDrag, renaming, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
   version: Version
-  active: boolean
-  onOpen: () => void
+  canDrag: boolean
+  renaming: boolean
   onEdit: () => void
-  onDelete: (trigger: HTMLButtonElement | null) => void
+  onDelete: (trigger: HTMLElement | null) => void
+  onRename: () => void
+  onRenamed: () => void
+  onCancelRename: () => void
+  onPin: (pinned: boolean) => void
+  onMoveState: (state: string) => void
 }) {
-  const trigger = useRef<HTMLButtonElement>(null)
+  const trigger = useRef<HTMLDivElement>(null)
   const afterClose = useRef<(() => void) | null>(null)
 
   return (
-    <SidebarMenuItem>
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <SidebarMenuButton ref={trigger} type="button" isActive={active} aria-current={active ? 'page' : undefined}
-            className="select-none data-[state=open]:bg-sidebar-accent" onClick={onOpen}>
-            <Tag aria-hidden="true" />
-            <span className="font-mono" title={version.name}>{version.name}</span>
-          </SidebarMenuButton>
-        </ContextMenuTrigger>
-        <ContextMenuContent aria-label={`版本 ${version.name} 的操作`} className="data-[state=closed]:animate-none! motion-reduce:animate-none!"
-          onCloseAutoFocus={event => {
-            event.preventDefault()
-            trigger.current?.focus({ preventScroll: true })
-            const action = afterClose.current
-            afterClose.current = null
-            action?.()
-          }}>
-          <ContextMenuItem onSelect={() => { afterClose.current = onEdit }}>
-            <Pencil aria-hidden="true" />编辑版本
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" onSelect={() => { afterClose.current = () => onDelete(trigger.current) }}>
-            <Trash2 aria-hidden="true" />删除版本
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
-    </SidebarMenuItem>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div ref={trigger} tabIndex={-1} className="flex min-w-0 flex-1 items-center gap-1.5 outline-none">
+          {canDrag && !renaming && (
+            <GripVertical aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
+          <Tag aria-hidden="true" className="size-4 shrink-0" />
+          {renaming ? (
+            <VersionNameEditor version={version} onSaved={onRenamed} onCancel={onCancelRename} />
+          ) : (
+            <span className="min-w-0 flex-1 truncate font-mono" title={version.name}>{version.name}</span>
+          )}
+          {version.pinned && !renaming && <Pin aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label={`版本 ${version.name} 的操作`} className="text-sm data-[state=closed]:animate-none! motion-reduce:animate-none! [&_svg]:size-4"
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          trigger.current?.focus({ preventScroll: true })
+          const action = afterClose.current
+          afterClose.current = null
+          action?.()
+        }}>
+        <ContextMenuItem textValue="重命名" onSelect={() => { afterClose.current = onRename }}>
+          <TextCursorInput aria-hidden="true" className="size-4" />重命名
+        </ContextMenuItem>
+        <ContextMenuItem textValue={version.pinned ? '取消置顶' : '置顶'} onSelect={() => { afterClose.current = () => onPin(!version.pinned) }}>
+          {version.pinned ? <PinOff aria-hidden="true" className="size-4" /> : <Pin aria-hidden="true" className="size-4" />}
+          {version.pinned ? '取消置顶' : '置顶'}
+        </ContextMenuItem>
+        <ContextMenuItem textValue={version.state === 'released' ? '移回进行中' : '标记为已发布'} onSelect={() => { afterClose.current = () => onMoveState(version.state === 'released' ? 'open' : 'released') }}>
+          {version.state === 'released'
+            ? <Undo2 aria-hidden="true" className="size-4" />
+            : <PackageCheck aria-hidden="true" className="size-4" />}
+          {version.state === 'released' ? '移回进行中' : '标记为已发布'}
+        </ContextMenuItem>
+        <ContextMenuItem textValue="编辑版本" onSelect={() => { afterClose.current = onEdit }}>
+          <Pencil aria-hidden="true" className="size-4" />编辑版本
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem textValue="删除版本" variant="destructive" onSelect={() => { afterClose.current = () => onDelete(trigger.current) }}>
+          <Trash2 aria-hidden="true" className="size-4" />删除版本
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
+function VersionNameEditor({ version, onSaved, onCancel }: {
+  version: Version
+  onSaved: () => void
+  onCancel: () => void
+}) {
+  const saveVersion = useWorkspace(state => state.saveVersion)
+  const [name, setName] = useState(version.name)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const skipBlur = useRef(false)
+  const closed = useRef(false)
+
+  async function commit(): Promise<void> {
+    const next = name.trim()
+    if (!next) {
+      setError('请填写版本名称')
+      return
+    }
+    if (next === version.name) {
+      closed.current = true
+      onSaved()
+      return
+    }
+    if (busy) return
+    setBusy(true)
+    try {
+      await saveVersion({ ...version, name: next })
+      setError('')
+      closed.current = true
+      onSaved()
+    } catch (error) {
+      setError(readableError(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <TextField aria-label="版本名称" value={name} isInvalid={!!error} isDisabled={busy} variant="secondary"
+      className="min-w-0 flex-1" onChange={value => { setName(value); setError('') }}
+      onKeyDown={event => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          void commit()
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          skipBlur.current = true
+          closed.current = true
+          onCancel()
+        }
+      }}
+      onBlur={() => { if (closed.current || skipBlur.current) { skipBlur.current = false; return } void commit() }}>
+      <Input autoFocus fullWidth className={cn('font-mono')}
+        onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()} />
+      <FieldError className="text-xs">{error}</FieldError>
+    </TextField>
   )
 }

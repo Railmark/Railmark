@@ -2,6 +2,7 @@
 
 import { CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
 import type { Project, Requirement, Version } from '../../lib/mygo'
+import { unmergedDeliveries, useDeliveryGit } from '../../lib/delivery-git'
 import type { GitRequest } from '../../lib/types'
 import { deliveryIssues, requirementMatches, versionDates } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
@@ -34,6 +35,7 @@ export function VersionView(props: VersionProps) {
   const { query, projectId, state, category, showIssues } = filters
   const { checks, checking, recentlyChecked, error, refresh } = useVersionGitOverview(version.id, requirements)
   const dates = versionDates(version)
+  const unmerged = useDeliveryGit(state => unmergedDeliveries(state.versions[version.id]))
 
   const problemProjects = new Set<number>()
   const versionProjects = new Set<number>()
@@ -74,7 +76,7 @@ export function VersionView(props: VersionProps) {
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <VersionSummary total={requirements.length} done={requirements.filter(item => item.state === 'done').length}
-            issues={problemProjects.size} affectedRequirements={issueRequirements.size}
+            issues={problemProjects.size} affectedRequirements={issueRequirements.size} unmerged={unmerged}
             showIssues={showIssues} onIssues={showIssues => setFilters(version.id, { ...filters, showIssues })} />
           {dates && (
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

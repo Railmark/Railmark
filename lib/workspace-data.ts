@@ -51,14 +51,11 @@ export function resolveGitRequest(data: Workspace | null, request?: GitRequest):
   return undefined
 }
 
+// 需要处理的异常：计入异常数，按警告样式显示。
 export function deliveryIssues(delivery: Delivery, git?: GitStatus): string[] {
+  if (!git) return []
+  if (git.issue) return [git.issue]
   const issues: string[] = []
-  if (delivery.conflicts.length) issues.push(`绑定分支 ${delivery.branch} 也关联到版本 ${delivery.conflicts.join('、')}`)
-  if (!git) return issues
-  if (git.issue) return [...issues, git.issue]
-  if (delivery.branch && localBranchName(delivery.branch) !== git.branch) {
-    issues.push(`本地检出 ${git.branch || '分离 HEAD'}，需求绑定 ${delivery.branch}`)
-  }
   if (pushTargetNeedsReview(delivery, git)) {
     issues.push(`推送目标待确认，预期为 ${delivery.pushTarget}`)
   } else if (delivery.pushTarget && git.pushTarget && delivery.pushTarget !== git.pushTarget) {
@@ -66,4 +63,14 @@ export function deliveryIssues(delivery: Delivery, git?: GitStatus): string[] {
   }
   if (git.conflicted) issues.push(`工作区有 ${git.conflicted} 个冲突项`)
   return issues
+}
+
+// 仅供参考的中性提示：分支同时被其他版本使用、本地检出和绑定分支不同，不计入异常数。
+export function deliveryNotices(delivery: Delivery, git?: GitStatus): string[] {
+  const notices: string[] = []
+  if (delivery.conflicts.length) notices.push(`绑定分支 ${delivery.branch} 也关联到版本 ${delivery.conflicts.join('、')}`)
+  if (git && !git.issue && delivery.branch && localBranchName(delivery.branch) !== git.branch) {
+    notices.push(`本地检出 ${git.branch || '分离 HEAD'}，需求绑定 ${delivery.branch}`)
+  }
+  return notices
 }

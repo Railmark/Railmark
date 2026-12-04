@@ -41,6 +41,22 @@ func (d *Desk) SaveVersion(ctx context.Context, input railmark.Version) (int64, 
 	return d.store.SaveVersion(ctx, input)
 }
 
+func (d *Desk) ReorderVersions(ctx context.Context, placements []railmark.VersionPlacement) (railmark.Workspace, error) {
+	return d.store.ReorderVersions(ctx, placements)
+}
+
+func (d *Desk) PinVersion(ctx context.Context, id int64, pinned bool) (railmark.Workspace, error) {
+	return d.store.PinVersion(ctx, id, pinned)
+}
+
+func (d *Desk) VersionSortMode(ctx context.Context) (string, error) {
+	return d.store.VersionSortMode(ctx)
+}
+
+func (d *Desk) SetVersionSortMode(ctx context.Context, mode string) error {
+	return d.store.SetVersionSortMode(ctx, mode)
+}
+
 func (d *Desk) DeleteVersion(ctx context.Context, id int64, name string, requirementCount int) (railmark.Workspace, error) {
 	return d.store.DeleteVersion(ctx, id, name, requirementCount)
 }
@@ -97,6 +113,10 @@ func (d *Desk) InspectGit(ctx context.Context, directoryID int64, baseBranch str
 		return railmark.GitSnapshot{}, err
 	}
 	return railmark.InspectGit(ctx, dir, baseBranch, true), nil
+}
+
+func (d *Desk) RefreshGit(ctx context.Context, directoryID int64, baseBranch string) (railmark.GitSnapshot, error) {
+	return d.store.RefreshGit(ctx, directoryID, baseBranch)
 }
 
 func (d *Desk) GitBranches(ctx context.Context, directoryID int64, path string) ([]railmark.GitBranch, error) {

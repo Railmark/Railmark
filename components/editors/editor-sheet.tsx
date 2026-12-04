@@ -6,7 +6,6 @@ import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { FieldSet } from '../ui/field'
 import { ErrorLine } from '../ui/form-parts'
-import { Spinner } from '../ui/spinner'
 import { ScrollArea } from '../ui/scroll-area'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '../ui/sheet'
 
@@ -132,9 +131,9 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
             {footerActions ?? <>
               <Button variant="ghost" type="button" onClick={onInterrupt ?? cancel} disabled={busy || !open}>{cancelLabel}</Button>
               <Tooltip delay={400} isDisabled={!canSubmit}>
-                <Button type="submit" disabled={!canSubmit}>
-                  {busy && <Spinner aria-hidden="true" />}
-                  {busy ? '正在保存…' : submitLabel}
+                <Button type="submit" variant={canSubmit || busy ? 'default' : 'secondary'} isPending={busy}
+                  disabled={!canSubmit && !busy}>
+                  {busy ? (submitLabel.startsWith('正在') ? submitLabel : '正在保存…') : submitLabel}
                 </Button>
                 <Tooltip.Content>快捷提交（⌘ + Enter 或 Ctrl + Enter）</Tooltip.Content>
               </Tooltip>

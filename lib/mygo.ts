@@ -104,6 +104,7 @@ export interface GitSnapshot {
   moreRelease: boolean;
   branches: GitBranch[];
   branchesIssue: string;
+  fetchError: string;
 }
 
 export interface LogEntry {
@@ -170,6 +171,13 @@ export interface Version {
   startDate: string;
   releaseDate: string;
   description: string;
+  sortOrder: number;
+  pinned: boolean;
+}
+
+export interface VersionPlacement {
+  id: number;
+  state: string;
 }
 
 export interface Workspace {
@@ -178,6 +186,7 @@ export interface Workspace {
   projects: Project[];
   lastVersionId: number;
   projectGrouping: boolean;
+  versionSortMode: string;
 }
 
 // ---- Services ----
@@ -237,8 +246,17 @@ export const Desk = {
   pickDirectory(): Promise<DirectoryPreview> {
     return call("Desk.PickDirectory");
   },
+  pinVersion(id: number, pinned: boolean): Promise<Workspace> {
+    return call("Desk.PinVersion", id, pinned);
+  },
+  refreshGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
+    return call("Desk.RefreshGit", directoryID, baseBranch);
+  },
   renameProject(id: number, name: string): Promise<void> {
     return call("Desk.RenameProject", id, name);
+  },
+  reorderVersions(placements: VersionPlacement[]): Promise<Workspace> {
+    return call("Desk.ReorderVersions", placements);
   },
   saveRequirement(input: SaveRequirementInput): Promise<number> {
     return call("Desk.SaveRequirement", input);
@@ -255,11 +273,17 @@ export const Desk = {
   setProjectGrouping(enabled: boolean): Promise<void> {
     return call("Desk.SetProjectGrouping", enabled);
   },
+  setVersionSortMode(mode: string): Promise<void> {
+    return call("Desk.SetVersionSortMode", mode);
+  },
   updateDeliveryField(id: number, directoryID: number, group: string, field: string, value: string): Promise<Workspace> {
     return call("Desk.UpdateDeliveryField", id, directoryID, group, field, value);
   },
   updateRequirementState(id: number, state: string): Promise<Workspace> {
     return call("Desk.UpdateRequirementState", id, state);
+  },
+  versionSortMode(): Promise<string> {
+    return call("Desk.VersionSortMode");
   },
   workspace(): Promise<Workspace> {
     return call("Desk.Workspace");

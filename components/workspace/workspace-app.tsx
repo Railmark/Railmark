@@ -7,6 +7,8 @@ import { readableError } from '../../lib/utils';
 import { resolveGitRequest } from '../../lib/workspace-data';
 import { useWorkspace } from '../../lib/workspace-store';
 import { AISettingsPage } from '../automation/ai-settings-page';
+import { detectAutomation } from '../automation/automation-settings-state';
+import { BrowserSettingsPage } from '../automation/browser-settings-page';
 import type { ProjectEditorInput } from '../editors/project-editor';
 import { ProjectEditor } from '../editors/project-editor';
 import { RequirementEditor } from '../editors/requirement-editor';
@@ -24,7 +26,8 @@ import { RequirementDetail } from './requirement-detail';
 import { SearchDialog } from './search-dialog';
 import { Sidebar } from './sidebar';
 import { VersionView } from './version-view';
-import { useAISettingsRoute } from './use-ai-settings-route';
+import { SettingsIsland } from './settings-island';
+import { useAISettingsRoute, useBrowserSettingsRoute } from './use-ai-settings-route';
 import { useWorkspaceNavigation } from './use-workspace-navigation';
 import { WorkspacePanels } from './workspace-panels';
 import { WorkspaceToolbar } from './workspace-toolbar';
@@ -50,6 +53,8 @@ export function WorkspaceApp() {
   const [picking, setPicking] = useState(false);
   const [actionError, setActionError] = useState('');
   const aiSettings = useAISettingsRoute();
+  const browserSettings = useBrowserSettingsRoute();
+  const settingsOpen = aiSettings.open || browserSettings.open;
   const git = useMemo(() => resolveGitRequest(data, gitRequest), [data, gitRequest]);
   const version = data?.versions.find((item) => item.id === versionId);
   const requirement = data?.requirements.find((item) => item.id === requirementId);
@@ -64,8 +69,10 @@ export function WorkspaceApp() {
     void reload().catch(() => {});
   }, [reload]);
 
+  useEffect(() => { void detectAutomation(); }, []);
+
   useEffect(() => {
-    if (!data || modalOpen || aiSettings.open) return;
+    if (!data || modalOpen || settingsOpen) return;
     function search(event: KeyboardEvent): void {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return;
@@ -75,10 +82,11 @@ export function WorkspaceApp() {
     }
     window.addEventListener('keydown', search);
     return () => window.removeEventListener('keydown', search);
-  }, [data, modalOpen, aiSettings.open]);
+  }, [data, modalOpen, settingsOpen]);
 
   function showWorkspace(action: () => void): void {
     aiSettings.close(false);
+    browserSettings.close(false);
     action();
   }
 
@@ -113,21 +121,23 @@ export function WorkspaceApp() {
   return (
     <SidebarProvider className={styles.layout}>
       <WorkspaceToolbar
-        area={aiSettings.open ? 'AI 设置' : breadcrumb}
-        context={aiSettings.open ? undefined : context}
-        details={!aiSettings.open && view === 'requirement'}
+        area={aiSettings.open ? 'AI 设置' : browserSettings.open ? '网页读取' : breadcrumb}
+        context={settingsOpen ? undefined : context}
+        details={!settingsOpen && view === 'requirement'}
         onHome={projectView ? showProjects : showDashboard}
         onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
         loaded={!!data}
         onActionError={setActionError}
         aiSettingsOpen={aiSettings.open}
         onAISettings={aiSettings.show}
+        browserSettingsOpen={browserSettings.open}
+        onBrowserSettings={browserSettings.show}
       />
       <div className={styles.workspace}>
         <Sidebar
           versions={data?.versions ?? []}
           versionId={versionId}
-          view={aiSettings.open ? undefined : view}
+          view={settingsOpen ? undefined : view}
           onDashboard={() => showWorkspace(showDashboard)}
           onVersion={id => showWorkspace(() => showVersion(id))}
           onNewVersion={() => showWorkspace(() => editVersion(0))}
@@ -135,17 +145,11 @@ export function WorkspaceApp() {
           onProjects={() => showWorkspace(showProjects)}
         />
         <SidebarInset className='min-h-0 min-w-0 bg-transparent'>
-          {aiSettings.open && (
-            <ScrollArea className={`${styles.island} flex-1`} viewportProps={{ className: '[&>div]:block!' }}>
-              <div className={styles.content}>
-                <div className='space-y-3'>
-                  {actionError && <ErrorLine message={actionError} />}
-                  <AISettingsPage onBack={() => aiSettings.close()} />
-                </div>
-              </div>
-            </ScrollArea>
-          )}
-          <WorkspacePanels hidden={aiSettings.open} request={git} onClose={() => setGit(undefined)}
+          {settingsOpen && <SettingsIsland error={actionError}>
+            {aiSettings.open ? <AISettingsPage onBack={() => aiSettings.close()} />
+              : <BrowserSettingsPage onBack={() => browserSettings.close()} />}
+          </SettingsIsland>}
+          <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
             onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
             <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
               className='grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden'>
@@ -265,6 +269,7 @@ export function WorkspaceApp() {
           projects={data.projects}
           requirements={data.requirements}
           onClose={() => setCreatingRequirement(false)}
+          onBrowserSettings={() => { setCreatingRequirement(false); browserSettings.show(); }}
           onSaved={(id, targetVersion) => {
             setCreatingRequirement(false);
             reloadThen(() => showVersion(targetVersion, id));

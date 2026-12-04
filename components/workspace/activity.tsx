@@ -21,17 +21,21 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
   const saveNote = useNoteDrafts(state => state.saveNote)
   const [error, setError] = useState('')
   const [result, setResult] = useState<LogEntry[]>()
+  const [loadError, setLoadError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (saving) return
     let ignore = false
     Desk.logs(id).then(entries => {
-      if (!ignore) setResult(entries)
+      if (ignore) return
+      setResult(entries)
+      setLoadError('')
     }).catch(error => {
-      if (!ignore) setError(readableError(error))
+      if (!ignore) setLoadError(readableError(error))
     })
     return () => { ignore = true }
-  }, [id, saving, updatedAt])
+  }, [id, saving, updatedAt, attempt])
 
   async function addNote(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -64,6 +68,12 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
           <ErrorLine message={error} />
         </form>
         <Separator className="my-2.5" />
+        {loadError && (
+          <div className="mb-2 space-y-2">
+            <ErrorLine message={`日志读取失败：${loadError}`} />
+            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+          </div>
+        )}
         <ol className="divide-y">
           {result?.map(entry => (
             <li key={entry.id} className="py-2 first:pt-0 last:pb-0">
@@ -74,7 +84,7 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
               <p className="text-base leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.text}</p>
             </li>
           ))}
-          {!result && !error && <li className="py-3 text-muted-foreground">正在读取日志…</li>}
+          {!result && !loadError && <li className="py-3 text-muted-foreground">正在读取日志…</li>}
           {result?.length === 0 && <li className="py-3 text-muted-foreground">暂无日志</li>}
         </ol>
       </CardContent>

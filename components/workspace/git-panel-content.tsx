@@ -3,28 +3,31 @@
 import { GitPullRequestArrow } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
+import { recordFetch, useDeliveryGit } from '../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../lib/git-checks'
 import { Desk } from '../../lib/mygo'
 import type { GitBranch as Branch, GitHistory, GitSnapshot, Requirement } from '../../lib/mygo'
 import type { GitRequest } from '../../lib/types'
 import { readableError } from '../../lib/utils'
-import { deliveryIssues, displayDate, localBranchName } from '../../lib/workspace-data'
+import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
 import { ErrorLine } from '../ui/form-parts'
 import { ResizablePanel, ResizablePanelGroup } from '../ui/resizable'
-import { ConfirmGitMerge, GitIssues, gitActionLabels } from './git-branch-actions'
+import { ConfirmGitMerge, GitAlerts, gitActionLabels } from './git-branch-actions'
 import type { GitBranchAction } from './git-branch-actions'
 import { GitBranches } from './git-branches'
 import { GitColumnHandle } from './git-column-handle'
 import { GitConflictLinks } from './git-conflict-links'
-import type { GitCommitGroup } from './git-commits'
 import { GitHistoryPane } from './git-history-pane'
 import { GitMetadata } from './git-metadata'
 import { GitPanelFooter } from './git-panel-footer'
+import { gitCommitGroups } from './git-panel-groups'
 import { GitScrollArea } from './git-scroll-area'
 
-export function GitPanelContent({ request, onClose, onProject, onConflict }: {
+export function GitPanelContent({ request, maximized, onMaximize, onClose, onProject, onConflict }: {
   request: GitRequest
+  maximized: boolean
+  onMaximize: () => void
   onClose: () => void
   onProject: (id: number, source: GitRequest) => void
   onConflict: (requirement: Requirement, source: GitRequest) => void
@@ -32,6 +35,8 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
   const { directoryId, delivery, resume } = request
   const base = delivery?.baseBranch ?? ''
   const [refresh, setRefresh] = useState(0)
+  const [fetchAt, setFetchAt] = useState(-1)
+  const fetchError = useDeliveryGit(state => state.fetchErrors[directoryId])
   const [data, setData] = useState<{ refresh: number, snapshot?: GitSnapshot, error?: string }>()
   const [chosenRef, selectBranch] = useState(resume?.branchRef)
   const [branchData, setBranchData] = useState<{ ref: string, refresh: number, history?: GitHistory, error?: string }>()
@@ -50,6 +55,7 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
   const latest = useGitChecks(state => state.checks[directoryId])
   const status = latest?.status ?? snapshot
   const checking = data?.refresh !== refresh
+  const fetching = checking && fetchAt === refresh
   const operationsDisabled = checking || Boolean(pending || data?.error)
   const bound = localBranchName(delivery?.branch ?? '')
   const boundBranch = bound ? snapshot?.branches.find(item => !item.remote && item.name === bound) : undefined
@@ -65,33 +71,11 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
   const loading = checking || Boolean(branch && history?.refresh !== refresh)
   const issues = delivery ? deliveryIssues(delivery, status) : status?.issue ? [status.issue] : []
   if (!delivery && status?.conflicted) issues.push(`工作区有 ${status.conflicted} 个冲突项`)
+  const notices = delivery ? deliveryNotices(delivery, status) : []
   if (bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch) {
     issues.push(`本地找不到需求绑定分支 ${bound}`)
   }
-  const groups: GitCommitGroup[] = []
-  const comparison = history?.history?.comparison
-  if (snapshot && base && (!branch || !history?.error)) {
-    const error = branch ? comparison?.issue : snapshot.baseIssue
-    groups.push({
-      title: `${branchLabel} 相对 ${base} 的提交`,
-      head: branch ? history?.history?.head : snapshot.head,
-      exclude: branch ? comparison?.base : snapshot.releaseBase,
-      commits: error ? undefined : branch ? comparison?.commits : snapshot.releaseCommits,
-      more: branch ? comparison?.more : snapshot.moreRelease,
-      error, empty: '当前查看的分支没有额外提交',
-    })
-  }
-  if (branch) {
-    groups.push({
-      title: branch.ref === boundRef ? `需求绑定分支 · ${branch.name}` : `正在查看 · ${branch.name}`,
-      head: history?.history?.head, commits: history?.history?.commits, more: history?.history?.more, error: history?.error,
-    })
-  } else if (snapshot) {
-    groups.push({
-      title: `当前检出 · ${branchLabel}`, head: snapshot.head,
-      commits: snapshot.commits, more: snapshot.moreCommits, error: snapshot.historyIssue,
-    })
-  }
+  const groups = gitCommitGroups({ snapshot, base, branch, history, boundRef, branchLabel })
 
   useEffect(() => {
     const active = document.activeElement
@@ -106,7 +90,9 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
     let ignore = false
     const order = beginGitCheck()
     requested.current = order
-    Desk.inspectGit(directoryId, base).then(snapshot => {
+    const fetch = fetchAt === refresh
+    void (fetch ? Desk.refreshGit(directoryId, base) : Desk.inspectGit(directoryId, base)).then(snapshot => {
+      if (fetch) recordFetch(directoryId, snapshot.issue ? '' : snapshot.fetchError)
       if (!ignore) {
         publishGitChecks(order, [snapshot])
         setData({ refresh, snapshot })
@@ -115,7 +101,7 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
       if (!ignore) setData(current => ({ refresh, snapshot: current?.snapshot, error: readableError(error) }))
     })
     return () => { ignore = true }
-  }, [directoryId, base, refresh])
+  }, [directoryId, base, refresh, fetchAt])
 
   useEffect(() => {
     if (latest && latest.order > requested.current && !checking) setRefresh(value => value + 1)
@@ -167,7 +153,8 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
   function refreshGit(): void {
     setActionError('')
     setNotice('')
-    setRefresh(value => value + 1)
+    setFetchAt(refresh + 1)
+    setRefresh(refresh + 1)
   }
 
   function copyBranch(value: string): void {
@@ -235,9 +222,9 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
                 header={<GitMetadata request={request} snapshot={snapshot} status={status ?? snapshot}
                   mergeMaster={master && (() => requestBranchAction({ kind: 'merge', branch: master }))}
                   operationsDisabled={operationsDisabled} />}>
-                {issues.length > 0 && (
+                {issues.length + notices.length > 0 && (
                   <div className="px-2.5 py-1.5">
-                    <GitIssues issues={issues}>
+                    <GitAlerts issues={issues} notices={notices}>
                       {boundBranch && boundRef !== currentRef && (
                         <Button type="button" size="xs" variant="outline" disabled={operationsDisabled}
                           onClick={() => {
@@ -255,7 +242,7 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
                             showBranch(boundRef)
                           }}>查看需求绑定分支</Button>
                       )}
-                    </GitIssues>
+                    </GitAlerts>
                   </div>
                 )}
               </GitHistoryPane>
@@ -265,17 +252,19 @@ export function GitPanelContent({ request, onClose, onProject, onConflict }: {
           <GitScrollArea viewportProps={{ ref: historyViewport }}>
             <div className="space-y-2 p-3">
               {checking && <p role="status" className="text-muted-foreground">正在读取本地 Git 状态…</p>}
-              {issues.length > 0 && <GitIssues issues={issues}>
+              {issues.length + notices.length > 0 && <GitAlerts issues={issues} notices={notices}>
                 <GitConflictLinks request={request} onOpen={openConflict} />
-              </GitIssues>}
+              </GitAlerts>}
             </div>
           </GitScrollArea>
         )}
       </div>
       <GitPanelFooter heading={heading} name={request.name} path={request.path}
         status={pending ? gitActionLabels[pending].pending
-          : notice || (loading ? '读取中…' : data?.error || history?.error ? '读取失败' : snapshot ? displayDate(snapshot.checkedAt, 'time') : '')}
+          : notice || (fetching ? '正在拉取远端…' : loading ? '读取中…' : data?.error || history?.error ? '读取失败'
+            : fetchError || (snapshot ? displayDate(snapshot.checkedAt, 'time') : ''))}
         loading={loading} busy={Boolean(pending)} onRefresh={refreshGit} onDirectory={openDirectory} onClose={close}
+        maximized={maximized} onMaximize={onMaximize}
         onProject={delivery && (() => onProject(delivery.projectId, resumeRequest('git-view-project')))} />
       {merge && <ConfirmGitMerge source={merge.source} target={merge.target} onClose={() => setMerge(undefined)}
         onConfirm={() => {

@@ -28,11 +28,14 @@ func (d *Automation) SetDefaultProvider(ctx context.Context, provider string) er
 	return d.desk.store.SetAutomationProvider(ctx, provider)
 }
 
-func (d *Automation) ReadRequirementDocument(ctx context.Context, source string, progress *mygo.Channel[string]) (automation.Document, error) {
-	if err := progress.Send("正在读取钉钉文档…"); err != nil {
-		return automation.Document{}, err
+func (d *Automation) ReadRequirementDocument(ctx context.Context, provider, source string, progress *mygo.Channel[string]) (automation.Document, error) {
+	if !automation.IsDingTalkLink(source) {
+		if !d.busy.TryLock() {
+			return automation.Document{}, errors.New("已有 CLI 任务正在运行")
+		}
+		defer d.busy.Unlock()
 	}
-	return automation.ReadDocument(ctx, source)
+	return automation.ReadDocument(ctx, provider, source, func(value string) { _ = progress.Send(value) })
 }
 
 func (d *Automation) GenerateRequirementDraft(ctx context.Context, provider string, document automation.Document, progress *mygo.Channel[string]) (automation.Draft, error) {

@@ -18,7 +18,7 @@ export function GitConflictLinks({ request, onOpen }: { request: GitRequest, onO
   if (!conflicts.length) return null
 
   return (
-    <ul aria-label="绑定同一分支的需求" className="mt-2 flex flex-wrap gap-1">
+    <ul aria-label="同分支关联需求" className="mt-2 flex flex-wrap gap-1">
       {conflicts.map(item => (
         <li key={item.id} className="min-w-0 max-w-full">
           <Button type="button" id={`git-conflict-${item.id}`} variant="outline" size="xs"

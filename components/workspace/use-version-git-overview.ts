@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { loadDeliveryGit } from '../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../lib/git-checks'
 import { Desk } from '../../lib/mygo'
 import type { Requirement } from '../../lib/mygo'
@@ -8,6 +9,8 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   const checks = useGitChecks(state => state.checks)
   const directories = new Set(requirements.flatMap(item => item.projects.map(project => project.directoryId)))
   const directoryKey = [...directories].sort((a, b) => a - b).join(',')
+  const deliveryKey = requirements.flatMap(item => item.projects.map(project =>
+    `${item.id}:${project.directoryId}:${project.group}:${project.branch}:${project.baseBranch}`)).join('|')
   const [revision, setRevision] = useState(0)
   const [acknowledged, setAcknowledged] = useState(0)
   const [result, setResult] = useState<{ directoryKey: string, revision: number, error?: string }>()
@@ -20,15 +23,15 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
     if (!directoryKey) return
     const order = beginGitCheck()
     let active = true
-    Desk.gitOverview(versionId).then(values => {
-      if (!active) return
-      publishGitChecks(order, values)
-      setResult({ directoryKey, revision })
+    Promise.all([Desk.gitOverview(versionId).then(values => {
+      if (active) publishGitChecks(order, values)
+    }), loadDeliveryGit(versionId)]).then(() => {
+      if (active) setResult({ directoryKey, revision })
     }).catch(error => {
       if (active) setResult({ directoryKey, revision, error: readableError(error) })
     })
     return () => { active = false }
-  }, [versionId, directoryKey, revision])
+  }, [versionId, directoryKey, deliveryKey, revision])
 
   useEffect(() => {
     if (!recentlyChecked) return

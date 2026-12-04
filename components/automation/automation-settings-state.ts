@@ -69,10 +69,18 @@ const useAutomationSettings = create<AutomationSettings>((set, get) => ({
   },
 }))
 
+// 应用启动时检测一次；之后各页面复用结果，需要时点「重新检测」。
+export function detectAutomation(): Promise<void> {
+  return useAutomationSettings.getState().detect()
+}
+
 export function useAutomationConfiguration() {
   const settings = useAutomationSettings()
   const { detect, load } = settings
-  useEffect(() => { void load(); void detect() }, [detect, load])
+  useEffect(() => {
+    void load()
+    if (!useAutomationSettings.getState().capabilities) void detect()
+  }, [detect, load])
 
   return {
     ...settings,

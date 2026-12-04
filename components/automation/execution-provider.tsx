@@ -20,13 +20,17 @@ export function ExecutionProvider({ settings }: { settings: ReturnType<typeof us
       {error ? (
         <div className="space-y-1">
           <ErrorLine message={preferenceError ? `无法读取 AI 设置：${preferenceError}` : `无法检测 CLI：${detectionError}`} />
-          <Button type="button" variant="outline" size="xs" disabled={busy} onClick={() => { void load(); void detect() }}>重试</Button>
+          <Button type="button" variant="outline" size="xs" isPending={busy} disabled={busy} onClick={() => { void load(); void detect() }}>
+            {busy ? '正在检查…' : '重试'}
+          </Button>
         </div>
       ) : providerLabel && !available && (
         busy ? <p className="text-xs text-muted-foreground" role="status">正在检查执行工具…</p>
           : <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-xs text-muted-foreground">未找到 {providerLabel}。安装后可重新检测，也可在顶部「AI 设置」切换。</p>
-              <Button type="button" variant="outline" size="xs" onClick={() => void detect()}>重新检测</Button>
+              <Button type="button" variant="outline" size="xs" isPending={busy} disabled={busy} onClick={() => void detect()}>
+                {busy ? '正在检测…' : '重新检测'}
+              </Button>
             </div>
       )}
     </div>

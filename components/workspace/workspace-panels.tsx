@@ -28,6 +28,9 @@ function subscribeToWindowHeight(listener: () => void): () => void {
 export function WorkspacePanels({ children, hidden, request, onClose, onProject, onConflict }: WorkspacePanelsProps) {
   const [displayed, setDisplayed] = useState(request)
   if (request && request !== displayed) setDisplayed(request)
+  // 最大化只隐藏需求内容和分隔条，不改分栏尺寸，所以还原后回到最大化前的高度；关闭后下次打开回到常规分栏。
+  const [maximized, setMaximized] = useState(false)
+  if (!request && maximized) setMaximized(false)
 
   const pane = useRef<HTMLDivElement>(null)
   const handle = useRef<HTMLDivElement>(null)
@@ -63,16 +66,17 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
   return (
     <ResizablePanelGroup orientation="vertical" inert={hidden}
       className={`min-h-0 flex-1 touch-auto! ${hidden ? 'hidden!' : ''}`}>
-      <ResizablePanel id="workspace-content" minSize="25%" className={`${styles.island} touch-auto!`} style={{ overflow: 'hidden' }}>
+      <ResizablePanel id="workspace-content" minSize="25%" inert={maximized}
+        className={`${styles.island} touch-auto! ${maximized ? 'hidden!' : ''}`} style={{ overflow: 'hidden' }}>
         {children}
       </ResizablePanel>
       {displayed && (
         <>
           <ResizableHandle
             elementRef={handle}
-            disabled={closing}
+            disabled={closing || maximized}
             aria-label="调整 Git 面板高度"
-            className="group mx-auto cursor-row-resize overflow-hidden rounded-md bg-transparent aria-[orientation=horizontal]:h-4 aria-[orientation=horizontal]:w-12"
+            className={`${maximized ? 'hidden!' : ''} group mx-auto cursor-row-resize overflow-hidden rounded-md bg-transparent aria-[orientation=horizontal]:h-4 aria-[orientation=horizontal]:w-12`}
           >
             <span
               aria-hidden="true"
@@ -86,6 +90,8 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
               <GitPanelContent
                 key={`${displayed.requirementId ?? ''}:${displayed.directoryId}:${displayed.delivery?.group ?? ''}:${displayed.delivery?.baseBranch ?? ''}:${displayed.delivery?.branch ?? ''}`}
                 request={displayed}
+                maximized={maximized}
+                onMaximize={() => setMaximized(value => !value)}
                 onClose={onClose}
                 onProject={onProject}
                 onConflict={onConflict}

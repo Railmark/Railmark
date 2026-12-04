@@ -1,12 +1,15 @@
 import { Description } from '@heroui/react/description'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
-import { ArrowLeft, ChevronRight, Folder, FolderPlus, GitBranch, Pencil, Tag } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Folder, FolderMinus, FolderPlus, GitBranch, Pencil, Tag, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { STATES } from '../../lib/constants'
 import type { Project, Requirement, Version } from '../../lib/mygo'
 import type { GitRequest } from '../../lib/types'
 import { ProjectIconAction } from './project-icon-action'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../ui/item'
+import { RemoveProjectDialog } from './remove-project-dialog'
+import type { RemoveTarget } from './remove-project-dialog'
 import { Status } from './status'
 
 interface ProjectDetailProps {
@@ -27,6 +30,13 @@ export function ProjectDetail(props: ProjectDetailProps) {
   const { project, requirements, versions, onBack, backLabel, activeDirectoryId, onRename, onAddDirectory, onRequirement, onGit, importing } = props
   const associations = Map.groupBy(requirements.filter(req => req.projects.some(item => item.projectId === project.id)),
     req => req.versionId)
+  const [removing, setRemoving] = useState<RemoveTarget>()
+  const opener = useRef<HTMLElement | null>(null)
+
+  function askRemove(target: RemoveTarget, trigger: HTMLElement): void {
+    opener.current = trigger
+    setRemoving(target)
+  }
 
   return (
     <article className="space-y-3">
@@ -39,8 +49,12 @@ export function ProjectDetail(props: ProjectDetailProps) {
           <ProjectIconAction label="重命名项目" tooltipSide="bottom" className="text-muted-foreground" onClick={onRename}>
             <Pencil aria-hidden="true" />
           </ProjectIconAction>
-          <ProjectIconAction label="添加目录" tooltipSide="bottom" className="text-muted-foreground" onClick={onAddDirectory} disabled={importing}>
+          <ProjectIconAction label="添加目录" tooltipSide="bottom" className="text-muted-foreground" onClick={onAddDirectory} disabled={importing} isPending={importing}>
             <FolderPlus aria-hidden="true" />
+          </ProjectIconAction>
+          <ProjectIconAction label="移除项目" tooltipSide="bottom" className="text-muted-foreground"
+            onClick={event => askRemove({ project }, event.currentTarget)}>
+            <Trash2 aria-hidden="true" />
           </ProjectIconAction>
         </div>
       </header>
@@ -75,6 +89,12 @@ export function ProjectDetail(props: ProjectDetailProps) {
                     }}>
                     <GitBranch aria-hidden="true" />
                   </ProjectIconAction>
+                  {project.directories.length > 1 && (
+                    <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted-foreground"
+                      onClick={event => askRemove({ project, directory: dir }, event.currentTarget)}>
+                      <FolderMinus aria-hidden="true" />
+                    </ProjectIconAction>
+                  )}
                 </ItemActions>
               </Item>
             </div>
@@ -117,6 +137,11 @@ export function ProjectDetail(props: ProjectDetailProps) {
           </div>
         ) : <p className="text-muted-foreground">暂无关联需求</p>}
       </section>
+      {removing && <RemoveProjectDialog target={removing} onClose={() => setRemoving(undefined)}
+        restoreFocus={() => {
+          if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+          else document.querySelector<HTMLElement>('[data-detail-heading]')?.focus({ preventScroll: true })
+        }} />}
     </article>
   )
 }

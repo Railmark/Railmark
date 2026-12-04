@@ -7,11 +7,12 @@ interface VersionSummaryProps {
   done: number
   issues: number
   affectedRequirements: number
+  unmerged: number
   showIssues: boolean
   onIssues: (value: boolean) => void
 }
 
-export function VersionSummary({ total, done, issues, affectedRequirements, showIssues, onIssues }: VersionSummaryProps) {
+export function VersionSummary({ total, done, issues, affectedRequirements, unmerged, showIssues, onIssues }: VersionSummaryProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
       <span className="whitespace-nowrap">
@@ -32,6 +33,11 @@ export function VersionSummary({ total, done, issues, affectedRequirements, show
           <AlertTriangle aria-hidden="true" className="size-3.5" />{issues} 个异常项目
           {affectedRequirements > 0 && <span className="text-muted-foreground">· 影响 {affectedRequirements} 条需求</span>}
         </Toggle>
+      )}
+      {unmerged > 0 && (
+        <span className="whitespace-nowrap">
+          <span className="font-medium tabular-nums text-foreground">{unmerged}</span> 个项目未合并
+        </span>
       )}
     </div>
   )

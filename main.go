@@ -21,12 +21,15 @@ func main() {
 		return
 	}
 	service := &Desk{}
-	generate := os.Getenv("MYGO_GENERATE")
-	if generate == "" || filepath.Base(generate) != "mygo-automation.ts" {
+	generate := filepath.Base(os.Getenv("MYGO_GENERATE"))
+	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts") {
 		mygo.Bind(service)
 	}
-	if generate == "" || filepath.Base(generate) == "mygo-automation.ts" {
+	if generate == "." || generate == "mygo-automation.ts" {
 		mygo.Bind(&Automation{desk: service})
+	}
+	if generate == "." || generate == "mygo-tracker.ts" {
+		mygo.Bind(&Tracker{desk: service})
 	}
 	mygo.App.WhenReady(func() {
 		data, err := mygo.App.Path(mygo.PathUserData)

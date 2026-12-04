@@ -4,7 +4,9 @@ CREATE TABLE IF NOT EXISTS versions (
     state TEXT NOT NULL CHECK (state IN ('open', 'released')),
     start_date TEXT NOT NULL DEFAULT '',
     release_date TEXT NOT NULL DEFAULT '',
-    description TEXT NOT NULL DEFAULT ''
+    description TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    pinned INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS projects (

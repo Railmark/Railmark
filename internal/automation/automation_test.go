@@ -129,9 +129,10 @@ printf '%s' '{"ok":true,"data":{"complete":true,"content":{"title":"示例","mar
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
+	t.Setenv("HOME", t.TempDir())
 	url := "https://alidocs.dingtalk.com/i/nodes/abc123?from=railmark&space=test"
-	doc, err := ReadDocument(t.Context(), url)
-	if err != nil || doc.Markdown != "正文" || doc.SourceURL != url {
+	doc, err := ReadDocument(t.Context(), "codex", url, nil)
+	if err != nil || doc.Markdown != "正文" || doc.SourceURL != url || doc.Via != "dws" {
 		t.Fatalf("document = %+v, %v", doc, err)
 	}
 }

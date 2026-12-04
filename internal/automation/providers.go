@@ -21,6 +21,7 @@ type Provider struct {
 
 type Capabilities struct {
 	DingTalk  bool       `json:"dingTalk"`
+	Ego       bool       `json:"ego"`
 	Providers []Provider `json:"providers"`
 }
 
@@ -40,6 +41,7 @@ func Detect() Capabilities {
 	}
 	return Capabilities{
 		DingTalk: findCLI("dws", home) != "",
+		Ego:      findCLI("ego-browser", home) != "",
 		Providers: []Provider{
 			{ID: "codex", Available: findCLI("codex", home) != ""},
 			{ID: "claude", Available: findCLI("claude", home) != "", Model: model,
@@ -78,7 +80,15 @@ func loadClaudeSettings(home string) claudeSettings {
 	return settings
 }
 
-func runAgent(ctx context.Context, provider, dir, stateDir, prompt, schema string, edit bool) ([]byte, error) {
+type agentMode int
+
+const (
+	agentText agentMode = iota // 只处理提示词里的资料，不开放工具
+	agentEdit                  // 只能用 Railmark 文件工具修改任务副本
+	agentWeb                   // 可联网，并可使用用户在 CLI 中配置的 MCP 工具读取链接
+)
+
+func runAgent(ctx context.Context, provider, dir, stateDir, prompt, schema string, mode agentMode) ([]byte, error) {
 	if provider != "codex" && provider != "claude" {
 		return nil, errors.New("请选择 Codex 或 Claude Code")
 	}
@@ -91,9 +101,9 @@ func runAgent(ctx context.Context, provider, dir, stateDir, prompt, schema strin
 	var result []byte
 	var err error
 	if provider == "codex" {
-		result, err = runCodex(ctx, path, dir, stateDir, env, prompt, schema, edit)
+		result, err = runCodex(ctx, path, dir, stateDir, env, prompt, schema, mode)
 	} else {
-		result, err = runClaude(ctx, path, dir, env, home, prompt, schema, edit)
+		result, err = runClaude(ctx, path, dir, env, home, prompt, schema, mode)
 	}
 	if ctx.Err() != nil {
 		return nil, operationError(ctx, "CLI 任务")
@@ -104,11 +114,16 @@ func runAgent(ctx context.Context, provider, dir, stateDir, prompt, schema strin
 	return result, nil
 }
 
-func runCodex(ctx context.Context, path, dir, stateDir string, env []string, prompt, schema string, edit bool) ([]byte, error) {
+func runCodex(ctx context.Context, path, dir, stateDir string, env []string, prompt, schema string, mode agentMode) ([]byte, error) {
 	resultFile := filepath.Join(stateDir, "result.json")
 	args := []string{"-a", "never", "--disable", "shell_tool", "--disable", "hooks", "--disable", "apps",
 		"--disable", "in_app_browser", "--disable", "shell_snapshot", "-c", `web_search="disabled"`}
-	if edit {
+	if mode == agentWeb {
+		// 读取链接：保留用户 config.toml 里的 MCP 服务器、应用和浏览器，开启联网搜索；仍关闭 shell 和 hooks。
+		args = []string{"-a", "never", "--disable", "shell_tool", "--disable", "hooks", "--disable", "shell_snapshot",
+			"-c", `web_search="live"`}
+	}
+	if mode == agentEdit {
 		binary, err := os.Executable()
 		if err != nil {
 			return nil, errors.New("无法启动 Codex 文件工具")
@@ -116,7 +131,11 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 		args = append(args, "-c", "mcp_servers.railmark_files={command="+strconv.Quote(binary)+
 			",args=[\"--railmark-automation-files\","+strconv.Quote(dir)+`],required=true,default_tools_approval_mode="approve"}`)
 	}
-	args = append(args, "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
+	args = append(args, "exec")
+	if mode != agentWeb {
+		args = append(args, "--ignore-user-config")
+	}
+	args = append(args, "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
 		"--sandbox", "read-only", "--output-last-message", resultFile)
 	if schema != "" {
 		schemaFile := filepath.Join(stateDir, "schema.json")
@@ -132,7 +151,7 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 	return readModelFile(resultFile)
 }
 
-func runClaude(ctx context.Context, path, dir string, env []string, home, prompt, schema string, edit bool) ([]byte, error) {
+func runClaude(ctx context.Context, path, dir string, env []string, home, prompt, schema string, mode agentMode) ([]byte, error) {
 	settings := loadClaudeSettings(home)
 	for key, value := range settings.Env {
 		env = withEnv(env, key, value)
@@ -142,12 +161,19 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 		return nil, errors.New("无法准备 Claude Code 模型配置")
 	}
 	tools := ""
-	if edit {
+	if mode == agentEdit {
 		tools = "Read,Grep,Glob,Edit,Write"
 	}
 	args := []string{"--print", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
 		"--permission-prompts", "none", "--permission-mode", "acceptEdits", "--settings", string(inline),
 		"--tools", tools, "--max-turns", "32", "--output-format", "json"}
+	if mode == agentWeb {
+		// 读取链接：加载用户的设置和 MCP 服务器，内置工具只开放 WebFetch、WebSearch。
+		// MCP 工具沿用用户 permissions.allow 的放行规则；没人应答权限，未放行的调用直接拒绝。
+		args = []string{"--print", "--no-session-persistence", "--permission-prompts", "none",
+			"--allowedTools", "WebFetch,WebSearch", "--settings", string(inline),
+			"--tools", "WebFetch,WebSearch", "--max-turns", "32", "--output-format", "json"}
+	}
 	if schema != "" {
 		args = append(args, "--json-schema", schema)
 	}

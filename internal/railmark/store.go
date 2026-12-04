@@ -6,7 +6,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -49,6 +48,11 @@ func Open(path string) (*Store, error) {
 		tx.Rollback()
 		db.Close()
 		return nil, fmt.Errorf("升级需求表：%w", err)
+	}
+	if err := migrateVersionSchema(tx); err != nil {
+		tx.Rollback()
+		db.Close()
+		return nil, fmt.Errorf("升级版本表：%w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		db.Close()
@@ -104,11 +108,11 @@ func (s *Store) Workspace(ctx context.Context) (Workspace, error) {
 func readWorkspace(ctx context.Context, tx *sql.Tx) (Workspace, error) {
 	var data Workspace
 	var err error
-	data.Versions, err = readRows(ctx, tx, scanVersion, versionSelect+" ORDER BY state, id DESC")
+	data.Versions, err = readRows(ctx, tx, scanVersion, versionSelect+" ORDER BY state, pinned DESC, sort_order ASC, id DESC")
 	if err != nil {
 		return data, err
 	}
-	data.Requirements, err = readRows(ctx, tx, scanRequirement, requirementSelect+" ORDER BY updated_at DESC, id DESC")
+	data.Requirements, err = readRows(ctx, tx, scanRequirement, requirementSelect+" ORDER BY id DESC")
 	if err != nil {
 		return data, err
 	}
@@ -158,35 +162,24 @@ func readWorkspace(ctx context.Context, tx *sql.Tx) (Workspace, error) {
 		COALESCE((SELECT value FROM preferences WHERE key='last_version'), 0),
 		COALESCE((SELECT value FROM preferences WHERE key='project_grouping'), 0) = 1`).
 		Scan(&data.LastVersionID, &data.ProjectGrouping)
+	if err != nil {
+		return data, err
+	}
+	data.VersionSortMode, err = readVersionSortMode(ctx, tx)
 	return data, err
 }
 
-const versionSelect = "SELECT id, name, state, start_date, release_date, description FROM versions"
+const versionSelect = "SELECT id, name, state, start_date, release_date, description, sort_order, pinned FROM versions"
 
 func scanVersion(row scanner) (Version, error) {
 	var v Version
-	err := row.Scan(&v.ID, &v.Name, &v.State, &v.StartDate, &v.ReleaseDate, &v.Description)
+	err := row.Scan(&v.ID, &v.Name, &v.State, &v.StartDate, &v.ReleaseDate, &v.Description, &v.SortOrder, &v.Pinned)
 	return v, err
 }
 
 func (s *Store) SaveVersion(ctx context.Context, input Version) (int64, error) {
-	input.Name = strings.TrimSpace(input.Name)
-	input.Description = strings.TrimSpace(input.Description)
-	if input.Name == "" {
-		return 0, errors.New("请填写版本名称")
-	}
-	if input.State != "open" && input.State != "released" {
-		return 0, errors.New("请选择有效的版本状态")
-	}
-	for _, date := range []string{input.StartDate, input.ReleaseDate} {
-		if date != "" {
-			if _, err := time.Parse(time.DateOnly, date); err != nil {
-				return 0, errors.New("版本日期格式有误")
-			}
-		}
-	}
-	if input.StartDate != "" && input.ReleaseDate != "" && input.StartDate > input.ReleaseDate {
-		return 0, errors.New("发布日期需晚于或等于开始日期")
+	if err := normalizeVersion(&input); err != nil {
+		return 0, err
 	}
 	var id int64
 	err := s.db.QueryRowContext(ctx, "SELECT id FROM versions WHERE name = ? AND id <> ?", input.Name, input.ID).Scan(&id)
@@ -197,15 +190,38 @@ func (s *Store) SaveVersion(ctx context.Context, input Version) (int64, error) {
 		return 0, err
 	}
 
-	args := []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description}
 	if input.ID == 0 {
-		result, err := s.db.ExecContext(ctx, "INSERT INTO versions (name, state, start_date, release_date, description) VALUES (?, ?, ?, ?, ?)", args...)
+		sortOrder, err := nextSortOrder(ctx, s.db, input.State, 0)
+		if err != nil {
+			return 0, err
+		}
+		result, err := s.db.ExecContext(ctx, "INSERT INTO versions (name, state, start_date, release_date, description, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?, 0)",
+			input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, sortOrder)
 		if err != nil {
 			return 0, err
 		}
 		return result.LastInsertId()
 	}
-	result, err := s.db.ExecContext(ctx, "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=? WHERE id=?", append(args, input.ID)...)
+
+	var current string
+	err = s.db.QueryRowContext(ctx, "SELECT state FROM versions WHERE id=?", input.ID).Scan(&current)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, errors.New("版本已不存在")
+	}
+	if err != nil {
+		return 0, err
+	}
+	query := "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=? WHERE id=?"
+	args := []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, input.ID}
+	if current != input.State {
+		sortOrder, err := nextSortOrder(ctx, s.db, input.State, input.ID)
+		if err != nil {
+			return 0, err
+		}
+		query = "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=?, sort_order=? WHERE id=?"
+		args = []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, sortOrder, input.ID}
+	}
+	result, err := s.db.ExecContext(ctx, query, args...)
 	if err != nil {
 		return 0, err
 	}

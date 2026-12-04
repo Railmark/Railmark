@@ -78,7 +78,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
               按目录分组
             </Toggle>
           )}
-          <Button type="button" size="sm" onClick={onImport} disabled={importing}>导入目录</Button>
+          <Button type="button" size="sm" onClick={onImport} disabled={importing} isPending={importing}>{importing ? '导入中…' : '导入目录'}</Button>
         </div>
       </header>
       {projects.length > 0 && (

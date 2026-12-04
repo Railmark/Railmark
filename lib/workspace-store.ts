@@ -2,7 +2,8 @@
 
 import { create } from 'zustand'
 import { Desk } from './mygo'
-import type { Delivery, SaveRequirementInput, Version, Workspace } from './mygo'
+import type { Delivery, Requirement, SaveRequirementInput, Version, VersionPlacement, Workspace } from './mygo'
+import { Tracker } from './mygo-tracker'
 import type { GitRequest, View } from './types'
 import { useNoteDrafts } from './note-drafts'
 import { readableError } from './utils'
@@ -18,11 +19,18 @@ interface WorkspaceState {
   git?: GitRequest
   setGit: (request?: GitRequest) => void
   setProjectGrouping: (enabled: boolean) => Promise<void>
+  setVersionSortMode: (mode: string) => Promise<void>
+  saveVersion: (input: Version) => Promise<void>
+  reorderVersions: (placements: VersionPlacement[]) => Promise<void>
+  pinVersion: (id: number, pinned: boolean) => Promise<void>
   reload: () => Promise<void>
   saveRequirementEdit: (id: number, changes: Partial<Omit<SaveRequirementInput, 'id'>>) => Promise<number>
   updateRequirementState: (id: number, state: string) => Promise<void>
   updateDeliveryField: (id: number, delivery: Delivery, field: 'state' | 'branch', value: string) => Promise<void>
   deleteVersion: (version: Version, requirementCount: number) => Promise<void>
+  deleteRequirement: (requirement: Requirement, logCount: number) => Promise<void>
+  removeProject: (id: number) => Promise<void>
+  removeDirectory: (id: number) => Promise<void>
   openDashboard: () => void
   openVersion: (id: number, newRequirementId?: number) => void
   openRequirement: (id: number, versionId: number) => void
@@ -60,6 +68,29 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       await Desk.setProjectGrouping(projectGrouping)
       const data = get().data
       if (data) set({ data: { ...data, projectGrouping } })
+    })
+  },
+  setVersionSortMode(mode) {
+    return applyWorkspaceWrite(async () => {
+      await Desk.setVersionSortMode(mode)
+      const data = get().data
+      if (data) set({ data: { ...data, versionSortMode: mode }, error: '' })
+    })
+  },
+  async saveVersion(input) {
+    await applyWorkspaceWrite(async () => {
+      await Desk.saveVersion(input)
+      set({ data: await Desk.workspace(), error: '' })
+    })
+  },
+  reorderVersions(placements) {
+    return applyWorkspaceWrite(async () => {
+      set({ data: await Desk.reorderVersions(placements), error: '' })
+    })
+  },
+  pinVersion(id, pinned) {
+    return applyWorkspaceWrite(async () => {
+      set({ data: await Desk.pinVersion(id, pinned), error: '' })
     })
   },
   reload() {
@@ -121,6 +152,31 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
           ...(inVersion && { view: 'dashboard', git: undefined }),
         }
       })
+    })
+  },
+  deleteRequirement(requirement, logCount) {
+    return applyWorkspaceWrite(async () => {
+      await Tracker.deleteRequirement(requirement.id, logCount, requirement.projects.length)
+      useNoteDrafts.getState().setNoteDraft(requirement.id, '')
+      const data = await Desk.workspace()
+      set(state => state.view === 'requirement' && state.requirementId === requirement.id
+        ? { data, error: '', view: 'version', versionId: requirement.versionId, requirementId: 0, newRequirementId: 0, git: undefined }
+        : { data, error: '' })
+    })
+  },
+  removeProject(id) {
+    return applyWorkspaceWrite(async () => {
+      await Tracker.removeProject(id)
+      const data = await Desk.workspace()
+      set(state => state.view === 'project' && state.projectId === id
+        ? { data, error: '', view: 'projects', git: undefined } : { data, error: '' })
+    })
+  },
+  removeDirectory(id) {
+    return applyWorkspaceWrite(async () => {
+      await Tracker.removeDirectory(id)
+      const data = await Desk.workspace()
+      set(state => ({ data, error: '', ...(state.git?.directoryId === id && { git: undefined }) }))
     })
   },
   openDashboard() {

@@ -17,7 +17,10 @@ export function SearchDialog({ data, onClose, onRequirement, onProject }: {
   onProject: (id: number) => void
 }) {
   const [query, setQuery] = useState('')
-  const requirements = data.requirements.filter(req => requirementMatches(req, query)).slice(0, 12)
+  const matched = data.requirements.filter(req => requirementMatches(req, query))
+  // 列表按创建顺序固定排列；无关键词时这里单独按更新时间取最近更新的需求。
+  const requirements = (query.trim() ? matched : [...matched].sort((a, b) =>
+    Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || b.id - a.id)).slice(0, 12)
   const projects = query.trim() ? data.projects.filter(p => matchesQuery(query, p.name, ...p.directories.map(d => d.path))).slice(0, 8) : []
   const versionNames = new Map(data.versions.map(version => [version.id, version.name]))
 

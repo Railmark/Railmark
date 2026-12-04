@@ -8,7 +8,6 @@ import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { ErrorLine } from '../ui/form-parts'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../ui/item'
-import { Spinner } from '../ui/spinner'
 import { PROVIDERS, providerIds, useAutomationConfiguration } from './automation-settings-state'
 
 export function AISettingsPage({ onBack }: { onBack: () => void }) {
@@ -31,14 +30,14 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="ai-providers-heading" className="text-sm font-semibold">执行工具</h2>
           <Button type="button" variant="ghost" size="sm"
-            aria-disabled={detecting || loading}
+            isPending={detecting || loading} disabled={detecting || loading}
             onClick={() => {
               if (detecting || loading) return
               setFeedback('')
               void load()
               void detect()
             }}>
-            {detecting ? <Spinner aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}重新检测
+            {detecting || loading ? '正在检测…' : <><RefreshCw aria-hidden="true" />重新检测</>}
           </Button>
         </div>
         {preferenceError && <ErrorLine message={`无法读取 AI 设置：${preferenceError}`} />}
@@ -74,7 +73,8 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
                   ) : (
                     <Button type="button" size="xs" className="min-w-19 aria-disabled:opacity-50 motion-safe:active:scale-95"
                       aria-label={pending ? '正在保存' : `将 ${PROVIDERS[id]} 设为默认`}
-                      aria-disabled={!provider || !tool?.available || detecting || !!saving}
+                      isPending={pending}
+                      disabled={!provider || !tool?.available || detecting || !!saving}
                       onClick={async () => {
                         if (!provider || !tool?.available || detecting || saving) return
                         setFeedback('')
@@ -82,7 +82,7 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
                           setFeedback(`默认工具已切换为 ${PROVIDERS[id]}`)
                           document.getElementById(`ai-tool-${id}`)?.focus({ preventScroll: true })
                         }
-                      }}>{pending ? <Spinner aria-hidden="true" /> : '设为默认'}</Button>
+                      }}>{pending ? '正在保存…' : '设为默认'}</Button>
                   )}
                 </ItemActions>
               </Item>
