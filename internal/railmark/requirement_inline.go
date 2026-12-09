@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Store) UpdateRequirementState(ctx context.Context, id int64, state string) (Workspace, error) {
-	if stateLabels[state] == "" {
+	if requirementStateLabels[state] == "" {
 		return Workspace{}, errors.New("请选择有效的需求状态")
 	}
 
@@ -20,7 +20,7 @@ func (s *Store) UpdateRequirementState(ctx context.Context, id int64, state stri
 			return "", nil
 		}
 		_, err := tx.ExecContext(ctx, "UPDATE requirements SET state=?, updated_at=? WHERE id=?", state, now, id)
-		return transition("状态", stateLabels[before], stateLabels[state]), err
+		return transition("状态", requirementStateLabels[before], requirementStateLabels[state]), err
 	})
 }
 
@@ -31,7 +31,7 @@ func (s *Store) UpdateDeliveryField(ctx context.Context, id, directoryID int64, 
 	var update string
 	switch field {
 	case "state":
-		if stateLabels[value] == "" {
+		if deliveryStateLabels[value] == "" {
 			return Workspace{}, errors.New("请选择有效的交付状态")
 		}
 		update = "UPDATE deliveries SET state=?"
@@ -52,7 +52,7 @@ func (s *Store) UpdateDeliveryField(ctx context.Context, id, directoryID int64, 
 		before, after := localBranchName(delivery.Branch), value
 		if field == "state" {
 			label += " 进度"
-			before, after = stateLabels[delivery.State], stateLabels[value]
+			before, after = deliveryStateLabels[delivery.State], deliveryStateLabels[value]
 		} else {
 			label += " 开发分支"
 		}

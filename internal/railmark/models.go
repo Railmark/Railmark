@@ -9,6 +9,7 @@ type Version struct {
 	Description string `json:"description"`
 	SortOrder   int64  `json:"sortOrder"`
 	Pinned      bool   `json:"pinned"`
+	Health      string `json:"health"`
 }
 
 type Project struct {
@@ -37,10 +38,16 @@ type DirectoryPreview struct {
 type Requirement struct {
 	ID             int64      `json:"id"`
 	VersionID      int64      `json:"versionId"`
+	Key            string     `json:"key"`
+	ParentID       int64      `json:"parentId"`
 	Title          string     `json:"title"`
 	Category       string     `json:"category"`
 	Direction      string     `json:"direction"`
 	State          string     `json:"state"`
+	Priority       string     `json:"priority"`
+	Assignee       string     `json:"assignee"`
+	Labels         []string   `json:"labels"`
+	SortOrder      int64      `json:"sortOrder"`
 	Background     string     `json:"background"`
 	Implementation string     `json:"implementation"`
 	Scope          string     `json:"scope"`
@@ -67,16 +74,39 @@ type Delivery struct {
 type SaveRequirementInput struct {
 	ID             int64         `json:"id"`
 	VersionID      int64         `json:"versionId"`
+	ParentID       int64         `json:"parentId"`
 	Title          string        `json:"title"`
 	Category       string        `json:"category"`
 	Direction      string        `json:"direction"`
 	State          string        `json:"state"`
+	Priority       string        `json:"priority"`
+	Assignee       string        `json:"assignee"`
+	Labels         []string      `json:"labels"`
 	Background     string        `json:"background"`
 	Implementation string        `json:"implementation"`
 	Scope          string        `json:"scope"`
 	Acceptance     string        `json:"acceptance"`
 	SourceURL      string        `json:"sourceUrl"`
 	Projects       []ProjectLink `json:"projects"`
+}
+
+type RequirementMetaInput struct {
+	Priority string   `json:"priority"`
+	Assignee string   `json:"assignee"`
+	Labels   []string `json:"labels"`
+}
+
+type GitConflictCheck struct {
+	Clean            bool     `json:"clean"`
+	BaseRef          string   `json:"baseRef"`
+	TargetRef        string   `json:"targetRef"`
+	ConflictingFiles []string `json:"conflictingFiles"`
+	Issue            string   `json:"issue"`
+}
+
+type GitDeliverySummary struct {
+	Title    string `json:"title"`
+	Markdown string `json:"markdown"`
 }
 
 type ProjectLink struct {

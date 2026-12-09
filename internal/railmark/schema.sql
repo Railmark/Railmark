@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS versions (
     release_date TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
     sort_order INTEGER NOT NULL DEFAULT 0,
-    pinned INTEGER NOT NULL DEFAULT 0
+    pinned INTEGER NOT NULL DEFAULT 0,
+    health TEXT NOT NULL DEFAULT 'on_track' CHECK (health IN ('on_track', 'at_risk', 'off_track'))
 );
 
 CREATE TABLE IF NOT EXISTS projects (
@@ -33,16 +34,24 @@ CREATE TABLE IF NOT EXISTS requirements (
     title TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical')),
     direction TEXT NOT NULL DEFAULT '',
-    state TEXT NOT NULL CHECK (state IN ('todo', 'in_progress', 'testing', 'done')),
+    state TEXT NOT NULL CHECK (state IN ('backlog', 'todo', 'in_progress', 'in_review', 'testing', 'done', 'canceled')),
     background TEXT NOT NULL DEFAULT '',
     implementation TEXT NOT NULL DEFAULT '',
     scope TEXT NOT NULL DEFAULT '',
     acceptance TEXT NOT NULL DEFAULT '',
     source_url TEXT NOT NULL DEFAULT '',
+    issue_key TEXT NOT NULL DEFAULT '',
+    parent_id INTEGER REFERENCES requirements(id) ON DELETE CASCADE,
+    priority TEXT NOT NULL DEFAULT 'none' CHECK (priority IN ('none', 'low', 'medium', 'high', 'urgent')),
+    assignee TEXT NOT NULL DEFAULT '',
+    labels TEXT NOT NULL DEFAULT '[]',
+    sort_order INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS requirements_version ON requirements(version_id);
+CREATE INDEX IF NOT EXISTS requirements_parent ON requirements(parent_id);
+CREATE UNIQUE INDEX IF NOT EXISTS requirements_issue_key ON requirements(issue_key) WHERE issue_key <> '';
 
 CREATE TABLE IF NOT EXISTS deliveries (
     requirement_id INTEGER NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
