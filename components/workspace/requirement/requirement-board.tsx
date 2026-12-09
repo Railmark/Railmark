@@ -103,7 +103,7 @@ export function RequirementBoard({ requirements, subIssuesByParent, checks, onOp
                   />
                 ))}
                 {cards.length === 0 && (
-                  <p className="rounded-md border border-dashed px-2 py-4 text-center text-xs text-muted">
+                  <p className="rounded-xl border border-dashed border-border/70 px-2 py-4 text-center text-xs text-muted">
                     暂无需求
                   </p>
                 )}

@@ -1,10 +1,11 @@
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { Desk } from '../../../lib/mygo'
 import type { Requirement } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
+import { EmptyPanel } from '../shared/empty-panel'
 
 export function RequirementContent({ requirement, onEdit }: { requirement: Requirement, onEdit?: () => void }) {
   const [error, setError] = useState('')
@@ -27,12 +28,17 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
             </div>
           ))}
         </dl>
-      ) : onEdit ? (
-        <Button type="button" variant="ghost" size="sm"
-          className="-ms-1.5" onClick={onEdit}>
-          添加需求内容
-        </Button>
-      ) : <p className="text-xs text-muted">暂无需求内容</p>}
+      ) : (
+        <EmptyPanel
+          variant="inline"
+          icon={<FileText aria-hidden="true" className="size-4" />}
+          title="暂无需求说明"
+          body="可补充需求背景、实现逻辑、交付范围与验收条件。"
+          action={onEdit && (
+            <Button type="button" size="sm" variant="outline" onClick={onEdit}>补充需求内容</Button>
+          )}
+        />
+      )}
       {requirement.sourceUrl && (
         <div className="pt-2">
           <Button type="button" variant="outline" size="sm"

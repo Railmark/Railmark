@@ -1,14 +1,13 @@
 'use client'
 
-import { ArrowLeft, FileText, Pencil, Tag, Terminal } from 'lucide-react'
+import { ArrowLeft, FileText, Pencil, Terminal } from 'lucide-react'
 import type { Requirement } from '../../../lib/mygo'
 import { displayDate } from '../../../lib/workspace-data'
-import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { ProjectIconAction } from '../shared/project-icon-action'
-import { RequirementCategory, Status, VersionStatus } from '../shared/status'
+import { Status, VersionStatus } from '../shared/status'
 import { RequirementDeleteButton } from './requirement-delete-button'
 import styles from './requirement-detail.module.scss'
 import type { RequirementEditTarget } from './requirement-inline-form'
@@ -70,18 +69,9 @@ export function RequirementDetailHeader({
               </button>
             )}
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
             {editing ? <Status state={requirement.state} /> : <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />}
             {released && <VersionStatus state="released" />}
-            <RequirementCategory category={requirement.category} />
-            {requirement.direction && (
-              <Badge variant="outline" className="max-w-full justify-start">
-                <Tag aria-hidden="true" className="shrink-0" />
-                <span className="min-w-0 wrap-anywhere whitespace-normal">
-                  <span className="sr-only">方向：</span>{requirement.direction}
-                </span>
-              </Badge>
-            )}
             <time dateTime={requirement.updatedAt} className="tabular-nums">{displayDate(requirement.updatedAt, 'time')} 更新</time>
           </div>
         </div>

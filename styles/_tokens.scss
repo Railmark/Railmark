@@ -2,7 +2,15 @@
   // Layout & density
   --workspace-gap: 8px;
   --workspace-content-max: 1120px;
-  --workspace-radius: var(--radius-xl);
+
+  // HeroUI v3 official radius scale (derived from HeroUI's :root --radius / --field-radius)
+  --rm-radius-sm: calc(var(--radius) * 0.5);
+  --rm-radius-md: calc(var(--radius) * 0.75);
+  --rm-radius-lg: var(--radius);
+  --rm-radius-xl: var(--field-radius, calc(var(--radius) * 1.5));
+  --rm-radius-2xl: calc(var(--radius) * 2);
+  --rm-radius-card: min(32px, calc(var(--radius) * 3));
+  --workspace-radius: var(--rm-radius-card);
 
   // Typography hierarchy
   --text-heading-page: 1.0625rem;

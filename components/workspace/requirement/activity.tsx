@@ -84,8 +84,8 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
               <p className="rm-prose text-sm leading-relaxed whitespace-pre-wrap">{entry.text}</p>
             </li>
           ))}
-          {!result && !loadError && <li className="py-3 text-muted">正在读取日志…</li>}
-          {result?.length === 0 && <li className="py-3 text-muted">暂无日志</li>}
+          {!result && !loadError && <li className="py-6 text-center text-xs text-muted">正在读取日志…</li>}
+          {result?.length === 0 && <li className="py-6 text-center text-xs text-muted">暂无日志记录</li>}
         </ol>
       </CardContent>
     </Card>

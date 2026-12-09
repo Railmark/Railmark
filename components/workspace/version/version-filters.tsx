@@ -6,7 +6,7 @@ import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group'
 import { OptionSelect } from '../../ui/option-select'
-import styles from './version.module.scss'
+import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import type { VersionGroupBy, VersionViewMode } from './version-list-state'
 
 export function VersionViewActions({
@@ -24,20 +24,16 @@ export function VersionViewActions({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <div role="group" aria-label="视图切换" className={styles.segmented}>
-        <Button type="button" size="xs" variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-          className={styles.segmentedBtn}
-          aria-pressed={viewMode === 'list'} aria-label="列表视图" title="列表视图 (B)"
-          onClick={() => onViewMode('list')}>
-          <List aria-hidden="true" className="size-3.5" />
-        </Button>
-        <Button type="button" size="xs" variant={viewMode === 'board' ? 'secondary' : 'ghost'}
-          className={styles.segmentedBtn}
-          aria-pressed={viewMode === 'board'} aria-label="看板视图" title="看板视图 (B)"
-          onClick={() => onViewMode('board')}>
-          <Kanban aria-hidden="true" className="size-3.5" />
-        </Button>
-      </div>
+      <Tabs value={viewMode} onValueChange={v => onViewMode(v as VersionViewMode)}>
+        <TabsList aria-label="视图切换">
+          <TabsTrigger value="list" aria-label="列表视图">
+            <List aria-hidden="true" className="size-3.5" />
+          </TabsTrigger>
+          <TabsTrigger value="board" aria-label="看板视图">
+            <Kanban aria-hidden="true" className="size-3.5" />
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
       <Button type="button" size="sm" variant="outline" onClick={onRefresh} disabled={checking} aria-busy={checking}>
         {recentlyChecked ? <Check aria-hidden="true" /> : (
           <RefreshCw aria-hidden="true" className={cn(checking && 'motion-safe:animate-spin')} />
