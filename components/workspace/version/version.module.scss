@@ -1,29 +1,6 @@
 @use '../../../styles/tokens';
 
-.segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-lane);
-}
-
-.segmentedBtn {
-  transition:
-    background-color var(--dur-micro) var(--ease-workspace),
-    color var(--dur-micro) var(--ease-workspace),
-    box-shadow var(--dur-micro) var(--ease-workspace);
-}
-
 .description {
   @include tokens.cjk-text;
   max-inline-size: 44rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .segmentedBtn {
-    transition-duration: 140ms;
-  }
 }

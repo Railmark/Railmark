@@ -85,7 +85,9 @@ export function VersionView(props: VersionProps) {
             <Button type="button" variant="outline" size="icon-sm" aria-label="编辑版本" title="编辑版本" onClick={onEdit}>
               <Pencil />
             </Button>
-            <Button type="button" size="sm" onClick={onCreate} title="新建需求 (C)"><Plus />新建需求</Button>
+            <Button type="button" size="sm" variant={topRequirements.length === 0 ? 'outline' : 'default'} onClick={onCreate} title="新建需求 (C)">
+              <Plus />新建需求
+            </Button>
           </div>
         </div>
         {version.description && (
@@ -142,14 +144,18 @@ export function VersionView(props: VersionProps) {
             onOpen={onOpen} onProject={onProject} onGit={onGit} />
         )
       ) : (
-        <EmptyPanel icon={<FilePlus2 />}
+        <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}
           title={topRequirements.length ? showIssues && error ? '当前筛选下暂无可显示的异常结果' : '没有符合条件的需求' : '当前版本还没有需求'}
-          body={topRequirements.length ? undefined : '新建需求后，可在这里跟进进度与关联项目的 Git 状态。'}
+          body={topRequirements.length ? '尝试放宽筛选条件或清空搜索关键词。' : '新建需求后，可在这里跟进进度、拆分子任务与核对各仓库 Git 状态。'}
           action={topRequirements.length ? (
-            <Button type="button" variant="outline" onClick={() => setFilters(version.id, { ...emptyVersionFilters, viewMode, groupBy })}>
+            <Button type="button" size="sm" variant="outline" onClick={() => setFilters(version.id, { ...emptyVersionFilters, viewMode, groupBy })}>
               清除筛选
             </Button>
-          ) : undefined} />
+          ) : (
+            <Button type="button" size="sm" onClick={onCreate}>
+              <Plus aria-hidden="true" />新建需求
+            </Button>
+          )} />
       )}
     </section>
   )

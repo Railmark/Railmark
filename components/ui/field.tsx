@@ -11,5 +11,5 @@ export const FieldLegend = Fieldset.Legend
 export const FieldLabel = Label
 export const FieldDescription = Description
 export function Field({ className, ...props }: ComponentProps<'div'>) {
-  return <div role="group" data-slot="field" className={cn('flex min-w-0 flex-col gap-2', className)} {...props} />
+  return <div role="group" data-slot="field" className={cn('flex min-w-0 flex-col gap-1.5', className)} {...props} />
 }

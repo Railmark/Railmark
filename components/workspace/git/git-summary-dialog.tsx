@@ -58,12 +58,12 @@ export function GitSummaryDialog({ requirementId, onClose }: {
             </div>
           )}
           {!summary && !error && (
-            <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+            <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted">
               <Spinner aria-hidden="true" />正在汇总提交与差异统计…
             </p>
           )}
           {summary && (
-            <ScrollArea className="max-h-[52dvh] rounded-md border bg-surface">
+            <ScrollArea className="max-h-[52dvh] rounded-xl border border-border/70 bg-surface">
               <pre className="p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere select-text">
                 {summary.markdown}
               </pre>

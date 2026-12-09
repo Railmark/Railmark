@@ -1,8 +1,22 @@
-.metricStrip {
-  border-color: var(--border-subtle);
+.metricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1.125rem;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-row-hover);
+  }
 }
 
 .metricValue {
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metricCell {
+    transition-duration: 140ms;
+  }
 }

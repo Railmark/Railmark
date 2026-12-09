@@ -104,14 +104,14 @@ export function GitPanelExtraActions({
       </div>
       {conflict && (
         conflict.issue ? (
-          <p className="text-muted-foreground">{conflict.issue}</p>
+          <p className="text-muted">{conflict.issue}</p>
         ) : conflict.clean ? (
           <p className="flex items-center gap-1 text-success">
             <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
             <span><code className="font-mono">{conflict.targetRef}</code> 可干净合入 <code className="font-mono">{conflict.baseRef}</code></span>
           </p>
         ) : (
-          <div className="rounded-md border border-danger/30 bg-danger/5 px-2 py-1.5 text-danger">
+          <div className="rounded-xl border border-danger/30 bg-danger/5 px-2.5 py-2 text-danger">
             <p className="font-medium">预演检测到 {conflict.conflictingFiles.length} 个冲突文件：</p>
             <ul className="mt-1 space-y-0.5 font-mono">
               {conflict.conflictingFiles.map(file => <li key={file} className="wrap-anywhere">{file}</li>)}

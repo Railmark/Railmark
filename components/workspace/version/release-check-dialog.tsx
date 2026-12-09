@@ -69,16 +69,16 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
         </DialogHeader>
         {facts && (
           <div className="space-y-1.5 text-sm">
-            <dl className="divide-y rounded-lg border">
+            <dl className="divide-y divide-border/70 rounded-xl border border-border/70">
               {rows.map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-3 px-3 py-1.5">
-                  <dt className="text-muted-foreground">{row.label}</dt>
+                  <dt className="text-muted">{row.label}</dt>
                   <dd className="font-medium tabular-nums">{row.value} {row.unit}</dd>
                 </div>
               ))}
             </dl>
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">Git 核对失败，数字可能不全。{facts.gitError}</p>}
-            {gitShown && <p className="text-xs text-muted-foreground">{fetchedAtLabel(facts)}</p>}
+            {gitShown && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
           </div>
         )}
         <DialogFooter className="flex-row justify-end">
