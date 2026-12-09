@@ -21,7 +21,16 @@ func summarizeChanges(old Requirement, input SaveRequirementInput, deliveries []
 		changes = append(changes, transition("版本", oldVersion, newVersion))
 	}
 	if old.State != input.State {
-		changes = append(changes, transition("状态", stateLabels[old.State], stateLabels[input.State]))
+		changes = append(changes, transition("状态", requirementStateLabels[old.State], requirementStateLabels[input.State]))
+	}
+	if old.Priority != input.Priority {
+		changes = append(changes, transition("优先级", priorityLabels[old.Priority], priorityLabels[input.Priority]))
+	}
+	if old.Assignee != input.Assignee {
+		changes = append(changes, transition("负责人", old.Assignee, input.Assignee))
+	}
+	if !slices.Equal(old.Labels, input.Labels) {
+		changes = append(changes, transition("标签", strings.Join(old.Labels, "、"), strings.Join(input.Labels, "、")))
 	}
 	for _, field := range []struct{ label, before, after string }{
 		{"需求背景", old.Background, input.Background},
@@ -53,7 +62,7 @@ func summarizeChanges(old Requirement, input SaveRequirementInput, deliveries []
 			continue
 		}
 		for _, field := range []struct{ label, before, after string }{
-			{"进度", stateLabels[before.State], stateLabels[d.State]},
+			{"进度", deliveryStateLabels[before.State], deliveryStateLabels[d.State]},
 			{"开发分支", localBranchName(before.Branch), d.Branch},
 			{"目标合入分支", before.BaseBranch, d.BaseBranch},
 			{"预期推送目标", before.PushTarget, d.PushTarget},

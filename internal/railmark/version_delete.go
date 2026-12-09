@@ -28,6 +28,9 @@ func (s *Store) DeleteVersion(ctx context.Context, id int64, name string, requir
 	}
 
 	// Requirements and their dependent records are removed before the version for existing databases.
+	if _, err := tx.ExecContext(ctx, "DELETE FROM requirements WHERE version_id=? AND parent_id IS NOT NULL", id); err != nil {
+		return Workspace{}, err
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM requirements WHERE version_id=?", id); err != nil {
 		return Workspace{}, err
 	}
