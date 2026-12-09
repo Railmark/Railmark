@@ -1,0 +1,44 @@
+:root {
+  // Layout & density
+  --workspace-gap: 8px;
+  --workspace-content-max: 1120px;
+  --workspace-radius: var(--radius-xl);
+
+  // Typography hierarchy
+  --text-heading-page: 1.0625rem;
+  --text-heading-section: 0.875rem;
+
+  // HeroUI-aligned subtle surface layering (adaptive in light & dark themes)
+  --surface-lane: color-mix(in oklab, var(--default) 36%, transparent);
+  --surface-row-hover: color-mix(in oklab, var(--default) 42%, transparent);
+  --surface-card-hover: color-mix(in oklab, var(--default) 22%, var(--surface));
+  --border-subtle: color-mix(in oklab, var(--border) 72%, transparent);
+
+  // Motion tokens (exponential ease-out enter + accelerated exit)
+  --ease-workspace: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --dur-press: 90ms;
+  --dur-micro: 160ms;
+  --dur-panel: 220ms;
+  --dur-exit: 140ms;
+}
+
+@mixin focus-ring($inset: false) {
+  outline: none;
+  @if $inset {
+    box-shadow: inset 0 0 0 2px var(--focus);
+  } @else {
+    box-shadow: 0 0 0 2px var(--focus);
+  }
+}
+
+@mixin surface-lift {
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent),
+    0 4px 12px color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
+@mixin cjk-text {
+  line-break: strict;
+  overflow-wrap: anywhere;
+}

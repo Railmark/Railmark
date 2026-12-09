@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { REQUIREMENT_CATEGORIES } from '../../lib/constants'
+import { REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '../../lib/constants'
 import type { Requirement, Version } from '../../lib/mygo'
 import { FieldGroup } from '../ui/field'
 import { Field, StateSelect } from '../ui/form-parts'
@@ -41,7 +41,7 @@ export function RequirementFields({ draft, versions, requirements, onChange, chi
             onChange={value => onChange({ versionId: Number(value) })} />
         </Field>
         <Field id="request-state" label="需求状态">
-          <StateSelect id="request-state" value={draft.state} onChange={state => onChange({ state })} />
+          <StateSelect id="request-state" value={draft.state} states={REQUIREMENT_STATES} onChange={state => onChange({ state })} />
         </Field>
         <Field id="request-direction" label={directionLabel}>
           <Input id="request-direction" list="direction-options" value={draft.direction} placeholder={category === 'technical' ? '例如 工程效率' : '例如 订单管理'}

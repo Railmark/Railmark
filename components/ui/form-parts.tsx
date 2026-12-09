@@ -18,14 +18,15 @@ export function Field({ id, label, required, children }: { id: string, label: st
   )
 }
 
-export function StateSelect({ id, value, onChange }: {
+export function StateSelect({ id, value, onChange, states = STATES }: {
   id: string
   value: string
   onChange: (value: string) => void
+  states?: readonly { id: string, label: string }[]
 }) {
   return (
     <OptionSelect id={id} className="w-full" value={value} onChange={onChange}
-      options={STATES.map(state => ({ value: state.id, label: state.label }))} />
+      options={states.map(state => ({ value: state.id, label: state.label }))} />
   )
 }
 

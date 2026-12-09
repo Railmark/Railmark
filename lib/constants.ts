@@ -10,6 +10,30 @@ export const STATES = [
   { id: 'done', label: '已完成' },
 ] as const
 
+export const REQUIREMENT_STATES = [
+  { id: 'backlog', label: '待规划' },
+  { id: 'todo', label: '待开始' },
+  { id: 'in_progress', label: '开发中' },
+  { id: 'in_review', label: '待评审' },
+  { id: 'testing', label: '测试中' },
+  { id: 'done', label: '已完成' },
+  { id: 'canceled', label: '已取消' },
+] as const
+
+export const PRIORITIES = [
+  { id: 'urgent', label: '紧急', rank: 0 },
+  { id: 'high', label: '高', rank: 1 },
+  { id: 'medium', label: '中', rank: 2 },
+  { id: 'low', label: '低', rank: 3 },
+  { id: 'none', label: '无优先级', rank: 4 },
+] as const
+
+export const VERSION_HEALTHS = [
+  { id: 'on_track', label: '正常' },
+  { id: 'at_risk', label: '有风险' },
+  { id: 'off_track', label: '延期' },
+] as const
+
 export const REQUIREMENT_CATEGORIES = [
   { value: 'business', label: '业务需求' },
   { value: 'technical', label: '技术项目' },
@@ -18,4 +42,18 @@ export const REQUIREMENT_CATEGORIES = [
 
 export function requirementCategoryLabel(category: string) {
   return REQUIREMENT_CATEGORIES.find(option => option.value === category)?.label ?? '未分类'
+}
+
+export function requirementStateLabel(state: string) {
+  return REQUIREMENT_STATES.find(item => item.id === state)?.label
+    ?? STATES.find(item => item.id === state)?.label
+    ?? state
+}
+
+export function priorityLabel(priority: string) {
+  return PRIORITIES.find(item => item.id === priority)?.label ?? '无优先级'
+}
+
+export function priorityRank(priority: string) {
+  return PRIORITIES.find(item => item.id === priority)?.rank ?? 4
 }

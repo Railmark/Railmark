@@ -1,0 +1,73 @@
+@use '../../../styles/tokens';
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  width: 16.25rem;
+  flex-shrink: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lane);
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    box-shadow var(--dur-micro) var(--ease-workspace);
+}
+
+.laneActive {
+  background: color-mix(in oklab, var(--default) 56%, transparent);
+  border-color: var(--focus);
+  @include tokens.focus-ring(false);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: grab;
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    opacity var(--dur-micro) var(--ease-workspace),
+    box-shadow var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-card-hover);
+    border-color: var(--border);
+    @include tokens.surface-lift;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cardDragging {
+  opacity: 0.48;
+  cursor: grabbing;
+}
+
+.cardTitle {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    @include tokens.focus-ring(false);
+  }
+}

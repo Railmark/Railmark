@@ -1,0 +1,60 @@
+import { Dropdown } from '@heroui/react/dropdown'
+import { useId, useState } from 'react'
+import { REQUIREMENT_STATES, STATES } from '../../../lib/constants'
+import type { Requirement } from '../../../lib/mygo'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { Button } from '../../ui/button'
+import { Spinner } from '../../ui/spinner'
+import { StateGlyph, StateLabel } from './status'
+import { useAsyncAction } from './use-async-action'
+
+export function InlineStatus({ label, state, onSave, hint, className, states = STATES, compact = false }: {
+  label: string
+  hint?: string
+  state: string
+  onSave: (state: string) => Promise<void>
+  className?: string
+  states?: readonly { id: string, label: string }[]
+  compact?: boolean
+}) {
+  const errorId = useId()
+  const { busy, error, pending, run } = useAsyncAction()
+  const [open, setOpen] = useState(false)
+
+  function save(value: string): void {
+    if (value === state) return
+    void run(() => onSave(value))
+  }
+
+  return (
+    <div className="min-w-0">
+      <Dropdown isOpen={open} onOpenChange={value => { if (!value || !pending.current) setOpen(value) }}>
+        <Button type="button" variant="ghost" size={compact ? 'icon-sm' : undefined} aria-label={label} title={hint} disabled={busy}
+          aria-describedby={error ? errorId : undefined} className={className}>
+          {busy ? (compact ? <Spinner /> : <><Spinner />保存中</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} />)}
+        </Button>
+        <Dropdown.Popover>
+          <Dropdown.Menu aria-label={label} selectionMode="single" selectedKeys={[state]}
+            onAction={key => save(String(key))}>
+            {states.map(item => (
+              <Dropdown.Item id={item.id} key={item.id} textValue={item.label}><StateLabel state={item.id} /></Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+      {error && <p id={errorId} role="alert" className="max-w-36 text-xs text-danger wrap-anywhere">{error}</p>}
+    </div>
+  )
+}
+
+export function RequirementStatusPicker({ requirement, className, compact = false }: {
+  requirement: Requirement
+  className?: string
+  compact?: boolean
+}) {
+  const update = useWorkspace(state => state.updateRequirementState)
+  return <InlineStatus label={`修改「${requirement.title}」的需求状态`} state={requirement.state}
+    states={REQUIREMENT_STATES} compact={compact}
+    hint="需求状态单独维护，不会同时修改各项目的交付状态。"
+    className={className} onSave={state => update(requirement.id, state)} />
+}

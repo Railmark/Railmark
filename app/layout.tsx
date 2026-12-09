@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import '@fontsource-variable/geist'
 import '@fontsource/ibm-plex-mono/400.css'
 import './globals.css'
+import '../styles/workspace.scss'
 import { ThemeSync } from '../components/ui/theme-sync'
 
 export const metadata: Metadata = { title: 'Railmark' }

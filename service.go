@@ -119,14 +119,6 @@ func (d *Desk) RefreshGit(ctx context.Context, directoryID int64, baseBranch str
 	return d.store.RefreshGit(ctx, directoryID, baseBranch)
 }
 
-func (d *Desk) GitBranches(ctx context.Context, directoryID int64, path string) ([]railmark.GitBranch, error) {
-	return d.store.GitBranches(ctx, directoryID, path)
-}
-
-func (d *Desk) CreateGitBranch(ctx context.Context, directoryID int64, path, name, startRef string) error {
-	return d.store.CreateGitBranch(ctx, directoryID, path, name, startRef)
-}
-
 func (d *Desk) OperateGitBranch(ctx context.Context, directoryID int64, action, ref, branch, upstream string) error {
 	return d.store.OperateGitBranch(ctx, directoryID, action, ref, branch, upstream)
 }
@@ -145,22 +137,6 @@ func (d *Desk) GitHistoryPage(ctx context.Context, directoryID int64, head, excl
 		return railmark.GitHistory{}, err
 	}
 	return railmark.ReadGitHistoryPage(ctx, dir, head, exclude, offset)
-}
-
-func (d *Desk) GitCommitFiles(ctx context.Context, directoryID int64, hash string) (railmark.GitCommitFiles, error) {
-	dir, err := d.store.Directory(ctx, directoryID)
-	if err != nil {
-		return railmark.GitCommitFiles{}, err
-	}
-	return railmark.ReadGitCommitFiles(ctx, dir, hash)
-}
-
-func (d *Desk) GitFilePatch(ctx context.Context, directoryID int64, hash string, index int) (railmark.GitFilePatch, error) {
-	dir, err := d.store.Directory(ctx, directoryID)
-	if err != nil {
-		return railmark.GitFilePatch{}, err
-	}
-	return railmark.ReadGitFilePatch(ctx, dir, hash, index)
 }
 
 func (d *Desk) CopyText(value string) {

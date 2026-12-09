@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { Desk } from './mygo'
 import type { Delivery, Requirement, SaveRequirementInput, Version, VersionPlacement, Workspace } from './mygo'
+import type { RequirementMetaInput } from './mygo-tracker'
 import { Tracker } from './mygo-tracker'
 import type { GitRequest, View } from './types'
 import { useNoteDrafts } from './note-drafts'
@@ -27,6 +28,10 @@ interface WorkspaceState {
   reload: () => Promise<void>
   saveRequirementEdit: (id: number, changes: Partial<Omit<SaveRequirementInput, 'id'>>) => Promise<number>
   updateRequirementState: (id: number, state: string) => Promise<void>
+  updateVersionHealth: (id: number, health: string) => Promise<void>
+  quickCreateSubIssue: (parentId: number, title: string, priority?: string, assignee?: string) => Promise<void>
+  moveRequirementState: (id: number, state: string, sortOrder: number) => Promise<void>
+  updateRequirementMeta: (id: number, input: RequirementMetaInput) => Promise<void>
   updateDeliveryField: (id: number, delivery: Delivery, field: 'state' | 'branch', value: string) => Promise<void>
   deleteVersion: (version: Version, requirementCount: number) => Promise<void>
   deleteRequirement: (requirement: Requirement, logCount: number) => Promise<void>
@@ -135,6 +140,30 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   updateRequirementState(id, state) {
     return applyWorkspaceWrite(async () => {
       const data = await Desk.updateRequirementState(id, state)
+      set({ data })
+    })
+  },
+  updateVersionHealth(id, health) {
+    return applyWorkspaceWrite(async () => {
+      const data = await Tracker.updateVersionHealth(id, health)
+      set({ data })
+    })
+  },
+  quickCreateSubIssue(parentId, title, priority = 'none', assignee = '') {
+    return applyWorkspaceWrite(async () => {
+      const data = await Tracker.quickCreateSubIssue(parentId, title, priority, assignee)
+      set({ data })
+    })
+  },
+  moveRequirementState(id, state, sortOrder) {
+    return applyWorkspaceWrite(async () => {
+      const data = await Tracker.moveRequirementState(id, state, sortOrder)
+      set({ data })
+    })
+  },
+  updateRequirementMeta(id, input) {
+    return applyWorkspaceWrite(async () => {
+      const data = await Tracker.updateRequirementMeta(id, input)
       set({ data })
     })
   },

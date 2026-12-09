@@ -1,0 +1,16 @@
+.sidebarIsland {
+  [data-slot='sidebar-content'] {
+    scrollbar-gutter: stable;
+  }
+
+  &[data-collapsible='icon'] [data-slot='sidebar-group-content'] {
+    opacity: 0;
+    transition: opacity var(--dur-press) var(--ease-exit);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarIsland[data-collapsible='icon'] [data-slot='sidebar-group-content'] {
+    transition-duration: 140ms;
+  }
+}

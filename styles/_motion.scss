@@ -1,0 +1,68 @@
+@keyframes rm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rm-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rm-enter {
+  animation: rm-fade-in var(--dur-micro) var(--ease-workspace) both;
+}
+
+.rm-enter-panel {
+  animation: rm-panel-in var(--dur-panel) var(--ease-workspace) both;
+}
+
+.rm-chevron {
+  transition: transform var(--dur-micro) var(--ease-workspace);
+}
+
+.rm-arrow-nudge {
+  transition:
+    transform var(--dur-micro) var(--ease-workspace),
+    opacity var(--dur-micro) var(--ease-workspace);
+}
+
+.rm-interactive-row {
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-enter,
+  .rm-enter-panel {
+    animation: rm-fade-in 140ms ease-out both;
+    transform: none;
+  }
+
+  .rm-chevron,
+  .rm-arrow-nudge,
+  .rm-interactive-row,
+  [data-slot='sidebar-gap'],
+  [data-slot='sidebar-container'],
+  [data-slot='sidebar-group-label'] {
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 140ms !important;
+    transform: none;
+    scale: none;
+  }
+
+  button:active,
+  [role='button']:active,
+  [data-pressed='true'] {
+    scale: none;
+    transform: none;
+  }
+}

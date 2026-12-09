@@ -2,8 +2,8 @@
 
 import { ArrowLeft, Check, RefreshCw, Terminal } from 'lucide-react'
 import { useState } from 'react'
-import { ProjectIconAction } from '../workspace/project-icon-action'
-import { aiSettingsHeadingId } from '../workspace/use-ai-settings-route'
+import { ProjectIconAction } from '../workspace/shared/project-icon-action'
+import { aiSettingsHeadingId } from '../workspace/shell/use-ai-settings-route'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { ErrorLine } from '../ui/form-parts'

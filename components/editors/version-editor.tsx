@@ -10,11 +10,11 @@ import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'
 import { OptionSelect } from '../ui/option-select'
 import { Textarea } from '../ui/textarea'
-import { ReleaseCheckDialog } from '../workspace/release-check-dialog'
+import { ReleaseCheckDialog } from '../workspace/version/release-check-dialog'
 import { EditorSheet } from './editor-sheet'
 import { VersionDatePicker } from './version-date-picker'
 
-const blankVersion: Version = { id: 0, name: '', state: 'open', startDate: '', releaseDate: '', description: '', sortOrder: 0, pinned: false }
+const blankVersion: Version = { id: 0, name: '', state: 'open', startDate: '', releaseDate: '', description: '', sortOrder: 0, pinned: false, health: 'on_track' }
 const fieldColumns = 'grid grid-cols-1 gap-3 @min-[18rem]:grid-cols-2'
 
 export function VersionEditor({ version, onClose, onSaved }: {

@@ -1,0 +1,44 @@
+@use './tokens';
+
+/* 密集列表的焦点环贴合圆角，不要 2px 外扩偏移；按下时不缩放，避免环和背景错位。 */
+.workspace-list .list-box-item[data-focus-visible='true'],
+.workspace-list .list-box-item:focus-visible:not([data-focused]) {
+  --ring-offset-width: 0px;
+  --tw-ring-offset-width: 0px;
+  @include tokens.focus-ring(true);
+}
+
+.workspace-list .list-box-item:active,
+.workspace-list .list-box-item[data-pressed='true'] {
+  transform: none;
+  scale: none;
+}
+
+/* 进入详情时会聚焦标题；标题是整列宽的 h1，不要画出一个对不齐的大焦点框。 */
+[data-detail-heading]:focus,
+[data-detail-heading]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* CJK 正文与标点防溢出与规范断行 */
+.rm-prose {
+  @include tokens.cjk-text;
+}
+
+.rm-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 侧栏收起/展开平滑动效：替代默认 ease-linear，收起前快速淡出标签防止文字挤压裁切 */
+[data-slot='sidebar-gap'],
+[data-slot='sidebar-container'] {
+  transition-timing-function: var(--ease-workspace) !important;
+  transition-duration: var(--dur-panel) !important;
+}
+
+[data-slot='sidebar-group-label'] {
+  transition:
+    margin var(--dur-panel) var(--ease-workspace),
+    opacity var(--dur-press) var(--ease-exit);
+}
