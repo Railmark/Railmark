@@ -39,12 +39,6 @@ export interface GitBranch {
   remote: boolean;
 }
 
-export interface GitChangedFile {
-  path: string;
-  oldPath: string;
-  status: string;
-}
-
 export interface GitCommit {
   hash: string;
   fullHash: string;
@@ -55,20 +49,10 @@ export interface GitCommit {
   parents: string;
 }
 
-export interface GitCommitFiles {
-  parent: string;
-  files: GitChangedFile[];
-}
-
 export interface GitComparison {
   base: string;
   commits: GitCommit[];
   more: boolean;
-  issue: string;
-}
-
-export interface GitFilePatch {
-  patch: string;
   issue: string;
 }
 
@@ -136,10 +120,16 @@ export interface ProjectLink {
 export interface Requirement {
   id: number;
   versionId: number;
+  key: string;
+  parentId: number;
   title: string;
   category: string;
   direction: string;
   state: string;
+  priority: string;
+  assignee: string;
+  labels: string[];
+  sortOrder: number;
   background: string;
   implementation: string;
   scope: string;
@@ -153,10 +143,14 @@ export interface Requirement {
 export interface SaveRequirementInput {
   id: number;
   versionId: number;
+  parentId: number;
   title: string;
   category: string;
   direction: string;
   state: string;
+  priority: string;
+  assignee: string;
+  labels: string[];
   background: string;
   implementation: string;
   scope: string;
@@ -174,6 +168,7 @@ export interface Version {
   description: string;
   sortOrder: number;
   pinned: boolean;
+  health: string;
 }
 
 export interface VersionPlacement {
@@ -202,20 +197,8 @@ export const Desk = {
   copyText(value: string): Promise<void> {
     return call("Desk.CopyText", value);
   },
-  createGitBranch(directoryID: number, path: string, name: string, startRef: string): Promise<void> {
-    return call("Desk.CreateGitBranch", directoryID, path, name, startRef);
-  },
   deleteVersion(id: number, name: string, requirementCount: number): Promise<Workspace> {
     return call("Desk.DeleteVersion", id, name, requirementCount);
-  },
-  gitBranches(directoryID: number, path: string): Promise<GitBranch[]> {
-    return call("Desk.GitBranches", directoryID, path);
-  },
-  gitCommitFiles(directoryID: number, hash: string): Promise<GitCommitFiles> {
-    return call("Desk.GitCommitFiles", directoryID, hash);
-  },
-  gitFilePatch(directoryID: number, hash: string, index: number): Promise<GitFilePatch> {
-    return call("Desk.GitFilePatch", directoryID, hash, index);
   },
   gitHistory(directoryID: number, ref: string, base: string): Promise<GitHistory> {
     return call("Desk.GitHistory", directoryID, ref, base);

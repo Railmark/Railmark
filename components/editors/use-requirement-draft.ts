@@ -8,7 +8,8 @@ export type RequirementFieldsDraft = Omit<SaveRequirementInput, 'projects'>
 
 export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement) {
   const [draft, setDraft] = useState<RequirementFieldsDraft>(() => requirement ?? {
-    id: 0, versionId, title: '', category: 'business', direction: '', state: 'todo',
+    id: 0, versionId, parentId: 0, title: '', category: 'business', direction: '', state: 'todo',
+    priority: 'none', assignee: '', labels: [],
     background: '', implementation: '', scope: '', acceptance: '', sourceUrl: '',
   })
   const [links, setLinks] = useState<LinkDraft[]>(() => requirement?.projects.map(fromDelivery) ?? [])
@@ -36,7 +37,7 @@ export function useRequirementDraft(versionId: number, projects: Project[], requ
 
   async function save(commit: (input: SaveRequirementInput) => Promise<number>): Promise<number | undefined> {
     if (pending.current) return
-    if (!links.length) {
+    if (draft.parentId === 0 && !links.length) {
       setError(projects.length
         ? '请点击「关联已有」选择项目，或点击「导入目录」，为需求添加一个本地目录。'
         : '请在前端或后端导入一个本地目录。')

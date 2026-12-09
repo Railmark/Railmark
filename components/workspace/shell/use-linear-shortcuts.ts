@@ -1,0 +1,53 @@
+'use client'
+
+import { useEffect } from 'react'
+import type { View } from '../../../lib/types'
+import { emptyVersionFilters, useVersionLists } from '../version/version-list-state'
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  if (target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return true
+  return Boolean(target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]'))
+}
+
+export function useLinearShortcuts({
+  enabled,
+  view,
+  versionId,
+  onSearch,
+  onCreateRequirement,
+}: {
+  enabled: boolean
+  view: View
+  versionId: number
+  onSearch: () => void
+  onCreateRequirement: () => void
+}): void {
+  useEffect(() => {
+    if (!enabled) return
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.defaultPrevented || event.isComposing || event.repeat) return
+      const key = event.key.toLowerCase()
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+        if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
+        event.preventDefault()
+        onSearch()
+        return
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return
+      if (key === 'c' && versionId > 0) {
+        event.preventDefault()
+        onCreateRequirement()
+        return
+      }
+      if (key === 'b' && view === 'version' && versionId > 0) {
+        event.preventDefault()
+        const store = useVersionLists.getState()
+        const current = store.filters[versionId] ?? emptyVersionFilters
+        store.setFilters(versionId, { ...current, viewMode: current.viewMode === 'board' ? 'list' : 'board' })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [enabled, view, versionId, onSearch, onCreateRequirement])
+}

@@ -1,0 +1,167 @@
+'use client'
+
+import { FolderGit2, Pencil } from 'lucide-react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import type { Ref } from 'react'
+import type { Project, Requirement, Version } from '../../../lib/mygo'
+import type { GitRequest } from '../../../lib/types'
+import { RequirementAutomation } from '../../automation/requirement-automation'
+import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
+import { useRequirementDraft } from '../../editors/use-requirement-draft'
+import { Button } from '../../ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card'
+import { ErrorLine } from '../../ui/form-parts'
+import { Separator } from '../../ui/separator'
+import { DeliveryGroups } from '../delivery/delivery-groups'
+import { GitSummaryDialog } from '../git/git-summary-dialog'
+import { ProjectIconAction } from '../shared/project-icon-action'
+import { useVersionGitOverview } from '../version/use-version-git-overview'
+import { Activity } from './activity'
+import { RequirementContent } from './requirement-content'
+import { RequirementDetailHeader } from './requirement-detail-header'
+import styles from './requirement-detail.module.scss'
+import { RequirementInlineForm, type RequirementEditTarget } from './requirement-inline-form'
+import { RequirementProperties } from './requirement-properties'
+import { SubIssueList } from './subissue-list'
+
+interface DetailProps {
+  ref?: Ref<RequirementNavigation>
+  requirement: Requirement
+  projects: Project[]
+  requirements: Requirement[]
+  versions: Version[]
+  onBack: () => void
+  backLabel: string
+  onChanged: () => void
+  onOpenRequirement: (requirement: Requirement) => void
+  onProject: (id: number, triggerId: string) => void
+  onGit: (request?: GitRequest) => void
+}
+
+export interface RequirementNavigation {
+  leave: (navigate: () => void) => void
+}
+
+export function RequirementDetail({
+  ref, requirement, projects, requirements, versions, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit,
+}: DetailProps) {
+  const editor = useRequirementDraft(requirement.versionId, projects, requirement)
+  const [automating, setAutomating] = useState(false)
+  const [summarizing, setSummarizing] = useState(false)
+  const [editing, setEditing] = useState<RequirementEditTarget>()
+  const [discard, setDiscard] = useState<{ run: () => void }>()
+  const returnFocus = useRef<RequirementEditTarget>(undefined)
+  const version = versions.find(item => item.id === requirement.versionId)
+  const released = version?.state === 'released'
+  const parent = requirement.parentId ? requirements.find(item => item.id === requirement.parentId) : undefined
+  const subIssues = requirement.parentId ? [] : requirements.filter(item => item.parentId === requirement.id)
+  const { error: gitError, refresh: refreshGit } = useVersionGitOverview(
+    requirement.versionId,
+    requirements.filter(item => item.versionId === requirement.versionId),
+  )
+
+  useLayoutEffect(() => {
+    if (editing || !returnFocus.current) return
+    document.getElementById(`edit-${returnFocus.current}`)?.focus({ preventScroll: true })
+    returnFocus.current = undefined
+  }, [editing])
+
+  function beginEdit(target: RequirementEditTarget): void {
+    editor.reset(requirement)
+    onGit(undefined)
+    returnFocus.current = target
+    setEditing(target)
+  }
+
+  function leave(run: () => void): void {
+    if (editor.busy) return
+    if (editing && editor.dirty) setDiscard({ run })
+    else run()
+  }
+
+  useImperativeHandle(ref, () => ({ leave }))
+
+  const inlineForm = editing && (
+    <RequirementInlineForm target={editing} editor={editor} projects={projects} requirements={requirements}
+      versions={versions} onSaved={() => setEditing(undefined)} onCancel={() => leave(() => setEditing(undefined))} />
+  )
+
+  return (
+    <article className="@container rm-enter">
+      <RequirementDetailHeader
+        requirement={requirement} parent={parent} released={released} editing={editing} busy={editor.busy}
+        backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
+        onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}
+      />
+      <div className="grid items-start gap-4 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(260px,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {editing === 'request-title' && (
+            <>
+              <Card variant="transparent" className="p-0">
+                <CardHeader><CardTitle role="heading" aria-level={2}>需求属性</CardTitle></CardHeader>
+                <CardContent>{inlineForm}</CardContent>
+              </Card>
+              <Separator isDecorative />
+            </>
+          )}
+          <Card variant="transparent" className="p-0">
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <CardTitle role="heading" aria-level={2}>需求内容</CardTitle>
+              {!editing && (
+                <ProjectIconAction id="edit-request-background" label="编辑需求内容" className="text-muted"
+                  onClick={() => beginEdit('request-background')}><Pencil aria-hidden="true" /></ProjectIconAction>
+              )}
+            </CardHeader>
+            <CardContent>
+              {editing === 'request-background' ? inlineForm : (
+                <RequirementContent requirement={requirement} onEdit={editing ? undefined : () => beginEdit('request-background')} />
+              )}
+            </CardContent>
+          </Card>
+          {!requirement.parentId && (
+            <>
+              <Separator isDecorative />
+              <SubIssueList parentId={requirement.id} subIssues={subIssues} onOpen={onOpenRequirement} />
+            </>
+          )}
+          <Separator isDecorative />
+          <Card variant="transparent" className="p-0">
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
+                <FolderGit2 aria-hidden="true" className="size-4 shrink-0" />关联项目
+              </CardTitle>
+              {!editing && (
+                <ProjectIconAction id="edit-request-projects" label="管理关联项目" className="text-muted"
+                  onClick={() => beginEdit('request-projects')}><Pencil aria-hidden="true" /></ProjectIconAction>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {gitError && (
+                <div className="space-y-2">
+                  <ErrorLine message={gitError} />
+                  <Button type="button" size="xs" variant="outline" onClick={refreshGit}>重试</Button>
+                </div>
+              )}
+              {editing === 'request-projects' ? inlineForm : (
+                <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects}
+                  versionId={requirement.versionId} onProject={editing ? undefined : onProject}
+                  onGit={editing ? undefined : onGit} editable={!editing} />
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <aside className={`${styles.aside} min-w-0 space-y-3 border-t border-separator pt-4 @min-[48rem]:border-s @min-[48rem]:border-t-0 @min-[48rem]:ps-4 @min-[48rem]:pt-0`}>
+          <RequirementProperties requirement={requirement} version={version} />
+          <Separator isDecorative />
+          <Activity key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />
+        </aside>
+      </div>
+      {summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
+      {automating && <RequirementAutomation requirement={requirement} onClose={() => setAutomating(false)} />}
+      {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => {
+        setDiscard(undefined)
+        discard.run()
+      }} />}
+    </article>
+  )
+}

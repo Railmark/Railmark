@@ -1,0 +1,59 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  gap: var(--workspace-gap);
+  padding: 2px var(--workspace-gap) var(--workspace-gap);
+
+  > [data-slot='sidebar'] {
+    position: relative;
+    flex-shrink: 0;
+  }
+}
+
+.island {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--workspace-radius);
+  background: var(--surface);
+
+  @media (max-height: 25rem) {
+    [data-slot='scroll-area-viewport'] {
+      --scroll-shadow-size: 16px;
+    }
+  }
+}
+
+.toolbar {
+  --app-region: drag;
+  display: flex;
+  min-block-size: max(3rem, var(--mygo-titlebar-height, 0px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: calc(var(--mygo-titlebar-inset-left, 0px) + 12px)
+    calc(var(--mygo-titlebar-inset-right, 0px) + 12px);
+
+  :is(button, a, input, kbd) {
+    --app-region: no-drag;
+  }
+}
+
+.content {
+  min-inline-size: 0;
+  padding: 14px 18px;
+
+  > * {
+    max-inline-size: var(--workspace-content-max);
+    margin-inline: auto;
+  }
+}

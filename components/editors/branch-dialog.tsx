@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { GitBranch } from '../../lib/mygo'
-import { Desk } from '../../lib/mygo'
+import type { GitBranch } from '../../lib/mygo-tracker'
+import { Tracker } from '../../lib/mygo-tracker'
 import { readableError } from '../../lib/utils'
 import { localBranchName } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
@@ -31,7 +31,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   useEffect(() => {
     let active = true
     setError('')
-    Desk.gitBranches(directoryId, path).then(items => {
+    Tracker.gitBranches(directoryId, path).then(items => {
       if (!active) return
       setBranches(items)
       const matches = baseBranch ? items.filter(branch => branch.ref === baseBranch || branch.name === baseBranch) : []
@@ -53,7 +53,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
     setBusy(true)
     setError('')
     try {
-      await Desk.createGitBranch(directoryId, path, branchName, start.ref)
+      await Tracker.createGitBranch(directoryId, path, branchName, start.ref)
       onSelect(branchName)
       onClose()
     } catch (error) {

@@ -1,0 +1,50 @@
+@use '../../../styles/tokens';
+
+.titleTrigger {
+  .editIcon {
+    opacity: 0.42;
+    transition: opacity var(--dur-micro) var(--ease-workspace);
+  }
+
+  &:hover .editIcon,
+  &:focus-visible .editIcon {
+    opacity: 1;
+  }
+}
+
+.aside {
+  @media (min-width: 56rem) {
+    position: sticky;
+    top: 0;
+  }
+}
+
+.subissueList {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-lane);
+}
+
+.subissueItem {
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-row-hover);
+  }
+}
+
+.propertyGrid {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.625rem;
+  row-gap: 0.625rem;
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titleTrigger .editIcon,
+  .subissueItem {
+    transition-duration: 140ms;
+  }
+}

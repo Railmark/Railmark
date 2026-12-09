@@ -1,0 +1,49 @@
+@use '../../../styles/tokens';
+
+.row {
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-row-hover);
+  }
+}
+
+.chevron {
+  transition: transform var(--dur-micro) var(--ease-workspace);
+}
+
+.titleLink {
+  .arrow {
+    opacity: 0.45;
+    transition:
+      transform var(--dur-micro) var(--ease-workspace),
+      opacity var(--dur-micro) var(--ease-workspace);
+  }
+
+  &:hover .arrow,
+  &:focus-visible .arrow {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
+.subissueTray {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-lane);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .chevron,
+  .titleLink .arrow {
+    transition-property: opacity, background-color, color;
+    transition-duration: 140ms;
+    transform: none;
+  }
+
+  .titleLink:hover .arrow,
+  .titleLink:focus-visible .arrow {
+    transform: none;
+  }
+}

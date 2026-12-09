@@ -23,9 +23,25 @@ export function matchesQuery(query: string, ...values: string[]): boolean {
 }
 
 export function requirementMatches(requirement: Requirement, query: string): boolean {
-  return matchesQuery(query, requirement.title, requirement.direction, requirement.background, requirement.implementation,
+  return matchesQuery(query, requirement.key, requirement.title, requirement.direction, requirement.assignee,
+    ...requirement.labels, requirement.background, requirement.implementation,
     requirementCategoryLabel(requirement.category),
     ...requirement.projects.flatMap(d => [d.projectName, d.path, d.branch]))
+}
+
+export function buildSubIssueMap(requirements: Requirement[]): Map<number, Requirement[]> {
+  const map = new Map<number, Requirement[]>()
+  for (const item of requirements) {
+    if (!item.parentId) continue
+    const list = map.get(item.parentId)
+    if (list) list.push(item)
+    else map.set(item.parentId, [item])
+  }
+  return map
+}
+
+export function topLevelRequirements(requirements: Requirement[]): Requirement[] {
+  return requirements.filter(item => !item.parentId)
 }
 
 export function pushTargetNeedsReview(delivery: Delivery, git?: GitStatus): boolean {

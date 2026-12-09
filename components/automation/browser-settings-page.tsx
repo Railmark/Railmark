@@ -2,8 +2,8 @@
 
 import { Alert } from '@heroui/react/alert'
 import { ArrowLeft, Globe, RefreshCw } from 'lucide-react'
-import { ProjectIconAction } from '../workspace/project-icon-action'
-import { browserSettingsHeadingId } from '../workspace/use-ai-settings-route'
+import { ProjectIconAction } from '../workspace/shared/project-icon-action'
+import { browserSettingsHeadingId } from '../workspace/shell/use-ai-settings-route'
 import { Button } from '../ui/button'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../ui/item'
 import { useAutomationConfiguration } from './automation-settings-state'
