@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Folder, FolderGit2, Search } from 'lucide-react'
+import { ChevronDown, Folder, FolderGit2, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Project, Requirement } from '../../../lib/mygo'
@@ -70,9 +70,9 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
   }
 
   return (
-    <section className="grid min-w-0 grid-cols-1 gap-3" aria-labelledby="project-library-title">
+    <section className="rm-enter grid min-w-0 grid-cols-1 gap-3.5" aria-labelledby="project-library-title">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 id="project-library-title" tabIndex={-1} className="text-base font-semibold tracking-tight outline-none">本地项目</h1>
+        <h1 id="project-library-title" tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">本地项目</h1>
         <div className="flex flex-wrap items-center gap-1.5">
           {directoryGroups.size > 0 && (
             <Toggle size="sm" pressed={groupByDirectory} aria-disabled={savingGrouping} aria-busy={savingGrouping}
@@ -80,7 +80,9 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
               按目录分组
             </Toggle>
           )}
-          <Button type="button" size="sm" onClick={onImport} disabled={importing} isPending={importing}>{importing ? '导入中…' : '导入目录'}</Button>
+          <Button type="button" size="sm" variant={projects.length === 0 ? 'outline' : 'default'} onClick={onImport} disabled={importing} isPending={importing}>
+            <Plus aria-hidden="true" />{importing ? '导入中…' : '导入目录'}
+          </Button>
         </div>
       </header>
       {projects.length > 0 && (
@@ -119,8 +121,19 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
           )}
         </div>
       ) : (
-        <EmptyPanel icon={<FolderGit2 />} title={projects.length ? '没有匹配的项目' : '暂无本地项目'}
-          body={projects.length ? undefined : '导入后，创建需求时可以直接选择该项目和本地目录。'} />
+        <EmptyPanel
+          variant="page"
+          icon={<FolderGit2 aria-hidden="true" className="size-4.5" />}
+          title={projects.length ? '没有匹配的项目' : '暂无本地项目'}
+          body={projects.length ? '试试调整搜索关键词，或清空筛选查看全部项目。' : '导入本地 Git 目录后，创建需求时可直接关联仓库与追踪分支状态。'}
+          action={projects.length ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => setQuery('')}>清除搜索</Button>
+          ) : (
+            <Button type="button" size="sm" onClick={onImport} disabled={importing} isPending={importing}>
+              <Plus aria-hidden="true" />{importing ? '导入中…' : '导入目录'}
+            </Button>
+          )}
+        />
       )}
     </section>
   )

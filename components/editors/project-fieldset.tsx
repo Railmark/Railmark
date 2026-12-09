@@ -9,6 +9,7 @@ import type { Group } from '../../lib/types'
 import { readableError } from '../../lib/utils'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
+import { Card } from '../ui/card'
 import { FieldDescription } from '../ui/field'
 import { ErrorLine } from '../ui/form-parts'
 import { fromPreview } from './link-draft'
@@ -35,12 +36,15 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
     setChoosing(undefined)
   }
 
-  function link(preview: DirectoryPreview, group: Group): void {
+  function link(preview: DirectoryPreview, group: Group, defaultBaseBranch?: string, branchPrefix?: string): void {
     if (links.some(item => item.group === group && item.path === preview.path)) {
       setGroupError({ group, text: '该目录已关联到当前分组' })
       return
     }
-    onChange([...links, fromPreview(preview, group)])
+    const matched = projects.find(p => p.id === preview.projectId)
+    const base = defaultBaseBranch ?? matched?.defaultBaseBranch ?? ''
+    const prefix = branchPrefix ?? matched?.branchPrefix ?? ''
+    onChange([...links, fromPreview(preview, group, base, prefix)])
     closeChooser()
     setGroupError(undefined)
   }
@@ -76,7 +80,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
           {links.length ? `已关联 ${links.length} 个目录` : missing ? '请关联项目：在前端或后端添加一个本地目录。' : '在前端或后端添加一个本地目录即可。'}
         </FieldDescription>
       </div>
-      <div className="divide-y rounded-lg border">
+      <Card variant="default" className="gap-0 divide-y divide-border/70 overflow-hidden border border-border/70 p-0 shadow-none">
         {GROUPS.map(group => (
           <section key={group.id} aria-label={group.label} className="px-3 py-2">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -108,7 +112,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
                 }}>
                   <ProjectChooser projects={projects} preferredIds={previouslyUsed(group.id)}
                     linkedPaths={new Set(links.filter(item => item.group === group.id).map(item => item.path))}
-                    onChoose={preview => link(preview, group.id)} label={group.label} />
+                    onChoose={(preview, base, prefix) => link(preview, group.id, base, prefix)} label={group.label} group={group.id} />
                 </div>
               )}
               <ErrorLine message={groupError?.group === group.id ? groupError.text : ''} />
@@ -120,7 +124,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
             </div>
           </section>
         ))}
-      </div>
+      </Card>
     </section>
   )
 }

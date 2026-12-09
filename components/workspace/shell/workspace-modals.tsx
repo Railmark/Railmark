@@ -23,7 +23,7 @@ interface WorkspaceModalsProps {
   onOpenCreateRequirement: () => void
   onSavedRequirement: (id: number, targetVersion: number) => void
   onCloseProjectEditor: () => void
-  onSavedProject: (id: number) => void
+  onSavedProject: (id?: number) => void
   onCloseSearch: () => void
   onShowRequirement: (requirement: Requirement) => void
   onShowProject: (id: number) => void

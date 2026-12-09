@@ -57,3 +57,19 @@
     margin-inline: auto;
   }
 }
+
+.searchTrigger {
+  border-color: var(--border-subtle);
+  background: var(--surface-lane);
+  color: var(--muted);
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-row-hover);
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+}

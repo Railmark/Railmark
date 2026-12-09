@@ -20,6 +20,8 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
   const pending = useRef(false)
   const branchLabel = useRef<HTMLSpanElement>(null)
   const update = useWorkspace(state => state.updateDeliveryField)
+  const projects = useWorkspace(state => state.data?.projects)
+  const branchPrefix = projects?.find(p => p.id === delivery.projectId)?.branchPrefix ?? ''
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(delivery.branch)
   const [busy, setBusy] = useState(false)
@@ -81,11 +83,11 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
           <Button type="button" variant="ghost" size="xs" aria-label={`${bound ? '修改' : '绑定'} ${delivery.projectName} 的开发分支${directoryHint}`}
             aria-description={[directoryHint ? delivery.path : '', delivery.branch].filter(Boolean).join('；') || undefined}
             className="-ms-1 h-auto min-h-6 max-w-[calc(100%+var(--spacing))] min-w-0 justify-start px-2 py-0.5 text-start whitespace-normal">
-            {bound ? <GitBranch aria-hidden="true" className="mx-0 text-muted-foreground" /> : <Plus aria-hidden="true" className="mx-0" />}
+            {bound ? <GitBranch aria-hidden="true" className="mx-0 text-muted" /> : <Plus aria-hidden="true" className="mx-0" />}
             {bound ? (
               <span ref={branchLabel} className="line-clamp-2 min-w-0 font-mono wrap-anywhere">{delivery.branch}</span>
             ) : <span className="wrap-anywhere">绑定分支</span>}
-            {notice && <Check aria-hidden="true" className="mx-0 size-3 shrink-0 text-muted-foreground" />}
+            {notice && <Check aria-hidden="true" className="mx-0 size-3 shrink-0 text-muted" />}
           </Button>
           {showBranchTooltip && <Tooltip.Content placement="top start" className="font-mono">{delivery.branch}</Tooltip.Content>}
         </Tooltip>
@@ -103,7 +105,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
         <form onSubmit={save} className="space-y-3">
           <fieldset disabled={busy} className="min-w-0">
             <DevelopmentBranchFields id={fieldId} label="分支名称"
-              link={{ ...fromDelivery(delivery), branch: draft, currentBranch: currentBranch ?? '' }}
+              link={{ ...fromDelivery(delivery, branchPrefix), branch: draft, currentBranch: currentBranch ?? '' }}
               onChange={value => setDraft(value.branch)} />
           </fieldset>
           <ErrorLine message={error} />

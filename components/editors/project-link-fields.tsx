@@ -22,10 +22,10 @@ export function ProjectLinkFields({ link, onChange, onRemove, invalid }: {
     <Item variant="outline" size="sm" className="block w-full min-w-0 px-2.5 py-2" asChild>
       <Collapsible>
         <div className="flex flex-wrap items-start gap-2">
-          <FolderGit2 className="mt-1 size-3.5 shrink-0 text-muted-foreground" />
+          <FolderGit2 className="mt-1 size-3.5 shrink-0 text-muted" />
           <div className="min-w-24 flex-1">
             <p className="font-medium [overflow-wrap:anywhere]">{link.projectName || '本地项目'}</p>
-            <p className={`text-xs [overflow-wrap:anywhere] ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}>{link.path}</p>
+            <p className={`text-xs [overflow-wrap:anywhere] ${invalid ? 'text-danger' : 'text-muted'}`}>{link.path}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <CollapsibleTrigger asChild>
@@ -52,7 +52,7 @@ export function ProjectLinkFields({ link, onChange, onRemove, invalid }: {
             <DevelopmentBranchFields id={`${id}-branch`} link={link} onChange={onChange} />
           </div>
           {link.currentBranch && (
-            <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
               <span>当前分支 <code className="font-mono text-xs [overflow-wrap:anywhere]">{link.currentBranch}</code></span>
               <Button type="button" variant="ghost" size="xs" onClick={() => onChange({ ...link, branch: link.currentBranch })}>填入预期分支</Button>
             </div>
@@ -65,9 +65,13 @@ export function ProjectLinkFields({ link, onChange, onRemove, invalid }: {
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
-              <BranchNameField id={`${id}-base`} label="目标合入分支" placeholder="例如 origin/release-5.27.0"
+              <BranchNameField id={`${id}-base`} label="目标合入分支"
+                description="合入目标主干，用于冲突预检与未合并提交统计。"
+                placeholder="例如 origin/release-5.27.0"
                 value={link.baseBranch} onChange={baseBranch => onChange({ ...link, baseBranch })} />
-              <BranchNameField id={`${id}-push`} label="预期推送目标" placeholder="例如 origin/feature-5.27.0/order-detail"
+              <BranchNameField id={`${id}-push`} label="预期推送目标"
+                description="远端推送分支（选填），留空时默认推送到同名远端分支。"
+                placeholder="例如 origin/feature-5.27.0/order-detail"
                 value={link.pushTarget} onChange={pushTarget => onChange({ ...link, pushTarget })} />
             </CollapsibleContent>
           </Collapsible>

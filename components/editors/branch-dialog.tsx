@@ -23,7 +23,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   const [branches, setBranches] = useState<GitBranch[]>()
   const [error, setError] = useState('')
   const [startRef, setStartRef] = useState('')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => (creating ? (link.branchPrefix ?? '') : ''))
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const pending = useRef(false)
@@ -43,12 +43,14 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   }, [directoryId, path, baseBranch, attempt])
 
   const start = branches?.find(branch => branch.ref === startRef)
+  const trimmedName = name.trim()
+  const canCreate = Boolean(trimmedName && !trimmedName.endsWith('/') && start && !busy)
   const projectContext = path.replace(/\/+$/, '').endsWith(`/${link.projectName}`)
     ? path : [link.projectName, path].filter(Boolean).join(' · ')
 
   async function create(): Promise<void> {
-    const branchName = name.trim()
-    if (!branchName || !start || pending.current) return
+    if (!canCreate || pending.current || !start) return
+    const branchName = trimmedName
     pending.current = true
     setBusy(true)
     setError('')
@@ -74,10 +76,13 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
         <DialogBody className="min-w-0 space-y-3">
           {creating && (
             <BranchNameField id={id} label="新分支名称" value={name} onChange={setName} disabled={busy}
+              description={link.branchPrefix
+                ? `已按项目默认前缀「${link.branchPrefix}」预填，补全具体分支名即可。`
+                : '输入项目约定的分支名，创建后会立即在本地仓库生成该分支。'}
               placeholder="输入项目约定的分支名" />
           )}
           {creating && (
-            <p className="text-xs text-muted-foreground wrap-anywhere">
+            <p className="text-xs text-muted wrap-anywhere">
               起点 {start ? <code className="font-mono text-foreground">{start.name}</code> : '待选择'}
             </p>
           )}
@@ -95,17 +100,17 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
                 }
               }} />
           )}
-          {!branches && !error && <p role="status" className="text-xs text-muted-foreground">正在读取分支…</p>}
+          {!branches && !error && <p role="status" className="text-xs text-muted">正在读取分支…</p>}
           <ErrorLine message={error} />
           {error && !branches && (
             <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
           )}
-          {creating && <p className="text-xs text-muted-foreground">立即创建本地分支。保存后才会关联到需求。</p>}
+          {creating && <p className="text-xs text-muted">立即创建本地分支。保存后才会关联到需求。</p>}
         </DialogBody>
         {creating && (
           <DialogFooter className="shrink-0 flex-wrap">
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>取消</Button>
-            <Button type="button" onClick={() => void create()} disabled={!name.trim() || !start || busy}>
+            <Button type="button" onClick={() => void create()} disabled={!canCreate}>
               {busy && <Spinner aria-hidden="true" />}
               {busy ? '创建中…' : '创建并填入'}
             </Button>

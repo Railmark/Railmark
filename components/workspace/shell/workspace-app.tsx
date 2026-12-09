@@ -87,7 +87,7 @@ export function WorkspaceApp() {
     }
   }
 
-  const breadcrumb = view === 'projects' ? undefined : projectView ? '本地项目' : '版本工作台'
+  const breadcrumb = projectView ? '本地项目' : '版本工作台'
   const context = projectView
     ? (view === 'project' ? project?.name : undefined)
     : (view === 'dashboard' ? undefined : version?.name)
@@ -100,6 +100,7 @@ export function WorkspaceApp() {
         details={!settingsOpen && view === 'requirement'}
         onHome={projectView ? showProjects : showDashboard}
         onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
+        onSearch={() => setSearching(true)}
         loaded={!!data}
         onActionError={setActionError}
         aiSettingsOpen={aiSettings.open}
@@ -157,7 +158,10 @@ export function WorkspaceApp() {
         onOpenCreateRequirement={() => setCreatingRequirement(true)}
         onSavedRequirement={(id, targetVersion) => { setCreatingRequirement(false); reloadThen(() => showVersion(targetVersion, id)) }}
         onCloseProjectEditor={() => editProject(undefined)}
-        onSavedProject={id => { editProject(undefined); reloadThen(() => showProject(id)) }}
+        onSavedProject={id => {
+          editProject(undefined)
+          reloadThen(() => { if (id) showProject(id); else showProjects() })
+        }}
         onCloseSearch={() => setSearching(false)}
         onShowRequirement={showRequirement} onShowProject={showProject}
         onShowDashboard={() => showWorkspace(showDashboard)}

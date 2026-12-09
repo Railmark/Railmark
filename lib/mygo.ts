@@ -102,6 +102,10 @@ export interface Project {
   id: number;
   name: string;
   sortOrder: number;
+  defaultGroup: string;
+  defaultBaseBranch: string;
+  branchPrefix: string;
+  verifyCommand: string;
   directories: Directory[];
 }
 

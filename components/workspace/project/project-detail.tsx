@@ -1,7 +1,8 @@
+import { Chip } from '@heroui/react/chip'
 import { Description } from '@heroui/react/description'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
-import { ArrowLeft, ChevronRight, Folder, FolderMinus, FolderPlus, GitBranch, Pencil, Tag, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Folder, FolderMinus, FolderPlus, GitBranch, Pencil, Tag, Terminal, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -47,18 +48,44 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </ProjectIconAction>
         <h1 data-detail-heading tabIndex={-1} className="min-w-0 flex-1 text-[length:var(--text-heading-page)] font-semibold tracking-tight wrap-anywhere outline-none">{project.name}</h1>
         <div role="group" aria-label="项目操作" className="flex shrink-0 items-center gap-1 pe-2">
-          <ProjectIconAction label="重命名项目" tooltipSide="bottom" className="text-muted-foreground" onClick={onRename}>
+          <ProjectIconAction label="编辑项目设置" tooltipSide="bottom" className="text-muted" onClick={onRename}>
             <Pencil aria-hidden="true" />
           </ProjectIconAction>
-          <ProjectIconAction label="添加目录" tooltipSide="bottom" className="text-muted-foreground" onClick={onAddDirectory} disabled={importing} isPending={importing}>
+          <ProjectIconAction label="添加目录" tooltipSide="bottom" className="text-muted" onClick={onAddDirectory} disabled={importing} isPending={importing}>
             <FolderPlus aria-hidden="true" />
           </ProjectIconAction>
-          <ProjectIconAction label="移除项目" tooltipSide="bottom" className="text-muted-foreground"
+          <ProjectIconAction label="移除项目" tooltipSide="bottom" className="text-muted"
             onClick={event => askRemove({ project }, event.currentTarget)}>
             <Trash2 aria-hidden="true" />
           </ProjectIconAction>
         </div>
       </header>
+      {(project.defaultGroup || project.defaultBaseBranch || project.branchPrefix || project.verifyCommand) && (
+        <div aria-label="默认交付约定" className="flex flex-wrap items-center gap-1.5 text-xs">
+          {project.defaultGroup && (
+            <Chip size="sm" variant="secondary">
+              <Chip.Label>默认{project.defaultGroup === 'frontend' ? '前端' : '后端'}</Chip.Label>
+            </Chip>
+          )}
+          {project.defaultBaseBranch && (
+            <Chip size="sm" variant="secondary">
+              <GitBranch aria-hidden="true" className="size-3 shrink-0" />
+              <Chip.Label className="font-mono">基准 {project.defaultBaseBranch}</Chip.Label>
+            </Chip>
+          )}
+          {project.branchPrefix && (
+            <Chip size="sm" variant="secondary">
+              <Chip.Label className="font-mono">前缀 {project.branchPrefix}</Chip.Label>
+            </Chip>
+          )}
+          {project.verifyCommand && (
+            <Chip size="sm" variant="secondary">
+              <Terminal aria-hidden="true" className="size-3 shrink-0" />
+              <Chip.Label className="font-mono">{project.verifyCommand}</Chip.Label>
+            </Chip>
+          )}
+        </div>
+      )}
       <section aria-labelledby="project-directories">
         <SectionHeader id="project-directories" title="本地目录" className="mb-1.5" />
         <ItemGroup className="divide-y border-y">
@@ -91,7 +118,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                     <GitBranch aria-hidden="true" />
                   </ProjectIconAction>
                   {project.directories.length > 1 && (
-                    <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted-foreground"
+                    <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted"
                       onClick={event => askRemove({ project, directory: dir }, event.currentTarget)}>
                       <FolderMinus aria-hidden="true" />
                     </ProjectIconAction>
@@ -127,7 +154,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                         </div>
                         <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
                           <Status state={req.state} />
-                          <ChevronRight aria-hidden="true" className="size-3 text-muted-foreground" />
+                          <ChevronRight aria-hidden="true" className="size-3 text-muted" />
                         </span>
                       </ListBox.Item>
                     )
@@ -136,7 +163,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
               </section>
             ))}
           </div>
-        ) : <p className="text-muted-foreground">还没有需求关联这个项目，可在需求的「关联项目」里添加。</p>}
+        ) : <p className="text-sm text-muted">还没有需求关联这个项目，可在需求的「关联项目」里添加。</p>}
       </section>
       {removing && <RemoveProjectDialog target={removing} onClose={() => setRemoving(undefined)}
         restoreFocus={() => {
