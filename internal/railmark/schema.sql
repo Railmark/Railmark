@@ -13,7 +13,11 @@ CREATE TABLE IF NOT EXISTS versions (
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    default_group TEXT NOT NULL DEFAULT '' CHECK (default_group IN ('', 'frontend', 'backend')),
+    default_base_branch TEXT NOT NULL DEFAULT '',
+    branch_prefix TEXT NOT NULL DEFAULT '',
+    verify_command TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS directories (

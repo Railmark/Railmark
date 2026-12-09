@@ -14,7 +14,7 @@ func migrateProjectSchema(tx *sql.Tx) error {
 		return err
 	}
 	if exists {
-		return nil
+		return migrateProjectSettings(tx)
 	}
 	if _, err := tx.Exec("ALTER TABLE projects ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
@@ -41,7 +41,7 @@ func migrateProjectSchema(tx *sql.Tx) error {
 			return err
 		}
 	}
-	return nil
+	return migrateProjectSettings(tx)
 }
 
 // nextProjectSortOrder puts a new project after every existing one.

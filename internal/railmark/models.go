@@ -13,10 +13,14 @@ type Version struct {
 }
 
 type Project struct {
-	ID          int64       `json:"id"`
-	Name        string      `json:"name"`
-	SortOrder   int64       `json:"sortOrder"`
-	Directories []Directory `json:"directories"`
+	ID                int64       `json:"id"`
+	Name              string      `json:"name"`
+	SortOrder         int64       `json:"sortOrder"`
+	DefaultGroup      string      `json:"defaultGroup"`
+	DefaultBaseBranch string      `json:"defaultBaseBranch"`
+	BranchPrefix      string      `json:"branchPrefix"`
+	VerifyCommand     string      `json:"verifyCommand"`
+	Directories       []Directory `json:"directories"`
 }
 
 type Directory struct {
@@ -33,6 +37,54 @@ type DirectoryPreview struct {
 	Branch      string `json:"branch"`
 	ProjectID   int64  `json:"projectId"`
 	DirectoryID int64  `json:"directoryId"`
+}
+
+type ScannedRepoPreview struct {
+	Path               string `json:"path"`
+	Name               string `json:"name"`
+	Remote             string `json:"remote"`
+	Branch             string `json:"branch"`
+	AlreadyImported    bool   `json:"alreadyImported"`
+	MatchedProjectID   int64  `json:"matchedProjectId"`
+	MatchedProjectName string `json:"matchedProjectName"`
+	SuggestedGroup     string `json:"suggestedGroup"`
+	DefaultBaseBranch  string `json:"defaultBaseBranch"`
+	VerifyCommand      string `json:"verifyCommand"`
+}
+
+type ProjectImportPreview struct {
+	Path               string               `json:"path"`
+	Name               string               `json:"name"`
+	IsGit              bool                 `json:"isGit"`
+	Remote             string               `json:"remote"`
+	Branch             string               `json:"branch"`
+	DirtyCount         int                  `json:"dirtyCount"`
+	MatchedProjectID   int64                `json:"matchedProjectId"`
+	MatchedProjectName string               `json:"matchedProjectName"`
+	MatchedDirectoryID int64                `json:"matchedDirectoryId"`
+	SuggestedGroup     string               `json:"suggestedGroup"`
+	DefaultBaseBranch  string               `json:"defaultBaseBranch"`
+	SuggestedPrefix    string               `json:"suggestedPrefix"`
+	VerifyCandidates   []string             `json:"verifyCandidates"`
+	ChildRepos         []ScannedRepoPreview `json:"childRepos"`
+}
+
+type ProjectSettingsInput struct {
+	Name              string `json:"name"`
+	DefaultGroup      string `json:"defaultGroup"`
+	DefaultBaseBranch string `json:"defaultBaseBranch"`
+	BranchPrefix      string `json:"branchPrefix"`
+	VerifyCommand     string `json:"verifyCommand"`
+}
+
+type ImportProjectInput struct {
+	Path              string `json:"path"`
+	ProjectID         int64  `json:"projectId"`
+	Name              string `json:"name"`
+	DefaultGroup      string `json:"defaultGroup"`
+	DefaultBaseBranch string `json:"defaultBaseBranch"`
+	BranchPrefix      string `json:"branchPrefix"`
+	VerifyCommand     string `json:"verifyCommand"`
 }
 
 type Requirement struct {

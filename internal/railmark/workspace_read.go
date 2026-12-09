@@ -17,7 +17,7 @@ func scanVersion(row scanner) (Version, error) {
 
 func scanProject(row scanner) (Project, error) {
 	p := Project{Directories: []Directory{}}
-	err := row.Scan(&p.ID, &p.Name, &p.SortOrder)
+	err := row.Scan(&p.ID, &p.Name, &p.SortOrder, &p.DefaultGroup, &p.DefaultBaseBranch, &p.BranchPrefix, &p.VerifyCommand)
 	return p, err
 }
 
@@ -51,7 +51,7 @@ func readWorkspace(ctx context.Context, tx *sql.Tx) (Workspace, error) {
 	if err != nil {
 		return data, err
 	}
-	data.Projects, err = readRows(ctx, tx, scanProject, "SELECT id, name, sort_order FROM projects ORDER BY sort_order, id")
+	data.Projects, err = readRows(ctx, tx, scanProject, "SELECT id, name, sort_order, default_group, default_base_branch, branch_prefix, verify_command FROM projects ORDER BY sort_order, id")
 	if err != nil {
 		return data, err
 	}
