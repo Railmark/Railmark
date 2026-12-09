@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Project, Requirement, SaveRequirementInput } from '../../lib/mygo'
+import type { Delivery, Project, Requirement, SaveRequirementInput } from '../../lib/mygo'
 import { readableError } from '../../lib/utils'
 import { fromDelivery } from './link-draft'
 import type { LinkDraft } from './link-draft'
@@ -7,19 +7,23 @@ import type { LinkDraft } from './link-draft'
 export type RequirementFieldsDraft = Omit<SaveRequirementInput, 'projects'>
 
 export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement) {
+  const toDraftLink = (delivery: Delivery) => fromDelivery(
+    delivery,
+    projects.find(p => p.id === delivery.projectId)?.branchPrefix ?? '',
+  )
   const [draft, setDraft] = useState<RequirementFieldsDraft>(() => requirement ?? {
     id: 0, versionId, parentId: 0, title: '', category: 'business', direction: '', state: 'todo',
     priority: 'none', assignee: '', labels: [],
     background: '', implementation: '', scope: '', acceptance: '', sourceUrl: '',
   })
-  const [links, setLinks] = useState<LinkDraft[]>(() => requirement?.projects.map(fromDelivery) ?? [])
+  const [links, setLinks] = useState<LinkDraft[]>(() => requirement?.projects.map(toDraftLink) ?? [])
   const [initial, setInitial] = useState(() => ({ draft, links }))
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const [error, setError] = useState('')
 
   function reset(requirement: Requirement): void {
-    const currentLinks = requirement.projects.map(fromDelivery)
+    const currentLinks = requirement.projects.map(toDraftLink)
     setDraft(requirement)
     setLinks(currentLinks)
     setInitial({ draft: requirement, links: currentLinks })

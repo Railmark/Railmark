@@ -88,3 +88,19 @@ func (t *Tracker) CheckMergeConflict(ctx context.Context, directoryID int64, bra
 func (t *Tracker) BuildRequirementSummary(ctx context.Context, requirementID int64) (railmark.GitDeliverySummary, error) {
 	return t.desk.store.BuildRequirementSummary(ctx, requirementID)
 }
+
+func (t *Tracker) InspectProjectDirectory(ctx context.Context, path string) (railmark.ProjectImportPreview, error) {
+	return t.desk.store.InspectProjectDirectory(ctx, path)
+}
+
+func (t *Tracker) ImportProjectWithSettings(ctx context.Context, input railmark.ImportProjectInput) (railmark.Directory, error) {
+	return t.desk.store.ImportProjectWithSettings(ctx, input)
+}
+
+func (t *Tracker) BatchImportProjects(ctx context.Context, items []railmark.ImportProjectInput) ([]railmark.Directory, error) {
+	return t.desk.store.BatchImportProjects(ctx, items)
+}
+
+func (t *Tracker) SaveProjectSettings(ctx context.Context, id int64, input railmark.ProjectSettingsInput) error {
+	return t.desk.store.SaveProjectSettings(ctx, id, input)
+}

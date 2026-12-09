@@ -69,11 +69,50 @@ export interface GitFilePatch {
   issue: string;
 }
 
+export interface ImportProjectInput {
+  path: string;
+  projectId: number;
+  name: string;
+  defaultGroup: string;
+  defaultBaseBranch: string;
+  branchPrefix: string;
+  verifyCommand: string;
+}
+
 export interface Project {
   id: number;
   name: string;
   sortOrder: number;
+  defaultGroup: string;
+  defaultBaseBranch: string;
+  branchPrefix: string;
+  verifyCommand: string;
   directories: Directory[];
+}
+
+export interface ProjectImportPreview {
+  path: string;
+  name: string;
+  isGit: boolean;
+  remote: string;
+  branch: string;
+  dirtyCount: number;
+  matchedProjectId: number;
+  matchedProjectName: string;
+  matchedDirectoryId: number;
+  suggestedGroup: string;
+  defaultBaseBranch: string;
+  suggestedPrefix: string;
+  verifyCandidates: string[];
+  childRepos: ScannedRepoPreview[];
+}
+
+export interface ProjectSettingsInput {
+  name: string;
+  defaultGroup: string;
+  defaultBaseBranch: string;
+  branchPrefix: string;
+  verifyCommand: string;
 }
 
 export interface Requirement {
@@ -105,6 +144,19 @@ export interface RequirementMetaInput {
   labels: string[];
 }
 
+export interface ScannedRepoPreview {
+  path: string;
+  name: string;
+  remote: string;
+  branch: string;
+  alreadyImported: boolean;
+  matchedProjectId: number;
+  matchedProjectName: string;
+  suggestedGroup: string;
+  defaultBaseBranch: string;
+  verifyCommand: string;
+}
+
 export interface Version {
   id: number;
   name: string;
@@ -130,6 +182,9 @@ export interface Workspace {
 
 /** Tracker 放交付核对、Linear 流转、扩展 Git 操作与删除类接口，单独生成 lib/mygo-tracker.ts，避免 lib/mygo.ts 超过单文件行数上限。 */
 export const Tracker = {
+  batchImportProjects(items: ImportProjectInput[]): Promise<Directory[]> {
+    return call("Tracker.BatchImportProjects", items);
+  },
   buildRequirementSummary(requirementID: number): Promise<GitDeliverySummary> {
     return call("Tracker.BuildRequirementSummary", requirementID);
   },
@@ -157,6 +212,12 @@ export const Tracker = {
   gitFilePatch(directoryID: number, hash: string, index: number): Promise<GitFilePatch> {
     return call("Tracker.GitFilePatch", directoryID, hash, index);
   },
+  importProjectWithSettings(input: ImportProjectInput): Promise<Directory> {
+    return call("Tracker.ImportProjectWithSettings", input);
+  },
+  inspectProjectDirectory(path: string): Promise<ProjectImportPreview> {
+    return call("Tracker.InspectProjectDirectory", path);
+  },
   moveRequirementState(id: number, state: string, sortOrder: number): Promise<Workspace> {
     return call("Tracker.MoveRequirementState", id, state, sortOrder);
   },
@@ -175,6 +236,9 @@ export const Tracker = {
   /** ReorderProjects 保存本地项目列表的自定义顺序，ids 需包含全部项目。 */
   reorderProjects(ids: number[]): Promise<void> {
     return call("Tracker.ReorderProjects", ids);
+  },
+  saveProjectSettings(id: number, input: ProjectSettingsInput): Promise<void> {
+    return call("Tracker.SaveProjectSettings", id, input);
   },
   updateRequirementMeta(id: number, input: RequirementMetaInput): Promise<Workspace> {
     return call("Tracker.UpdateRequirementMeta", id, input);

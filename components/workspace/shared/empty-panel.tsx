@@ -1,22 +1,36 @@
 import type { ReactNode } from 'react'
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../../ui/empty'
+import { cn } from '../../../lib/utils'
+import { Card } from '../../ui/card'
+import styles from './empty-panel.module.scss'
 
-export function EmptyPanel({ icon, title, body, action }: {
-  icon: ReactNode
+export function EmptyPanel({
+  variant = 'page',
+  icon,
+  title,
+  body,
+  action,
+  className,
+}: {
+  variant?: 'page' | 'inline'
+  icon?: ReactNode
   title: string
   body?: string
   action?: ReactNode
+  className?: string
 }) {
+  const inline = variant === 'inline'
   return (
-    <Empty className="flex-row flex-wrap justify-between gap-2 rounded-lg border px-3 py-3 text-start text-wrap md:p-3">
-      <EmptyHeader className="max-w-none min-w-0 flex-1 flex-row gap-2.5 text-start">
-        <EmptyMedia variant="icon" className="mb-0">{icon}</EmptyMedia>
-        <div className="min-w-0">
-          <EmptyTitle role="heading" aria-level={2}>{title}</EmptyTitle>
-          {body && <EmptyDescription>{body}</EmptyDescription>}
+    <Card variant="secondary" aria-label={title} className={cn('shadow-none', inline ? styles.inline : styles.page, className)}>
+      {icon && (
+        <div aria-hidden="true" className={inline ? styles.iconBadgeInline : styles.iconBadge}>
+          {icon}
         </div>
-      </EmptyHeader>
-      {action && <EmptyContent className="w-auto">{action}</EmptyContent>}
-    </Empty>
+      )}
+      <div className="space-y-1">
+        <h3 className={inline ? styles.titleInline : styles.title}>{title}</h3>
+        {body && <p className={styles.body}>{body}</p>}
+      </div>
+      {action && <div className="pt-1">{action}</div>}
+    </Card>
   )
 }

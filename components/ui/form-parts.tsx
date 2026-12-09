@@ -3,10 +3,16 @@ import { AlertCircle } from 'lucide-react'
 import { STATES } from '../../lib/constants'
 import { Alert, AlertDescription } from './alert'
 import { Badge } from './badge'
-import { Field as FormField, FieldLabel } from './field'
+import { Field as FormField, FieldDescription, FieldLabel } from './field'
 import { OptionSelect } from './option-select'
 
-export function Field({ id, label, required, children }: { id: string, label: string, required?: boolean, children: ReactNode }) {
+export function Field({ id, label, description, required, children }: {
+  id: string
+  label: string
+  description?: ReactNode
+  required?: boolean
+  children: ReactNode
+}) {
   return (
     <FormField className="min-w-0">
       <FieldLabel id={`${id}-label`} htmlFor={id} className="items-center">
@@ -14,6 +20,11 @@ export function Field({ id, label, required, children }: { id: string, label: st
         {required && <Badge variant="secondary" aria-hidden="true">必填</Badge>}
       </FieldLabel>
       {children}
+      {description && (
+        <FieldDescription id={`${id}-description`} className="text-xs leading-relaxed">
+          {description}
+        </FieldDescription>
+      )}
     </FormField>
   )
 }
