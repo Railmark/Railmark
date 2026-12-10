@@ -5,12 +5,47 @@ import { Alert, AlertDescription } from '../../ui/alert'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 
-export type GitBranchAction = { kind: 'pull' } | { kind: 'checkout' | 'merge', branch: GitBranch }
+export type GitBranchAction =
+  | { kind: 'pull' }
+  | { kind: 'checkout' | 'merge' | 'checkout-remote' | 'delete', branch: GitBranch }
 
 export const gitActionLabels = {
   checkout: { pending: '正在切换分支…', done: '已切换到' },
+  'checkout-remote': { pending: '正在检出远程分支…', done: '已检出本地分支' },
   pull: { pending: '正在拉取上游…', done: '已拉取' },
   merge: { pending: '正在合并分支…', done: '已合并' },
+  delete: { pending: '正在删除分支…', done: '已删除分支' },
+}
+
+export const gitInProgressLabels: Record<string, string> = {
+  merge: '合并',
+  rebase: '变基',
+  'cherry-pick': '拣选',
+  revert: '回退',
+}
+
+export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
+  op: string, busy: boolean, onClose: () => void, onConfirm: () => void,
+}) {
+  const label = gitInProgressLabels[op] ?? op
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent size="sm" showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>中止{label}操作</DialogTitle>
+          <DialogDescription>
+            将放弃当前未完成的{label}并恢复到操作开始前的分支状态，未提交的独立改动请先确认安全。
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>取消</Button>
+          <Button type="button" variant="destructive" disabled={busy} onClick={onConfirm}>
+            {busy ? '中止中…' : `确认中止${label}`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 export function ConfirmGitMerge({ source, target, onClose, onConfirm }: {
@@ -37,11 +72,11 @@ export function ConfirmGitMerge({ source, target, onClose, onConfirm }: {
 
 export function GitIssues({ issues, children }: { issues: string[], children?: ReactNode }) {
   return (
-    <Alert variant="destructive">
-      <AlertTriangle aria-hidden="true" />
-      <AlertDescription>
-        <ul className="space-y-1">{issues.map(issue => <li className="wrap-anywhere" key={issue}>{issue}</li>)}</ul>
-        {children && <div className="mt-2 flex flex-wrap items-center gap-2">{children}</div>}
+    <Alert variant="destructive" className="border border-danger/30 bg-danger/5 py-2">
+      <AlertTriangle aria-hidden="true" className="text-danger" />
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <ul className="min-w-0 flex-1 space-y-0.5">{issues.map(issue => <li className="wrap-anywhere" key={issue}>{issue}</li>)}</ul>
+        {children && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>}
       </AlertDescription>
     </Alert>
   )
@@ -53,11 +88,11 @@ export function GitAlerts({ issues, notices, children }: { issues: string[], not
     <div className="space-y-1.5">
       {issues.length > 0 && <GitIssues issues={issues}>{!notices.length && children}</GitIssues>}
       {notices.length > 0 && (
-        <Alert>
+        <Alert className="py-2">
           <Info aria-hidden="true" />
-          <AlertDescription>
-            <ul className="space-y-1">{notices.map(notice => <li className="wrap-anywhere" key={notice}>{notice}</li>)}</ul>
-            {children && <div className="mt-2 flex flex-wrap items-center gap-2">{children}</div>}
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <ul className="min-w-0 flex-1 space-y-0.5">{notices.map(notice => <li className="wrap-anywhere" key={notice}>{notice}</li>)}</ul>
+            {children && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>}
           </AlertDescription>
         </Alert>
       )}

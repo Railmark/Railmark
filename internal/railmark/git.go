@@ -81,6 +81,7 @@ func InspectGit(ctx context.Context, d Directory, base string, details bool) Git
 	}
 
 	parseGitStatus(status, &state)
+	state.InProgressOp = detectInProgressOp(ctx, d.Path)
 	if state.Branch != "" {
 		if out, err := git(ctx, d.Path, "rev-parse", "--symbolic-full-name", "@{push}"); err == nil {
 			target := gitLine(out)
@@ -91,6 +92,7 @@ func InspectGit(ctx context.Context, d Directory, base string, details bool) Git
 		return state
 	}
 
+	state.StashCount = countGitStashes(ctx, d.Path)
 	state.Remote = remoteURL(ctx, d.Path)
 	state.Branches, state.BranchesIssue = listGitBranches(ctx, d.Path)
 	if state.Head != "" {
@@ -156,9 +158,14 @@ func compareGitHistory(ctx context.Context, path, head, base string) GitComparis
 		return result
 	}
 
-	output, err := git(ctx, path, "rev-parse", "--verify", "--end-of-options", base+"^{commit}")
+	label, ref := resolveTargetBranch(ctx, path, base)
+	if ref == "" {
+		result.Issue = "本地和 origin 都找不到目标合入分支 " + base
+		return result
+	}
+	output, err := git(ctx, path, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
 	if err != nil {
-		result.Issue = "本地找不到目标合入分支 " + base
+		result.Issue = "本地和 origin 都找不到目标合入分支 " + base
 		return result
 	}
 	baseHash := gitLine(output)
@@ -167,7 +174,45 @@ func compareGitHistory(ctx context.Context, path, head, base string) GitComparis
 		result.Issue = "无法读取相对目标分支的提交"
 		return result
 	}
-	return GitComparison{Base: baseHash, Commits: commits, More: more}
+	return GitComparison{Base: baseHash, BaseLabel: label, Commits: commits, More: more}
+}
+
+func detectInProgressOp(ctx context.Context, path string) string {
+	out, err := git(ctx, path, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return ""
+	}
+	gitDir := gitLine(out)
+	checks := []struct{ marker, op string }{
+		{"MERGE_HEAD", "merge"},
+		{"rebase-merge", "rebase"},
+		{"rebase-apply", "rebase"},
+		{"CHERRY_PICK_HEAD", "cherry-pick"},
+		{"REVERT_HEAD", "revert"},
+	}
+	for _, item := range checks {
+		if _, err := os.Lstat(filepath.Join(gitDir, item.marker)); err == nil {
+			return item.op
+		}
+	}
+	return ""
+}
+
+func countGitStashes(ctx context.Context, path string) int {
+	if _, err := git(ctx, path, "rev-parse", "--verify", "--quiet", "refs/stash"); err != nil {
+		return 0
+	}
+	out, err := git(ctx, path, "stash", "list", "--format=%gd")
+	if err != nil {
+		return 0
+	}
+	count := 0
+	for line := range strings.SplitSeq(out, "\n") {
+		if strings.TrimSpace(line) != "" {
+			count++
+		}
+	}
+	return count
 }
 
 func gitCommits(ctx context.Context, path, revision string, limit, offset int) ([]GitCommit, bool, error) {

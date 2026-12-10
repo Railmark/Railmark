@@ -204,6 +204,8 @@ type GitSnapshot struct {
 	Unstaged       int         `json:"unstaged"`
 	Untracked      int         `json:"untracked"`
 	Conflicted     int         `json:"conflicted"`
+	InProgressOp   string      `json:"inProgressOp"`
+	StashCount     int         `json:"stashCount"`
 	Remote         string      `json:"remote"`
 	BaseIssue      string      `json:"baseIssue"`
 	Commits        []GitCommit `json:"commits"`
@@ -253,8 +255,9 @@ type GitHistory struct {
 }
 
 type GitComparison struct {
-	Base    string      `json:"base"`
-	Commits []GitCommit `json:"commits"`
-	More    bool        `json:"more"`
-	Issue   string      `json:"issue"`
+	Base      string      `json:"base"`
+	BaseLabel string      `json:"baseLabel"`
+	Commits   []GitCommit `json:"commits"`
+	More      bool        `json:"more"`
+	Issue     string      `json:"issue"`
 }

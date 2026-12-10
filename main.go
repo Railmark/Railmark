@@ -22,7 +22,7 @@ func main() {
 	}
 	service := &Desk{}
 	generate := filepath.Base(os.Getenv("MYGO_GENERATE"))
-	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts") {
+	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts" && generate != "mygo-git.ts") {
 		mygo.Bind(service)
 	}
 	if generate == "." || generate == "mygo-automation.ts" {
@@ -30,6 +30,9 @@ func main() {
 	}
 	if generate == "." || generate == "mygo-tracker.ts" {
 		mygo.Bind(&Tracker{desk: service})
+	}
+	if generate == "." || generate == "mygo-git.ts" {
+		mygo.Bind(&GitOps{desk: service})
 	}
 	mygo.App.WhenReady(func() {
 		data, err := mygo.App.Path(mygo.PathUserData)

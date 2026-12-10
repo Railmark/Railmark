@@ -1,20 +1,24 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { recordFetch, useDeliveryGit } from '../../../lib/delivery-git'
+import { recordFetch, refreshCachedDeliveryGit, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
 import { Desk } from '../../../lib/mygo'
 import type { GitBranch as Branch, GitHistory, GitSnapshot } from '../../../lib/mygo'
+import { GitOps } from '../../../lib/mygo-git'
 import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../../lib/workspace-data'
-import { gitActionLabels } from './git-branch-actions'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { gitActionLabels, gitInProgressLabels } from './git-branch-actions'
 import type { GitBranchAction } from './git-branch-actions'
-import { gitCommitGroups } from './git-panel-groups'
+import { gitCommitGroups, resolveMergeTarget, resolveUpstreamBranch } from './git-panel-groups'
 
 export function useGitPanel(request: GitRequest, onClose: () => void) {
   const { directoryId, delivery, resume } = request
-  const base = delivery?.baseBranch ?? ''
+  const projectDefaultBase = useWorkspace(state =>
+    state.data?.projects.find(project => project.directories.some(dir => dir.id === directoryId))?.defaultBaseBranch ?? '')
+  const base = delivery?.baseBranch || projectDefaultBase
   const [refresh, setRefresh] = useState(0)
   const [fetchAt, setFetchAt] = useState(-1)
   const fetchError = useDeliveryGit(state => state.fetchErrors[directoryId])
@@ -25,6 +29,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState<GitBranchAction['kind']>()
   const [merge, setMerge] = useState<{ source: Branch, target: string }>()
+  const [deleteBranch, setDeleteBranch] = useState<Branch>()
   const heading = useRef<HTMLHeadingElement>(null)
   const historyViewport = useRef<HTMLDivElement>(null)
   const appliedResume = useRef<GitRequest['resume']>(undefined)
@@ -41,8 +46,8 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const boundBranch = bound ? snapshot?.branches.find(item => !item.remote && item.name === bound) : undefined
   const boundRef = boundBranch?.ref
   const currentRef = snapshot?.branch ? `refs/heads/${snapshot.branch}` : ''
-  const master = currentRef && currentRef !== 'refs/heads/master'
-    ? snapshot?.branches.find(item => item.ref === 'refs/heads/master') : undefined
+  const mergeTarget = resolveMergeTarget(snapshot, delivery?.baseBranch ?? '', projectDefaultBase)
+  const upstreamBranch = resolveUpstreamBranch(snapshot)
   const selectedRef = chosenRef === '' || snapshot?.branches.some(item => item.ref === chosenRef)
     ? chosenRef ?? '' : boundRef || ''
   const branch = snapshot?.branches.find(item => item.ref === selectedRef && item.ref !== currentRef)
@@ -52,6 +57,10 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
 
   const issues = delivery ? deliveryIssues(delivery, status) : status?.issue ? [status.issue] : []
   if (!delivery && status?.conflicted) issues.push(`工作区有 ${status.conflicted} 个冲突项`)
+  if (status?.inProgressOp) {
+    const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
+    issues.push(`当前正在进行${label}，可先解决冲突提交或直接中止${label}`)
+  }
   const notices = delivery ? deliveryNotices(delivery, status) : []
   if (bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch) {
     issues.push(`本地找不到需求绑定分支 ${bound}`)
@@ -152,9 +161,14 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     setActionError('')
     setNotice('')
     try {
-      await Desk.operateGitBranch(directoryId, action.kind, source?.ref ?? '', target, upstream)
+      if (action.kind === 'checkout-remote' && source) {
+        await GitOps.checkoutRemoteBranch(directoryId, source.ref)
+      } else {
+        await Desk.operateGitBranch(directoryId, action.kind, source?.ref ?? '', target, upstream)
+      }
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
+      refreshCachedDeliveryGit()
     } catch (error) {
       setActionError(readableError(error))
     } finally {
@@ -170,6 +184,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   function requestBranchAction(action: GitBranchAction): void {
     if (!snapshot || operationsDisabled) return
     if (action.kind === 'merge') setMerge({ source: action.branch, target: snapshot.branch })
+    else if (action.kind === 'delete') setDeleteBranch(action.branch)
     else void runBranchAction(action, snapshot.branch, snapshot.upstream)
   }
 
@@ -179,10 +194,14 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
 
   return {
     base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
-    currentRef, selectedRef, master, branch, branchLabel, groups, issues, notices,
-    actionError, setActionError, dataError: data?.error, setNotice, pending, merge, setMerge,
-    heading, historyViewport, footerStatus,
+    currentRef, selectedRef, mergeTarget, upstreamBranch, branch, branchLabel, groups, issues, notices,
+    actionError, setActionError, dataError: data?.error, setNotice, pending, merge, setMerge, deleteBranch, setDeleteBranch,
+    heading, historyViewport, footerStatus, refreshKey: refresh,
     bumpRefresh: () => setRefresh(value => value + 1),
+    onMutated: () => {
+      setRefresh(value => value + 1)
+      refreshCachedDeliveryGit()
+    },
     resumeRequest, close, openDirectory, refreshGit, copyBranch, showBranch,
     runBranchAction, requestBranchAction,
   }

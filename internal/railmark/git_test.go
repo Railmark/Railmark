@@ -82,4 +82,15 @@ func TestInspectGitAndReuseLinkedWorktree(t *testing.T) {
 			t.Fatalf("accepted an unavailable or nonliteral branch ref: %q", ref)
 		}
 	}
+
+	// Verify compareGitHistory falls back to origin/<base> when no local <base> branch exists.
+	runGit(worktree, "update-ref", "refs/remotes/origin/main", "refs/heads/release-5.27.0")
+	remoteOnly := InspectGit(ctx, secondary, "main", true)
+	if remoteOnly.BaseIssue != "" || len(remoteOnly.ReleaseCommits) != 1 {
+		t.Fatalf("expected origin/main fallback comparison, got %+v", remoteOnly)
+	}
+	remoteHist, err := ReadGitHistory(ctx, secondary, "refs/heads/feature-5.27.0/order", "main")
+	if err != nil || remoteHist.Comparison == nil || remoteHist.Comparison.BaseLabel != "origin/main" {
+		t.Fatalf("expected BaseLabel origin/main, got %+v (%v)", remoteHist.Comparison, err)
+	}
 }

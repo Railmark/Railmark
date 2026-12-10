@@ -51,6 +51,7 @@ export interface GitCommit {
 
 export interface GitComparison {
   base: string;
+  baseLabel: string;
   commits: GitCommit[];
   more: boolean;
   issue: string;
@@ -78,6 +79,8 @@ export interface GitSnapshot {
   unstaged: number;
   untracked: number;
   conflicted: number;
+  inProgressOp: string;
+  stashCount: number;
   remote: string;
   baseIssue: string;
   commits: GitCommit[];
