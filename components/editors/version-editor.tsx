@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Desk } from '../../lib/mygo'
 import type { Version } from '../../lib/mygo'
 import { readableError } from '../../lib/utils'
+import { WorkspaceAdapter } from '../../lib/workspace-adapter'
 import { FieldGroup } from '../ui/field'
 import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'
@@ -38,7 +38,7 @@ export function VersionEditor({ version, onClose, onSaved }: {
         setRelease(undefined)
         if (!confirmed) return
       }
-      const id = await Desk.saveVersion(draft)
+      const id = await WorkspaceAdapter.saveVersion(draft)
       return () => onSaved(id)
     } catch (error) {
       setError(readableError(error))

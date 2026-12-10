@@ -7,6 +7,7 @@ import type { Project, Requirement } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { groupProjectsByParent, parentDirectory } from '../../../lib/project-directory-groups'
 import { matchesQuery } from '../../../lib/workspace-data'
+import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
@@ -33,6 +34,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
   const [groupingError, setGroupingError] = useState('')
   const groupByDirectory = useWorkspace(state => state.data?.projectGrouping ?? false)
   const setGroupByDirectory = useWorkspace(state => state.setProjectGrouping)
+  const localGit = isLocalGitAvailable()
   const directoryGroups = groupProjectsByParent(projects)
   const filtered = projects.filter(project => matchesQuery(query, project.name,
     ...project.directories.flatMap(dir => [dir.path, dir.remote])))
@@ -81,7 +83,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
             </Toggle>
           )}
           <Button type="button" size="sm" variant={projects.length === 0 ? 'outline' : 'default'} onClick={onImport} disabled={importing} isPending={importing}>
-            <Plus aria-hidden="true" />{importing ? '导入中…' : '导入目录'}
+            <Plus aria-hidden="true" />{importing ? '导入中…' : localGit ? '导入目录' : '新建项目'}
           </Button>
         </div>
       </header>
@@ -130,7 +132,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
             <Button type="button" size="sm" variant="outline" onClick={() => setQuery('')}>清除搜索</Button>
           ) : (
             <Button type="button" size="sm" onClick={onImport} disabled={importing} isPending={importing}>
-              <Plus aria-hidden="true" />{importing ? '导入中…' : '导入目录'}
+              <Plus aria-hidden="true" />{importing ? '导入中…' : localGit ? '导入目录' : '新建项目'}
             </Button>
           )}
         />

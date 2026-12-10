@@ -1,4 +1,5 @@
-import { AlertTriangle, User } from 'lucide-react'
+import { AlertTriangle, Bot, User } from 'lucide-react'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement } from '../../../lib/mygo'
 import { Badge } from '../../ui/badge'
 import { SubIssueProgress } from './subissue-progress'
@@ -16,6 +17,9 @@ export function RequirementMetaBadges({
   issueCount: number
   compact?: boolean
 }) {
+  const actors = useTeamStore(state => state.actors)
+  const isBot = Boolean(assignee && actors.some(a => a.kind === 'bot' && a.displayName === assignee))
+
   return (
     <>
       <SubIssueProgress subIssues={subIssues} />
@@ -25,7 +29,9 @@ export function RequirementMetaBadges({
       {assignee && (
         <span className={compact ? 'inline-flex items-center gap-1 text-muted' : 'hidden max-w-20 items-center gap-1 truncate text-xs text-muted @min-[30rem]:inline-flex'}
           title={`负责人：${assignee}`}>
-          <User aria-hidden="true" className="size-3 shrink-0" />
+          {isBot
+            ? <Bot aria-hidden="true" className="size-3 shrink-0 text-accent" />
+            : <User aria-hidden="true" className="size-3 shrink-0" />}
           <span className="truncate">{assignee}</span>
         </span>
       )}

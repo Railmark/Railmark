@@ -6,3 +6,9 @@
 .DS_Store
 .oil-ui
 .mygo
+/.vitest/
+.env
+.env.local
+.env.*.local
+.vercel
+.env*

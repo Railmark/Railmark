@@ -3,7 +3,7 @@
 import { Activity } from 'react'
 import type { RefObject } from 'react'
 import type { Project, Requirement, Version, Workspace } from '../../../lib/mygo'
-import type { GitRequest, View } from '../../../lib/types'
+import type { GitRequest, TeamView, View } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Spinner } from '../../ui/spinner'
@@ -11,6 +11,10 @@ import { Dashboard } from '../dashboard/dashboard'
 import { ProjectDetail } from '../project/project-detail'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
+import { TeamBotsPage } from '../team/team-bots-panel'
+import { TeamMembersPage } from '../team/team-members-panel'
+import { TeamSquadsPage } from '../team/team-squads-panel'
+import { TeamWorkflowPage } from '../team/team-workflow-canvas'
 import { VersionView } from '../version/version-view'
 import styles from './shell.module.scss'
 
@@ -40,6 +44,7 @@ interface WorkspaceContentProps {
   onShowProject: (id: number, triggerId?: string) => void
   onPickProject: (target?: Project) => void
   onEditProject: (project: Project) => void
+  onTeamSection: (section: TeamView) => void
   onGit: (request?: GitRequest) => void
 }
 
@@ -48,11 +53,11 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
     data, error, actionError, view, version, requirement, project, newRequirementId, git,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
     onEditVersion, onCreateRequirement, onShowVersion, onShowRequirement, onShowProjects,
-    onShowProject, onPickProject, onEditProject, onGit,
+    onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
   } = props
 
   return (
-    <div className={styles.content}>
+    <div className={view === 'team-workflow' ? styles.contentFull : styles.content}>
       {error && (
         <div className="mb-4 space-y-2">
           <ErrorLine message={error} />
@@ -136,6 +141,15 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onGit={onGit}
             />
           )}
+          {view === 'team-squads' && <TeamSquadsPage onOpenWorkflow={() => onTeamSection('team-workflow')} />}
+          {view === 'team-members' && <TeamMembersPage />}
+          {view === 'team-bots' && (
+            <TeamBotsPage
+              onOpenSquads={() => onTeamSection('team-squads')}
+              onOpenWorkflow={() => onTeamSection('team-workflow')}
+            />
+          )}
+          {view === 'team-workflow' && <TeamWorkflowPage />}
         </div>
       )}
     </div>

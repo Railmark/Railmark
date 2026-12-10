@@ -6,6 +6,7 @@ import type { DirectoryPreview, Project } from '../../lib/mygo'
 import type { ProjectImportPreview } from '../../lib/mygo-tracker'
 import { Tracker } from '../../lib/mygo-tracker'
 import { readableError } from '../../lib/utils'
+import { WorkspaceAdapter } from '../../lib/workspace-adapter'
 import { Button } from '../ui/button'
 import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'
@@ -16,18 +17,21 @@ import { ProjectProbeCard } from './project-probe-card'
 
 export type ProjectEditorInput = { kind: 'rename', project: Project }
   | { kind: 'import', preview: DirectoryPreview, project?: Project }
+  | { kind: 'create-remote' }
 
 export function ProjectEditor({ input, onClose, onSaved }: {
   input: ProjectEditorInput
   onClose: () => void
   onSaved: (projectId?: number) => void
 }) {
-  const initialName = input.project?.name ?? (input.kind === 'import' ? input.preview.name : '')
+  const targetProject = input.kind === 'create-remote' ? undefined : input.project
+  const initialName = targetProject?.name ?? (input.kind === 'import' ? input.preview.name : '')
   const [name, setName] = useState(initialName)
-  const [defaultGroup, setDefaultGroup] = useState(input.project?.defaultGroup ?? '')
-  const [defaultBaseBranch, setDefaultBaseBranch] = useState(input.project?.defaultBaseBranch ?? '')
-  const [branchPrefix, setBranchPrefix] = useState(input.project?.branchPrefix ?? '')
-  const [verifyCommand, setVerifyCommand] = useState(input.project?.verifyCommand ?? '')
+  const [remote, setRemote] = useState('')
+  const [defaultGroup, setDefaultGroup] = useState(targetProject?.defaultGroup ?? '')
+  const [defaultBaseBranch, setDefaultBaseBranch] = useState(targetProject?.defaultBaseBranch ?? '')
+  const [branchPrefix, setBranchPrefix] = useState(targetProject?.branchPrefix ?? '')
+  const [verifyCommand, setVerifyCommand] = useState(targetProject?.verifyCommand ?? '')
   const [probe, setProbe] = useState<ProjectImportPreview>()
   const [probing, setProbing] = useState(input.kind === 'import')
   const [probeError, setProbeError] = useState('')
@@ -63,12 +67,15 @@ export function ProjectEditor({ input, onClose, onSaved }: {
 
   const isBatchMode = input.kind === 'import' && !input.project && !!probe && !probe.isGit && probe.childRepos.length > 0 && !forceParentImport
   const fixed = input.kind === 'import' && !!(input.project || input.preview.projectId || probe?.matchedProjectId)
-  const title = input.kind === 'rename' ? '项目设置' : input.project ? '添加项目目录' : '导入本地项目'
+  const title = input.kind === 'rename' ? '项目设置'
+    : input.kind === 'create-remote' ? '新建云端项目'
+      : input.project ? '添加项目目录' : '导入本地项目'
   const dirty = name !== initialName
-    || defaultGroup !== (input.project?.defaultGroup ?? '')
-    || defaultBaseBranch !== (input.project?.defaultBaseBranch ?? '')
-    || branchPrefix !== (input.project?.branchPrefix ?? '')
-    || verifyCommand !== (input.project?.verifyCommand ?? '')
+    || remote !== ''
+    || defaultGroup !== (targetProject?.defaultGroup ?? '')
+    || defaultBaseBranch !== (targetProject?.defaultBaseBranch ?? '')
+    || branchPrefix !== (targetProject?.branchPrefix ?? '')
+    || verifyCommand !== (targetProject?.verifyCommand ?? '')
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -77,10 +84,16 @@ export function ProjectEditor({ input, onClose, onSaved }: {
     setError('')
     try {
       if (input.kind === 'rename') {
-        await Tracker.saveProjectSettings(input.project.id, {
+        await WorkspaceAdapter.saveProjectSettings(input.project.id, {
           name, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
         })
         return () => onSaved(input.project.id)
+      }
+      if (input.kind === 'create-remote') {
+        const id = await WorkspaceAdapter.createProject({
+          name, remote, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
+        })
+        return () => onSaved(id)
       }
       if (isBatchMode && probe) {
         const items = probe.childRepos.filter(r => !r.alreadyImported && selectedPaths.has(r.path)).map(r => ({
@@ -111,9 +124,11 @@ export function ProjectEditor({ input, onClose, onSaved }: {
   return (
     <EditorSheet
       title={title}
-      description={input.kind === 'import' ? input.preview.path : undefined}
-      submitLabel={input.kind === 'rename' ? '保存设置' : isBatchMode ? `导入所选 (${selectedPaths.size})` : '确认导入'}
-      submitDisabled={probing || (isBatchMode && selectedPaths.size === 0)}
+      description={input.kind === 'import' ? input.preview.path
+        : input.kind === 'create-remote' ? '创建团队共享仓库记录，关联需求与开发分支规范。' : undefined}
+      submitLabel={input.kind === 'rename' ? '保存设置' : input.kind === 'create-remote' ? '创建项目'
+        : isBatchMode ? `导入所选 (${selectedPaths.size})` : '确认导入'}
+      submitDisabled={probing || (isBatchMode && selectedPaths.size === 0) || (input.kind === 'create-remote' && !name.trim())}
       busy={busy} dirty={dirty} error={error} onClose={onClose} onSubmit={save}>
       {input.kind === 'import' && <ProjectProbeCard probe={probe} loading={probing} error={probeError} />}
       {isBatchMode && probe ? (
@@ -146,11 +161,23 @@ export function ProjectEditor({ input, onClose, onSaved }: {
             id="project-display-name"
             label="项目显示名"
             required={!fixed}
-            description={fixed ? '已归入已有项目，如需改名可在「项目设置」中修改。' : '仅用于 Railmark 展示，不会重命名本地文件夹。'}>
+            description={fixed ? '已归入已有项目，如需改名可在「项目设置」中修改。'
+              : input.kind === 'create-remote' ? '团队工作区中展示的仓库名称。'
+                : '仅用于 Railmark 展示，不会重命名本地文件夹。'}>
             <Input id="project-display-name" aria-describedby="project-display-name-description"
-              required readOnly={fixed} value={name}
+              required readOnly={fixed} placeholder="例如 railmark-web" value={name}
               onChange={event => setName(event.target.value)} />
           </Field>
+          {input.kind === 'create-remote' && (
+            <Field
+              id="project-remote-url"
+              label="Git 远端地址"
+              description="选填，便于团队成员桌面端按仓库地址自动匹配本地目录。">
+              <Input id="project-remote-url" className="font-mono text-xs"
+                placeholder="例如 git@github.com:org/repo.git"
+                value={remote} onChange={event => setRemote(event.target.value)} />
+            </Field>
+          )}
           {!fixed && (
             <ProjectDefaultsFields
               defaultGroup={defaultGroup}

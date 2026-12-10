@@ -1,0 +1,186 @@
+@use '../../../styles/tokens';
+
+@keyframes squad-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes squad-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes squad-popover-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.97);
+  }
+}
+
+@keyframes squad-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes squad-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.squadCard {
+  border-color: var(--border-subtle);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 3%, transparent);
+  animation: squad-card-in var(--dur-panel) var(--ease-workspace) var(--rm-stagger, 0ms) both;
+  transition:
+    border-color var(--dur-micro) var(--ease-workspace),
+    background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    border-color: color-mix(in oklab, var(--border) 82%, var(--foreground) 14%);
+    background: var(--surface-card-hover);
+  }
+}
+
+.cardActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+@media (hover: hover) {
+  .cardActions {
+    opacity: 0.58;
+    transition: opacity var(--dur-micro) var(--ease-workspace);
+  }
+
+  .squadCard:hover .cardActions,
+  .squadCard:focus-within .cardActions,
+  .cardActions[data-busy='true'] {
+    opacity: 1;
+  }
+}
+
+.rosterSurface {
+  background: var(--surface-lane);
+  border-radius: var(--rm-radius-xl);
+  padding: 0.625rem 0.75rem;
+}
+
+.workflowTrigger {
+  min-inline-size: 0;
+}
+
+.workflowArrow {
+  transition:
+    transform var(--dur-micro) var(--ease-workspace),
+    opacity var(--dur-micro) var(--ease-workspace);
+}
+
+.workflowTrigger:hover .workflowArrow,
+.workflowTrigger:focus-visible .workflowArrow {
+  transform: translate(2px, -2px);
+  opacity: 1;
+}
+
+.popoverMotion {
+  transform-origin: top right;
+
+  &[data-entering] {
+    animation: squad-popover-in 180ms var(--ease-workspace) both;
+  }
+
+  &[data-exiting] {
+    animation: squad-popover-out 120ms var(--ease-exit) both;
+  }
+}
+
+.actorOption {
+  display: flex;
+  flex-direction: row;
+  inline-size: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--rm-radius-lg);
+  background: var(--surface);
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover:not([data-disabled='true']) {
+    background: var(--surface-row-hover);
+    border-color: var(--border);
+  }
+
+  &:not([data-selected='true']) :global(.checkbox__control) {
+    border-color: color-mix(in oklab, var(--border) 68%, var(--foreground) 22%);
+    background: var(--surface);
+  }
+}
+
+.actorOptionSelected {
+  background: color-mix(in oklab, var(--accent) 9%, var(--surface));
+  border-color: color-mix(in oklab, var(--accent) 32%, var(--border-subtle));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squadCard {
+    animation: squad-fade-in 140ms ease-out both;
+    transform: none;
+    transition-duration: 140ms;
+  }
+
+  .popoverMotion[data-entering] {
+    animation: squad-fade-in 140ms ease-out both;
+    transform: none;
+    scale: none;
+  }
+
+  .popoverMotion[data-exiting] {
+    animation: squad-fade-out 140ms ease-out both;
+    transform: none;
+    scale: none;
+  }
+
+  .workflowArrow {
+    transform: none;
+    transition-property: opacity;
+    transition-duration: 140ms;
+  }
+
+  .workflowTrigger:hover .workflowArrow,
+  .workflowTrigger:focus-visible .workflowArrow {
+    transform: none;
+  }
+
+  .cardActions,
+  .actorOption {
+    transition-duration: 140ms;
+  }
+}

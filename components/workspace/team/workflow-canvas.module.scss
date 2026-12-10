@@ -1,0 +1,115 @@
+@use '../../../styles/tokens';
+
+.canvasStage {
+  position: relative;
+  block-size: max(540px, calc(100dvh - 140px));
+  inline-size: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  background: var(--background);
+
+  :global(.react-flow__controls) {
+    border: 1px solid var(--border);
+    border-radius: var(--rm-radius-lg);
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  :global(.react-flow__controls-button) {
+    background: var(--surface);
+    color: var(--foreground);
+    border-bottom-color: var(--border);
+  }
+
+  :global(.react-flow__controls-button svg) {
+    fill: currentColor;
+  }
+
+  :global(.react-flow__edge-textbg) {
+    fill: var(--surface);
+  }
+
+  :global(.react-flow__edge-text) {
+    fill: var(--foreground);
+    font-size: 11px;
+  }
+}
+
+.nodeCard {
+  min-inline-size: 196px;
+  max-inline-size: 224px;
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 10px 12px;
+  transition:
+    border-color var(--dur-micro) var(--ease-workspace),
+    box-shadow var(--dur-micro) var(--ease-workspace);
+}
+
+.nodeSelected {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--focus) 25%, transparent);
+}
+
+.handle {
+  inline-size: 8px;
+  block-size: 8px;
+  border: 2px solid var(--surface);
+  background: var(--accent);
+}
+
+.inspectorPanel {
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-end: 12px;
+  z-index: 10;
+  inline-size: min(288px, calc(100% - 24px));
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(calc(100% + 16px));
+  transition:
+    transform var(--dur-exit) var(--ease-exit),
+    opacity 110ms var(--ease-exit),
+    visibility 0s linear var(--dur-exit);
+
+  &[data-open='true'] {
+    pointer-events: auto;
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
+    transition:
+      transform var(--dur-panel) var(--ease-workspace),
+      opacity 180ms var(--ease-workspace),
+      visibility 0s linear 0s;
+  }
+}
+
+.inspectorCard {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  @include tokens.surface-lift;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nodeCard {
+    transition: border-color 140ms ease-out;
+  }
+
+  .inspectorPanel,
+  .inspectorPanel[data-open='true'] {
+    transform: none;
+    transition:
+      opacity 140ms ease-out,
+      visibility 0s linear 0s;
+  }
+
+  .inspectorPanel[data-open='false'] {
+    transition:
+      opacity 140ms ease-out,
+      visibility 0s linear 140ms;
+  }
+}

@@ -45,13 +45,19 @@ export function useTrayActions(actions: TrayActions): void {
   const pending = useRef('');
   const loaded = useWorkspace((state) => !!state.data);
 
-  useEffect(() => events.trayAction.on((action) => {
-    if (!useWorkspace.getState().data) {
-      pending.current = action;
+  useEffect(() => {
+    try {
+      return events.trayAction.on((action) => {
+        if (!useWorkspace.getState().data) {
+          pending.current = action;
+          return;
+        }
+        runTrayAction(action, latest.current);
+      });
+    } catch {
       return;
     }
-    runTrayAction(action, latest.current);
-  }), []);
+  }, []);
 
   useEffect(() => {
     if (!loaded || !pending.current) return;

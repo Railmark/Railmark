@@ -1,6 +1,6 @@
 import { ExternalLink, FileText } from 'lucide-react'
 import { useState } from 'react'
-import { Desk } from '../../../lib/mygo'
+import { openExternalUrl } from '../../../lib/cloud/runtime'
 import type { Requirement } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
@@ -42,7 +42,7 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
       {requirement.sourceUrl && (
         <div className="pt-2">
           <Button type="button" variant="outline" size="sm"
-            onClick={() => { setError(''); void Desk.openLink(requirement.sourceUrl).catch(problem => setError(readableError(problem))) }}>
+            onClick={() => { setError(''); void openExternalUrl(requirement.sourceUrl).catch(problem => setError(readableError(problem))) }}>
             <ExternalLink />打开原始需求
           </Button>
         </div>

@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
+import { isDesktopRuntime } from '../../lib/cloud/runtime'
 import type { Delivery, Project, Requirement, SaveRequirementInput } from '../../lib/mygo'
 import { readableError } from '../../lib/utils'
+import { isCloudWorkspaceActive } from '../../lib/workspace-adapter'
 import { fromDelivery } from './link-draft'
 import type { LinkDraft } from './link-draft'
 
@@ -39,9 +41,12 @@ export function useRequirementDraft(versionId: number, projects: Project[], requ
     setError('')
   }
 
-  async function save(commit: (input: SaveRequirementInput) => Promise<number>): Promise<number | undefined> {
+  async function save(
+    commit: (input: SaveRequirementInput) => Promise<number>,
+    requireProject = isDesktopRuntime() && !isCloudWorkspaceActive(),
+  ): Promise<number | undefined> {
     if (pending.current) return
-    if (draft.parentId === 0 && !links.length) {
+    if (requireProject && draft.parentId === 0 && !links.length) {
       setError(projects.length
         ? '请点击「关联已有」选择项目，或点击「导入目录」，为需求添加一个本地目录。'
         : '请在前端或后端导入一个本地目录。')

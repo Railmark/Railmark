@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { recordBatchFetch } from '../../../lib/delivery-git'
+import { GitOps } from '../../../lib/mygo-git'
 import { checkRelease, fetchedAtLabel, needsReleaseConfirm } from '../../../lib/release-check'
 import type { ReleaseFacts } from '../../../lib/release-check'
+import { readableError } from '../../../lib/utils'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
@@ -16,6 +19,8 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
 }) {
   const [facts, setFacts] = useState<ReleaseFacts>()
   const [slow, setSlow] = useState(false)
+  const [fetching, setFetching] = useState(false)
+  const [fetchError, setFetchError] = useState('')
   const done = useRef(onDone)
   const opener = useRef<HTMLElement | null>(null)
   useEffect(() => { done.current = onDone })
@@ -41,6 +46,26 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
       window.clearTimeout(timer)
     }
   }, [versionId])
+
+  async function fetchAllAndRecheck(): Promise<void> {
+    if (fetching) return
+    setFetching(true)
+    setFetchError('')
+    try {
+      const results = await GitOps.fetchVersionGit(versionId)
+      recordBatchFetch(results)
+      const failed = results.filter(item => item.error)
+      if (failed.length) setFetchError(`${failed.length} 个目录拉取失败，仍按已有记录核对`)
+      const requirements = useWorkspace.getState().data?.requirements.filter(item => item.versionId === versionId) ?? []
+      const next = await checkRelease(versionId, requirements)
+      if (needsReleaseConfirm(next)) setFacts(next)
+      else done.current(true)
+    } catch (problem) {
+      setFetchError(readableError(problem))
+    } finally {
+      setFetching(false)
+    }
+  }
 
   if (!facts && !slow) return null
   const rows = facts ? [
@@ -68,7 +93,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
           </DialogDescription>
         </DialogHeader>
         {facts && (
-          <div className="space-y-1.5 text-sm">
+          <div className="space-y-2.5 text-sm">
             <dl className="divide-y divide-border/70 rounded-xl border border-border/70">
               {rows.map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-3 px-3 py-1.5">
@@ -78,12 +103,20 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
               ))}
             </dl>
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">Git 核对失败，数字可能不全。{facts.gitError}</p>}
+            {fetchError && <p role="alert" className="text-xs text-danger wrap-anywhere">{fetchError}</p>}
             {gitShown && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
           </div>
         )}
-        <DialogFooter className="flex-row justify-end">
-          <Button type="button" variant="outline" onClick={() => onDone(false)}>取消</Button>
-          <Button type="button" disabled={!facts} onClick={() => onDone(true)}>仍然发布</Button>
+        <DialogFooter className="mt-1 flex-row flex-wrap items-center justify-end gap-2">
+          {facts && (gitShown || facts.neverFetched) && (
+            <Button type="button" variant="ghost" size="sm" className="me-auto text-muted hover:text-foreground"
+              disabled={fetching} onClick={() => void fetchAllAndRecheck()}>
+              {fetching && <Spinner aria-hidden="true" />}
+              {fetching ? '同步中…' : '同步远端并重核'}
+            </Button>
+          )}
+          <Button type="button" variant="outline" disabled={fetching} onClick={() => onDone(false)}>取消</Button>
+          <Button type="button" disabled={!facts || fetching} onClick={() => onDone(true)}>仍然发布</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

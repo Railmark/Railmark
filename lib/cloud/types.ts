@@ -1,0 +1,104 @@
+import type { Edge, Node } from '@xyflow/react'
+
+export type TeamRole = 'owner' | 'admin' | 'member'
+export type ActorKind = 'human' | 'bot'
+export type BotRole = 'planner' | 'coder' | 'verifier' | 'custom'
+export type BotEngine = 'codex' | 'claude' | 'grok'
+export type BotTriggerMode = 'manual' | 'auto'
+export type WorkflowNodeKind = 'trigger' | 'bot' | 'review'
+
+export interface CloudUser {
+  id: string
+  email: string
+  name: string
+}
+
+export interface Team {
+  id: number
+  name: string
+  issuePrefix: string
+  role: TeamRole
+  source: 'local' | 'cloud'
+}
+
+export interface TeamActor {
+  id: number
+  teamId: number
+  kind: ActorKind
+  userId?: string
+  displayName: string
+  email?: string
+  role?: TeamRole
+  botRole?: BotRole
+  botEngine?: BotEngine
+  botPrompt?: string
+  triggerMode?: BotTriggerMode
+  enabled: boolean
+}
+
+export interface SaveBotInput {
+  id?: number
+  teamId: number
+  displayName: string
+  botRole: BotRole
+  botEngine: BotEngine
+  botPrompt: string
+  triggerMode: BotTriggerMode
+  enabled: boolean
+}
+
+export interface TeamInvite {
+  id: number
+  teamId: number
+  token: string
+  role: 'admin' | 'member'
+  targetActorId?: number
+  targetName?: string
+  targetSquadIds?: number[]
+  expiresAt: string
+}
+
+export interface TeamSquad {
+  id: number
+  teamId: number
+  name: string
+  issuePrefix: string
+  description: string
+  defaultWorkflowId?: number
+  actorIds: number[]
+}
+
+export interface SaveSquadInput {
+  id?: number
+  teamId: number
+  name: string
+  issuePrefix: string
+  description: string
+  defaultWorkflowId?: number
+  actorIds: number[]
+}
+
+export interface WorkflowNodeData extends Record<string, unknown> {
+  kind: WorkflowNodeKind
+  title: string
+  subtitle?: string
+  botActorId?: number
+  botEngine?: BotEngine
+  botRole?: BotRole
+  triggerState?: string
+  onPassState?: string
+}
+
+export type WorkflowNode = Node<WorkflowNodeData>
+export type WorkflowEdge = Edge
+
+export interface TeamWorkflow {
+  id: number
+  teamId: number
+  name: string
+  description: string
+  isDefault: boolean
+  enabled: boolean
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+}

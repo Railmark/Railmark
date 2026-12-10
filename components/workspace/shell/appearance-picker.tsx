@@ -3,6 +3,7 @@
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { applyWebAppearance, isDesktopRuntime, readWebAppearance } from '../../../lib/cloud/runtime'
 import { Desk } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
@@ -26,6 +27,12 @@ export function AppearancePicker({ loaded, onError }: {
 
   useEffect(() => {
     if (!loaded) return
+    if (!isDesktopRuntime()) {
+      const saved = readWebAppearance()
+      applyWebAppearance(saved)
+      setMode(saved)
+      return
+    }
     let ignore = false
     void Desk.appearance().then(value => {
       if (!ignore) setMode(value)
@@ -40,7 +47,11 @@ export function AppearancePicker({ loaded, onError }: {
     setSaving(true)
     onError('')
     try {
-      await Desk.setAppearance(value)
+      if (!isDesktopRuntime()) {
+        applyWebAppearance(value)
+      } else {
+        await Desk.setAppearance(value)
+      }
       setMode(value)
     } catch (error) {
       onError(`无法保存外观偏好：${readableError(error)}`)

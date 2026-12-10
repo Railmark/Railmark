@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import { Desk } from './mygo'
+import { WorkspaceAdapter } from './workspace-adapter'
 
 interface NoteDrafts {
   noteDrafts: Record<number, string>
@@ -25,7 +25,7 @@ export const useNoteDrafts = create<NoteDrafts>((set, get) => ({
     if (!text.trim() || get().savingNotes.has(id)) return
     set(state => ({ savingNotes: new Set(state.savingNotes).add(id) }))
     try {
-      await Desk.addNote(id, text)
+      await WorkspaceAdapter.addNote(id, text)
       if (get().noteDrafts[id] === text) get().setNoteDraft(id, '')
     } finally {
       set(state => {

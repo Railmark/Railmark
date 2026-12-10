@@ -1,0 +1,34 @@
+.collapseRegion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-exit) var(--ease-exit);
+
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 200ms var(--ease-workspace);
+  }
+}
+
+.collapseInner {
+  min-block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 80ms var(--ease-exit);
+}
+
+.collapseRegion[data-open='true'] .collapseInner {
+  opacity: 1;
+  transition: opacity 160ms var(--ease-workspace) 35ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapseRegion,
+  .collapseRegion[data-open='true'] {
+    transition: none;
+  }
+
+  .collapseInner,
+  .collapseRegion[data-open='true'] .collapseInner {
+    transition: opacity 140ms ease-out;
+  }
+}

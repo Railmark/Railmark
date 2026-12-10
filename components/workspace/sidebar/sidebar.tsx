@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { FolderGit2, LayoutDashboard, Plus } from 'lucide-react'
 import type { Version } from '../../../lib/mygo'
-import type { View } from '../../../lib/types'
+import type { TeamView, View } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { isVersionSortMode } from '../../../lib/version-order'
 import type { VersionSortMode } from '../../../lib/version-order'
@@ -18,6 +18,8 @@ import {
 import { useSidebar } from '../../ui/sidebar-provider'
 
 import { DeleteVersionDialog } from '../version/delete-version-dialog'
+import { TeamSwitcher } from '../team/team-switcher'
+import { SidebarTeamMenu } from './sidebar-team-menu'
 import { SidebarVersionList } from './sidebar-version-list'
 import { SidebarVersionSort } from './sidebar-version-sort'
 import styles from '../shell/shell.module.scss'
@@ -32,9 +34,10 @@ interface SidebarProps {
   onNewVersion: () => void
   onEditVersion: (id: number) => void
   onProjects: () => void
+  onTeamSection: (section: TeamView) => void
 }
 
-export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onNewVersion, onEditVersion, onProjects }: SidebarProps) {
+export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onNewVersion, onEditVersion, onProjects, onTeamSection }: SidebarProps) {
   const { isMobile, setOpenMobile, state: sidebarState } = useSidebar()
   const dashboard = useRef<HTMLButtonElement>(null)
   const [deletion, setDeletion] = useState<{ version: Version, trigger: HTMLElement | null }>()
@@ -57,6 +60,7 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
     <>
       <UISidebar collapsible="icon" aria-label="工作区导航" className={`${styles.island} ${sidebarStyles.sidebarIsland} absolute h-full`}>
         <SidebarHeader className="shrink-0">
+          <TeamSwitcher />
           <SidebarGroup className="p-0">
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
@@ -72,6 +76,7 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
                     <FolderGit2 /><span>本地项目</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                <SidebarTeamMenu view={view} onSelect={section => { setOpenMobile(false); onTeamSection(section) }} />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

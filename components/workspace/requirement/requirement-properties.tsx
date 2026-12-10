@@ -1,13 +1,14 @@
 'use client'
 
 import { Plus, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Requirement, Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
+import { ActorPicker } from '../shared/actor-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityPicker } from '../shared/priority-picker'
 import { SectionHeader } from '../shared/section-header'
@@ -20,13 +21,8 @@ export function RequirementProperties({ requirement, version }: {
   version?: Version
 }) {
   const updateMeta = useWorkspace(state => state.updateRequirementMeta)
-  const [assignee, setAssignee] = useState(requirement.assignee ?? '')
   const [newLabel, setNewLabel] = useState('')
   const { busy, error, run } = useAsyncAction()
-
-  useEffect(() => {
-    setAssignee(requirement.assignee ?? '')
-  }, [requirement.id, requirement.assignee])
 
   function saveMeta(nextAssignee: string, nextLabels: string[]): void {
     void run(() => updateMeta(requirement.id, {
@@ -34,12 +30,6 @@ export function RequirementProperties({ requirement, version }: {
       assignee: nextAssignee,
       labels: nextLabels,
     }))
-  }
-
-  function commitAssignee(): void {
-    const clean = assignee.trim()
-    if (clean === (requirement.assignee ?? '') || busy) return
-    saveMeta(clean, requirement.labels ?? [])
   }
 
   function addLabel(): void {
@@ -70,16 +60,8 @@ export function RequirementProperties({ requirement, version }: {
         </dd>
         <dt className="text-muted">负责人</dt>
         <dd className="min-w-0">
-          <Input aria-label="负责人" placeholder="未指定" value={assignee} disabled={busy}
-            className="text-xs"
-            onChange={event => setAssignee(event.target.value)}
-            onBlur={commitAssignee}
-            onKeyDown={event => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                commitAssignee()
-              }
-            }} />
+          <ActorPicker value={requirement.assignee ?? ''} disabled={busy}
+            onChange={next => saveMeta(next, requirement.labels ?? [])} />
         </dd>
         {version && (
           <>
