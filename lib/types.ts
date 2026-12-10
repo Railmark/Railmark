@@ -2,7 +2,8 @@ import type { GROUPS } from './constants'
 import type { Delivery, GitSnapshot } from './mygo'
 
 export type Group = typeof GROUPS[number]['id']
-export type View = 'dashboard' | 'version' | 'requirement' | 'projects' | 'project'
+export type TeamView = 'team-squads' | 'team-members' | 'team-bots' | 'team-workflow'
+export type View = 'dashboard' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
 
 export interface GitRequest {
   directoryId: number
@@ -14,4 +15,4 @@ export interface GitRequest {
 }
 
 export type GitStatus = Pick<GitSnapshot, 'directoryId' | 'checkedAt' | 'issue' | 'branch' | 'head' |
-  'upstream' | 'pushTarget' | 'trackingKnown' | 'ahead' | 'behind' | 'staged' | 'unstaged' | 'untracked' | 'conflicted'>
+  'upstream' | 'pushTarget' | 'trackingKnown' | 'ahead' | 'behind' | 'staged' | 'unstaged' | 'untracked' | 'conflicted' | 'inProgressOp'>

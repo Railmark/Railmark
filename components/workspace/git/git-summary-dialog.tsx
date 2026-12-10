@@ -1,10 +1,12 @@
 'use client'
 
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { buildCompareUrl } from '../../../lib/git-remote-links'
 import { Desk } from '../../../lib/mygo'
 import { Tracker, type GitDeliverySummary } from '../../../lib/mygo-tracker'
 import { readableError } from '../../../lib/utils'
+import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
@@ -19,6 +21,20 @@ export function GitSummaryDialog({ requirementId, onClose }: {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const workspace = useWorkspace(state => state.data)
+  const prLinks = (() => {
+    const req = workspace?.requirements.find(item => item.id === requirementId)
+    if (!req) return []
+    const seen = new Set<string>()
+    return req.projects.flatMap(delivery => {
+      const remote = workspace?.projects.find(p => p.id === delivery.projectId)
+        ?.directories.find(d => d.id === delivery.directoryId)?.remote ?? ''
+      const link = buildCompareUrl(remote, delivery.baseBranch, delivery.branch)
+      if (!link || seen.has(link.url)) return []
+      seen.add(link.url)
+      return [{ name: delivery.projectName, ...link }]
+    })
+  })()
 
   useEffect(() => {
     let active = true
@@ -63,11 +79,24 @@ export function GitSummaryDialog({ requirementId, onClose }: {
             </p>
           )}
           {summary && (
-            <ScrollArea className="max-h-[52dvh] rounded-xl border border-border/70 bg-surface">
-              <pre className="p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere select-text">
-                {summary.markdown}
-              </pre>
-            </ScrollArea>
+            <div className="space-y-2.5">
+              <ScrollArea className="max-h-[52dvh] rounded-xl border border-border/70 bg-surface">
+                <pre className="p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere select-text">
+                  {summary.markdown}
+                </pre>
+              </ScrollArea>
+              {prLinks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {prLinks.map(link => (
+                    <Button key={link.url} type="button" size="xs" variant="outline"
+                      onClick={() => void Desk.openLink(link.url).catch(problem => setError(readableError(problem)))}>
+                      <ExternalLink aria-hidden="true" />
+                      {prLinks.length === 1 ? `打开 ${link.hostLabel}` : `${link.name} · ${link.hostLabel}`}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </DialogBody>
         <DialogFooter>

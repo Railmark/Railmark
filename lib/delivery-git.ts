@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import type { Delivery } from './mygo'
+import type { GitBatchFetchResult } from './mygo-git'
 import { Tracker } from './mygo-tracker'
 import { readableError } from './utils'
 import type { DeliveryGit } from './mygo-tracker'
@@ -47,12 +48,27 @@ function withoutVersion(errors: Partial<Record<number, string>>, versionId: numb
   return next
 }
 
-export function recordFetch(directoryId: number, error: string): void {
-  useDeliveryGit.setState(state => ({ fetchErrors: { ...state.fetchErrors, [directoryId]: error || undefined } }))
+export function refreshCachedDeliveryGit(): void {
   for (const versionId of Object.keys(useDeliveryGit.getState().versions)) {
     // 失败已写入 reloadErrors，由需求详情和版本视图提示；这里只避免未处理的 rejection。
     void loadDeliveryGit(Number(versionId)).catch(() => undefined)
   }
+}
+
+export function recordFetch(directoryId: number, error: string): void {
+  useDeliveryGit.setState(state => ({ fetchErrors: { ...state.fetchErrors, [directoryId]: error || undefined } }))
+  refreshCachedDeliveryGit()
+}
+
+export function recordBatchFetch(results: GitBatchFetchResult[]): void {
+  useDeliveryGit.setState(state => {
+    const fetchErrors = { ...state.fetchErrors }
+    for (const item of results) {
+      fetchErrors[item.directoryId] = item.error || undefined
+    }
+    return { fetchErrors }
+  })
+  refreshCachedDeliveryGit()
 }
 
 export function findDeliveryGit(values: DeliveryGit[] | undefined, requirementId: number, delivery: Delivery): DeliveryGit | undefined {

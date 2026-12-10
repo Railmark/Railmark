@@ -5,8 +5,12 @@ import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 
-export function GitMetadata({ request, snapshot, status, mergeMaster, operationsDisabled }: {
-  request: GitRequest, snapshot: GitSnapshot, status: GitStatus, mergeMaster?: () => void, operationsDisabled: boolean,
+export function GitMetadata({ request, snapshot, status, mergeTarget, operationsDisabled }: {
+  request: GitRequest
+  snapshot: GitSnapshot
+  status: GitStatus
+  mergeTarget?: { label: string, onMerge: () => void }
+  operationsDisabled: boolean
 }) {
   const { delivery } = request
   const branch = status.branch || (status.head ? '分离 HEAD' : '未产生提交')
@@ -54,10 +58,10 @@ export function GitMetadata({ request, snapshot, status, mergeMaster, operations
               <ArrowDown aria-hidden="true" className="ms-1 size-3" /><span className="sr-only">落后 </span>{status.behind}
             </span>
           )}
-          {mergeMaster && (
+          {mergeTarget && (
             <Button type="button" size="xs" variant="ghost" className="text-xs" disabled={operationsDisabled}
-              onClick={mergeMaster} aria-label="合并 master 到当前分支">
-              <GitMerge aria-hidden="true" />合并 master
+              onClick={mergeTarget.onMerge} aria-label={`合并 ${mergeTarget.label} 到当前分支`}>
+              <GitMerge aria-hidden="true" />合并 {mergeTarget.label}
             </Button>
           )}
         </div>

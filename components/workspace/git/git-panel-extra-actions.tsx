@@ -1,36 +1,49 @@
 'use client'
 
-import { CheckCircle2, GitBranchPlus, ShieldAlert, Upload } from 'lucide-react'
+import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert, Upload } from 'lucide-react'
 import { useState } from 'react'
-import type { Delivery } from '../../../lib/mygo'
+import { buildCompareUrl } from '../../../lib/git-remote-links'
+import { Desk, type Delivery, type GitBranch } from '../../../lib/mygo'
+import { GitOps } from '../../../lib/mygo-git'
 import { Tracker, type GitConflictCheck } from '../../../lib/mygo-tracker'
 import type { GitStatus } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Spinner } from '../../ui/spinner'
+import { GitStashPopover } from './git-stash-popover'
 
 export function GitPanelExtraActions({
-  directoryId, snapshot, delivery, bound, boundRef, base, disabled, onSuccess, onError, onRefresh,
+  directoryId, snapshot, stashCount, remote, delivery, bound, boundRef, base, upstreamBranch, disabled, pulling, onPull, onMergeUpstream, onSuccess, onError, onRefresh,
 }: {
   directoryId: number
   snapshot: GitStatus
+  stashCount: number
+  remote: string
   delivery?: Delivery
   bound: string
   boundRef?: string
   base: string
+  upstreamBranch?: GitBranch
   disabled: boolean
+  pulling?: boolean
+  onPull?: () => void
+  onMergeUpstream?: (branch: GitBranch) => void
   onSuccess: (notice: string) => void
   onError: (message: string) => void
   onRefresh: () => void
 }) {
-  const [busy, setBusy] = useState<'create' | 'push' | 'conflict'>()
+  const [busy, setBusy] = useState<'create' | 'push' | 'conflict' | 'stash'>()
   const [conflict, setConflict] = useState<GitConflictCheck>()
 
   const canCreate = Boolean(bound && !boundRef && bound !== snapshot.branch)
+  const canPull = Boolean(snapshot.branch && snapshot.upstream && onPull)
+  const diverged = Boolean(snapshot.ahead > 0 && snapshot.behind > 0 && upstreamBranch && onMergeUpstream)
   const canPush = Boolean(snapshot.branch && (snapshot.ahead > 0 || !snapshot.upstream))
   const canCheckConflict = Boolean(base)
+  const canStash = Boolean((snapshot.staged + snapshot.unstaged + snapshot.untracked) > 0 && !snapshot.inProgressOp)
+  const prLink = snapshot.upstream ? buildCompareUrl(remote, base, snapshot.branch) : null
 
-  if (!canCreate && !canPush && !canCheckConflict) return null
+  if (!canCreate && !canPull && !canPush && !canCheckConflict && !canStash && stashCount <= 0 && !prLink) return null
 
   async function createAndCheckout(): Promise<void> {
     if (busy || disabled) return
@@ -77,6 +90,21 @@ export function GitPanelExtraActions({
     }
   }
 
+  async function stashChanges(): Promise<void> {
+    if (busy || disabled) return
+    setBusy('stash')
+    onError('')
+    try {
+      await GitOps.stashPush(directoryId, '', true)
+      onSuccess('已暂存工作区改动')
+      onRefresh()
+    } catch (problem) {
+      onError(readableError(problem))
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
   return (
     <div className="space-y-1.5 border-b px-2.5 py-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -87,18 +115,50 @@ export function GitPanelExtraActions({
             创建并切换到 {bound}
           </Button>
         )}
-        {canPush && (
+        {canPull && (
+          <Button type="button" size="xs" variant={snapshot.behind > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
+            onClick={onPull}>
+            {pulling ? <Spinner /> : <Download aria-hidden="true" />}
+            拉取上游{snapshot.behind > 0 ? <span className="tabular-nums">↓{snapshot.behind}</span> : null}
+          </Button>
+        )}
+        {diverged && upstreamBranch && (
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
+            onClick={() => onMergeUpstream?.(upstreamBranch)}>
+            <GitMerge aria-hidden="true" />
+            合并上游
+          </Button>
+        )}
+        {canPush && (
+          <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
             onClick={() => void pushBranch()}>
             {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            推送到远端
+            推送到远端{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}
           </Button>
         )}
         {canCheckConflict && (
-          <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
+          <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
             onClick={() => void checkConflict()}>
             {busy === 'conflict' ? <Spinner /> : <ShieldAlert aria-hidden="true" />}
             冲突预演
+          </Button>
+        )}
+        {canStash && (
+          <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
+            onClick={() => void stashChanges()}>
+            {busy === 'stash' ? <Spinner /> : <Archive aria-hidden="true" />}
+            暂存改动
+          </Button>
+        )}
+        {stashCount > 0 && (
+          <GitStashPopover directoryId={directoryId} stashCount={stashCount} disabled={disabled || Boolean(busy)}
+            onSuccess={onSuccess} onError={onError} onMutated={onRefresh} />
+        )}
+        {prLink && (
+          <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
+            onClick={() => void Desk.openLink(prLink.url).catch(problem => onError(readableError(problem)))}>
+            <ExternalLink aria-hidden="true" />
+            打开 {prLink.hostLabel}
           </Button>
         )}
       </div>

@@ -4,11 +4,14 @@ import { GitPullRequestArrow } from 'lucide-react'
 import { useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { Requirement } from '../../../lib/mygo'
+import { GitOps } from '../../../lib/mygo-git'
 import type { GitRequest } from '../../../lib/types'
+import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
-import { ConfirmGitMerge, GitAlerts } from './git-branch-actions'
+import { ConfirmAbortGit, ConfirmGitMerge, GitAlerts, gitInProgressLabels } from './git-branch-actions'
+import { CreateBranchDialog, DeleteBranchDialog } from './git-branch-dialogs'
 import { GitBranches } from './git-branches'
 import { GitColumnHandle } from './git-column-handle'
 import { GitConflictLinks } from './git-conflict-links'
@@ -30,10 +33,34 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
   const { directoryId, delivery } = request
   const [historyLayout, setHistoryLayout] = useState<Layout>()
   const [filesLayout, setFilesLayout] = useState<Layout>()
+  const [creatingBranch, setCreatingBranch] = useState(false)
+  const [abortOp, setAbortOp] = useState<string>()
+  const [aborting, setAborting] = useState(false)
   const panel = useGitPanel(request, onClose)
+  const currentStatus = panel.status ?? panel.snapshot
+  const dirtyCount = currentStatus
+    ? currentStatus.staged + currentStatus.unstaged + currentStatus.untracked + currentStatus.conflicted
+    : 0
 
   function openConflict(item: Requirement): void {
     onConflict(item, panel.resumeRequest(`git-conflict-${item.id}`))
+  }
+
+  async function confirmAbort(): Promise<void> {
+    if (!abortOp || aborting) return
+    setAborting(true)
+    panel.setActionError('')
+    try {
+      await GitOps.abortGitOperation(directoryId, abortOp)
+      panel.setNotice(`已中止${gitInProgressLabels[abortOp] ?? abortOp}`)
+      setAbortOp(undefined)
+      panel.onMutated()
+    } catch (error) {
+      panel.setActionError(readableError(error))
+      setAbortOp(undefined)
+    } finally {
+      setAborting(false)
+    }
   }
 
   return (
@@ -54,25 +81,42 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
               style={{ overflow: 'hidden' }}>
               <GitBranches snapshot={panel.snapshot} selectedRef={panel.branch?.ref ?? ''} boundRef={panel.boundRef}
                 onSelect={panel.showBranch} onCopy={panel.copyBranch} onOperate={panel.requestBranchAction}
-                operationsDisabled={panel.operationsDisabled} master={panel.master} />
+                operationsDisabled={panel.operationsDisabled} mergeTarget={panel.mergeTarget}
+                onCreateBranch={() => setCreatingBranch(true)} />
             </ResizablePanel>
             <GitColumnHandle label="调整分支与提交列表宽度" />
             <ResizablePanel id="git-history" className="touch-auto!" style={{ overflow: 'hidden' }}>
               <GitHistoryPane key={panel.branch?.ref ?? 'head'} directoryId={directoryId} groups={panel.groups}
-                branchLabel={panel.branchLabel} history={panel.historyViewport}
+                branchLabel={panel.branchLabel} dirtyCount={dirtyCount}
+                hasConflict={Boolean(currentStatus?.conflicted || currentStatus?.inProgressOp)}
+                refreshKey={panel.refreshKey} history={panel.historyViewport}
                 historyLayout={historyLayout} onHistoryLayoutChange={setHistoryLayout}
                 filesLayout={filesLayout} onFilesLayoutChange={setFilesLayout}
                 header={<>
                   <GitMetadata request={request} snapshot={panel.snapshot} status={panel.status ?? panel.snapshot}
-                    mergeMaster={panel.master && (() => panel.requestBranchAction({ kind: 'merge', branch: panel.master! }))}
+                    mergeTarget={panel.mergeTarget && {
+                      label: panel.mergeTarget.name,
+                      onMerge: () => panel.requestBranchAction({ kind: 'merge', branch: panel.mergeTarget! }),
+                    }}
                     operationsDisabled={panel.operationsDisabled} />
-                  <GitPanelExtraActions directoryId={directoryId} snapshot={panel.status ?? panel.snapshot} delivery={delivery}
-                    bound={panel.bound} boundRef={panel.boundRef} base={panel.base} disabled={panel.operationsDisabled}
-                    onSuccess={panel.setNotice} onError={panel.setActionError} onRefresh={panel.bumpRefresh} />
+                  <GitPanelExtraActions directoryId={directoryId} snapshot={panel.status ?? panel.snapshot}
+                    stashCount={panel.snapshot.stashCount} remote={panel.snapshot.remote} delivery={delivery}
+                    bound={panel.bound} boundRef={panel.boundRef} base={panel.base}
+                    upstreamBranch={panel.upstreamBranch?.ref !== panel.mergeTarget?.ref ? panel.upstreamBranch : undefined}
+                    disabled={panel.operationsDisabled} pulling={panel.pending === 'pull'}
+                    onPull={() => panel.requestBranchAction({ kind: 'pull' })}
+                    onMergeUpstream={branch => panel.requestBranchAction({ kind: 'merge', branch })}
+                    onSuccess={panel.setNotice} onError={panel.setActionError} onRefresh={panel.onMutated} />
                 </>}>
                 {panel.issues.length + panel.notices.length > 0 && (
-                  <div className="px-2.5 py-1.5">
+                  <div className="border-b px-2.5 py-1.5">
                     <GitAlerts issues={panel.issues} notices={panel.notices}>
+                      {currentStatus?.inProgressOp && (
+                        <Button type="button" size="xs" variant="destructive" disabled={panel.operationsDisabled}
+                          onClick={() => setAbortOp(currentStatus.inProgressOp)}>
+                          中止{gitInProgressLabels[currentStatus.inProgressOp] ?? currentStatus.inProgressOp}
+                        </Button>
+                      )}
                       {panel.boundBranch && panel.boundRef !== panel.currentRef && (
                         <Button type="button" size="xs" variant="outline" disabled={panel.operationsDisabled}
                           onClick={() => {
@@ -121,6 +165,31 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
             panel.setMerge(undefined)
             void panel.runBranchAction({ kind: 'merge', branch: currentMerge.source }, currentMerge.target)
           }} />
+      )}
+      {creatingBranch && panel.snapshot && (
+        <CreateBranchDialog directoryId={directoryId} branches={panel.snapshot.branches}
+          currentBranch={panel.snapshot.branch} defaultStartRef={panel.mergeTarget?.ref ?? ''}
+          hasDirtyWorktree={Boolean((currentStatus?.staged ?? 0) + (currentStatus?.unstaged ?? 0) > 0)}
+          onClose={() => setCreatingBranch(false)}
+          onCreated={(name, switched) => {
+            setCreatingBranch(false)
+            panel.setNotice(switched ? `已创建并切换到 ${name}` : `已创建分支 ${name}`)
+            panel.onMutated()
+          }} />
+      )}
+      {panel.deleteBranch && (
+        <DeleteBranchDialog directoryId={directoryId} branch={panel.deleteBranch}
+          onClose={() => panel.setDeleteBranch(undefined)}
+          onDeleted={name => {
+            if (panel.selectedRef === panel.deleteBranch?.ref) panel.showBranch('')
+            panel.setDeleteBranch(undefined)
+            panel.setNotice(`已删除分支 ${name}`)
+            panel.onMutated()
+          }} />
+      )}
+      {abortOp && (
+        <ConfirmAbortGit op={abortOp} busy={aborting} onClose={() => setAbortOp(undefined)}
+          onConfirm={() => void confirmAbort()} />
       )}
     </div>
   )

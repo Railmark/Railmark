@@ -1,4 +1,4 @@
-import { ChevronRight, Copy, Download, Folder, GitBranch, GitMerge, GitPullRequestArrow, History, Search } from 'lucide-react'
+import { ChevronRight, Copy, Download, Folder, GitBranch, GitBranchPlus, GitMerge, GitPullRequestArrow, History, Search, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { GitBranch as Branch, GitSnapshot } from '../../../lib/mygo'
 import { cn } from '../../../lib/utils'
@@ -40,13 +40,14 @@ interface BranchActions {
   onCopy: (value: string) => void
   onOperate: (action: GitBranchAction) => void
   operationsDisabled: boolean
-  master?: Branch
+  mergeTarget?: Branch
 }
 
-export function GitBranches({ snapshot, selectedRef, boundRef, onSelect, ...actions }: BranchActions & {
+export function GitBranches({ snapshot, selectedRef, boundRef, onSelect, onCreateBranch, ...actions }: BranchActions & {
   snapshot: GitSnapshot
   selectedRef: string
   boundRef?: string
+  onCreateBranch?: () => void
 }) {
   const [query, setQuery] = useState('')
   const currentRef = snapshot.branch ? 'refs/heads/' + snapshot.branch : ''
@@ -58,7 +59,15 @@ export function GitBranches({ snapshot, selectedRef, boundRef, onSelect, ...acti
   return (
     <section aria-label="Git 分支" className="@container/git-branches flex h-full min-h-0 min-w-0 flex-col bg-sidebar">
       <header className="shrink-0 space-y-1.5 border-b px-2.5 py-2">
-        <h3 className="font-medium">分支</h3>
+        <div className="flex items-center justify-between gap-1">
+          <h3 className="font-medium">分支</h3>
+          {onCreateBranch && (
+            <Button type="button" size="icon-xs" variant="ghost" aria-label="新建分支" title="新建分支"
+              disabled={actions.operationsDisabled} onClick={onCreateBranch}>
+              <GitBranchPlus aria-hidden="true" className="size-3.5" />
+            </Button>
+          )}
+        </div>
         <InputGroup variant="secondary" className="w-full">
           <InputGroupInput aria-label="搜索 Git 分支" placeholder="搜索" className="min-w-0" value={query}
             onChange={event => setQuery(event.target.value)} />
@@ -165,7 +174,7 @@ function BranchTree({ node, prefix, current, active, boundRef, searching, hasUps
   )
 }
 
-function BranchMenu({ branch, current, hasUpstream, operationsDisabled, master, onSelect, onCopy, onOperate }: BranchActions & {
+function BranchMenu({ branch, current, hasUpstream, operationsDisabled, mergeTarget, onSelect, onCopy, onOperate }: BranchActions & {
   branch: Branch, current: string, hasUpstream: boolean,
 }) {
   const afterClose = useRef<GitBranchAction | null>(null)
@@ -181,22 +190,32 @@ function BranchMenu({ branch, current, hasUpstream, operationsDisabled, master, 
           <ContextMenuItem disabled={operationsDisabled || !hasUpstream} onSelect={() => { afterClose.current = { kind: 'pull' } }}>
             <Download aria-hidden="true" />{hasUpstream ? '拉取上游' : '拉取上游（未配置）'}
           </ContextMenuItem>
-          {master && (
-            <ContextMenuItem disabled={operationsDisabled} onSelect={() => { afterClose.current = { kind: 'merge', branch: master } }}>
-              <GitMerge aria-hidden="true" />合并 master 到当前分支
+          {mergeTarget && (
+            <ContextMenuItem disabled={operationsDisabled} onSelect={() => { afterClose.current = { kind: 'merge', branch: mergeTarget } }}>
+              <GitMerge aria-hidden="true" />合并 {mergeTarget.name} 到当前分支
             </ContextMenuItem>
           )}
         </>
       ) : (
         <>
-          {!branch.remote && (
+          {!branch.remote ? (
             <ContextMenuItem disabled={operationsDisabled} onSelect={() => { afterClose.current = { kind: 'checkout', branch } }}>
               <GitPullRequestArrow aria-hidden="true" />切换到此分支
+            </ContextMenuItem>
+          ) : (
+            <ContextMenuItem disabled={operationsDisabled} onSelect={() => { afterClose.current = { kind: 'checkout-remote', branch } }}>
+              <GitPullRequestArrow aria-hidden="true" />检出为本地分支
             </ContextMenuItem>
           )}
           <ContextMenuItem disabled={operationsDisabled || !current} onSelect={() => { afterClose.current = { kind: 'merge', branch } }}>
             <GitMerge aria-hidden="true" />合并到当前分支
           </ContextMenuItem>
+          {!branch.remote && branch.name !== 'main' && branch.name !== 'master' && (
+            <ContextMenuItem disabled={operationsDisabled} onSelect={() => { afterClose.current = { kind: 'delete', branch } }}
+              className="text-danger focus:text-danger">
+              <Trash2 aria-hidden="true" />删除本地分支…
+            </ContextMenuItem>
+          )}
         </>
       )}
       <ContextMenuSeparator />

@@ -1,0 +1,56 @@
+package main
+
+import (
+	"context"
+
+	"railmark/internal/railmark"
+)
+
+// GitOps 承载工作区改动预览、Stash、操作中止、分支生命周期与版本批量拉取接口，生成 lib/mygo-git.ts。
+type GitOps struct {
+	desk *Desk
+}
+
+func (g *GitOps) WorktreeFiles(ctx context.Context, directoryID int64) ([]railmark.GitWorktreeFile, error) {
+	dir, err := g.desk.store.Directory(ctx, directoryID)
+	if err != nil {
+		return nil, err
+	}
+	return railmark.ReadWorktreeFiles(ctx, dir)
+}
+
+func (g *GitOps) WorktreeFilePatch(ctx context.Context, directoryID int64, filePath string, untracked, staged bool) (railmark.GitFilePatch, error) {
+	dir, err := g.desk.store.Directory(ctx, directoryID)
+	if err != nil {
+		return railmark.GitFilePatch{}, err
+	}
+	return railmark.ReadWorktreeFilePatch(ctx, dir, filePath, untracked, staged)
+}
+
+func (g *GitOps) ListStashes(ctx context.Context, directoryID int64) ([]railmark.GitStashEntry, error) {
+	return g.desk.store.ListStashes(ctx, directoryID)
+}
+
+func (g *GitOps) StashPush(ctx context.Context, directoryID int64, message string, includeUntracked bool) error {
+	return g.desk.store.StashPush(ctx, directoryID, message, includeUntracked)
+}
+
+func (g *GitOps) StashPop(ctx context.Context, directoryID int64, ref string) error {
+	return g.desk.store.StashPop(ctx, directoryID, ref)
+}
+
+func (g *GitOps) AbortGitOperation(ctx context.Context, directoryID int64, op string) error {
+	return g.desk.store.AbortGitOperation(ctx, directoryID, op)
+}
+
+func (g *GitOps) CheckoutRemoteBranch(ctx context.Context, directoryID int64, remoteRef string) error {
+	return g.desk.store.CheckoutRemoteBranch(ctx, directoryID, remoteRef)
+}
+
+func (g *GitOps) DeleteLocalBranch(ctx context.Context, directoryID int64, branch string, force bool) error {
+	return g.desk.store.DeleteLocalBranch(ctx, directoryID, branch, force)
+}
+
+func (g *GitOps) FetchVersionGit(ctx context.Context, versionID int64) ([]railmark.GitBatchFetchResult, error) {
+	return g.desk.store.FetchVersionGit(ctx, versionID)
+}

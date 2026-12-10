@@ -30,10 +30,10 @@ export function publishGitChecks(order: number, values: GitStatus[]): void {
     const checks = { ...state.checks }
     for (const value of fresh) {
       const { directoryId, checkedAt, issue, branch, head, upstream, pushTarget, trackingKnown,
-        ahead, behind, staged, unstaged, untracked, conflicted } = value
+        ahead, behind, staged, unstaged, untracked, conflicted, inProgressOp } = value
       checks[directoryId] = {
         order, status: { directoryId, checkedAt, issue, branch, head, upstream, pushTarget, trackingKnown,
-          ahead, behind, staged, unstaged, untracked, conflicted },
+          ahead, behind, staged, unstaged, untracked, conflicted, inProgressOp },
       }
     }
     return { checks }
