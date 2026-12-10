@@ -1,6 +1,7 @@
 import { Bot, ChevronRight, Globe, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Button, buttonVariants } from '../../ui/button'
 import { Kbd } from '../../ui/kbd'
 import { Separator } from '../../ui/separator'
@@ -51,10 +52,14 @@ export function WorkspaceToolbar({
           <span className="hidden sm:inline">搜索或命令</span>
           <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
         </Button>
-        <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
-          onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>
-        <SettingsLink id={aiSettingsTriggerId} href={aiSettingsRoute} label="AI 设置" open={aiSettingsOpen}
-          onOpen={onAISettings}><Bot aria-hidden="true" /></SettingsLink>
+        {isDesktopRuntime() && (
+          <>
+            <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
+              onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>
+            <SettingsLink id={aiSettingsTriggerId} href={aiSettingsRoute} label="AI 设置" open={aiSettingsOpen}
+              onOpen={onAISettings}><Bot aria-hidden="true" /></SettingsLink>
+          </>
+        )}
         <AppearancePicker loaded={loaded} onError={onActionError} />
       </div>
     </header>

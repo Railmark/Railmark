@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import { Desk, type Project } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
+import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { resolveGitRequest } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { AISettingsPage } from '../../automation/ai-settings-page'
@@ -13,6 +15,7 @@ import { ScrollArea } from '../../ui/scroll-area'
 import { SidebarInset } from '../../ui/sidebar'
 import { SidebarProvider } from '../../ui/sidebar-provider'
 import { Sidebar } from '../sidebar/sidebar'
+import { InviteClaimDialog } from '../team/invite-claim-dialog'
 import { SettingsIsland } from './settings-island'
 import styles from './shell.module.scss'
 import { useAISettingsRoute, useBrowserSettingsRoute } from './use-ai-settings-route'
@@ -27,6 +30,11 @@ import { WorkspaceToolbar } from './workspace-toolbar'
 export function WorkspaceApp() {
   const { data, error, view, versionId, requirementId, projectId,
     newRequirementId, git: gitRequest, setGit, reload } = useWorkspace()
+  const teamInitialized = useTeamStore(s => s.initialized)
+  const activeTeamId = useTeamStore(s => s.activeTeamId)
+  const cloudUserId = useTeamStore(s => s.user?.id ?? '')
+  const activeTeamSource = useTeamStore(s => s.teams.find(t => t.id === s.activeTeamId)?.source ?? 'local')
+  const syncedTeamKey = useRef<string | undefined>(undefined)
   const [versionEditor, editVersion] = useState<number>()
   const [creatingRequirement, setCreatingRequirement] = useState(false)
   const [projectEditor, editProject] = useState<ProjectEditorInput>()
@@ -41,14 +49,30 @@ export function WorkspaceApp() {
   const requirement = data?.requirements.find(item => item.id === requirementId)
   const project = data?.projects.find(item => item.id === projectId)
   const projectView = view === 'projects' || view === 'project'
+  const teamView = view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor
   const { viewport, detailNavigation, showDashboard, showVersion, showRequirement,
-    showProjects, showProject, back, backLabel } =
+    showProjects, showProject, showTeam, back, backLabel } =
     useWorkspaceNavigation({ view, versionId, requirementId, projectId, data })
 
   useEffect(() => {
     void reload().catch(() => {})
+    void useTeamStore.getState().bootstrap()
   }, [reload])
+
+  useEffect(() => {
+    if (!teamInitialized) return
+    const key = `${activeTeamSource}:${activeTeamId}:${cloudUserId}`
+    if (syncedTeamKey.current === undefined) {
+      syncedTeamKey.current = key
+      if (activeTeamSource === 'cloud') void reload().catch(() => {})
+      return
+    }
+    if (syncedTeamKey.current !== key) {
+      syncedTeamKey.current = key
+      void reload().catch(() => {})
+    }
+  }, [teamInitialized, activeTeamSource, activeTeamId, cloudUserId, reload])
 
   useEffect(() => { void detectAutomation() }, [])
 
@@ -75,6 +99,15 @@ export function WorkspaceApp() {
 
   async function pickProject(target?: Project): Promise<void> {
     if (picking) return
+    if (!isLocalGitAvailable()) {
+      if (target) {
+        setActionError('云端或网页模式下暂不支持追加本地目录，可直接新建或编辑云端项目。')
+      } else {
+        setActionError('')
+        editProject({ kind: 'create-remote' })
+      }
+      return
+    }
     setPicking(true)
     setActionError('')
     try {
@@ -87,10 +120,12 @@ export function WorkspaceApp() {
     }
   }
 
-  const breadcrumb = projectView ? '本地项目' : '版本工作台'
+  const breadcrumb = teamView ? '组织与 Bot' : projectView ? '本地项目' : '版本工作台'
   const context = projectView
     ? (view === 'project' ? project?.name : undefined)
-    : (view === 'dashboard' ? undefined : version?.name)
+    : teamView
+      ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
+      : (view === 'dashboard' ? undefined : version?.name)
 
   return (
     <SidebarProvider className={styles.layout}>
@@ -98,7 +133,7 @@ export function WorkspaceApp() {
         area={aiSettings.open ? 'AI 设置' : browserSettings.open ? '网页读取' : breadcrumb}
         context={settingsOpen ? undefined : context}
         details={!settingsOpen && view === 'requirement'}
-        onHome={projectView ? showProjects : showDashboard}
+        onHome={teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard}
         onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
         onSearch={() => setSearching(true)}
         loaded={!!data}
@@ -118,6 +153,7 @@ export function WorkspaceApp() {
           onNewVersion={() => showWorkspace(() => editVersion(0))}
           onEditVersion={id => showWorkspace(() => editVersion(id))}
           onProjects={() => showWorkspace(showProjects)}
+          onTeamSection={section => showWorkspace(() => showTeam(section))}
         />
         <SidebarInset className="min-h-0 min-w-0 bg-transparent">
           {settingsOpen && (
@@ -142,6 +178,7 @@ export function WorkspaceApp() {
                 onShowProjects={showProjects} onShowProject={showProject}
                 onPickProject={target => void pickProject(target)}
                 onEditProject={target => editProject({ kind: 'rename', project: target })}
+                onTeamSection={section => showWorkspace(() => showTeam(section))}
                 onGit={setGit}
               />
             </ScrollArea>
@@ -167,6 +204,7 @@ export function WorkspaceApp() {
         onShowDashboard={() => showWorkspace(showDashboard)}
         onShowProjects={() => showWorkspace(showProjects)}
       />
+      <InviteClaimDialog onJoined={() => { showWorkspace(() => showTeam('team-squads')); void reload().catch(() => {}) }} />
     </SidebarProvider>
   )
 }

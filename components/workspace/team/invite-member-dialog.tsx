@@ -1,0 +1,192 @@
+'use client'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { Chip } from '@heroui/react/chip'
+import { Check, Copy, Link2, Plus, UserPlus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ROLE_LABELS } from '../../../lib/cloud/workflow-templates'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import type { TeamInvite } from '../../../lib/cloud/types'
+import { Desk } from '../../../lib/mygo'
+import { readableError } from '../../../lib/utils'
+import { Button } from '../../ui/button'
+import { Card } from '../../ui/card'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import { FieldDescription } from '../../ui/field'
+import { ErrorLine, Field } from '../../ui/form-parts'
+import { Input } from '../../ui/input'
+import { OptionSelect } from '../../ui/option-select'
+import { Spinner } from '../../ui/spinner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
+
+const inviteRoleOptions = [
+  { value: 'member', label: '成员（日常拆解与协作）' },
+  { value: 'admin', label: '管理员（可配 Bot、团队与编排流）' },
+]
+
+export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: () => void }) {
+  const { squads, createInvite, addPlaceholderMember } = useTeamStore()
+  const [tab, setTab] = useState<'invite' | 'placeholder'>('invite')
+  const [role, setRole] = useState<'admin' | 'member'>('member')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [squadIds, setSquadIds] = useState<number[]>([])
+  const [issued, setIssued] = useState<TeamInvite>()
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    setTab('invite')
+    setRole('member')
+    setName('')
+    setEmail('')
+    setSquadIds([])
+    setIssued(undefined)
+    setCopied(false)
+    setError('')
+  }, [open])
+
+  function toggleSquad(id: number): void {
+    setSquadIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id])
+  }
+
+  function inviteUrl(token: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://railmark.app'
+    return `${origin}/?invite=${token}`
+  }
+
+  async function copyIssued(token: string): Promise<void> {
+    try {
+      await Desk.copyText(inviteUrl(token)).catch(() => navigator.clipboard.writeText(inviteUrl(token)))
+      setCopied(true)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800)
+    } catch (problem) {
+      setError(readableError(problem))
+    }
+  }
+
+  async function generateInvite(): Promise<void> {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const created = await createInvite(role, undefined, squadIds)
+      setIssued(created)
+      await copyIssued(created.token)
+    } catch (problem) {
+      setError(readableError(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitPlaceholder(event: FormEvent): Promise<void> {
+    event.preventDefault()
+    if (busy || !name.trim()) return
+    setBusy(true)
+    setError('')
+    try {
+      await addPlaceholderMember(name, email, squadIds)
+      onClose()
+    } catch (problem) {
+      setError(readableError(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const squadSelector = squads.length > 0 && (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-foreground">默认编入小团队（可选）</p>
+      <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface-secondary/40 p-2.5">
+        {squads.map(sq => (
+          <Checkbox key={sq.id} isSelected={squadIds.includes(sq.id)} onChange={() => toggleSquad(sq.id)}>
+            <Checkbox.Content className="gap-1.5 rounded-lg px-1.5 py-0.5 hover:bg-default/50">
+              <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+              <span className="font-mono text-[11px] text-accent">{sq.issuePrefix}</span>
+              <span className="text-xs">{sq.name}</span>
+            </Checkbox.Content>
+          </Checkbox>
+        ))}
+      </div>
+    </div>
+  )
+
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>邀请 / 添加成员</DialogTitle>
+          <DialogDescription>生成带目标小团队的邀请链接，或先建占位成员用于需求指派。</DialogDescription>
+        </DialogHeader>
+        <DialogBody className="space-y-4">
+          <Tabs value={tab} onValueChange={v => { setTab(v as 'invite' | 'placeholder'); setError('') }}>
+            <TabsList aria-label="成员加入方式" className="w-full">
+              <TabsTrigger value="invite"><Link2 aria-hidden="true" className="size-3.5" />邀请加入</TabsTrigger>
+              <TabsTrigger value="placeholder"><UserPlus aria-hidden="true" className="size-3.5" />添加占位成员</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="invite" className="rm-enter space-y-3.5 pt-3">
+              <Field id="invite-role" label="加入后角色">
+                <OptionSelect id="invite-role" className="w-full" value={role} options={inviteRoleOptions}
+                  onChange={v => setRole(v as 'admin' | 'member')} />
+              </Field>
+              {squadSelector}
+              {issued && (
+                <Card variant="secondary" className="gap-2 border border-border p-3 shadow-none">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium">邀请链接已就绪</span>
+                      <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS[issued.role]}</Chip.Label></Chip>
+                    </div>
+                    <Button type="button" size="xs" variant="secondary" className="min-w-22" onClick={() => void copyIssued(issued.token)}>
+                      {copied ? <Check aria-hidden="true" className="size-3" /> : <Copy aria-hidden="true" className="size-3" />}
+                      {copied ? '已复制' : '复制链接'}
+                    </Button>
+                  </div>
+                  <p className="truncate font-mono text-xs text-muted">{inviteUrl(issued.token)}</p>
+                  <FieldDescription>7 天内有效，对方打开后将自动加入当前空间并编入所选小团队。</FieldDescription>
+                </Card>
+              )}
+              <DialogFooter className="px-0 pt-1">
+                <Button type="button" variant="outline" disabled={busy} onClick={onClose}>关闭</Button>
+                <Button type="button" disabled={busy} onClick={() => void generateInvite()}>
+                  {busy ? <Spinner /> : <Link2 aria-hidden="true" />}
+                  {issued ? '重新生成链接' : '生成并复制邀请链接'}
+                </Button>
+              </DialogFooter>
+            </TabsContent>
+
+            <TabsContent value="placeholder" className="rm-enter pt-3">
+              <form onSubmit={e => void submitPlaceholder(e)} className="space-y-3.5">
+                <Field id="placeholder-name" label="成员姓名" required>
+                  <Input id="placeholder-name" required placeholder="例如 张三" value={name} onChange={e => setName(e.target.value)} />
+                </Field>
+                <Field id="placeholder-email" label="邮箱（选填）" description="填写邮箱便于团队成员认领时快速识别对应账号。">
+                  <Input id="placeholder-email" type="email" placeholder="zhangsan@company.com" value={email} onChange={e => setEmail(e.target.value)} />
+                </Field>
+                {squadSelector}
+                <DialogFooter className="px-0 pt-1">
+                  <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+                  <Button type="submit" disabled={busy || !name.trim()}>
+                    {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加占位成员
+                  </Button>
+                </DialogFooter>
+              </form>
+            </TabsContent>
+          </Tabs>
+          <ErrorLine message={error} />
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -3,10 +3,10 @@
 import { Clock3, MessageSquarePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Desk } from '../../../lib/mygo'
 import type { LogEntry } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { useNoteDrafts } from '../../../lib/note-drafts'
+import { WorkspaceAdapter } from '../../../lib/workspace-adapter'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card'
@@ -27,7 +27,7 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
   useEffect(() => {
     if (saving) return
     let ignore = false
-    Desk.logs(id).then(entries => {
+    WorkspaceAdapter.loadLogs(id).then(entries => {
       if (ignore) return
       setResult(entries)
       setLoadError('')

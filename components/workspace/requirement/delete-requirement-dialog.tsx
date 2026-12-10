@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Desk } from '../../../lib/mygo'
 import type { Requirement } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
+import { WorkspaceAdapter } from '../../../lib/workspace-adapter'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
@@ -31,7 +31,7 @@ export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: 
   useEffect(() => {
     let active = true
     setCountError('')
-    Desk.logs(requirement.id).then(items => {
+    WorkspaceAdapter.loadLogs(requirement.id).then(items => {
       if (!active) return
       setLogs(items.length)
       setCountError('')
@@ -55,7 +55,7 @@ export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: 
     } catch (problem) {
       await reload().catch(() => {})
       setError(readableError(problem))
-      const recounted = await Desk.logs(requirement.id).then(items => items.length, recountProblem => {
+      const recounted = await WorkspaceAdapter.loadLogs(requirement.id).then(items => items.length, recountProblem => {
         setCountError(readableError(recountProblem))
         return undefined
       })

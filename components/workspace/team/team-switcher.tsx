@@ -1,0 +1,141 @@
+'use client'
+
+import { Dropdown } from '@heroui/react/dropdown'
+import { Check, ChevronsUpDown, Cloud, Laptop, Plus } from 'lucide-react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { ROLE_LABELS } from '../../../lib/cloud/workflow-templates'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import { readableError } from '../../../lib/utils'
+import { Button } from '../../ui/button'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import { ErrorLine, Field } from '../../ui/form-parts'
+import { Input } from '../../ui/input'
+import { Separator } from '../../ui/separator'
+import { Spinner } from '../../ui/spinner'
+import { AuthDialog } from './auth-dialog'
+
+export function TeamSwitcher() {
+  const { teams, activeTeamId, user, cloudConfigured, selectTeam, createTeam } = useTeamStore()
+  const active = teams.find(t => t.id === activeTeamId) ?? teams[0]
+  const [creating, setCreating] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [prefix, setPrefix] = useState('RM')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submitCreate(event: FormEvent): Promise<void> {
+    event.preventDefault()
+    if (busy || !name.trim()) return
+    setBusy(true)
+    setError('')
+    try {
+      await createTeam(name, prefix)
+      setName('')
+      setPrefix('RM')
+      setCreating(false)
+    } catch (problem) {
+      setError(readableError(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mb-1.5 group-data-[collapsible=icon]:hidden">
+      <Dropdown>
+        <Button type="button" variant="secondary" size="sm"
+          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-surface px-1 font-mono text-[11px] font-semibold text-foreground">
+              {active?.issuePrefix ?? 'RM'}
+            </span>
+            <span className="min-w-0 truncate text-xs">{active?.name ?? '个人研发空间'}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5">
+            <span
+              aria-label={user ? '云端账号已登录' : '本机团队模式'}
+              title={user ? `云端已登录：${user.name}` : cloudConfigured ? '未登录云端账号' : '本机团队模式'}
+              className={`size-1.5 rounded-full ${user ? 'bg-success' : 'bg-muted-foreground/50'}`}
+            />
+            <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted" />
+          </span>
+        </Button>
+        <Dropdown.Popover placement="bottom start">
+          <Dropdown.Menu aria-label="切换工作空间" selectionMode="single"
+            selectedKeys={active ? [`team:${active.id}`] : []}
+            onAction={key => {
+              const id = String(key)
+              if (id === 'action:new') setCreating(true)
+              else if (id === 'action:auth') setAuthOpen(true)
+              else if (id.startsWith('team:')) void selectTeam(Number(id.slice(5)))
+            }}>
+            <Dropdown.Section>
+              {teams.map(team => (
+                <Dropdown.Item key={`team:${team.id}`} id={`team:${team.id}`} textValue={team.name}>
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {team.source === 'cloud'
+                        ? <Cloud aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
+                        : <Laptop aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
+                      <span className="truncate">{team.name}</span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-muted">{ROLE_LABELS[team.role]}</span>
+                  </span>
+                  <Dropdown.ItemIndicator>
+                    {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                  </Dropdown.ItemIndicator>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Section>
+            <Separator className="my-1" />
+            <Dropdown.Section>
+              <Dropdown.Item key="action:new" id="action:new" textValue="新建工作空间">
+                <span className="inline-flex items-center gap-1.5 text-foreground">
+                  <Plus aria-hidden="true" className="size-3.5" />新建工作空间
+                </span>
+              </Dropdown.Item>
+              <Dropdown.Item key="action:auth" id="action:auth" textValue="云端账号">
+                <span className="inline-flex items-center gap-1.5 text-muted">
+                  <Cloud aria-hidden="true" className={`size-3.5 ${user ? 'text-success' : ''}`} />
+                  {user ? `云端已登录 (${user.name})` : cloudConfigured ? '登录云端 (邮箱 / GitHub / Google)' : '云端配置与登录'}
+                </span>
+              </Dropdown.Item>
+            </Dropdown.Section>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+
+      <Dialog open={creating} onOpenChange={next => { if (!next && !busy) setCreating(false) }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>新建工作空间</DialogTitle>
+            <DialogDescription>创建独立工作空间来管理版本、小团队、成员、Bot 机器与编排流。</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={e => void submitCreate(e)}>
+            <DialogBody className="space-y-3">
+              <Field id="new-team-name" label="工作空间名称" required>
+                <Input id="new-team-name" required placeholder="例如 支付业务线 / 交付中心"
+                  value={name} onChange={e => setName(e.target.value)} />
+              </Field>
+              <Field id="new-team-prefix" label="需求编号前缀" description="用于需求编号展示，例如 PAY-1、RM-12。">
+                <Input id="new-team-prefix" maxLength={8} placeholder="例如 PAY" className="font-mono uppercase"
+                  value={prefix} onChange={e => setPrefix(e.target.value.toUpperCase())} />
+              </Field>
+              <ErrorLine message={error} />
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setCreating(false)}>取消</Button>
+              <Button type="submit" disabled={busy || !name.trim()}>
+                {busy && <Spinner />}创建工作空间
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  )
+}

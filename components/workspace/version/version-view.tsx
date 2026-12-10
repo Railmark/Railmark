@@ -41,7 +41,7 @@ export function VersionView(props: VersionProps) {
   const topRequirements = useMemo(() => topLevelRequirements(requirements), [requirements])
   const subIssuesByParent = useMemo(() => buildSubIssueMap(requirements), [requirements])
   const subIssues = useMemo(() => requirements.filter(item => item.parentId > 0), [requirements])
-  const { checks, checking, recentlyChecked, error, refresh } = useVersionGitOverview(version.id, requirements)
+  const { checks, checking, fetchingRemote, recentlyChecked, error, refresh, fetchRemote } = useVersionGitOverview(version.id, requirements)
   const dates = versionDates(version)
   const unmerged = useDeliveryGit(state => unmergedDeliveries(state.versions[version.id]))
   const reloadError = useDeliveryGit(state => state.reloadErrors[version.id])
@@ -116,9 +116,11 @@ export function VersionView(props: VersionProps) {
           <VersionViewActions
             viewMode={viewMode}
             checking={checking}
+            fetchingRemote={fetchingRemote}
             recentlyChecked={recentlyChecked}
             onViewMode={viewMode => setFilters(version.id, { ...filters, viewMode })}
             onRefresh={refresh}
+            onFetchRemote={() => void fetchRemote()}
           />
         ) : undefined}
       />

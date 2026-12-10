@@ -1,0 +1,158 @@
+import { MarkerType } from '@xyflow/react'
+import type { BotEngine, BotRole, TeamActor, TeamWorkflow, WorkflowEdge, WorkflowNode } from './types'
+
+export const BOT_ROLE_PRESETS: Record<BotRole, {
+  label: string
+  defaultName: string
+  defaultEngine: BotEngine
+  description: string
+  defaultPrompt: string
+}> = {
+  planner: {
+    label: '需求分析 Bot',
+    defaultName: '需求分析 Bot',
+    defaultEngine: 'grok',
+    description: '阅读需求文档与关联仓库上下文，拆解技术方案与 Sub-issues 子任务。',
+    defaultPrompt: '读取需求正文与关联项目架构，拆解为前后端可独立交付的 Sub-issues，并明确验收条件，不直接改代码。',
+  },
+  coder: {
+    label: '编码 Bot',
+    defaultName: '编码 Bot',
+    defaultEngine: 'codex',
+    description: '在隔离 Worktree / 独立副本中按子任务修改代码并整理变更说明。',
+    defaultPrompt: '基于分配的子任务在隔离分支副本中最小化修改代码，遵循仓库规范与单文件行数上限，结束后输出变更清单。',
+  },
+  verifier: {
+    label: '测试验收 Bot',
+    defaultName: '测试验收 Bot',
+    defaultEngine: 'claude',
+    description: '执行项目默认校验命令（单测/类型检查/构建）并逐条核对验收标准。',
+    defaultPrompt: '运行关联项目预设的校验命令并对照需求验收条件逐项验证；全部通过标记 PASS，失败则附带定位信息打回。',
+  },
+  custom: {
+    label: '自定义 Bot',
+    defaultName: '自定义助手 Bot',
+    defaultEngine: 'codex',
+    description: '按管理员设定的规则与执行引擎处理特定任务节点。',
+    defaultPrompt: '按照团队约定执行当前任务节点，并将结构化结果写入需求活动日志。',
+  },
+}
+
+export const BOT_ENGINE_LABELS: Record<BotEngine, string> = {
+  codex: 'Codex CLI',
+  claude: 'Claude Code',
+  grok: 'xAI Grok API',
+}
+
+export const ROLE_LABELS = {
+  owner: '所有者',
+  admin: '管理员',
+  member: '成员',
+} as const
+
+export function sanitizeIssuePrefix(raw: string): string {
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+  return /^[A-Z][A-Z0-9]{0,7}$/.test(cleaned) ? cleaned : 'RM'
+}
+
+export function buildStarterBots(teamId: number, nextId: () => number): TeamActor[] {
+  const roles: BotRole[] = ['planner', 'coder', 'verifier']
+  return roles.map(botRole => {
+    const preset = BOT_ROLE_PRESETS[botRole]
+    return {
+      id: nextId(),
+      teamId,
+      kind: 'bot',
+      displayName: preset.defaultName,
+      botRole,
+      botEngine: preset.defaultEngine,
+      botPrompt: preset.defaultPrompt,
+      triggerMode: 'manual',
+      enabled: true,
+    }
+  })
+}
+
+export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: number): TeamWorkflow {
+  const findBot = (role: BotRole) => bots.find(b => b.botRole === role)
+  const planner = findBot('planner')
+  const coder = findBot('coder')
+  const verifier = findBot('verifier')
+
+  const nodes: WorkflowNode[] = [
+    {
+      id: 'node-trigger',
+      type: 'workflowStage',
+      deletable: false,
+      position: { x: 24, y: 110 },
+      data: { kind: 'trigger', title: '触发条件', subtitle: '需求进入 todo 或手动启动', triggerState: 'todo' },
+    },
+    {
+      id: 'node-planner',
+      type: 'workflowStage',
+      position: { x: 260, y: 110 },
+      data: {
+        kind: 'bot',
+        title: planner?.displayName ?? '需求分析 Bot',
+        subtitle: '拆解技术方案与子任务',
+        botActorId: planner?.id,
+        botEngine: planner?.botEngine ?? 'grok',
+        botRole: 'planner',
+        onPassState: 'in_progress',
+      },
+    },
+    {
+      id: 'node-coder',
+      type: 'workflowStage',
+      position: { x: 510, y: 110 },
+      data: {
+        kind: 'bot',
+        title: coder?.displayName ?? '编码 Bot',
+        subtitle: '隔离 Worktree 实现变更',
+        botActorId: coder?.id,
+        botEngine: coder?.botEngine ?? 'codex',
+        botRole: 'coder',
+        onPassState: 'testing',
+      },
+    },
+    {
+      id: 'node-verifier',
+      type: 'workflowStage',
+      position: { x: 760, y: 110 },
+      data: {
+        kind: 'bot',
+        title: verifier?.displayName ?? '测试验收 Bot',
+        subtitle: '运行校验命令并核对验收',
+        botActorId: verifier?.id,
+        botEngine: verifier?.botEngine ?? 'claude',
+        botRole: 'verifier',
+        onPassState: 'in_review',
+      },
+    },
+    {
+      id: 'node-review',
+      type: 'workflowStage',
+      position: { x: 1010, y: 110 },
+      data: { kind: 'review', title: '人类审阅与合入', subtitle: '确认 Diff / 生成 MR 摘要', onPassState: 'done' },
+    },
+  ]
+
+  const edges: WorkflowEdge[] = [
+    { id: 'e-t-p', source: 'node-trigger', target: 'node-planner', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } },
+    { id: 'e-p-c', source: 'node-planner', target: 'node-coder', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } },
+    { id: 'e-c-v', source: 'node-coder', target: 'node-verifier', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } },
+    { id: 'e-v-r', source: 'node-verifier', target: 'node-review', type: 'smoothstep', label: 'PASS', markerEnd: { type: MarkerType.ArrowClosed } },
+    { id: 'e-v-c', source: 'node-verifier', target: 'node-coder', type: 'smoothstep', animated: true, label: '打回修改', markerEnd: { type: MarkerType.ArrowClosed } },
+  ]
+
+  return {
+    id,
+    teamId,
+    name: '标准研发三段流（拆解 → 编码 → 验收）',
+    description: '借鉴 OpenBot/OpenClaw 确定性节点编排：拆解写入子任务、编码提交副本、验收不通过自动打回。',
+    isDefault: true,
+    enabled: true,
+    nodes,
+    edges,
+  }
+}

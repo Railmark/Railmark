@@ -2,8 +2,9 @@
 
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Desk } from '../../lib/mygo'
+import { isDesktopRuntime } from '../../lib/cloud/runtime'
 import type { Project, Requirement, Version } from '../../lib/mygo'
+import { isCloudWorkspaceActive, WorkspaceAdapter } from '../../lib/workspace-adapter'
 import { DocumentImport } from '../automation/document-import'
 import { Button } from '../ui/button'
 import { EditorSheet } from './editor-sheet'
@@ -63,14 +64,15 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
       submitDisabled={importing || !draft.title.trim()} onBack={importing ? showForm : undefined}
       onSubmit={async event => {
         event.preventDefault()
-        if (!links.length) {
+        const requireProject = isDesktopRuntime() && !isCloudWorkspaceActive()
+        if (requireProject && !links.length) {
           setProjectsMissing(true)
           const field = document.querySelector<HTMLElement>('[aria-labelledby="request-projects"] button:not([disabled])')
           field?.scrollIntoView({ block: 'center' })
           field?.focus({ preventScroll: true })
           return undefined
         }
-        const id = await save(Desk.saveRequirement)
+        const id = await save(WorkspaceAdapter.saveRequirement, requireProject)
         return id ? () => onSaved(id, draft.versionId) : undefined
       }}>
       <fieldset disabled={importing} hidden={importing} className="min-w-0 space-y-3">

@@ -9,8 +9,65 @@
   }
 }
 
+.teamSubmenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 130ms var(--ease-exit);
+
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 200ms var(--ease-workspace);
+  }
+}
+
+.teamSubmenuInner {
+  min-block-size: 0;
+  overflow: hidden;
+  padding-block-start: 2px;
+}
+
+.teamSubmenuRail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline-start: 0.875rem;
+  padding-inline-start: 0.625rem;
+  border-inline-start: 1px solid var(--border);
+
+  li {
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity 80ms var(--ease-exit),
+      transform 80ms var(--ease-exit);
+  }
+}
+
+.teamSubmenu[data-open='true'] .teamSubmenuRail li {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 160ms var(--ease-workspace) var(--rm-stagger, 0ms),
+    transform 160ms var(--ease-workspace) var(--rm-stagger, 0ms);
+}
+
+.teamSubmenuItem {
+  min-inline-size: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sidebarIsland[data-collapsible='icon'] [data-slot='sidebar-group-content'] {
     transition-duration: 140ms;
+  }
+
+  .teamSubmenu,
+  .teamSubmenu[data-open='true'] {
+    transition: none;
+  }
+
+  .teamSubmenuRail li,
+  .teamSubmenu[data-open='true'] .teamSubmenuRail li {
+    transform: none;
+    transition: opacity 140ms ease-out;
   }
 }

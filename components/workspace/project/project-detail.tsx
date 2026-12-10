@@ -2,17 +2,23 @@ import { Chip } from '@heroui/react/chip'
 import { Description } from '@heroui/react/description'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
-import { ArrowLeft, ChevronRight, Folder, FolderMinus, FolderPlus, GitBranch, Pencil, Tag, Terminal, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
-import { ProjectIconAction } from '../shared/project-icon-action'
+import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { Button } from '../../ui/button'
+import { Card } from '../../ui/card'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../../ui/item'
-import { RemoveProjectDialog } from './remove-project-dialog'
-import type { RemoveTarget } from './remove-project-dialog'
+import { Separator } from '../../ui/separator'
+import { EmptyPanel } from '../shared/empty-panel'
+import { ProjectIconAction } from '../shared/project-icon-action'
 import { SectionHeader } from '../shared/section-header'
 import { Status } from '../shared/status'
+import { ProjectConventionsCard } from './project-conventions-card'
+import { RemoveProjectDialog } from './remove-project-dialog'
+import type { RemoveTarget } from './remove-project-dialog'
 
 interface ProjectDetailProps {
   project: Project
@@ -32,6 +38,8 @@ export function ProjectDetail(props: ProjectDetailProps) {
   const { project, requirements, versions, onBack, backLabel, activeDirectoryId, onRename, onAddDirectory, onRequirement, onGit, importing } = props
   const associations = Map.groupBy(requirements.filter(req => req.projects.some(item => item.projectId === project.id)),
     req => req.versionId)
+  const totalLinked = [...associations.values()].reduce((sum, list) => sum + list.length, 0)
+  const localGit = isLocalGitAvailable()
   const [removing, setRemoving] = useState<RemoveTarget>()
   const opener = useRef<HTMLElement | null>(null)
 
@@ -41,130 +49,161 @@ export function ProjectDetail(props: ProjectDetailProps) {
   }
 
   return (
-    <article className="rm-enter space-y-3">
-      <header className="flex items-center gap-2">
-        <ProjectIconAction label={backLabel} className="shrink-0 text-muted" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" />
-        </ProjectIconAction>
-        <h1 data-detail-heading tabIndex={-1} className="min-w-0 flex-1 text-[length:var(--text-heading-page)] font-semibold tracking-tight wrap-anywhere outline-none">{project.name}</h1>
-        <div role="group" aria-label="项目操作" className="flex shrink-0 items-center gap-1 pe-2">
-          <ProjectIconAction label="编辑项目设置" tooltipSide="bottom" className="text-muted" onClick={onRename}>
-            <Pencil aria-hidden="true" />
-          </ProjectIconAction>
-          <ProjectIconAction label="添加目录" tooltipSide="bottom" className="text-muted" onClick={onAddDirectory} disabled={importing} isPending={importing}>
-            <FolderPlus aria-hidden="true" />
-          </ProjectIconAction>
-          <ProjectIconAction label="移除项目" tooltipSide="bottom" className="text-muted"
-            onClick={event => askRemove({ project }, event.currentTarget)}>
-            <Trash2 aria-hidden="true" />
-          </ProjectIconAction>
+    <article className="@container rm-enter space-y-5">
+      <header className="space-y-1.5 pb-1">
+        <Button type="button" variant="ghost" size="xs" onClick={onBack} className="-ms-2 text-muted hover:text-foreground">
+          <ArrowLeft aria-hidden="true" />{backLabel}
+        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 data-detail-heading tabIndex={-1}
+            className="min-w-0 flex-1 text-lg font-semibold tracking-tight wrap-anywhere outline-none">
+            {project.name}
+          </h1>
+          <div role="group" aria-label="项目操作" className="flex shrink-0 items-center gap-1">
+            <Button type="button" size="sm" variant="ghost" className="text-muted hover:text-foreground" onClick={onRename}>
+              <SlidersHorizontal aria-hidden="true" />项目设置
+            </Button>
+            <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
+            <ProjectIconAction label="移除项目" tooltipSide="bottom" className="text-muted hover:text-danger"
+              onClick={event => askRemove({ project }, event.currentTarget)}>
+              <Trash2 aria-hidden="true" />
+            </ProjectIconAction>
+          </div>
         </div>
       </header>
-      {(project.defaultGroup || project.defaultBaseBranch || project.branchPrefix || project.verifyCommand) && (
-        <div aria-label="默认交付约定" className="flex flex-wrap items-center gap-1.5 text-xs">
-          {project.defaultGroup && (
-            <Chip size="sm" variant="secondary">
-              <Chip.Label>默认{project.defaultGroup === 'frontend' ? '前端' : '后端'}</Chip.Label>
-            </Chip>
-          )}
-          {project.defaultBaseBranch && (
-            <Chip size="sm" variant="secondary">
-              <GitBranch aria-hidden="true" className="size-3 shrink-0" />
-              <Chip.Label className="font-mono">基准 {project.defaultBaseBranch}</Chip.Label>
-            </Chip>
-          )}
-          {project.branchPrefix && (
-            <Chip size="sm" variant="secondary">
-              <Chip.Label className="font-mono">前缀 {project.branchPrefix}</Chip.Label>
-            </Chip>
-          )}
-          {project.verifyCommand && (
-            <Chip size="sm" variant="secondary">
-              <Terminal aria-hidden="true" className="size-3 shrink-0" />
-              <Chip.Label className="font-mono">{project.verifyCommand}</Chip.Label>
-            </Chip>
-          )}
-        </div>
-      )}
-      <section aria-labelledby="project-directories">
-        <SectionHeader id="project-directories" title="本地目录" className="mb-1.5" />
-        <ItemGroup className="divide-y border-y">
-          {project.directories.map(dir => (
-            <div role="listitem" key={dir.id}>
-              <Item size="sm" className="flex-nowrap gap-2 px-2 py-1.5">
-                <ItemMedia><Folder aria-hidden="true" className="size-3.5 text-muted" /></ItemMedia>
-                <ItemContent className="min-w-0 gap-0">
-                  <ItemTitle className="block select-text font-normal [overflow-wrap:anywhere]">{dir.path}</ItemTitle>
-                  {dir.remote && (
-                    <ItemDescription className="line-clamp-none select-text font-mono text-wrap [overflow-wrap:anywhere]">
-                      {dir.remote}
-                    </ItemDescription>
-                  )}
-                </ItemContent>
-                <ItemActions>
-                  <ProjectIconAction label={activeDirectoryId === dir.id ? '聚焦 Git 面板' : '查看 Git'}
-                    tooltipSide="left"
-                    variant={activeDirectoryId === dir.id ? 'secondary' : 'ghost'}
-                    aria-expanded={activeDirectoryId === dir.id}
-                    aria-controls={activeDirectoryId === dir.id ? 'git-panel' : undefined}
-                    onClick={event => {
-                      if (activeDirectoryId === dir.id) {
-                        document.getElementById('git-panel-title')?.focus({ preventScroll: true })
-                      } else {
-                        event.currentTarget.focus({ preventScroll: true })
-                        onGit({ directoryId: dir.id, name: project.name, path: dir.path })
-                      }
-                    }}>
-                    <GitBranch aria-hidden="true" />
-                  </ProjectIconAction>
-                  {project.directories.length > 1 && (
-                    <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted"
-                      onClick={event => askRemove({ project, directory: dir }, event.currentTarget)}>
-                      <FolderMinus aria-hidden="true" />
-                    </ProjectIconAction>
-                  )}
-                </ItemActions>
-              </Item>
-            </div>
-          ))}
-        </ItemGroup>
+
+      <ProjectConventionsCard project={project} onEdit={onRename} />
+
+      <section aria-labelledby="project-directories" className="space-y-2">
+        <SectionHeader
+          id="project-directories"
+          title={localGit ? '本地目录' : '仓库绑定'}
+          meta={<span className="text-xs font-normal tabular-nums text-muted">{project.directories.length}</span>}
+          actions={localGit ? (
+            <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground"
+              onClick={onAddDirectory} disabled={importing} isPending={importing}>
+              <FolderPlus aria-hidden="true" className="size-3.5" />
+              {importing ? '添加中…' : '添加目录'}
+            </Button>
+          ) : undefined}
+        />
+        <Card variant="default" className="gap-0 overflow-hidden border border-border p-0 shadow-none">
+          <ItemGroup className="gap-0 divide-y divide-border">
+            {project.directories.map(dir => {
+              const active = activeDirectoryId === dir.id
+              return (
+                <div role="listitem" key={dir.id}>
+                  <Item size="sm" className="flex-nowrap items-center gap-3 rounded-none border-0 px-3.5 py-3">
+                    <ItemMedia className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-default/60 text-muted">
+                      <FolderGit2 aria-hidden="true" className="size-4" />
+                    </ItemMedia>
+                    <ItemContent className="min-w-0 gap-0.5">
+                      <ItemTitle className="block select-text font-medium text-foreground [overflow-wrap:anywhere]">
+                        {dir.path}
+                      </ItemTitle>
+                      {dir.remote && (
+                        <ItemDescription className="flex items-start gap-1.5 select-text font-mono text-xs leading-5 text-muted [overflow-wrap:anywhere]">
+                          <Globe aria-hidden="true" className="mt-1 size-3 shrink-0" />
+                          <span className="min-w-0">{dir.remote}</span>
+                        </ItemDescription>
+                      )}
+                    </ItemContent>
+                    <ItemActions className="shrink-0 items-center gap-1.5">
+                      {localGit ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={active ? 'default' : 'secondary'}
+                          aria-expanded={active}
+                          aria-controls={active ? 'git-panel' : undefined}
+                          onClick={event => {
+                            if (active) {
+                              document.getElementById('git-panel-title')?.focus({ preventScroll: true })
+                            } else {
+                              event.currentTarget.focus({ preventScroll: true })
+                              onGit({ directoryId: dir.id, name: project.name, path: dir.path })
+                            }
+                          }}>
+                          <GitBranch aria-hidden="true" />
+                          {active ? 'Git 面板' : '查看 Git'}
+                        </Button>
+                      ) : (
+                        <Chip size="sm" variant="secondary"><Chip.Label>云端仓库</Chip.Label></Chip>
+                      )}
+                      {localGit && project.directories.length > 1 && (
+                        <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted hover:text-danger"
+                          onClick={event => askRemove({ project, directory: dir }, event.currentTarget)}>
+                          <FolderMinus aria-hidden="true" />
+                        </ProjectIconAction>
+                      )}
+                    </ItemActions>
+                  </Item>
+                </div>
+              )
+            })}
+          </ItemGroup>
+        </Card>
       </section>
-      <section aria-labelledby="project-requirements">
-        <SectionHeader id="project-requirements" title="关联版本与需求" className="mb-1.5" />
+
+      <section aria-labelledby="project-requirements" className="space-y-2.5">
+        <SectionHeader
+          id="project-requirements"
+          title="关联版本与需求"
+          meta={totalLinked > 0 ? <span className="text-xs font-normal tabular-nums text-muted">{totalLinked}</span> : undefined}
+        />
         {associations.size ? (
-          <div className="space-y-2">
-            {versions.filter(version => associations.has(version.id)).map(version => (
-              <section key={version.id}>
-                <h3 id={`project-version-${version.id}`} className="flex items-center gap-1.5 py-1.5 ps-1 font-mono text-xs font-medium text-muted">
-                  <Tag aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="min-w-0 wrap-anywhere">{version.name}</span>
-                </h3>
-                <ListBox aria-labelledby={`project-version-${version.id}`} selectionMode="none">
-                  {associations.get(version.id)?.map(req => {
-                    const links = req.projects.filter(link => link.projectId === project.id)
-                    const branches = [...new Set(links.map(link => link.branch || '分支待绑定'))].join(' · ')
-                    return (
-                      <ListBox.Item key={req.id} id={req.id} textValue={req.title} onAction={() => onRequirement(req)}>
-                        <div id={`project-requirement-${req.id}`} className="min-w-0 flex-1">
-                          <Label className="block max-w-full wrap-anywhere font-medium">{req.title}</Label>
-                          <Description className="block font-mono wrap-anywhere" title={branches}>
-                            <span className="sr-only">{requirementStateLabel(req.state)}，</span>
-                            {branches}
-                          </Description>
-                        </div>
-                        <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
-                          <Status state={req.state} />
-                          <ChevronRight aria-hidden="true" className="size-3 text-muted" />
-                        </span>
-                      </ListBox.Item>
-                    )
-                  })}
-                </ListBox>
-              </section>
-            ))}
+          <div className="space-y-3">
+            {versions.filter(version => associations.has(version.id)).map(version => {
+              const list = associations.get(version.id) ?? []
+              return (
+                <section key={version.id} className="space-y-1.5">
+                  <div className="flex items-center gap-2 ps-0.5">
+                    <h3 id={`project-version-${version.id}`} className="flex items-center gap-1.5 font-mono text-xs font-medium text-muted">
+                      <Tag aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span className="min-w-0 wrap-anywhere">{version.name}</span>
+                    </h3>
+                    <Chip size="sm" variant="secondary">
+                      <Chip.Label className="tabular-nums">{list.length}</Chip.Label>
+                    </Chip>
+                  </div>
+                  <Card variant="default" className="gap-0 overflow-hidden border border-border p-1.5 shadow-none">
+                    <ListBox aria-labelledby={`project-version-${version.id}`} selectionMode="none" className="bg-transparent p-0">
+                      {list.map(req => {
+                        const links = req.projects.filter(link => link.projectId === project.id)
+                        const branches = [...new Set(links.map(link => link.branch || '分支待绑定'))].join(' · ')
+                        return (
+                          <ListBox.Item key={req.id} id={req.id} textValue={req.title} onAction={() => onRequirement(req)}>
+                            <div id={`project-requirement-${req.id}`} className="min-w-0 flex-1">
+                              <Label className="block max-w-full wrap-anywhere font-medium">{req.title}</Label>
+                              <Description className="block font-mono wrap-anywhere" title={branches}>
+                                <span className="sr-only">{requirementStateLabel(req.state)}，</span>
+                                {branches}
+                              </Description>
+                            </div>
+                            <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
+                              <Status state={req.state} />
+                              <ChevronRight aria-hidden="true" className="size-3 text-muted" />
+                            </span>
+                          </ListBox.Item>
+                        )
+                      })}
+                    </ListBox>
+                  </Card>
+                </section>
+              )
+            })}
           </div>
-        ) : <p className="text-sm text-muted">还没有需求关联这个项目，可在需求的「关联项目」里添加。</p>}
+        ) : (
+          <EmptyPanel
+            variant="inline"
+            surface="outline"
+            icon={<Layers aria-hidden="true" className="size-4" />}
+            title="还没有关联的需求"
+            body="在版本中新建或编辑需求并关联此项目后，即可在此查看进度与分支。"
+          />
+        )}
       </section>
+
       {removing && <RemoveProjectDialog target={removing} onClose={() => setRemoving(undefined)}
         restoreFocus={() => {
           if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })

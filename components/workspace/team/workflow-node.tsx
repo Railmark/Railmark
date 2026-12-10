@@ -1,0 +1,51 @@
+'use client'
+
+import { Avatar } from '@heroui/react/avatar'
+import { Chip } from '@heroui/react/chip'
+import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Bot, Play, ShieldCheck } from 'lucide-react'
+import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
+import type { WorkflowNode } from '../../../lib/cloud/types'
+import { cn } from '../../../lib/utils'
+import styles from './workflow-canvas.module.scss'
+
+export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
+  const isTrigger = data.kind === 'trigger'
+  const isReview = data.kind === 'review'
+  const Icon = isTrigger ? Play : isReview ? ShieldCheck : Bot
+
+  return (
+    <div className={cn(styles.nodeCard, selected && styles.nodeSelected)}>
+      {!isTrigger && <Handle type="target" position={Position.Left} className={styles.handle} />}
+      <div className="flex items-start gap-2.5">
+        <Avatar size="sm" variant="soft" color={isTrigger ? 'default' : isReview ? 'success' : 'accent'}>
+          <Avatar.Fallback><Icon aria-hidden="true" className="size-3.5" /></Avatar.Fallback>
+        </Avatar>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="truncate text-xs font-semibold">{data.title}</p>
+          {data.subtitle && <p className="line-clamp-2 text-[11px] leading-snug text-muted">{data.subtitle}</p>}
+          {(data.botEngine || data.onPassState || data.triggerState) && (
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {data.botEngine && (
+                <Chip size="sm" variant="secondary">
+                  <Chip.Label className="font-mono text-[10px]">{BOT_ENGINE_LABELS[data.botEngine]}</Chip.Label>
+                </Chip>
+              )}
+              {data.triggerState && (
+                <Chip size="sm" variant="secondary">
+                  <Chip.Label className="font-mono text-[10px]">入口:{data.triggerState}</Chip.Label>
+                </Chip>
+              )}
+              {data.onPassState && (
+                <Chip size="sm" variant="soft" color="accent">
+                  <Chip.Label className="font-mono text-[10px]">通过→{data.onPassState}</Chip.Label>
+                </Chip>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {!isReview && <Handle type="source" position={Position.Right} className={styles.handle} />}
+    </div>
+  )
+}

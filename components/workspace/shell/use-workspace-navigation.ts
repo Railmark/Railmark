@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Requirement, Workspace } from '../../../lib/mygo'
-import type { GitRequest, View } from '../../../lib/types'
+import type { GitRequest, TeamView, View } from '../../../lib/types'
 import { useWorkspace } from '../../../lib/workspace-store'
 import type { RequirementNavigation } from '../requirement/requirement-detail'
 import { useListReturn } from './use-list-return'
@@ -11,7 +11,7 @@ type Location =
   | { view: 'version', id: number }
   | { view: 'requirement', id: number }
   | { view: 'project', id: number }
-  | { view: 'dashboard' | 'projects' }
+  | { view: 'dashboard' | 'projects' | TeamView }
 
 interface ReturnEntry {
   location: Location
@@ -104,12 +104,13 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
     })
   }
 
-  function showRoot(view: 'dashboard' | 'projects'): void {
+  function showRoot(view: 'dashboard' | 'projects' | TeamView): void {
     navigate(() => {
       setRoute(undefined)
-      const { openDashboard, openProjects } = useWorkspace.getState()
+      const { openDashboard, openProjects, openTeam } = useWorkspace.getState()
       if (view === 'dashboard') openDashboard()
-      else openProjects()
+      else if (view === 'projects') openProjects()
+      else openTeam(view)
     })
   }
 
@@ -136,6 +137,12 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
         case 'projects':
           store.openProjects()
           break
+        case 'team-squads':
+        case 'team-members':
+        case 'team-bots':
+        case 'team-workflow':
+          store.openTeam(target.view)
+          break
         case 'version':
           store.openVersion(target.id)
           break
@@ -157,6 +164,10 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
     : target?.view === 'requirement' ? view === 'requirement' ? '返回原需求' : '返回需求'
     : target?.view === 'dashboard' ? '返回版本工作台'
     : target?.view === 'projects' ? '返回本地项目'
+    : target?.view === 'team-squads' ? '返回小团队'
+    : target?.view === 'team-members' ? '返回成员'
+    : target?.view === 'team-bots' ? '返回 Bot 机器'
+    : target?.view === 'team-workflow' ? '返回编排流'
     : target?.view === 'version' && returnEntry?.git
       ? `返回 ${data?.versions.find(item => item.id === target.id)?.name ?? '版本'}`
       : view === 'project' && !target ? '返回本地项目' : '返回版本'
@@ -165,5 +176,6 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
     viewport, detailNavigation, showRequirement, showProject, showVersion, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
+    showTeam: (section?: TeamView) => showRoot(section ?? useWorkspace.getState().lastTeamView),
   }
 }

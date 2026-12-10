@@ -1,0 +1,148 @@
+import type { Delivery, LogEntry, Project, Requirement, Version, Workspace } from '../mygo'
+
+const WEB_PREFS_KEY = 'railmark.web_prefs.v1'
+
+export interface WebWorkspacePrefs {
+  lastVersionId: number
+  projectGrouping: boolean
+  versionSortMode: string
+}
+
+const DEFAULT_PREFS: WebWorkspacePrefs = {
+  lastVersionId: 0,
+  projectGrouping: false,
+  versionSortMode: 'manual',
+}
+
+export function readWebPrefs(): WebWorkspacePrefs {
+  if (typeof window === 'undefined') return DEFAULT_PREFS
+  try {
+    const raw = window.localStorage.getItem(WEB_PREFS_KEY)
+    if (!raw) return DEFAULT_PREFS
+    const parsed = JSON.parse(raw) as Partial<WebWorkspacePrefs>
+    return {
+      lastVersionId: Number(parsed.lastVersionId) || 0,
+      projectGrouping: Boolean(parsed.projectGrouping),
+      versionSortMode: typeof parsed.versionSortMode === 'string' && parsed.versionSortMode ? parsed.versionSortMode : 'manual',
+    }
+  } catch {
+    return DEFAULT_PREFS
+  }
+}
+
+export function updateWebPrefs(patch: Partial<WebWorkspacePrefs>): void {
+  if (typeof window === 'undefined') return
+  const next = { ...readWebPrefs(), ...patch }
+  window.localStorage.setItem(WEB_PREFS_KEY, JSON.stringify(next))
+}
+
+export function mapCloudVersion(row: Record<string, unknown>): Version {
+  return {
+    id: Number(row.id),
+    name: String(row.name ?? ''),
+    state: String(row.state ?? 'open'),
+    startDate: String(row.start_date ?? ''),
+    releaseDate: String(row.release_date ?? ''),
+    description: String(row.description ?? ''),
+    sortOrder: Number(row.sort_order ?? 0),
+    pinned: Boolean(row.pinned),
+    health: String(row.health ?? 'on_track'),
+  }
+}
+
+export function mapCloudProject(row: Record<string, unknown>): Project {
+  const id = Number(row.id)
+  const remote = String(row.canonical_remote ?? '')
+  return {
+    id,
+    name: String(row.name ?? ''),
+    sortOrder: Number(row.sort_order ?? 0),
+    defaultGroup: String(row.default_group ?? ''),
+    defaultBaseBranch: String(row.default_base_branch ?? ''),
+    branchPrefix: String(row.branch_prefix ?? ''),
+    verifyCommand: String(row.verify_command ?? ''),
+    directories: [{
+      id,
+      projectId: id,
+      path: remote || '云端仓库',
+      remote,
+    }],
+  }
+}
+
+export function mapCloudDelivery(
+  row: Record<string, unknown>,
+  projectById: Map<number, Project>,
+): Delivery {
+  const projectId = Number(row.project_id)
+  const project = projectById.get(projectId)
+  const remote = project?.directories[0]?.remote ?? ''
+  return {
+    directoryId: projectId,
+    projectId,
+    projectName: project?.name ?? `项目 #${projectId}`,
+    path: remote || '云端仓库',
+    group: String(row.group_name ?? 'frontend'),
+    state: String(row.state ?? 'todo'),
+    branch: String(row.branch ?? ''),
+    baseBranch: String(row.base_branch ?? ''),
+    pushTarget: String(row.push_target ?? ''),
+    conflicts: [],
+  }
+}
+
+export function mapCloudRequirement(
+  row: Record<string, unknown>,
+  deliveries: Delivery[],
+  latestLog = '',
+): Requirement {
+  const rawLabels = Array.isArray(row.labels) ? row.labels.map(String) : []
+  return {
+    id: Number(row.id),
+    versionId: Number(row.version_id),
+    key: String(row.issue_key || `RM-${row.id}`),
+    parentId: row.parent_id ? Number(row.parent_id) : 0,
+    title: String(row.title ?? ''),
+    category: String(row.category ?? ''),
+    direction: String(row.direction ?? ''),
+    state: String(row.state ?? 'todo'),
+    priority: String(row.priority ?? 'none'),
+    assignee: String(row.assignee ?? ''),
+    labels: rawLabels,
+    sortOrder: Number(row.sort_order ?? 0),
+    background: String(row.background ?? ''),
+    implementation: String(row.implementation ?? ''),
+    scope: String(row.scope ?? ''),
+    acceptance: String(row.acceptance ?? ''),
+    sourceUrl: String(row.source_url ?? ''),
+    updatedAt: String(row.updated_at ?? ''),
+    latestLog: String(row.latest_log ?? latestLog ?? ''),
+    projects: deliveries,
+  }
+}
+
+export function mapCloudLog(row: Record<string, unknown>): LogEntry {
+  return {
+    id: Number(row.id),
+    kind: String(row.kind ?? 'note'),
+    text: String(row.text ?? ''),
+    createdAt: String(row.created_at ?? ''),
+  }
+}
+
+export function buildCloudWorkspace(
+  versions: Version[],
+  projects: Project[],
+  requirements: Requirement[],
+): Workspace {
+  const prefs = readWebPrefs()
+  const hasLast = versions.some(v => v.id === prefs.lastVersionId)
+  return {
+    versions,
+    projects,
+    requirements,
+    lastVersionId: hasLast ? prefs.lastVersionId : (versions[0]?.id ?? 0),
+    projectGrouping: prefs.projectGrouping,
+    versionSortMode: prefs.versionSortMode,
+  }
+}

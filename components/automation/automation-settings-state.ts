@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import { isDesktopRuntime } from '../../lib/cloud/runtime'
 import { Automation } from '../../lib/mygo-automation'
 import type { Capabilities } from '../../lib/mygo-automation'
 import { readableError } from '../../lib/utils'
@@ -31,7 +32,7 @@ const useAutomationSettings = create<AutomationSettings>((set, get) => ({
   preferenceError: '',
   saveError: '',
   async detect() {
-    if (get().detecting) return
+    if (!isDesktopRuntime() || get().detecting) return
     set({ detecting: true, detectionError: '' })
     try {
       set({ capabilities: await Automation.capabilities() })
@@ -42,6 +43,10 @@ const useAutomationSettings = create<AutomationSettings>((set, get) => ({
     }
   },
   async load() {
+    if (!isDesktopRuntime()) {
+      set({ provider: 'codex' })
+      return
+    }
     if (get().provider || get().loading) return
     set({ loading: true, preferenceError: '' })
     try {

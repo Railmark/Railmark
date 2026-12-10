@@ -3,6 +3,7 @@ import { beginGitCheck, publishGitChecks } from './git-checks'
 import { Desk } from './mygo'
 import type { Requirement } from './mygo'
 import { readableError } from './utils'
+import { isLocalGitAvailable } from './workspace-adapter'
 import { deliveryIssues } from './workspace-data'
 
 export interface ReleaseFacts {
@@ -23,7 +24,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
     doneButUndelivered: requirements.filter(item => item.state === 'done' && item.projects.some(link => link.state !== 'done')).length,
     gitIssues: 0, unmerged: 0, gitError: '', fetchedAt: '', neverFetched: false,
   }
-  if (!requirements.some(item => item.projects.length)) return facts
+  if (!isLocalGitAvailable() || !requirements.some(item => item.projects.length)) return facts
   try {
     const order = beginGitCheck()
     const [snapshots, deliveries] = await Promise.all([Desk.gitOverview(versionId), loadDeliveryGit(versionId)])
@@ -55,9 +56,9 @@ const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-dig
 const dayClock = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 
 export function fetchedAtLabel(facts: ReleaseFacts): string {
-  if (!facts.fetchedAt) return '按本地记录计算，这些目录还没有从远端刷新过'
+  if (!facts.fetchedAt) return '按本地记录核对（尚未同步过远端）'
   const date = new Date(facts.fetchedAt)
   const today = date.toDateString() === new Date().toDateString()
   const time = (today ? clock : dayClock).format(date)
-  return `按上次刷新的结果，刷新时间 ${time}${facts.neverFetched ? '（部分目录还没有刷新过）' : ''}`
+  return `上次同步：${time}${facts.neverFetched ? '（部分目录未同步）' : ''}`
 }

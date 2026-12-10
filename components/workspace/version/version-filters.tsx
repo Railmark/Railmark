@@ -1,4 +1,4 @@
-import { Check, Kanban, List, RefreshCw, Search, X } from 'lucide-react'
+import { Check, CloudDownload, Kanban, List, RefreshCw, Search, X } from 'lucide-react'
 import { useRef } from 'react'
 import { PRIORITIES, REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '../../../lib/constants'
 import type { Project } from '../../../lib/mygo'
@@ -12,15 +12,19 @@ import type { VersionGroupBy, VersionViewMode } from './version-list-state'
 export function VersionViewActions({
   viewMode,
   checking,
+  fetchingRemote,
   recentlyChecked,
   onViewMode,
   onRefresh,
+  onFetchRemote,
 }: {
   viewMode: VersionViewMode
   checking: boolean
+  fetchingRemote: boolean
   recentlyChecked: boolean
   onViewMode: (value: VersionViewMode) => void
   onRefresh: () => void
+  onFetchRemote: () => void
 }) {
   return (
     <div className="flex items-center gap-2">
@@ -34,13 +38,21 @@ export function VersionViewActions({
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <Button type="button" size="sm" variant="outline" onClick={onRefresh} disabled={checking} aria-busy={checking}>
+      <Button type="button" size="sm" variant="outline" onClick={onFetchRemote}
+        disabled={checking || fetchingRemote} aria-busy={fetchingRemote}>
+        <CloudDownload aria-hidden="true" />
+        {fetchingRemote ? '同步远端…' : '同步远端'}
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={onRefresh}
+        disabled={checking || fetchingRemote} aria-busy={checking}>
         {recentlyChecked ? <Check aria-hidden="true" /> : (
           <RefreshCw aria-hidden="true" className={cn(checking && 'motion-safe:animate-spin')} />
         )}
         核对 Git
       </Button>
-      <span role="status" className="sr-only">{checking ? '正在核对 Git' : recentlyChecked ? 'Git 核对完成' : ''}</span>
+      <span role="status" className="sr-only">
+        {fetchingRemote ? '正在同步远端' : checking ? '正在核对 Git' : recentlyChecked ? 'Git 核对完成' : ''}
+      </span>
     </div>
   )
 }

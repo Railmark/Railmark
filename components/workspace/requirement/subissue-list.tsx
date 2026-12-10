@@ -10,6 +10,7 @@ import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { Spinner } from '../../ui/spinner'
+import { ActorPicker } from '../shared/actor-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { PriorityPicker } from '../shared/priority-picker'
@@ -24,6 +25,7 @@ export function SubIssueList({ parentId, subIssues, onOpen }: {
   onOpen: (requirement: Requirement) => void
 }) {
   const quickCreate = useWorkspace(state => state.quickCreateSubIssue)
+  const updateMeta = useWorkspace(state => state.updateRequirementMeta)
   const [title, setTitle] = useState('')
   const { busy, error, run } = useAsyncAction()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -61,8 +63,13 @@ export function SubIssueList({ parentId, subIssues, onOpen }: {
                   {child.title}
                 </button>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {child.assignee && <span className="max-w-20 truncate text-xs text-muted">{child.assignee}</span>}
+              <div className="flex shrink-0 items-center gap-1">
+                <ActorPicker compact value={child.assignee ?? ''}
+                  onChange={next => void run(() => updateMeta(child.id, {
+                    priority: child.priority || 'none',
+                    assignee: next,
+                    labels: child.labels ?? [],
+                  }))} />
                 <PriorityPicker requirement={child} compact />
               </div>
             </li>
