@@ -58,8 +58,8 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
   }
 
   return (
-    <section aria-label={title}>
-      <h3 className="sticky top-0 z-10 truncate border-b bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground"
+    <section aria-label={title} className="group/commits">
+      <h3 className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0"
         title={title}>{title}</h3>
       {error && <div className="p-2"><ErrorLine message={error} /></div>}
       {!commits ? (

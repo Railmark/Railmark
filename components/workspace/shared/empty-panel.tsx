@@ -5,6 +5,7 @@ import styles from './empty-panel.module.scss'
 
 export function EmptyPanel({
   variant = 'page',
+  surface = 'secondary',
   icon,
   title,
   body,
@@ -12,6 +13,7 @@ export function EmptyPanel({
   className,
 }: {
   variant?: 'page' | 'inline'
+  surface?: 'secondary' | 'outline'
   icon?: ReactNode
   title: string
   body?: string
@@ -19,8 +21,17 @@ export function EmptyPanel({
   className?: string
 }) {
   const inline = variant === 'inline'
+  const isOutline = surface === 'outline'
   return (
-    <Card variant="secondary" aria-label={title} className={cn('shadow-none', inline ? styles.inline : styles.page, className)}>
+    <Card
+      variant={isOutline ? 'default' : 'secondary'}
+      aria-label={title}
+      className={cn(
+        'shadow-none',
+        isOutline && 'border border-dashed border-border bg-transparent',
+        inline ? styles.inline : styles.page,
+        className,
+      )}>
       {icon && (
         <div aria-hidden="true" className={inline ? styles.iconBadgeInline : styles.iconBadge}>
           {icon}

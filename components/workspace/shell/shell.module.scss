@@ -50,11 +50,20 @@
 
 .content {
   min-inline-size: 0;
-  padding: 14px 18px;
+  padding: 14px 16px;
 
   > * {
     max-inline-size: var(--workspace-content-max);
     margin-inline: auto;
+  }
+}
+
+.contentFull {
+  min-inline-size: 0;
+  padding: 12px 16px;
+
+  > * {
+    max-inline-size: none;
   }
 }
 
