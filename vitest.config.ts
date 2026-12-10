@@ -1,0 +1,67 @@
+import { existsSync } from 'node:fs'
+import react from '@vitejs/plugin-react'
+import { playwright } from '@vitest/browser-playwright'
+import { defineConfig } from 'vitest/config'
+
+const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const browserLaunchOptions = existsSync(chromePath) ? { channel: 'chrome' as const } : {}
+
+export default defineConfig({
+  plugins: [react()],
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'vitest-browser-react',
+      '@heroui/react/avatar',
+      '@heroui/react/avatar-group',
+      '@heroui/react/button',
+      '@heroui/react/card',
+      '@heroui/react/checkbox',
+      '@heroui/react/chip',
+      '@heroui/react/description',
+      '@heroui/react/dropdown',
+      '@heroui/react/input-group',
+      '@heroui/react/list-box',
+      '@heroui/react/modal',
+      '@heroui/react/popover',
+      '@heroui/react/select',
+      '@heroui/react/separator',
+      '@heroui/react/switch',
+      '@heroui/react/tabs',
+      '@xyflow/react',
+    ],
+  },
+  define: {
+    'process.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''),
+    'process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ''),
+    'process.env.NODE_ENV': JSON.stringify('test'),
+  },
+  test: {
+    clearMocks: true,
+    restoreMocks: true,
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      {
+        test: {
+          name: 'browser',
+          include: ['tests/browser/**/*.browser.test.{ts,tsx}'],
+          setupFiles: ['./tests/browser/setup.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({ launchOptions: browserLaunchOptions }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
+  },
+})
