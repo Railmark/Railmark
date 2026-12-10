@@ -7,21 +7,26 @@ interface Option {
   label: string
 }
 
-export function OptionSelect({ value, options, onChange, id, label, className }: {
+export function OptionSelect({ value, options, onChange, id, label, 'aria-label': ariaLabel, className, disabled }: {
   value: string
   options: readonly Option[]
   onChange: (value: string) => void
   id?: string
   label?: string
+  'aria-label'?: string
   className?: string
+  disabled?: boolean
 }) {
+  const accessibleLabel = ariaLabel ?? label
   return (
-    <Select aria-label={label} aria-labelledby={!label && id ? `${id}-label` : undefined} value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} aria-label={label} className={className}>
+    <Select aria-label={accessibleLabel} aria-labelledby={!accessibleLabel && id ? `${id}-label` : undefined} value={value} disabled={disabled} onValueChange={onChange}>
+      <SelectTrigger id={id} aria-label={accessibleLabel} className={className}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {options.map(option => <SelectItem value={option.value} key={option.value}>{option.label}</SelectItem>)}
+        {options.map(option => (
+          <SelectItem value={option.value} key={option.value} textValue={option.label}>{option.label}</SelectItem>
+        ))}
       </SelectContent>
     </Select>
   )

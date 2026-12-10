@@ -1,6 +1,7 @@
 'use client'
 import { Tabs as HeroTabs, tabsVariants } from '@heroui/react/tabs'
 import type { ComponentProps, ReactNode } from 'react'
+import { cn } from '../../lib/utils'
 export function Tabs({ value, defaultValue, onValueChange, ...props }: Omit<ComponentProps<typeof HeroTabs>, 'selectedKey'> & {
   value?: string, defaultValue?: string, onValueChange?: (value: string) => void,
 }) {
@@ -15,8 +16,18 @@ export function TabsList({ children, variant, ...props }: Omit<ComponentProps<ty
     </div>
   )
 }
-export function TabsTrigger({ value, children, disabled, ...props }: Omit<ComponentProps<typeof HeroTabs.Tab>, 'id' | 'children'> & { value: string, children: ReactNode, disabled?: boolean }) {
-  return <HeroTabs.Tab isDisabled={disabled} id={value} {...props}>{children}<HeroTabs.Indicator /></HeroTabs.Tab>
+export function TabsTrigger({ value, children, disabled, className, ...props }: Omit<ComponentProps<typeof HeroTabs.Tab>, 'id' | 'children'> & { value: string, children: ReactNode, disabled?: boolean }) {
+  return (
+    <HeroTabs.Tab
+      isDisabled={disabled}
+      id={value}
+      {...props}
+      className={cn('w-auto shrink-0 whitespace-nowrap', className)}
+    >
+      {children}
+      <HeroTabs.Indicator />
+    </HeroTabs.Tab>
+  )
 }
 export function TabsContent({ value, ...props }: Omit<ComponentProps<typeof HeroTabs.Panel>, 'id'> & { value: string }) {
   return <HeroTabs.Panel id={value} {...props} />

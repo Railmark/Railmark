@@ -40,7 +40,7 @@ export function Dashboard({ data, onCreate, onVersion, onProjects, onProject }: 
       </header>
 
       <Card variant="secondary" className="overflow-hidden p-0 shadow-none">
-        <dl aria-label="工作区概况" className="grid divide-y divide-border/60 @min-[25rem]:grid-cols-3 @min-[25rem]:divide-x @min-[25rem]:divide-y-0">
+        <dl aria-label="工作区概况" className="grid divide-y divide-border @min-[25rem]:grid-cols-3 @min-[25rem]:divide-x @min-[25rem]:divide-y-0">
           {metrics.map(({ label, value, Icon }) => (
             <div key={label} className={styles.metricCell}>
               <dt className="flex items-center gap-1.5 text-xs text-muted">
