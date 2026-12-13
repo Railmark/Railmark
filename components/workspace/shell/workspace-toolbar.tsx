@@ -1,7 +1,9 @@
+'use client'
+
 import { Bot, ChevronRight, Globe, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
+import { useIsDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Button, buttonVariants } from '../../ui/button'
 import { Kbd } from '../../ui/kbd'
 import { Separator } from '../../ui/separator'
@@ -28,6 +30,7 @@ export function WorkspaceToolbar({
   browserSettingsOpen: boolean
   onBrowserSettings: () => void
 }) {
+  const isDesktop = useIsDesktopRuntime()
   return (
     <header className={`${styles.toolbar} shrink-0`}>
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -52,7 +55,7 @@ export function WorkspaceToolbar({
           <span className="hidden sm:inline">搜索或命令</span>
           <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
         </Button>
-        {isDesktopRuntime() && (
+        {isDesktop && (
           <>
             <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
               onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>

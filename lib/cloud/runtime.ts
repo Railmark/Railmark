@@ -1,12 +1,18 @@
 'use client'
 
 import { isMyGo } from 'mygo-runtime'
+import { useSyncExternalStore } from 'react'
 import { Desk } from '../mygo'
 
 const APPEARANCE_KEY = 'railmark.appearance.v1'
+const subscribeNoop = () => () => {}
 
 export function isDesktopRuntime(): boolean {
   return isMyGo()
+}
+
+export function useIsDesktopRuntime(): boolean {
+  return useSyncExternalStore(subscribeNoop, isDesktopRuntime, () => false)
 }
 
 export async function copyToClipboard(value: string): Promise<void> {

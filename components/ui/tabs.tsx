@@ -7,12 +7,12 @@ export function Tabs({ value, defaultValue, onValueChange, ...props }: Omit<Comp
 }) {
   return <HeroTabs selectedKey={value} defaultSelectedKey={defaultValue} onSelectionChange={key => onValueChange?.(String(key))} {...props} />
 }
-export function TabsList({ children, variant, ...props }: Omit<ComponentProps<typeof HeroTabs.List>, 'children'> & {
+export function TabsList({ children, variant, className, ...props }: Omit<ComponentProps<typeof HeroTabs.List>, 'children'> & {
   children: ReactNode, variant?: string,
 }) {
   return (
     <div className={tabsVariants().tabListContainer({ className: 'overflow-x-auto' })}>
-      <HeroTabs.List {...props}>{children}</HeroTabs.List>
+      <HeroTabs.List className={cn('w-fit', className)} {...props}>{children}</HeroTabs.List>
     </div>
   )
 }
@@ -22,7 +22,7 @@ export function TabsTrigger({ value, children, disabled, className, ...props }: 
       isDisabled={disabled}
       id={value}
       {...props}
-      className={cn('w-auto shrink-0 whitespace-nowrap', className)}
+      className={cn('w-auto shrink-0 gap-1.5 whitespace-nowrap', className)}
     >
       {children}
       <HeroTabs.Indicator />

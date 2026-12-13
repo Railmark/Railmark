@@ -9,8 +9,6 @@ import { isVersionSortMode } from '../../../lib/version-order'
 import type { VersionSortMode } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Sidebar as UISidebar } from '../../ui/sidebar'
-import { Button } from '../../ui/button'
-import { Card } from '../../ui/card'
 import {
   SidebarContent, SidebarGroup, SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator,
@@ -104,14 +102,7 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
             <SidebarGroupContent>
               {sortError && <p role="alert" className="px-2 py-1 text-xs text-danger">{sortError}</p>}
               {!versions.length && (
-                <Card variant="secondary" className="mx-1 items-start gap-1.5 p-3 shadow-none">
-                  <p className="text-xs font-medium text-foreground">暂无版本</p>
-                  <p className="text-xs text-muted">创建版本后即可拆解需求与追踪分支。</p>
-                  <Button type="button" size="xs" variant="ghost" className="-ms-2 mt-0.5 text-foreground"
-                    onClick={() => { setOpenMobile(false); onNewVersion() }}>
-                    <Plus aria-hidden="true" className="size-3.5" />新建版本
-                  </Button>
-                </Card>
+                <p className="px-2 py-2 text-xs text-muted">暂无版本，点右上角 + 新建</p>
               )}
               {!!versions.length && (
                 <SidebarVersionList versions={versions} versionId={versionView ? versionId : 0} mode={sortMode}

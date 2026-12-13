@@ -19,13 +19,13 @@
   --color-destructive: var(--danger);
   --color-input: var(--border);
   --color-ring: var(--focus);
-  --color-sidebar: var(--surface);
+  --color-sidebar: var(--surface-sidebar);
   --color-sidebar-foreground: var(--foreground);
   --color-sidebar-primary: var(--accent);
   --color-sidebar-primary-foreground: var(--accent-foreground);
   --color-sidebar-accent: var(--default);
   --color-sidebar-accent-foreground: var(--foreground);
-  --color-sidebar-border: var(--border);
+  --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--focus);
 }
 

@@ -22,9 +22,9 @@
 
 .island {
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--shell-border);
   border-radius: var(--workspace-radius);
-  background: var(--surface);
+  background: var(--surface-canvas);
 
   @media (max-height: 25rem) {
     [data-slot='scroll-area-viewport'] {

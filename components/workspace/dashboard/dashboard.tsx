@@ -34,9 +34,11 @@ export function Dashboard({ data, onCreate, onVersion, onProjects, onProject }: 
     <section className="@container rm-enter grid min-w-0 gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">版本工作台</h1>
-        <Button type="button" size="sm" variant={versions.length === 0 ? 'outline' : 'default'} onClick={onCreate}>
-          <Plus aria-hidden="true" />新建版本
-        </Button>
+        {versions.length > 0 && (
+          <Button type="button" size="sm" onClick={onCreate}>
+            <Plus aria-hidden="true" />新建版本
+          </Button>
+        )}
       </header>
 
       <Card variant="secondary" className="overflow-hidden p-0 shadow-none">
