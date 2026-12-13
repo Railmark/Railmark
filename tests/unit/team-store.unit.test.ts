@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { isTeamAdminRole, useTeamStore } from '../../lib/cloud/team-store'
-import { sanitizeIssuePrefix } from '../../lib/cloud/workflow-templates'
+import { BOT_ROLE_PRESETS, sanitizeIssuePrefix } from '../../lib/cloud/workflow-templates'
 
 function installMemoryStorage(): void {
   const map = new Map<string, string>()
@@ -107,7 +107,7 @@ describe('useTeamStore (local mode)', () => {
       enabled: true,
     })
     const createdBot = useTeamStore.getState().actors.find(a => a.displayName === '安全审查 Bot')
-    expect(createdBot?.botPrompt).toContain('按照团队约定')
+    expect(createdBot?.botPrompt).toBe(BOT_ROLE_PRESETS.custom.defaultPrompt)
 
     await useTeamStore.getState().toggleBot(createdBot!.id, false)
     expect(useTeamStore.getState().actors.find(a => a.id === createdBot!.id)?.enabled).toBe(false)
