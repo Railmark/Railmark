@@ -3,9 +3,27 @@ import type { Edge, Node } from '@xyflow/react'
 export type TeamRole = 'owner' | 'admin' | 'member'
 export type ActorKind = 'human' | 'bot'
 export type BotRole = 'planner' | 'coder' | 'verifier' | 'custom'
-export type BotEngine = 'codex' | 'claude' | 'grok'
+export type BotEngine = 'codex' | 'claude' | 'opencode' | 'gemini' | 'cursor' | 'grok' | 'custom'
 export type BotTriggerMode = 'manual' | 'auto'
 export type WorkflowNodeKind = 'trigger' | 'bot' | 'review'
+
+export interface BotCustomSkill {
+  id: string
+  name: string
+  summary: string
+  instructions: string
+  source?: 'manual' | 'markdown' | 'registry'
+  repo?: string
+  skillId?: string
+}
+
+export interface BotConfig {
+  roleLabel?: string
+  modelOverride?: string
+  customCommand?: string
+  builtinSkillIds?: string[]
+  customSkills?: BotCustomSkill[]
+}
 
 export interface CloudUser {
   id: string
@@ -32,6 +50,7 @@ export interface TeamActor {
   botRole?: BotRole
   botEngine?: BotEngine
   botPrompt?: string
+  botConfig?: BotConfig
   triggerMode?: BotTriggerMode
   enabled: boolean
 }
@@ -43,6 +62,7 @@ export interface SaveBotInput {
   botRole: BotRole
   botEngine: BotEngine
   botPrompt: string
+  botConfig?: BotConfig
   triggerMode: BotTriggerMode
   enabled: boolean
 }

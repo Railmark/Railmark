@@ -1,5 +1,6 @@
 'use client'
 
+import { normalizeBotConfig } from './bot-skills-catalog'
 import { getSupabase } from './supabase-client'
 import { loadCloudSquads } from './squad-repository'
 import type {
@@ -66,6 +67,7 @@ export async function loadCloudTeamDetails(teamId: number, role: TeamRole): Prom
     botRole: (row.bot_role || undefined) as TeamActor['botRole'],
     botEngine: (row.bot_engine || undefined) as TeamActor['botEngine'],
     botPrompt: row.bot_prompt ? String(row.bot_prompt) : undefined,
+    botConfig: normalizeBotConfig(row.bot_config),
     triggerMode: (row.trigger_mode || 'manual') as TeamActor['triggerMode'],
     enabled: Boolean(row.enabled),
   }))
@@ -145,6 +147,7 @@ export async function saveCloudBot(input: SaveBotInput): Promise<void> {
     bot_role: input.botRole,
     bot_engine: input.botEngine,
     bot_prompt: input.botPrompt.trim() || BOT_ROLE_PRESETS[input.botRole].defaultPrompt,
+    bot_config: normalizeBotConfig(input.botConfig) ?? {},
     trigger_mode: input.triggerMode,
     enabled: input.enabled,
   }

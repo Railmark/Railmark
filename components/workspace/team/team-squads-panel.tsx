@@ -3,42 +3,36 @@
 import { Avatar } from '@heroui/react/avatar'
 import { AvatarGroup } from '@heroui/react/avatar-group'
 import { Chip } from '@heroui/react/chip'
-import { ArrowUpRight, Bot, Boxes, GitFork, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowUpRight, Bot, Component, GitFork, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
-import type { BotRole, TeamSquad } from '../../../lib/cloud/types'
+import type { TeamSquad } from '../../../lib/cloud/types'
 import { cn, readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { ErrorLine } from '../../ui/form-parts'
 import { Separator } from '../../ui/separator'
 import { EmptyPanel } from '../shared/empty-panel'
+import { BotEngineIcon } from './bot-engine-avatar'
+import { actorInitials, findCurrentUserActor } from './squad-actor-picker'
 import { SquadActorPopover } from './squad-actor-popover'
 import { SquadEditorDialog } from './squad-editor-dialog'
 import { TeamPageHeader } from './team-page-header'
 import styles from './team-squads.module.scss'
 
-function initials(name: string): string {
-  const clean = name.trim()
-  if (!clean) return 'RM'
-  return clean.slice(0, /^[\u4e00-\u9fa5]/.test(clean) ? 1 : 2).toUpperCase()
-}
-
-function botRoleIconColor(role?: BotRole): string {
-  if (role === 'verifier') return 'text-success'
-  if (role === 'planner') return 'text-warning'
-  if (role === 'coder') return 'text-accent'
-  return 'text-muted'
-}
-
 export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void }) {
-  const { teams, activeTeamId, squads, actors, workflows, saveSquad, removeSquad } = useTeamStore()
+  const { user, teams, activeTeamId, squads, actors, workflows, saveSquad, removeSquad } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
   const humans = actors.filter(a => a.kind === 'human')
   const bots = actors.filter(a => a.kind === 'bot')
+  const myActor = findCurrentUserActor(actors, user?.id)
+  const visibleSquads = isAdmin
+    ? squads
+    : (myActor ? squads.filter(s => s.actorIds.includes(myActor.id)) : [])
+
   const [editing, setEditing] = useState<{ open: boolean, squad?: TeamSquad }>({ open: false })
   const [removingId, setRemovingId] = useState<number>()
   const [error, setError] = useState('')
@@ -70,30 +64,34 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
     }
   }
 
+  const headerMeta = isAdmin
+    ? `${squads.length} 个小团队 · ${humans.length} 位成员 · ${bots.length} 个 Bot`
+    : `已加入 ${visibleSquads.length} 个小团队`
+
   return (
     <section aria-labelledby="team-squads-title" className="@container rm-enter space-y-5">
       <TeamPageHeader
         headingId="team-squads-title"
         title="小团队"
-        meta={`${squads.length} 个小团队 · ${humans.length} 位成员 · ${bots.length} 个 Bot`}
+        meta={headerMeta}
         actions={isAdmin ? (
           <Button type="button" size="sm" onClick={event => openEditor(event.currentTarget)}>
             <Plus aria-hidden="true" />新建小团队
           </Button>
-        ) : (
-          <span className="text-xs text-muted">仅管理员可创建或编组小团队</span>
-        )}
+        ) : undefined}
       />
 
       <ErrorLine message={error} />
 
-      {!squads.length ? (
+      {!visibleSquads.length ? (
         <EmptyPanel
           variant="inline"
           surface="outline"
-          icon={<Boxes className="size-4" />}
-          title="还没有小团队编组"
-          body="把需要协同的人类成员与 Bot 机器自由组合到一个小团队，即可共享默认编排流。"
+          icon={<Component className="size-4" />}
+          title={isAdmin ? '还没有小团队编组' : '暂未加入任何小团队'}
+          body={isAdmin
+            ? '把需要协同的人类成员与 Bot 机器自由组合到一个小团队，即可共享默认编排流。'
+            : '请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。'}
           action={isAdmin ? (
             <Button type="button" size="sm" onClick={event => openEditor(event.currentTarget)}>
               <Plus aria-hidden="true" />新建第一个小团队
@@ -101,8 +99,8 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
           ) : undefined}
         />
       ) : (
-        <div className="grid content-start gap-3.5 @min-[42rem]:grid-cols-2">
-          {squads.map((squad, index) => {
+        <div className="grid grid-cols-1 content-start gap-3.5 @min-[42rem]:grid-cols-2">
+          {visibleSquads.map((squad, index) => {
             const memberSet = new Set(squad.actorIds)
             const squadHumans = humans.filter(h => memberSet.has(h.id))
             const squadBots = bots.filter(b => memberSet.has(b.id))
@@ -114,9 +112,9 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                 key={squad.id}
                 variant="default"
                 style={{ '--rm-stagger': `${Math.min(index * 45, 180)}ms` } as CSSProperties}
-                className={cn(styles.squadCard, 'justify-between gap-3.5 border p-4')}
+                className={cn(styles.squadCard, 'min-w-0 justify-between gap-3.5 overflow-hidden border p-4')}
               >
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -168,12 +166,15 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                           <AvatarGroup size="sm" max={5}>
                             {squadHumans.map(member => (
                               <Avatar key={member.id} size="sm" variant="soft" color={member.userId ? 'accent' : 'default'}>
-                                <Avatar.Fallback>{initials(member.displayName)}</Avatar.Fallback>
+                                <Avatar.Fallback>{actorInitials(member.displayName)}</Avatar.Fallback>
                               </Avatar>
                             ))}
                           </AvatarGroup>
                           <span className="min-w-0 truncate text-xs text-foreground/85">
-                            {squadHumans.map(h => h.displayName).join('、')}
+                            {squadHumans.map(member => {
+                              const isSelf = myActor?.id === member.id && !member.displayName.startsWith('我')
+                              return isSelf ? `${member.displayName}（我）` : member.displayName
+                            }).join('、')}
                           </span>
                         </div>
                       ) : (
@@ -201,7 +202,7 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                                 title={tooltip || undefined}
                                 className={cn(!bot.enabled && 'opacity-65')}
                               >
-                                <Bot aria-hidden="true" className={cn('size-3 shrink-0', botRoleIconColor(bot.botRole))} />
+                                <BotEngineIcon engine={bot.botEngine} className="size-3.5 shrink-0" />
                                 <Chip.Label>
                                   {bot.displayName}
                                   {!bot.enabled ? ' · 已停用' : ''}
@@ -217,15 +218,15 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="min-w-0 space-y-2.5">
                   <Separator />
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                     {workflow ? (
                       <Button
                         type="button"
                         size="xs"
                         variant="ghost"
-                        className={cn(styles.workflowTrigger, '-ms-2 min-w-0 flex-1 justify-start text-muted hover:text-foreground')}
+                        className={cn(styles.workflowTrigger, '-ms-1 min-w-0 max-w-full flex-1 justify-start overflow-hidden text-muted hover:text-foreground')}
                         onClick={onOpenWorkflow}
                       >
                         <GitFork aria-hidden="true" className="size-3 shrink-0" />
@@ -235,7 +236,11 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                     ) : (
                       <span className="min-w-0 flex-1 truncate text-xs text-muted">未绑定默认编排流</span>
                     )}
-                    <SquadActorPopover squad={squad} disabled={!isAdmin} />
+                    {isAdmin && (
+                      <div className="ms-auto shrink-0">
+                        <SquadActorPopover squad={squad} />
+                      </div>
+                    )}
                   </div>
                 </div>
               </Card>
@@ -244,13 +249,15 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
         </div>
       )}
 
-      <SquadEditorDialog
-        open={editing.open}
-        squad={editing.squad}
-        onSave={saveSquad}
-        restoreFocus={restoreFocus}
-        onClose={() => setEditing({ open: false })}
-      />
+      {isAdmin && (
+        <SquadEditorDialog
+          open={editing.open}
+          squad={editing.squad}
+          onSave={saveSquad}
+          restoreFocus={restoreFocus}
+          onClose={() => setEditing({ open: false })}
+        />
+      )}
     </section>
   )
 }

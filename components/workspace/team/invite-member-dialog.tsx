@@ -25,7 +25,11 @@ const inviteRoleOptions = [
   { value: 'admin', label: '管理员（可配 Bot、团队与编排流）' },
 ]
 
-export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: () => void }) {
+export function InviteMemberDialog({ open, restoreFocus, onClose }: {
+  open: boolean
+  restoreFocus?: () => void
+  onClose: () => void
+}) {
   const { squads, createInvite, addPlaceholderMember } = useTeamStore()
   const [tab, setTab] = useState<'invite' | 'placeholder'>('invite')
   const [role, setRole] = useState<'admin' | 'member'>('member')
@@ -106,13 +110,16 @@ export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: 
 
   const squadSelector = squads.length > 0 && (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-foreground">默认编入小团队（可选）</p>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-xs font-medium text-foreground">默认编入小团队</p>
+        <span className="text-[11px] text-muted">选填</span>
+      </div>
       <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface-secondary/40 p-2.5">
         {squads.map(sq => (
           <Checkbox key={sq.id} isSelected={squadIds.includes(sq.id)} onChange={() => toggleSquad(sq.id)}>
             <Checkbox.Content className="gap-1.5 rounded-lg px-1.5 py-0.5 hover:bg-default/50">
               <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-              <span className="font-mono text-[11px] text-accent">{sq.issuePrefix}</span>
+              <Chip size="sm" variant="secondary"><Chip.Label className="font-mono text-[11px] font-medium">{sq.issuePrefix}</Chip.Label></Chip>
               <span className="text-xs">{sq.name}</span>
             </Checkbox.Content>
           </Checkbox>
@@ -123,7 +130,15 @@ export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: 
 
   return (
     <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        scroll="inside"
+        className="sm:max-w-lg"
+        onCloseAutoFocus={event => {
+          if (!restoreFocus) return
+          event.preventDefault()
+          restoreFocus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>邀请 / 添加成员</DialogTitle>
           <DialogDescription>生成带目标小团队的邀请链接，或先建占位成员用于需求指派。</DialogDescription>
@@ -131,8 +146,8 @@ export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: 
         <DialogBody className="space-y-4">
           <Tabs value={tab} onValueChange={v => { setTab(v as 'invite' | 'placeholder'); setError('') }}>
             <TabsList aria-label="成员加入方式" className="w-full">
-              <TabsTrigger value="invite"><Link2 aria-hidden="true" className="size-3.5" />邀请加入</TabsTrigger>
-              <TabsTrigger value="placeholder"><UserPlus aria-hidden="true" className="size-3.5" />添加占位成员</TabsTrigger>
+              <TabsTrigger value="invite" className="flex-1"><Link2 aria-hidden="true" className="size-3.5" />邀请加入</TabsTrigger>
+              <TabsTrigger value="placeholder" className="flex-1"><UserPlus aria-hidden="true" className="size-3.5" />添加占位成员</TabsTrigger>
             </TabsList>
 
             <TabsContent value="invite" className="rm-enter space-y-3.5 pt-3">
@@ -171,7 +186,7 @@ export function InviteMemberDialog({ open, onClose }: { open: boolean, onClose: 
                 <Field id="placeholder-name" label="成员姓名" required>
                   <Input id="placeholder-name" required placeholder="例如 张三" value={name} onChange={e => setName(e.target.value)} />
                 </Field>
-                <Field id="placeholder-email" label="邮箱（选填）" description="填写邮箱便于团队成员认领时快速识别对应账号。">
+                <Field id="placeholder-email" label="邮箱" hint="选填" description="填写邮箱便于团队成员认领时快速识别对应账号。">
                   <Input id="placeholder-email" type="email" placeholder="zhangsan@company.com" value={email} onChange={e => setEmail(e.target.value)} />
                 </Field>
                 {squadSelector}

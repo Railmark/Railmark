@@ -1,41 +1,30 @@
 'use client'
 
-import { Avatar } from '@heroui/react/avatar'
-import { Chip } from '@heroui/react/chip'
-import { Check, ChevronRight, Copy, Link2, Search, Trash2, UserPlus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { ROLE_LABELS } from '../../../lib/cloud/workflow-templates'
+import { Search, UserPlus, Users, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
+import type { TeamActor } from '../../../lib/cloud/types'
 import { Desk } from '../../../lib/mygo'
 import { cn, readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { ErrorLine } from '../../ui/form-parts'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../../ui/item'
 import { OptionSelect } from '../../ui/option-select'
+import { Separator } from '../../ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import { EmptyPanel } from '../shared/empty-panel'
 import { InviteMemberDialog } from './invite-member-dialog'
-import { MemberSquadsPopover } from './member-squads-popover'
-import motionStyles from './team-motion.module.scss'
+import { MemberDirectoryRow } from './member-directory-row'
+import { MemberInvitesSection } from './member-invites-section'
+import { RemoveMemberDialog } from './remove-member-dialog'
+import styles from './team-members.module.scss'
 import { TeamPageHeader } from './team-page-header'
 
 type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
-const memberRoleOptions = [
-  { value: 'member', label: '成员' },
-  { value: 'admin', label: '管理员' },
-]
-
-function actorInitials(name: string): string {
-  const clean = name.trim()
-  if (!clean) return 'RM'
-  return clean.slice(0, /^[\u4e00-\u9fa5]/.test(clean) ? 1 : 2).toUpperCase()
-}
-
 export function TeamMembersPage() {
-  const { teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite, removeActor } = useTeamStore()
+  const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite, removeActor } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
   const humans = actors.filter(a => a.kind === 'human')
@@ -44,24 +33,51 @@ export function TeamMembersPage() {
 
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<MemberFilter>('all')
+  const [squadFilter, setSquadFilter] = useState('all')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invitesOpen, setInvitesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [removingId, setRemovingId] = useState<number>()
+  const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [error, setError] = useState('')
   const [copiedKey, setCopiedKey] = useState<string>()
+  const inviteTriggerRef = useRef<HTMLElement | null>(null)
+  const removeTriggerRef = useRef<HTMLElement | null>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
   }, [])
 
+  const activeSquadFilter = squads.length >= 2 && squads.some(s => String(s.id) === squadFilter)
+    ? squadFilter
+    : 'all'
+  const squadOptions = useMemo(() => ([
+    { value: 'all', label: '全部小团队' },
+    ...squads.map(sq => ({ value: String(sq.id), label: `${sq.issuePrefix} · ${sq.name}` })),
+  ]), [squads])
+  const selectedSquad = activeSquadFilter === 'all'
+    ? undefined
+    : squads.find(s => String(s.id) === activeSquadFilter)
+
   const keyword = query.trim().toLowerCase()
   const visibleHumans = humans.filter(m => {
     if (filter === 'claimed' && !m.userId) return false
     if (filter === 'unclaimed' && !!m.userId) return false
+    if (selectedSquad && !selectedSquad.actorIds.includes(m.id)) return false
     if (!keyword) return true
     return m.displayName.toLowerCase().includes(keyword) || (m.email ?? '').toLowerCase().includes(keyword)
   })
+
+  function restoreInviteFocus(): void {
+    if (inviteTriggerRef.current?.isConnected) inviteTriggerRef.current.focus({ preventScroll: true })
+    else document.getElementById('team-members-title')?.focus({ preventScroll: true })
+  }
+
+  function restoreRemoveFocus(): void {
+    if (removeTriggerRef.current?.isConnected) removeTriggerRef.current.focus({ preventScroll: true })
+    else document.getElementById('team-members-title')?.focus({ preventScroll: true })
+  }
 
   async function copyInviteUrl(token: string, key: string): Promise<void> {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://railmark.app'
@@ -101,13 +117,20 @@ export function TeamMembersPage() {
   }
 
   async function handleRemoveMember(actorId: number): Promise<void> {
+    if (removingId !== undefined) return
+    setRemovingId(actorId)
     setError('')
     try {
       await removeActor(actorId)
     } catch (problem) {
       setError(readableError(problem))
+      throw problem
+    } finally {
+      setRemovingId(undefined)
     }
   }
+
+  const hasFilters = keyword.length > 0 || filter !== 'all' || activeSquadFilter !== 'all'
 
   return (
     <section aria-labelledby="team-members-title" className="@container rm-enter space-y-5">
@@ -115,152 +138,148 @@ export function TeamMembersPage() {
         headingId="team-members-title"
         title="成员"
         meta={`${humans.length} 位成员 · ${claimedCount} 已绑定 · ${unclaimedCount} 待认领`}
-        actions={isAdmin && (
-          <Button type="button" size="sm" onClick={() => setInviteOpen(true)}>
+        actions={isAdmin ? (
+          <Button
+            type="button"
+            size="sm"
+            onClick={event => {
+              inviteTriggerRef.current = event.currentTarget
+              setInviteOpen(true)
+            }}
+          >
             <UserPlus aria-hidden="true" />邀请 / 添加成员
           </Button>
+        ) : (
+          <span className="text-xs text-muted">仅管理员可邀请成员与调整权限</span>
         )}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <InputGroup className="min-w-52 flex-1 sm:max-w-72">
-          <InputGroupAddon><Search aria-hidden="true" /></InputGroupAddon>
-          <InputGroupInput aria-label="搜索成员" placeholder="按姓名或邮箱筛选…" value={query}
-            onChange={e => setQuery(e.target.value)} />
-        </InputGroup>
-        <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)}>
-          <TabsList aria-label="成员账号状态筛选">
-            <TabsTrigger value="all">全部 ({humans.length})</TabsTrigger>
-            <TabsTrigger value="claimed">已绑定 ({claimedCount})</TabsTrigger>
-            <TabsTrigger value="unclaimed">待认领 ({unclaimedCount})</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
       <ErrorLine message={error} />
 
-      {!visibleHumans.length ? (
-        <EmptyPanel
-          variant="inline"
-          surface="outline"
-          title={humans.length ? '没有匹配的成员' : '还没有团队成员'}
-          body={humans.length ? '调整搜索词或切换账号状态筛选。' : '点击右上角「邀请 / 添加成员」生成邀请链接或创建占位成员。'}
-          action={humans.length ? (
-            <Button type="button" size="xs" variant="secondary" onClick={() => { setQuery(''); setFilter('all') }}>
-              查看全部成员
-            </Button>
-          ) : undefined}
-        />
-      ) : (
-        <Card variant="default" className="gap-0 overflow-hidden border border-border p-0 shadow-none">
-          <ItemGroup className="gap-0 divide-y divide-border">
-            {visibleHumans.map(member => {
-              const memberSquads = squads.filter(s => s.actorIds.includes(member.id))
-              const claimKey = `claim:${member.id}`
-              const copied = copiedKey === claimKey
-              return (
-                <div role="listitem" key={member.id} className="rm-list-item-in">
-                  <Item size="sm" className="flex-nowrap items-start gap-3 rounded-none border-0 px-3.5 py-3">
-                    <ItemMedia className="mt-0.5 shrink-0">
-                      <Avatar size="sm" variant="soft" color={member.userId ? 'accent' : 'default'}>
-                        <Avatar.Fallback>{actorInitials(member.displayName)}</Avatar.Fallback>
-                      </Avatar>
-                    </ItemMedia>
-                    <ItemContent className="min-w-0 gap-1">
-                      <ItemTitle className="flex flex-wrap items-center gap-2">
-                        <span className="truncate">{member.displayName}</span>
-                        <Chip size="sm" variant={member.userId ? 'soft' : 'secondary'} color={member.userId ? 'success' : undefined}>
-                          <Chip.Label>{member.userId ? '已绑定' : '占位待认领'}</Chip.Label>
-                        </Chip>
-                      </ItemTitle>
-                      {member.email && <ItemDescription className="truncate font-mono text-xs">{member.email}</ItemDescription>}
-                      <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                        {memberSquads.map(sq => (
-                          <Chip key={sq.id} size="sm" variant="secondary" className="rm-chip-pop">
-                            <Chip.Label>{sq.name}</Chip.Label>
-                          </Chip>
-                        ))}
-                        {isAdmin && <MemberSquadsPopover member={member} />}
-                      </div>
-                    </ItemContent>
-                    <ItemActions className="shrink-0 items-center gap-1.5">
-                      {member.role === 'owner' ? (
-                        <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS.owner}</Chip.Label></Chip>
-                      ) : isAdmin && member.userId ? (
-                        <OptionSelect aria-label={`调整 ${member.displayName} 权限`} className="w-24"
-                          value={member.role ?? 'member'} options={memberRoleOptions}
-                          onChange={v => void handleRoleChange(member.id, v as 'admin' | 'member')} />
-                      ) : (
-                        <Chip size="sm" variant="secondary"><Chip.Label>{ROLE_LABELS[member.role ?? 'member']}</Chip.Label></Chip>
-                      )}
-                      {isAdmin && !member.userId && (
-                        <Button type="button" size="xs" variant="outline" disabled={busy} className="min-w-22"
-                          onClick={() => void issueExclusiveInvite(member.id)}>
-                          {copied ? <Check aria-hidden="true" className="size-3" /> : <Link2 aria-hidden="true" className="size-3" />}
-                          {copied ? '已复制' : '专属邀请'}
-                        </Button>
-                      )}
-                      {isAdmin && member.role !== 'owner' && (
-                        <Button type="button" size="icon-sm" variant="ghost" aria-label={`移除 ${member.displayName}`}
-                          className="text-muted hover:text-danger" onClick={() => void handleRemoveMember(member.id)}>
-                          <Trash2 aria-hidden="true" />
-                        </Button>
-                      )}
-                    </ItemActions>
-                  </Item>
-                </div>
-              )
-            })}
-          </ItemGroup>
-        </Card>
-      )}
-
-      {isAdmin && invites.length > 0 && (
-        <section aria-label="有效邀请链接" className="space-y-2">
-          <Button type="button" size="sm" variant="ghost" aria-expanded={invitesOpen} aria-controls="member-invites-region"
-            className="-ms-2 text-xs text-muted hover:text-foreground" onClick={() => setInvitesOpen(prev => !prev)}>
-            <ChevronRight aria-hidden="true" className={cn('rm-chevron size-3.5 transition-transform', invitesOpen && 'rotate-90')} />
-            <span>有效邀请链接</span>
-            <span className="font-mono tabular-nums">({invites.length})</span>
-          </Button>
-          <div id="member-invites-region" data-open={invitesOpen} aria-hidden={!invitesOpen} inert={!invitesOpen}
-            className={motionStyles.collapseRegion}>
-            <div className={motionStyles.collapseInner}>
-              <Card variant="default" className="gap-0 overflow-hidden border border-border p-0 shadow-none">
-                <ItemGroup className="gap-0 divide-y divide-border">
-                  {invites.map(inv => {
-                    const key = `inv:${inv.id}`
-                    const copied = copiedKey === key
-                    const targetSquads = squads.filter(s => inv.targetSquadIds?.includes(s.id))
-                    return (
-                      <div role="listitem" key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-medium">
-                              {inv.targetName ? `认领占位：${inv.targetName}` : `加入角色：${ROLE_LABELS[inv.role]}`}
-                            </span>
-                            {targetSquads.map(sq => (
-                              <Chip key={sq.id} size="sm" variant="secondary"><Chip.Label>{sq.name}</Chip.Label></Chip>
-                            ))}
-                          </div>
-                          <p className="truncate font-mono text-muted">?invite={inv.token}</p>
-                        </div>
-                        <Button type="button" size="xs" variant="secondary" className="min-w-22 shrink-0"
-                          onClick={() => void copyInviteUrl(inv.token, key)}>
-                          {copied ? <Check aria-hidden="true" className="size-3" /> : <Copy aria-hidden="true" className="size-3" />}
-                          {copied ? '已复制' : '复制链接'}
-                        </Button>
-                      </div>
-                    )
-                  })}
-                </ItemGroup>
-              </Card>
-            </div>
+      <Card variant="default" className={cn(styles.directoryCard, 'gap-0 overflow-hidden border p-0')}>
+        <div className={styles.toolbarBand}>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <InputGroup variant="secondary" className="w-full min-w-0 @min-[30rem]:min-w-44 @min-[30rem]:flex-1 sm:max-w-72">
+              <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
+              <InputGroupInput
+                aria-label="搜索成员"
+                placeholder="按姓名或邮箱筛选…"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+              {query.trim().length > 0 && (
+                <InputGroupAddon align="inline-end">
+                  <button
+                    type="button"
+                    aria-label="清空成员搜索"
+                    className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
+                    onClick={() => setQuery('')}
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+            {squads.length >= 2 && (
+              <OptionSelect
+                aria-label="按小团队筛选"
+                className="w-40 shrink-0"
+                value={activeSquadFilter}
+                options={squadOptions}
+                onChange={setSquadFilter}
+              />
+            )}
           </div>
-        </section>
+          <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)}>
+            <TabsList aria-label="成员账号状态筛选">
+              <TabsTrigger value="all">全部 ({humans.length})</TabsTrigger>
+              <TabsTrigger value="claimed">已绑定 ({claimedCount})</TabsTrigger>
+              <TabsTrigger value="unclaimed">待认领 ({unclaimedCount})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        <Separator />
+
+        {!visibleHumans.length ? (
+          <div className="p-6">
+            <EmptyPanel
+              variant="inline"
+              surface="outline"
+              icon={<Users className="size-4" />}
+              title={humans.length ? '没有匹配的成员' : '还没有团队成员'}
+              body={humans.length ? '调整搜索词或筛选条件查看全部成员。' : '点击右上角「邀请 / 添加成员」生成邀请链接或创建占位成员。'}
+              action={humans.length && hasFilters ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => {
+                    setQuery('')
+                    setFilter('all')
+                    setSquadFilter('all')
+                  }}
+                >
+                  查看全部成员
+                </Button>
+              ) : undefined}
+            />
+          </div>
+        ) : (
+          <>
+            <div aria-hidden="true" className={styles.tableHeader}>
+              <span>成员</span>
+              <span>所属小团队</span>
+              <span>状态</span>
+              <span className="text-end">角色与操作</span>
+            </div>
+            <Separator className="hidden @min-[48rem]:block" />
+            <div role="list" className="divide-y divide-border">
+              {visibleHumans.map((member, index) => (
+                <MemberDirectoryRow
+                  key={member.id}
+                  member={member}
+                  index={index}
+                  squads={squads.filter(s => s.actorIds.includes(member.id))}
+                  isAdmin={isAdmin}
+                  isSelf={!!member.userId && member.userId === user?.id && !member.displayName.startsWith('我')}
+                  busy={busy}
+                  removing={removingId === member.id}
+                  copied={copiedKey === `claim:${member.id}`}
+                  onRoleChange={(id, role) => void handleRoleChange(id, role)}
+                  onExclusiveInvite={id => void issueExclusiveInvite(id)}
+                  onRemove={(trigger, target) => {
+                    removeTriggerRef.current = trigger
+                    setRemovingTarget(target)
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </Card>
+
+      {isAdmin && (
+        <MemberInvitesSection
+          invites={invites}
+          squads={squads}
+          open={invitesOpen}
+          copiedKey={copiedKey}
+          onToggle={() => setInvitesOpen(prev => !prev)}
+          onCopy={(token, key) => void copyInviteUrl(token, key)}
+        />
       )}
 
-      <InviteMemberDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <InviteMemberDialog open={inviteOpen} restoreFocus={restoreInviteFocus} onClose={() => setInviteOpen(false)} />
+
+      <RemoveMemberDialog
+        member={removingTarget}
+        memberSquads={removingTarget ? squads.filter(s => s.actorIds.includes(removingTarget.id)) : []}
+        pendingInvites={removingTarget ? invites.filter(inv => inv.targetActorId === removingTarget.id) : []}
+        onConfirm={handleRemoveMember}
+        restoreFocus={restoreRemoveFocus}
+        onClose={() => setRemovingTarget(undefined)}
+      />
     </section>
   )
 }

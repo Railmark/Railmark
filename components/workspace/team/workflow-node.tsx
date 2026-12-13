@@ -3,24 +3,31 @@
 import { Avatar } from '@heroui/react/avatar'
 import { Chip } from '@heroui/react/chip'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import { Bot, Play, ShieldCheck } from 'lucide-react'
+import { Play, ShieldCheck } from 'lucide-react'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
 import type { WorkflowNode } from '../../../lib/cloud/types'
 import { cn } from '../../../lib/utils'
+import { BotEngineAvatar } from './bot-engine-avatar'
 import styles from './workflow-canvas.module.scss'
 
 export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
   const isTrigger = data.kind === 'trigger'
   const isReview = data.kind === 'review'
-  const Icon = isTrigger ? Play : isReview ? ShieldCheck : Bot
+  const isBot = data.kind === 'bot'
+  const Icon = isTrigger ? Play : ShieldCheck
 
   return (
     <div className={cn(styles.nodeCard, selected && styles.nodeSelected)}>
       {!isTrigger && <Handle type="target" position={Position.Left} className={styles.handle} />}
+      {!isTrigger && <Handle id="loop-target" type="target" position={Position.Bottom} className={styles.loopHandle} />}
       <div className="flex items-start gap-2.5">
-        <Avatar size="sm" variant="soft" color={isTrigger ? 'default' : isReview ? 'success' : 'accent'}>
-          <Avatar.Fallback><Icon aria-hidden="true" className="size-3.5" /></Avatar.Fallback>
-        </Avatar>
+        {isBot ? (
+          <BotEngineAvatar engine={data.botEngine} />
+        ) : (
+          <Avatar size="sm" variant="soft" color={isReview ? 'success' : 'default'}>
+            <Avatar.Fallback><Icon aria-hidden="true" className="size-3.5" /></Avatar.Fallback>
+          </Avatar>
+        )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate text-xs font-semibold">{data.title}</p>
           {data.subtitle && <p className="line-clamp-2 text-[11px] leading-snug text-muted">{data.subtitle}</p>}
@@ -46,6 +53,7 @@ export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
         </div>
       </div>
       {!isReview && <Handle type="source" position={Position.Right} className={styles.handle} />}
+      {!isTrigger && <Handle id="loop-source" type="source" position={Position.Bottom} className={styles.loopHandle} />}
     </div>
   )
 }

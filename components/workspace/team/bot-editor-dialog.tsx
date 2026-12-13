@@ -1,87 +1,103 @@
 'use client'
 
+import { Chip } from '@heroui/react/chip'
+import { ChevronLeft, ChevronRight, GitFork } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { BotEngine, BotRole, BotTriggerMode, SaveBotInput, TeamActor } from '../../../lib/cloud/types'
-import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '../../../lib/cloud/workflow-templates'
+import type { BotRunnerSnapshot } from '../../../lib/bot-assist-client'
+import type { SaveBotInput, TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { ErrorLine, Field } from '../../ui/form-parts'
-import { Input } from '../../ui/input'
-import { OptionSelect } from '../../ui/option-select'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import { ErrorLine } from '../../ui/form-parts'
+import { Separator } from '../../ui/separator'
 import { Spinner } from '../../ui/spinner'
-import { Textarea } from '../../ui/textarea'
+import { BotAiAssistBar } from './bot-ai-assist'
+import { BotBlueprintStrip, BotPromptStep } from './bot-editor-parts'
+import { BotRunnerFields } from './bot-runner-fields'
+import { BotSkillPicker } from './bot-skill-picker'
+import { BotStepper, type BotEditorStep } from './bot-stepper'
+import stepStyles from './bot-stepper.module.scss'
+import { useBotEditorForm } from './use-bot-editor-form'
 
-const roleOptions = [
-  { value: 'planner', label: '需求分析 Bot（拆解方案与子任务）' },
-  { value: 'coder', label: '编码 Bot（Worktree 改代码）' },
-  { value: 'verifier', label: '测试验收 Bot（跑校验并核对）' },
-  { value: 'custom', label: '自定义 Bot' },
-]
-
-const engineOptions = Object.entries(BOT_ENGINE_LABELS).map(([value, label]) => ({ value, label }))
-const triggerOptions = [
-  { value: 'manual', label: '手动确认触发（指派后点执行）' },
-  { value: 'auto', label: '状态流转自动唤醒' },
-]
-
-export function BotEditorDialog({ open, teamId, bot, onSave, onClose }: {
+export function BotEditorDialog({
+  open,
+  teamId,
+  bot,
+  usedSquads = [],
+  usedWorkflows = [],
+  runnerSnapshot,
+  refreshingRunners = false,
+  onRefreshRunners,
+  onSave,
+  restoreFocus,
+  onClose,
+}: {
   open: boolean
   teamId: number
   bot?: TeamActor
+  usedSquads?: TeamSquad[]
+  usedWorkflows?: TeamWorkflow[]
+  runnerSnapshot: BotRunnerSnapshot
+  refreshingRunners?: boolean
+  onRefreshRunners?: () => void
   onSave: (input: SaveBotInput) => Promise<void>
+  restoreFocus?: () => void
   onClose: () => void
 }) {
-  const [name, setName] = useState('')
-  const [botRole, setBotRole] = useState<BotRole>('planner')
-  const [botEngine, setBotEngine] = useState<BotEngine>('codex')
-  const [triggerMode, setTriggerMode] = useState<BotTriggerMode>('manual')
-  const [prompt, setPrompt] = useState('')
+  const [step, setStep] = useState<BotEditorStep>(0)
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const [aiOpen, setAiOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const {
+    form,
+    patch,
+    currentConfig,
+    defaultPrompt,
+    promptModified,
+    canUndo,
+    changeName,
+    changeRoleLabel,
+    changePrompt,
+    applyBlueprint,
+    selectRole,
+    selectEngine,
+    addCustomSkill,
+    removeCustomSkill,
+    applyAiDraft,
+    undoAiDraft,
+  } = useBotEditorForm(open, bot)
 
   useEffect(() => {
     if (!open) return
-    const role = bot?.botRole ?? 'planner'
-    setName(bot?.displayName ?? BOT_ROLE_PRESETS[role].defaultName)
-    setBotRole(role)
-    setBotEngine(bot?.botEngine ?? BOT_ROLE_PRESETS[role].defaultEngine)
-    setTriggerMode(bot?.triggerMode ?? 'manual')
-    setPrompt(bot?.botPrompt ?? BOT_ROLE_PRESETS[role].defaultPrompt)
+    setStep(0)
+    setDirection(1)
+    setAiOpen(false)
     setError('')
   }, [open, bot])
 
-  function applyPreset(role: BotRole): void {
-    const preset = BOT_ROLE_PRESETS[role]
-    setBotRole(role)
-    if (!bot) setName(preset.defaultName)
-    setBotEngine(preset.defaultEngine)
-    setPrompt(preset.defaultPrompt)
-  }
-
-  function selectRole(role: BotRole): void {
-    if (bot) {
-      setBotRole(role)
-      return
-    }
-    applyPreset(role)
+  function goToStep(next: BotEditorStep): void {
+    if (next === step) return
+    setDirection(next > step ? 1 : -1)
+    setStep(next)
   }
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault()
-    if (busy || !name.trim()) return
+    if (busy || !form.name.trim()) return
     setBusy(true)
     setError('')
     try {
       await onSave({
         id: bot?.id,
         teamId,
-        displayName: name,
-        botRole,
-        botEngine,
-        botPrompt: prompt,
-        triggerMode,
+        displayName: form.name,
+        botRole: form.botRole,
+        botEngine: form.botEngine,
+        botPrompt: form.prompt,
+        botConfig: currentConfig,
+        triggerMode: form.triggerMode,
         enabled: bot?.enabled ?? true,
       })
       onClose()
@@ -92,55 +108,147 @@ export function BotEditorDialog({ open, teamId, bot, onSave, onClose }: {
     }
   }
 
+  const totalSkillCount = form.builtinSkillIds.length + form.customSkills.length
+  const refParts = [
+    usedSquads.length > 0 ? `${usedSquads[0].issuePrefix}${usedSquads.length > 1 ? ` +${usedSquads.length - 1}` : ''}` : '',
+    usedWorkflows.length > 0 ? `${usedWorkflows.length} 条编排流` : '',
+  ].filter(Boolean)
+
   return (
     <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{bot ? '编辑 Bot 机器' : '新建 Bot 机器'}</DialogTitle>
-          <DialogDescription>由管理员配置团队 Bot 的角色、执行引擎与规则，可直接在需求与编排流中指派。</DialogDescription>
+      <DialogContent
+        scroll="inside"
+        className="sm:max-w-2xl"
+        onCloseAutoFocus={event => {
+          if (!restoreFocus) return
+          event.preventDefault()
+          restoreFocus()
+        }}
+      >
+        <DialogHeader className="pb-2">
+          <div className="flex flex-wrap items-center gap-2 pe-8">
+            <DialogTitle>{bot ? '编辑 Bot 机器' : '新建 Bot 机器'}</DialogTitle>
+            {bot && refParts.length > 0 ? (
+              <Chip size="sm" variant="secondary" aria-label={`生效范围：${refParts.join(' · ')}`}>
+                <GitFork aria-hidden="true" className="size-3 text-muted" />
+                <Chip.Label className="font-mono text-[11px]">{refParts.join(' · ')}</Chip.Label>
+              </Chip>
+            ) : null}
+          </div>
         </DialogHeader>
-        <form onSubmit={e => void submit(e)}>
-          <DialogBody className="space-y-3.5">
-            {!bot && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted">快速模板：</span>
-                {(['planner', 'coder', 'verifier'] as BotRole[]).map(role => (
-                  <Button key={role} type="button" size="xs"
-                    variant={botRole === role ? 'secondary' : 'outline'}
-                    onClick={() => applyPreset(role)}>
-                    {BOT_ROLE_PRESETS[role].label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            <Field id="bot-name" label="Bot 名称" required>
-              <Input id="bot-name" required placeholder="例如 前端编码 Bot"
-                value={name} onChange={e => setName(e.target.value)} />
-            </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field id="bot-role" label="职责角色">
-                <OptionSelect id="bot-role" className="w-full" value={botRole} options={roleOptions}
-                  onChange={v => selectRole(v as BotRole)} />
-              </Field>
-              <Field id="bot-engine" label="执行引擎">
-                <OptionSelect id="bot-engine" className="w-full" value={botEngine} options={engineOptions}
-                  onChange={v => setBotEngine(v as BotEngine)} />
-              </Field>
+        <form onSubmit={e => void submit(e)} className="flex min-h-0 flex-1 flex-col">
+          <DialogBody className="space-y-3 pt-1">
+            <BotStepper
+              step={step}
+              totalSkills={totalSkillCount}
+              canJump={!!form.name.trim()}
+              onSelect={goToStep}
+            />
+
+            <BotAiAssistBar
+              key={`${open ? 'open' : 'closed'}-${bot?.id ?? 'new'}`}
+              open={aiOpen}
+              runnerSnapshot={runnerSnapshot}
+              preferredEngine={form.botEngine}
+              modelOverride={form.modelOverride}
+              currentName={form.name}
+              currentPrompt={form.prompt}
+              canUndo={canUndo}
+              onOpen={() => setAiOpen(true)}
+              onClose={() => setAiOpen(false)}
+              onJumpStep={goToStep}
+              onApplyDraft={applyAiDraft}
+              onUndoDraft={undoAiDraft}
+            />
+
+            <div key={step} className={direction >= 0 ? stepStyles.stepForward : stepStyles.stepBackward}>
+              {step === 0 ? (
+                <div className="space-y-3">
+                  {!bot ? (
+                    <BotBlueprintStrip
+                      activeBlueprintId={form.activeBlueprintId}
+                      onApplyBlueprint={applyBlueprint}
+                    />
+                  ) : null}
+
+                  <BotRunnerFields
+                    name={form.name}
+                    roleLabel={form.roleLabel}
+                    botRole={form.botRole}
+                    botEngine={form.botEngine}
+                    modelOverride={form.modelOverride}
+                    customCommand={form.customCommand}
+                    triggerMode={form.triggerMode}
+                    runnerSnapshot={runnerSnapshot}
+                    refreshingRunners={refreshingRunners}
+                    onChangeName={changeName}
+                    onChangeRoleLabel={changeRoleLabel}
+                    onSelectRole={selectRole}
+                    onSelectEngine={selectEngine}
+                    onChangeModelOverride={value => patch({ modelOverride: value })}
+                    onChangeCustomCommand={value => patch({ customCommand: value })}
+                    onChangeTriggerMode={value => patch({ triggerMode: value })}
+                    onRefreshRunners={onRefreshRunners}
+                  />
+                </div>
+              ) : null}
+
+              {step === 1 ? (
+                <BotSkillPicker
+                  botRole={form.botRole}
+                  builtinSkillIds={form.builtinSkillIds}
+                  customSkills={form.customSkills}
+                  onToggleBuiltin={id => patch({
+                    builtinSkillIds: form.builtinSkillIds.includes(id)
+                      ? form.builtinSkillIds.filter(item => item !== id)
+                      : [...form.builtinSkillIds, id],
+                  })}
+                  onAddCustom={addCustomSkill}
+                  onRemoveCustom={removeCustomSkill}
+                />
+              ) : null}
+
+              {step === 2 ? (
+                <BotPromptStep
+                  prompt={form.prompt}
+                  defaultPrompt={defaultPrompt}
+                  promptModified={promptModified}
+                  config={currentConfig}
+                  onChangePrompt={changePrompt}
+                  onResetPrompt={() => patch({ prompt: defaultPrompt })}
+                />
+              ) : null}
             </div>
-            <Field id="bot-trigger" label="触发方式" description="二期接入本机 Railmark Runner 后按此方式领单。">
-              <OptionSelect id="bot-trigger" className="w-full" value={triggerMode} options={triggerOptions}
-                onChange={v => setTriggerMode(v as BotTriggerMode)} />
-            </Field>
-            <Field id="bot-prompt" label="执行规则（Prompt）" description="声明这个 Bot 只负责什么，不能越权做什么。">
-              <Textarea id="bot-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} />
-            </Field>
+
             <ErrorLine message={error} />
           </DialogBody>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-            <Button type="submit" disabled={busy || !name.trim()}>
-              {busy && <Spinner />}{bot ? '保存 Bot' : '创建 Bot'}
-            </Button>
+          <Separator className="mt-3" />
+          <DialogFooter className="flex items-center justify-between gap-2 pt-3">
+            <div>
+              {step > 0 ? (
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => goToStep((step - 1) as BotEditorStep)}>
+                  <ChevronLeft aria-hidden="true" className="size-3.5" />上一步
+                </Button>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+              {step < 2 ? (
+                <Button
+                  type="button"
+                  variant={bot ? 'secondary' : 'default'}
+                  disabled={busy || !form.name.trim()}
+                  onClick={() => goToStep((step + 1) as BotEditorStep)}
+                >
+                  下一步<ChevronRight aria-hidden="true" className="size-3.5" />
+                </Button>
+              ) : null}
+              {bot || step === 2 ? (
+                <Button type="submit" disabled={busy || !form.name.trim()}>
+                  {busy && <Spinner />}{bot ? '保存 Bot' : '创建 Bot'}
+                </Button>
+              ) : null}
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
