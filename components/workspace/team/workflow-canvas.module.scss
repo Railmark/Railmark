@@ -27,12 +27,27 @@
   }
 
   :global(.react-flow__edge-textbg) {
-    fill: var(--surface);
+    fill: var(--overlay);
+    stroke: var(--border);
+    stroke-width: 1px;
   }
 
   :global(.react-flow__edge-text) {
     fill: var(--foreground);
     font-size: 11px;
+    font-weight: 500;
+  }
+}
+
+.canvasViewport {
+  inline-size: 100%;
+  block-size: 100%;
+  transition: padding-inline-end var(--dur-panel) var(--ease-workspace);
+
+  @media (min-width: 52rem) {
+    &[data-inspector-open='true'] {
+      padding-inline-end: 300px;
+    }
   }
 }
 
@@ -59,6 +74,14 @@
   block-size: 8px;
   border: 2px solid var(--surface);
   background: var(--accent);
+}
+
+.loopHandle {
+  inline-size: 6px;
+  block-size: 6px;
+  border: 1.5px solid var(--surface);
+  background: var(--muted);
+  opacity: 0.7;
 }
 
 .inspectorPanel {
@@ -97,6 +120,10 @@
 @media (prefers-reduced-motion: reduce) {
   .nodeCard {
     transition: border-color 140ms ease-out;
+  }
+
+  .canvasViewport {
+    transition: none;
   }
 
   .inspectorPanel,

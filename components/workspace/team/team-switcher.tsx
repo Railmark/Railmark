@@ -43,22 +43,26 @@ export function TeamSwitcher() {
   }
 
   return (
-    <div className="mb-1.5 group-data-[collapsible=icon]:hidden">
+    <div className="mb-1.5">
       <Dropdown>
         <Button type="button" variant="secondary" size="sm"
-          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium">
+          title={`${active?.name ?? '个人研发空间'}（点击切换工作空间）`}
+          aria-label={`工作空间：${active?.name ?? '个人研发空间'}`}
+          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-surface px-1 font-mono text-[11px] font-semibold text-foreground">
               {active?.issuePrefix ?? 'RM'}
             </span>
-            <span className="min-w-0 truncate text-xs">{active?.name ?? '个人研发空间'}</span>
+            <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? '个人研发空间'}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1.5">
-            <span
-              aria-label={user ? '云端账号已登录' : '本机团队模式'}
-              title={user ? `云端已登录：${user.name}` : cloudConfigured ? '未登录云端账号' : '本机团队模式'}
-              className={`size-1.5 rounded-full ${user ? 'bg-success' : 'bg-muted-foreground/50'}`}
-            />
+          <span className="flex shrink-0 items-center gap-1.5 group-data-[collapsible=icon]:hidden">
+            {user && (
+              <span
+                aria-label="云端账号已登录"
+                title={`云端已登录：${user.name}`}
+                className="size-1.5 rounded-full bg-success"
+              />
+            )}
             <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted" />
           </span>
         </Button>

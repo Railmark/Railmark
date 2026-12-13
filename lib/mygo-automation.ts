@@ -4,6 +4,36 @@ import { call, event, type Channel } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface BotAssistRequest {
+  provider: string;
+  modelOverride: string;
+  goal: string;
+  currentName: string;
+  currentPrompt: string;
+  availableSkills: string[];
+}
+
+export interface BotDraft {
+  displayName: string;
+  botRole: string;
+  roleLabel: string;
+  botEngine: string;
+  triggerMode: string;
+  skillIds: string[];
+  botPrompt: string;
+  rationale: string;
+}
+
+export interface BotRunnerInfo {
+  id: string;
+  available: boolean;
+  binaryPath: string;
+  detectedModel: string;
+  customGateway: boolean;
+  gatewayHost: string;
+  canAssist: boolean;
+}
+
 export interface Capabilities {
   dingTalk: boolean;
   ego: boolean;
@@ -36,6 +66,24 @@ export interface Provider {
   customGateway: boolean;
 }
 
+export interface RegistrySkillDetail {
+  source: string;
+  skillId: string;
+  name: string;
+  summary: string;
+  instructions: string;
+  rawMarkdown: string;
+  url: string;
+}
+
+export interface RegistrySkillItem {
+  id: string;
+  source: string;
+  skillId: string;
+  name: string;
+  installs: number;
+}
+
 export interface RunResult {
   directory: string;
   branch: string;
@@ -54,6 +102,15 @@ export const Automation = {
   defaultProvider(): Promise<string> {
     return call("Automation.DefaultProvider");
   },
+  detectBotRunners(): Promise<BotRunnerInfo[]> {
+    return call("Automation.DetectBotRunners");
+  },
+  fetchRegistrySkill(source: string, skillID: string): Promise<RegistrySkillDetail> {
+    return call("Automation.FetchRegistrySkill", source, skillID);
+  },
+  generateBotDraft(req: BotAssistRequest, progress: Channel<string>): Promise<BotDraft> {
+    return call("Automation.GenerateBotDraft", req, progress);
+  },
   generateRequirementDraft(provider: string, document: Document, progress: Channel<string>): Promise<Draft> {
     return call("Automation.GenerateRequirementDraft", provider, document, progress);
   },
@@ -65,6 +122,9 @@ export const Automation = {
   },
   runRequirementAutomation(requirementID: number, directoryID: number, group: string, branch: string, provider: string, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.RunRequirementAutomation", requirementID, directoryID, group, branch, provider, progress);
+  },
+  searchSkillsRegistry(query: string, limit: number): Promise<RegistrySkillItem[]> {
+    return call("Automation.SearchSkillsRegistry", query, limit);
   },
   setDefaultProvider(provider: string): Promise<void> {
     return call("Automation.SetDefaultProvider", provider);

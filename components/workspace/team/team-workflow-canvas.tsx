@@ -2,9 +2,9 @@
 
 import '@xyflow/react/dist/style.css'
 import { Chip } from '@heroui/react/chip'
-import { Background, Controls, MarkerType, ReactFlow, addEdge, useEdgesState, useNodesState, type Connection } from '@xyflow/react'
+import { Background, Controls, MarkerType, ReactFlow, addEdge, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
 import { Bot, Check, GitFork, Plus, Save, ShieldCheck } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
 import { readableError } from '../../../lib/utils'
@@ -15,6 +15,7 @@ import { Spinner } from '../../ui/spinner'
 import { EmptyPanel } from '../shared/empty-panel'
 import styles from './workflow-canvas.module.scss'
 import { WorkflowInspector } from './workflow-inspector'
+import { decorateWorkflowEdges, normalizeWorkflowNodes } from './workflow-layout'
 import { WorkflowStageNode } from './workflow-node'
 
 const nodeTypes = { workflowStage: WorkflowStageNode }
@@ -27,9 +28,10 @@ export function TeamWorkflowPage() {
   const [selectedWfId, setSelectedWfId] = useState<number>(() => workflows[0]?.id ?? 0)
   const current = workflows.find(w => w.id === selectedWfId) ?? workflows[0]
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current?.nodes ?? [])
+  const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current ? normalizeWorkflowNodes(current.nodes) : [])
   const [edges, setEdges, onEdgesChange] = useEdgesState<WorkflowEdge>(current?.edges ?? [])
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
+  const [rfInstance, setRfInstance] = useState<ReactFlowInstance<WorkflowNode, WorkflowEdge> | null>(null)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [savedFlag, setSavedFlag] = useState(false)
@@ -44,13 +46,23 @@ export function TeamWorkflowPage() {
   useEffect(() => {
     if (!current) return
     setSelectedWfId(current.id)
-    setNodes(current.nodes)
+    setNodes(normalizeWorkflowNodes(current.nodes))
     setEdges(current.edges)
     setSelectedNodeId(undefined)
     setDirty(false)
   }, [current?.id, activeTeamId])
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId)
+  const inspectorOpen = !!selectedNode
+  const decoratedEdges = useMemo(() => decorateWorkflowEdges(edges, nodes), [edges, nodes])
+
+  useEffect(() => {
+    if (!rfInstance) return
+    const timer = setTimeout(() => {
+      void rfInstance.fitView({ padding: 0.16, duration: 180 })
+    }, 230)
+    return () => clearTimeout(timer)
+  }, [inspectorOpen, rfInstance])
 
   const closeInspector = useCallback(() => {
     setSelectedNodeId(undefined)
@@ -66,8 +78,8 @@ export function TeamWorkflowPage() {
   function addNode(kind: 'bot' | 'review'): void {
     const firstBot = bots[0]
     const id = `node-${Date.now()}`
-    const x = 120 + (nodes.length % 4) * 230
-    const y = 90 + Math.floor(nodes.length / 4) * 140
+    const x = 24 + (nodes.length % 4) * 320
+    const y = 90 + Math.floor(nodes.length / 4) * 150
     const next: WorkflowNode = {
       id,
       type: 'workflowStage',
@@ -157,7 +169,7 @@ export function TeamWorkflowPage() {
         <div className="flex flex-wrap items-center gap-2">
           <OptionSelect
             aria-label="选择编排流"
-            className="w-56"
+            className="w-64 sm:w-72"
             value={String(current.id)}
             options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
             onChange={v => setSelectedWfId(Number(v))}
@@ -197,34 +209,39 @@ export function TeamWorkflowPage() {
       <ErrorLine message={error} />
 
       <div ref={stageRef} tabIndex={-1} className={`${styles.canvasStage} outline-none`}>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          onNodesChange={isAdmin ? onNodesChange : undefined}
-          onEdgesChange={isAdmin ? onEdgesChange : undefined}
-          onBeforeDelete={async ({ nodes: delNodes, edges: delEdges }) => {
-            if (!isAdmin) return false
-            return { nodes: delNodes.filter(n => n.data.kind !== 'trigger'), edges: delEdges }
-          }}
-          onNodeDragStop={() => { if (isAdmin) setDirty(true) }}
-          onNodesDelete={deleted => {
-            if (!isAdmin) return
-            if (deleted.some(n => n.id === selectedNodeId)) setSelectedNodeId(undefined)
-            setDirty(true)
-          }}
-          onEdgesDelete={() => { if (isAdmin) setDirty(true) }}
-          onConnect={onConnect}
-          onNodeClick={(_, node) => setSelectedNodeId(node.id)}
-          onPaneClick={() => setSelectedNodeId(undefined)}
-          nodesDraggable={isAdmin}
-          nodesConnectable={isAdmin}
-          elementsSelectable
-          fitView
-        >
-          <Background gap={16} size={1} />
-          <Controls showInteractive={false} />
-        </ReactFlow>
+        <div className={styles.canvasViewport} data-inspector-open={inspectorOpen}>
+          <ReactFlow
+            nodes={nodes}
+            edges={decoratedEdges}
+            nodeTypes={nodeTypes}
+            onInit={setRfInstance}
+            onNodesChange={isAdmin ? onNodesChange : undefined}
+            onEdgesChange={isAdmin ? onEdgesChange : undefined}
+            onBeforeDelete={async ({ nodes: delNodes, edges: delEdges }) => {
+              if (!isAdmin) return false
+              return { nodes: delNodes.filter(n => n.data.kind !== 'trigger'), edges: delEdges }
+            }}
+            onNodeDragStop={() => { if (isAdmin) setDirty(true) }}
+            onNodesDelete={deleted => {
+              if (!isAdmin) return
+              if (deleted.some(n => n.id === selectedNodeId)) setSelectedNodeId(undefined)
+              setDirty(true)
+            }}
+            onEdgesDelete={() => { if (isAdmin) setDirty(true) }}
+            onConnect={onConnect}
+            onNodeClick={(_, node) => setSelectedNodeId(node.id)}
+            onPaneClick={() => setSelectedNodeId(undefined)}
+            nodesDraggable={isAdmin}
+            nodesConnectable={isAdmin}
+            elementsSelectable
+            fitView
+            fitViewOptions={{ padding: 0.16 }}
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background gap={16} size={1} />
+            <Controls showInteractive={false} />
+          </ReactFlow>
+        </div>
 
         <WorkflowInspector
           node={selectedNode}

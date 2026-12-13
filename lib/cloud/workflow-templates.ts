@@ -1,4 +1,5 @@
 import { MarkerType } from '@xyflow/react'
+import { BOT_ROLE_DEFAULT_PROMPTS } from './bot-prompt-presets'
 import type { BotEngine, BotRole, TeamActor, TeamWorkflow, WorkflowEdge, WorkflowNode } from './types'
 
 export const BOT_ROLE_PRESETS: Record<BotRole, {
@@ -13,35 +14,39 @@ export const BOT_ROLE_PRESETS: Record<BotRole, {
     defaultName: '需求分析 Bot',
     defaultEngine: 'grok',
     description: '阅读需求文档与关联仓库上下文，拆解技术方案与 Sub-issues 子任务。',
-    defaultPrompt: '读取需求正文与关联项目架构，拆解为前后端可独立交付的 Sub-issues，并明确验收条件，不直接改代码。',
+    defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.planner,
   },
   coder: {
     label: '编码 Bot',
     defaultName: '编码 Bot',
     defaultEngine: 'codex',
     description: '在隔离 Worktree / 独立副本中按子任务修改代码并整理变更说明。',
-    defaultPrompt: '基于分配的子任务在隔离分支副本中最小化修改代码，遵循仓库规范与单文件行数上限，结束后输出变更清单。',
+    defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.coder,
   },
   verifier: {
     label: '测试验收 Bot',
     defaultName: '测试验收 Bot',
     defaultEngine: 'claude',
     description: '执行项目默认校验命令（单测/类型检查/构建）并逐条核对验收标准。',
-    defaultPrompt: '运行关联项目预设的校验命令并对照需求验收条件逐项验证；全部通过标记 PASS，失败则附带定位信息打回。',
+    defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.verifier,
   },
   custom: {
     label: '自定义 Bot',
     defaultName: '自定义助手 Bot',
     defaultEngine: 'codex',
     description: '按管理员设定的规则与执行引擎处理特定任务节点。',
-    defaultPrompt: '按照团队约定执行当前任务节点，并将结构化结果写入需求活动日志。',
+    defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.custom,
   },
 }
 
 export const BOT_ENGINE_LABELS: Record<BotEngine, string> = {
   codex: 'Codex CLI',
   claude: 'Claude Code',
+  opencode: 'OpenCode',
+  gemini: 'Gemini CLI',
+  cursor: 'Cursor CLI',
   grok: 'xAI Grok API',
+  custom: '自定义 CLI',
 }
 
 export const ROLE_LABELS = {
@@ -55,10 +60,18 @@ export function sanitizeIssuePrefix(raw: string): string {
   return /^[A-Z][A-Z0-9]{0,7}$/.test(cleaned) ? cleaned : 'RM'
 }
 
+const STARTER_SKILLS: Record<BotRole, string[]> = {
+  planner: ['grill-me', 'prd-to-issues'],
+  coder: ['tdd'],
+  verifier: ['pstack-review'],
+  custom: [],
+}
+
 export function buildStarterBots(teamId: number, nextId: () => number): TeamActor[] {
   const roles: BotRole[] = ['planner', 'coder', 'verifier']
   return roles.map(botRole => {
     const preset = BOT_ROLE_PRESETS[botRole]
+    const skills = STARTER_SKILLS[botRole]
     return {
       id: nextId(),
       teamId,
@@ -67,6 +80,7 @@ export function buildStarterBots(teamId: number, nextId: () => number): TeamActo
       botRole,
       botEngine: preset.defaultEngine,
       botPrompt: preset.defaultPrompt,
+      botConfig: skills.length > 0 ? { builtinSkillIds: skills } : undefined,
       triggerMode: 'manual',
       enabled: true,
     }

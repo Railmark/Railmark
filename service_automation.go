@@ -20,6 +20,30 @@ func (d *Automation) Capabilities() automation.Capabilities {
 	return automation.Detect()
 }
 
+func (d *Automation) DetectBotRunners() []automation.BotRunnerInfo {
+	return automation.DetectBotRunners()
+}
+
+func (d *Automation) GenerateBotDraft(ctx context.Context, req automation.BotAssistRequest, progress *mygo.Channel[string]) (automation.BotDraft, error) {
+	if !d.busy.TryLock() {
+		return automation.BotDraft{}, errors.New("已有 CLI 任务正在运行")
+	}
+	defer d.busy.Unlock()
+	return automation.GenerateBotDraft(ctx, req, func(value string) {
+		if progress != nil {
+			_ = progress.Send(value)
+		}
+	})
+}
+
+func (d *Automation) SearchSkillsRegistry(ctx context.Context, query string, limit int) ([]automation.RegistrySkillItem, error) {
+	return automation.SearchSkillsRegistry(ctx, query, limit)
+}
+
+func (d *Automation) FetchRegistrySkill(ctx context.Context, source, skillID string) (automation.RegistrySkillDetail, error) {
+	return automation.FetchRegistrySkill(ctx, source, skillID)
+}
+
 func (d *Automation) DefaultProvider(ctx context.Context) (string, error) {
 	return d.desk.store.AutomationProvider(ctx)
 }

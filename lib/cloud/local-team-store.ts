@@ -1,5 +1,6 @@
 'use client'
 
+import { normalizeBotConfig } from './bot-skills-catalog'
 import type { SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamSquad, TeamWorkflow } from './types'
 import { BOT_ROLE_PRESETS, buildStarterBots, buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
 
@@ -150,9 +151,11 @@ export function saveLocalBot(input: SaveBotInput): LocalTeamSnapshot {
   const snap = loadLocalTeamSnapshot()
   const cleanName = input.displayName.trim()
   const prompt = input.botPrompt.trim() || BOT_ROLE_PRESETS[input.botRole].defaultPrompt
+  const botConfig = normalizeBotConfig(input.botConfig)
+  const payload = { ...input, displayName: cleanName, botPrompt: prompt, botConfig }
   const actors = input.id
-    ? snap.actors.map(a => a.id === input.id ? { ...a, ...input, displayName: cleanName, botPrompt: prompt } : a)
-    : [...snap.actors, { id: snap.nextId, kind: 'bot' as const, ...input, displayName: cleanName, botPrompt: prompt }]
+    ? snap.actors.map(a => a.id === input.id ? { ...a, ...payload, id: input.id } : a)
+    : [...snap.actors, { ...payload, id: snap.nextId, kind: 'bot' as const }]
   return writeLocal({ ...snap, nextId: input.id ? snap.nextId : snap.nextId + 1, actors })
 }
 

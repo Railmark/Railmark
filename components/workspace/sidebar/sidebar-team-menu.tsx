@@ -1,19 +1,20 @@
 'use client'
 
 import { Dropdown } from '@heroui/react/dropdown'
-import { Bot, Boxes, Check, ChevronRight, GitFork, Users } from 'lucide-react'
+import { Bot, Check, ChevronRight, Component, GitFork, Network, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useTeamStore } from '../../../lib/cloud/team-store'
+import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamView, View } from '../../../lib/types'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { SidebarMenuButton, SidebarMenuItem } from '../../ui/sidebar-items'
 import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent } from '../../ui/tooltip'
+import { findCurrentUserActor } from '../team/squad-actor-picker'
 import styles from './sidebar.module.scss'
 
 const TEAM_SECTIONS: { view: TeamView, label: string, icon: typeof Users }[] = [
-  { view: 'team-squads', label: '小团队', icon: Boxes },
+  { view: 'team-squads', label: '小团队', icon: Component },
   { view: 'team-members', label: '成员', icon: Users },
   { view: 'team-bots', label: 'Bot 机器', icon: Bot },
   { view: 'team-workflow', label: '编排流', icon: GitFork },
@@ -28,7 +29,13 @@ export function SidebarTeamMenu({ view, onSelect }: {
   onSelect: (section: TeamView) => void
 }) {
   const { isMobile, state: sidebarState } = useSidebar()
-  const { actors, squads, workflows } = useTeamStore()
+  const { user, teams, activeTeamId, actors, squads, workflows } = useTeamStore()
+  const activeTeam = teams.find(t => t.id === activeTeamId)
+  const isAdmin = isTeamAdminRole(activeTeam?.role)
+  const myActor = findCurrentUserActor(actors, user?.id)
+  const visibleSquadCount = isAdmin
+    ? squads.length
+    : (myActor ? squads.filter(s => s.actorIds.includes(myActor.id)).length : 0)
   const activeTeamView = isTeamView(view)
   const [expanded, setExpanded] = useState(activeTeamView)
 
@@ -37,7 +44,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
   }, [activeTeamView])
 
   const counts: Record<TeamView, number> = {
-    'team-squads': squads.length,
+    'team-squads': visibleSquadCount,
     'team-members': actors.filter(a => a.kind === 'human').length,
     'team-bots': actors.filter(a => a.kind === 'bot').length,
     'team-workflow': workflows.length,
@@ -57,7 +64,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
               aria-label="组织与 Bot"
               className="w-full justify-center [&>svg]:size-4"
             >
-              <Boxes aria-hidden="true" />
+              <Network aria-hidden="true" />
             </Button>
             <TooltipContent side="right">组织与 Bot</TooltipContent>
           </Tooltip>
@@ -106,7 +113,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
         aria-controls="sidebar-team-submenu"
         onClick={() => setExpanded(prev => !prev)}
       >
-        <Boxes aria-hidden="true" />
+        <Network aria-hidden="true" />
         <span className="flex-1 text-start">组织与 Bot</span>
         <ChevronRight
           aria-hidden="true"

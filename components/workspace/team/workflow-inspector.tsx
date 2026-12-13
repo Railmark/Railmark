@@ -1,7 +1,7 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { Bot, Play, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Play, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { REQUIREMENT_STATES } from '../../../lib/constants'
 import type { TeamActor, WorkflowNode } from '../../../lib/cloud/types'
@@ -14,6 +14,7 @@ import { OptionSelect } from '../../ui/option-select'
 import { ScrollArea } from '../../ui/scroll-area'
 import { Separator } from '../../ui/separator'
 import { Textarea } from '../../ui/textarea'
+import { BotEngineIcon } from './bot-engine-avatar'
 import styles from './workflow-canvas.module.scss'
 
 const stateOptions = REQUIREMENT_STATES.map(s => ({ value: s.id, label: s.label }))
@@ -51,7 +52,7 @@ export function WorkflowInspector({
   }, [open, onClose])
 
   const kind = current?.data.kind ?? 'bot'
-  const KindIcon = kind === 'trigger' ? Play : kind === 'review' ? ShieldCheck : Bot
+  const KindIcon = kind === 'trigger' ? Play : ShieldCheck
   const kindLabel = kind === 'trigger' ? '触发入口' : kind === 'review' ? '人类审阅' : 'Bot 节点'
 
   return (
@@ -65,7 +66,11 @@ export function WorkflowInspector({
       <Card variant="default" className={cn(styles.inspectorCard, 'h-full gap-0 overflow-hidden p-0 shadow-none')}>
         <header className="flex shrink-0 items-center justify-between gap-2 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <KindIcon aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
+            {kind === 'bot' ? (
+              <BotEngineIcon engine={current?.data.botEngine} className="size-3.5 shrink-0 text-foreground" />
+            ) : (
+              <KindIcon aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
+            )}
             <span className="truncate text-xs font-semibold">{kindLabel}</span>
             {!isAdmin && (
               <Chip size="sm" variant="secondary"><Chip.Label>只读</Chip.Label></Chip>

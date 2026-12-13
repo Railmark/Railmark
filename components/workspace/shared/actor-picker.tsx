@@ -2,11 +2,12 @@
 
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
-import { Bot, Check, User, UserMinus } from 'lucide-react'
+import { Check, User, UserMinus } from 'lucide-react'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
+import { BotEngineIcon } from '../team/bot-engine-avatar'
 
 export function ActorPicker({
   value,
@@ -39,7 +40,7 @@ export function ActorPicker({
           !value && 'text-muted',
         )}>
         {isBot ? (
-          <Bot aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
+          <BotEngineIcon engine={matched?.botEngine} className="size-3.5 shrink-0" />
         ) : (
           <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
         )}
@@ -86,7 +87,7 @@ export function ActorPicker({
                 <Dropdown.Item key={`actor:${bot.id}`} id={`actor:${bot.id}`} textValue={bot.displayName}>
                   <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
-                      <Bot aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
+                      <BotEngineIcon engine={bot.botEngine} className="size-3.5 shrink-0" />
                       <span className="truncate">{bot.displayName}</span>
                     </span>
                     {bot.botEngine && (

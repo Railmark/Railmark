@@ -1,0 +1,239 @@
+'use client'
+
+import { Chip } from '@heroui/react/chip'
+import { Switch } from '@heroui/react/switch'
+import { ArrowUpRight, Component, Cpu, GitFork, MousePointerClick, Pencil, Sparkles, Terminal, Trash2, Zap } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { getBotRoleDisplay, getBotSkillNames } from '../../../lib/cloud/bot-templates'
+import type { TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
+import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
+import { summarizeBotPrompt } from '../../../lib/cloud/bot-prompt-presets'
+import { cn } from '../../../lib/utils'
+import { Button } from '../../ui/button'
+import { Card } from '../../ui/card'
+import { Separator } from '../../ui/separator'
+import { BotEngineAvatar, BotEngineIcon } from './bot-engine-avatar'
+import styles from './team-bots.module.scss'
+
+export function BotCard({
+  bot,
+  index,
+  botSquads,
+  botWorkflows,
+  isAdmin,
+  removing,
+  onToggle,
+  onEdit,
+  onRemove,
+  onOpenWorkflow,
+  onOpenSquads,
+}: {
+  bot: TeamActor
+  index: number
+  botSquads: TeamSquad[]
+  botWorkflows: TeamWorkflow[]
+  isAdmin: boolean
+  removing: boolean
+  onToggle: (botId: number, enabled: boolean) => void
+  onEdit: (trigger: HTMLElement | null, bot: TeamActor) => void
+  onRemove: (trigger: HTMLElement | null, bot: TeamActor) => void
+  onOpenWorkflow: () => void
+  onOpenSquads?: () => void
+}) {
+  const roleDisplay = getBotRoleDisplay(bot)
+  const engineLabel = bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : 'Codex CLI'
+  const modelOverride = bot.botConfig?.modelOverride?.trim()
+  const customCommand = bot.botEngine === 'custom' ? bot.botConfig?.customCommand?.trim() : ''
+  const skillNames = getBotSkillNames(bot.botConfig)
+  const isAuto = bot.triggerMode === 'auto'
+  const refCount = botWorkflows.length
+  const workflowNames = botWorkflows.map(wf => wf.name).join('、')
+  const squadNames = botSquads.map(sq => `${sq.issuePrefix} · ${sq.name}`).join('、')
+  const workflowTooltip = refCount > 0 ? `引用编排流：${workflowNames}` : '接入编排流'
+  const workflowAriaLabel = refCount > 0 ? `被 ${refCount} 条编排流引用：${workflowNames}` : '接入编排流'
+  const squadTooltip = botSquads.length > 0 ? `所属小团队：${squadNames}` : '未编入小团队'
+  const squadAriaLabel = botSquads.length > 0 ? `已编入 ${botSquads.length} 个小团队：${squadNames}` : '未编入小团队'
+  const promptPreview = summarizeBotPrompt(bot.botPrompt)
+
+  return (
+    <Card
+      variant="default"
+      data-disabled={!bot.enabled ? 'true' : undefined}
+      style={{ '--rm-stagger': `${Math.min(index * 45, 180)}ms` } as CSSProperties}
+      className={cn(styles.botCard, 'min-w-0 justify-between gap-3.5 border p-4')}
+    >
+      <div className="min-w-0 space-y-3">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className={styles.avatarWrap}>
+              <div className={styles.avatarInner}>
+                <BotEngineAvatar engine={bot.botEngine} size="md" />
+              </div>
+              <span
+                aria-hidden="true"
+                data-enabled={bot.enabled ? 'true' : 'false'}
+                className={styles.statusDot}
+              />
+            </div>
+            <div className="min-w-0">
+              <h2 className={cn(styles.botTitle, 'truncate text-sm font-semibold')}>{bot.displayName}</h2>
+              {bot.displayName.trim() !== roleDisplay && (
+                <p className="truncate text-xs text-muted">{roleDisplay}</p>
+              )}
+            </div>
+          </div>
+
+          {isAdmin ? (
+            <Switch
+              size="sm"
+              isSelected={bot.enabled}
+              aria-label={`切换 ${bot.displayName} 启用状态`}
+              onChange={enabled => onToggle(bot.id, enabled)}
+            >
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+              </Switch.Content>
+            </Switch>
+          ) : (
+            <Chip size="sm" variant={bot.enabled ? 'soft' : 'secondary'} color={bot.enabled ? 'success' : undefined}>
+              <span
+                aria-hidden="true"
+                className={cn('size-1.5 rounded-full', bot.enabled ? 'bg-success' : 'bg-muted/60')}
+              />
+              <Chip.Label>{bot.enabled ? '已启用' : '已停用'}</Chip.Label>
+            </Chip>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <Chip size="sm" variant="secondary">
+              <BotEngineIcon engine={bot.botEngine} className="size-3 shrink-0" />
+              <Chip.Label className="font-medium">{engineLabel}</Chip.Label>
+            </Chip>
+            {(modelOverride || customCommand) && (
+              <Chip size="sm" variant="secondary" title={modelOverride || customCommand} className="max-w-36">
+                <Cpu aria-hidden="true" className="size-3 shrink-0 text-muted" />
+                <Chip.Label className="truncate font-mono text-[11px]">{modelOverride || customCommand}</Chip.Label>
+              </Chip>
+            )}
+            <span className="inline-flex items-center gap-1 text-xs text-muted">
+              {isAuto ? (
+                <>
+                  <Zap aria-hidden="true" className="size-3 text-accent" />
+                  状态自动唤醒
+                </>
+              ) : (
+                <>
+                  <MousePointerClick aria-hidden="true" className="size-3" />
+                  手动确认
+                </>
+              )}
+            </span>
+            {!bot.enabled && <span className="text-xs text-muted">· 已停用</span>}
+          </div>
+
+          {skillNames.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" title={`已挂载 Skills：${skillNames.join('、')}`}>
+              {skillNames.slice(0, 2).map((skillName, idx) => (
+                <Chip key={`${skillName}-${idx}`} size="sm" variant="soft" color="accent" className="max-w-44">
+                  <Sparkles aria-hidden="true" className="size-2.5 shrink-0" />
+                  <Chip.Label className="truncate text-[11px]">{skillName}</Chip.Label>
+                </Chip>
+              ))}
+              {skillNames.length > 2 && (
+                <Chip size="sm" variant="secondary">
+                  <Chip.Label className="font-mono text-[11px]">+{skillNames.length - 2}</Chip.Label>
+                </Chip>
+              )}
+            </div>
+          )}
+
+          <div className={cn(styles.promptSurface, 'space-y-1.5')}>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+              <Terminal aria-hidden="true" className="size-3" />
+              执行规则
+            </span>
+            <p className={cn('line-clamp-2 text-xs leading-relaxed', bot.enabled ? 'text-foreground/85' : 'text-muted')}>
+              {promptPreview || '未配置执行规则，点击编辑补充约束说明。'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="min-w-0 space-y-2.5">
+        <Separator />
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1 py-0.5">
+            {onOpenSquads && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                title={squadTooltip}
+                aria-label={squadAriaLabel}
+                className="h-7 min-w-0 shrink-0 px-2 text-xs text-muted hover:text-foreground"
+                onClick={onOpenSquads}
+              >
+                {botSquads.length > 0 ? (
+                  <>
+                    <Component aria-hidden="true" className="size-3 shrink-0" />
+                    <span className="truncate font-mono">
+                      {botSquads[0].issuePrefix}
+                      {botSquads.length > 1 ? ` +${botSquads.length - 1}` : ''}
+                    </span>
+                  </>
+                ) : (
+                  <span>未编入</span>
+                )}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              title={workflowTooltip}
+              aria-label={workflowAriaLabel}
+              className={cn(styles.workflowTrigger, 'h-7 px-2 text-xs text-muted hover:text-foreground')}
+              onClick={onOpenWorkflow}
+            >
+              <GitFork aria-hidden="true" className="size-3 shrink-0" />
+              <span className="truncate tabular-nums">
+                {refCount > 0 ? `${refCount} 条编排流` : '接入编排流'}
+              </span>
+              <ArrowUpRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-70')} />
+            </Button>
+          </div>
+
+          {isAdmin && (
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="h-7 px-2 text-xs"
+                onClick={event => onEdit(event.currentTarget, bot)}
+              >
+                <Pencil aria-hidden="true" className="size-3" />编辑
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`移除 ${bot.displayName}`}
+                disabled={removing}
+                data-busy={removing ? 'true' : undefined}
+                className={cn(styles.cardDangerAction, 'size-7 text-muted hover:text-danger')}
+                onClick={event => onRemove(event.currentTarget, bot)}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}

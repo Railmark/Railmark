@@ -1,0 +1,240 @@
+import type { BotConfig, BotCustomSkill, BotRole } from './types'
+
+export interface BuiltinBotSkill {
+  id: string
+  name: string
+  shortName: string
+  author: string
+  repo: string
+  license: 'MIT'
+  category: 'planning' | 'frontend' | 'engineering' | 'review'
+  recommendedRoles: BotRole[]
+  summary: string
+  instructions: string
+}
+
+export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
+  {
+    id: 'oil-ui',
+    name: 'Oil UI 设计与视觉审查',
+    shortName: 'Oil UI',
+    author: 'oil-oil',
+    repo: 'oil-oil/oil-ui',
+    license: 'MIT',
+    category: 'frontend',
+    recommendedRoles: ['coder'],
+    summary: '对齐既有组件库，核对亮暗对比度与微交互细节',
+    instructions: [
+      '- **组件一致**：优先使用项目既有 UI 原生组件与默认圆角，不手写替代控件盒。',
+      '- **双模对比**：核对亮/暗模式文字与边框对比度（正文 >= 4.5:1，边框 >= 3:1）与移动端无横向溢出。',
+      '- **交互手感**：补全悬停、焦点环、空态引导与微动效阻尼，并结合截图与台账验证。',
+    ].join('\n'),
+  },
+  {
+    id: 'grill-me',
+    name: 'Grill Me 需求深度追问',
+    shortName: 'Grill Me',
+    author: 'Matt Pocock',
+    repo: 'mattpocock/skills',
+    license: 'MIT',
+    category: 'planning',
+    recommendedRoles: ['planner'],
+    summary: '沿决策树追问模糊边界，动手前消除未决假设',
+    instructions: [
+      '- **先查代码**：凡仓库可验证的事实先直接查证，禁止向用户反问已知信息。',
+      '- **逐条收敛**：沿决策树逐项追问产品取舍、权限边界与异常恢复，每次给出推荐默认项。',
+      '- **明确范围**：动手前敲定「不做什么」清单，消除未决假设。',
+    ].join('\n'),
+  },
+  {
+    id: 'to-prd',
+    name: 'PRD 规格沉淀',
+    shortName: 'To PRD',
+    author: 'Matt Pocock',
+    repo: 'mattpocock/skills',
+    license: 'MIT',
+    category: 'planning',
+    recommendedRoles: ['planner'],
+    summary: '将需求收敛为含契约与验收标准的结构化 PRD',
+    instructions: [
+      '- **结构清晰**：沉淀问题背景、目标方案、关键模块契约与明确的非目标范围。',
+      '- **可验证验收**：输出可逐条勾选的 `Acceptance Criteria` 与边界用例。',
+      '- **严禁臆测**：未确认的实现细节以待决项标出，不伪造业务前提。',
+    ].join('\n'),
+  },
+  {
+    id: 'prd-to-issues',
+    name: 'PRD 纵向任务拆解',
+    shortName: 'PRD → Issues',
+    author: 'Matt Pocock',
+    repo: 'mattpocock/skills',
+    license: 'MIT',
+    category: 'planning',
+    recommendedRoles: ['planner'],
+    summary: '按可独立交付的纵向切片拆解 Sub-issues',
+    instructions: [
+      '- **纵向切片**：按端到端可运行、可验收的切片拆分 Sub-issues，避免交付无法联调的半成品层。',
+      '- **标注边界**：每个子任务标明前置依赖、涉及目录范围与独立验证命令。',
+    ].join('\n'),
+  },
+  {
+    id: 'tdd',
+    name: 'TDD 红绿重构',
+    shortName: 'TDD',
+    author: 'Matt Pocock',
+    repo: 'mattpocock/skills',
+    license: 'MIT',
+    category: 'engineering',
+    recommendedRoles: ['coder', 'verifier'],
+    summary: '先写失败测试再实现与重构，严守行为边界',
+    instructions: [
+      '- **RED**：先基于目标契约编写可复现失败的测试用例。',
+      '- **GREEN**：编写刚好通过测试的最小实现，拒绝顺手扩写无关逻辑。',
+      '- **REFACTOR**：在测试绿灯保护下去重提炼，保持对外行为稳定。',
+    ].join('\n'),
+  },
+  {
+    id: 'pstack-review',
+    name: 'PStack 严审与窄 PR 交付',
+    shortName: 'PStack 严审',
+    author: 'Lauren Tan (@poteto)',
+    repo: 'poteto/noodle',
+    license: 'MIT',
+    category: 'review',
+    recommendedRoles: ['verifier'],
+    summary: '先跑真实校验再给结论，保持小步窄范围合入',
+    instructions: [
+      '- **先看 Why 再审 How**：先核对设计动机是否成立，再审查实现边界与越界修改。',
+      '- **实跑校验**：必须实际运行单测、类型检查与构建并核对输出，绝不凭印象断言通过。',
+      '- **定位打回**：发现问题附带文件路径、报错定位与复现条件打回。',
+    ].join('\n'),
+  },
+]
+
+const BUILTIN_MAP = new Map(BUILTIN_BOT_SKILLS.map(skill => [skill.id, skill]))
+
+export function findBuiltinSkill(id: string): BuiltinBotSkill | undefined {
+  return BUILTIN_MAP.get(id)
+}
+
+export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const src = raw as Record<string, unknown>
+  const roleLabel = typeof src.roleLabel === 'string' ? src.roleLabel.trim() : ''
+  const modelOverride = typeof src.modelOverride === 'string' ? src.modelOverride.trim() : ''
+  const customCommand = typeof src.customCommand === 'string' ? src.customCommand.trim() : ''
+
+  const builtinSkillIds: string[] = []
+  if (Array.isArray(src.builtinSkillIds)) {
+    for (const id of src.builtinSkillIds) {
+      if (typeof id === 'string' && BUILTIN_MAP.has(id) && !builtinSkillIds.includes(id)) {
+        builtinSkillIds.push(id)
+      }
+    }
+  }
+
+  const customSkills: BotCustomSkill[] = []
+  if (Array.isArray(src.customSkills)) {
+    const seen = new Set<string>()
+    for (let i = 0; i < src.customSkills.length; i++) {
+      const item = src.customSkills[i]
+      if (!item || typeof item !== 'object') continue
+      const row = item as Record<string, unknown>
+      const name = typeof row.name === 'string' ? row.name.trim() : ''
+      const instructions = typeof row.instructions === 'string' ? row.instructions.trim() : ''
+      if (!name || !instructions) continue
+      const summary = typeof row.summary === 'string' ? row.summary.trim() : ''
+      const rawId = typeof row.id === 'string' ? row.id.trim() : ''
+      const id = rawId && !seen.has(rawId) ? rawId : `custom-${i + 1}-${name.slice(0, 8)}`
+      seen.add(id)
+      const source = row.source === 'markdown' || row.source === 'registry' ? row.source : 'manual'
+      const repo = typeof row.repo === 'string' ? row.repo.trim() : ''
+      const skillId = typeof row.skillId === 'string' ? row.skillId.trim() : ''
+      customSkills.push({
+        id,
+        name,
+        summary,
+        instructions,
+        source,
+        ...(repo ? { repo } : {}),
+        ...(skillId ? { skillId } : {}),
+      })
+    }
+  }
+
+  const result: BotConfig = {}
+  if (roleLabel) result.roleLabel = roleLabel
+  if (modelOverride) result.modelOverride = modelOverride
+  if (customCommand) result.customCommand = customCommand
+  if (builtinSkillIds.length > 0) result.builtinSkillIds = builtinSkillIds
+  if (customSkills.length > 0) result.customSkills = customSkills
+  return Object.keys(result).length > 0 ? result : undefined
+}
+
+export function parseSkillMarkdown(raw: string, fallbackName = ''): Omit<BotCustomSkill, 'id'> {
+  const normalized = raw.replace(/\r\n/g, '\n').trim()
+  let name = fallbackName.replace(/\.(md|txt)$/i, '').trim()
+  let summary = ''
+  let body = normalized
+
+  const fmMatch = normalized.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
+  if (fmMatch) {
+    const frontmatter = fmMatch[1]
+    body = fmMatch[2].trim()
+    for (const line of frontmatter.split('\n')) {
+      const idx = line.indexOf(':')
+      if (idx <= 0) continue
+      const key = line.slice(0, idx).trim().toLowerCase()
+      const value = line.slice(idx + 1).trim().replace(/^["']|["']$/g, '')
+      if (key === 'name' && value) name = value
+      if ((key === 'description' || key === 'summary') && value) summary = value
+    }
+  }
+
+  if (!name) {
+    const heading = body.match(/^#\s+(.+)$/m)
+    if (heading) name = heading[1].trim()
+  }
+  if (!summary && body) {
+    const plainLine = body
+      .split('\n')
+      .map(line => line.trim())
+      .find(line => line && !line.startsWith('#') && !line.startsWith('```'))
+    if (plainLine) summary = plainLine.slice(0, 88)
+  }
+
+  return {
+    name: name || '自定义 Skill',
+    summary,
+    instructions: body || normalized,
+    source: 'markdown',
+  }
+}
+
+export function composeBotEffectivePrompt(botPrompt: string, config?: BotConfig): string {
+  const sections: string[] = []
+  const roleLabel = config?.roleLabel?.trim()
+  if (roleLabel) {
+    sections.push(`# 角色定位\n${roleLabel}`)
+  }
+  const base = botPrompt.trim()
+  if (base) {
+    sections.push(`# 执行规则\n${base}`)
+  }
+  const skillBlocks: string[] = []
+  for (const id of config?.builtinSkillIds ?? []) {
+    const skill = findBuiltinSkill(id)
+    if (!skill) continue
+    skillBlocks.push(`## [${skill.shortName}] ${skill.name}（${skill.repo} · ${skill.license}）\n${skill.instructions}`)
+  }
+  for (const skill of config?.customSkills ?? []) {
+    const tag = skill.source === 'registry'
+      ? `skills.sh${skill.repo ? ` · ${skill.repo}` : ''}`
+      : skill.source === 'markdown' ? 'SKILL.md' : '自定义'
+    skillBlocks.push(`## [${tag}] ${skill.name}\n${skill.instructions}`)
+  }
+  if (skillBlocks.length > 0) {
+    sections.push(`# 挂载 Skills\n${skillBlocks.join('\n\n')}`)
+  }
+  return sections.join('\n\n')
+}
