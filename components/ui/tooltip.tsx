@@ -1,7 +1,8 @@
 'use client'
 import { Tooltip as HeroTooltip } from '@heroui/react/tooltip'
-import { Focusable } from '@heroui/react/rac'
-import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import { Focusable, Pressable } from '@heroui/react/rac'
+import { isValidElement } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 export function TooltipProvider({ children }: { children: ReactNode, delayDuration?: number }) { return children }
 export function Tooltip({ delayDuration, disableHoverableContent, ...props }: ComponentProps<typeof HeroTooltip> & {
@@ -10,7 +11,12 @@ export function Tooltip({ delayDuration, disableHoverableContent, ...props }: Co
   return <HeroTooltip delay={delayDuration} {...props} />
 }
 export function TooltipTrigger({ asChild, children, ...props }: ComponentProps<'div'> & { asChild?: boolean }) {
-  if (asChild) return <Focusable>{children as ComponentProps<typeof Focusable>['children']}</Focusable>
+  if (asChild) {
+    if (isValidElement(children) && typeof children.type === 'string') {
+      return <Pressable>{children as ComponentProps<typeof Pressable>['children']}</Pressable>
+    }
+    return <Focusable>{children as ComponentProps<typeof Focusable>['children']}</Focusable>
+  }
   return <HeroTooltip.Trigger {...props}>{children}</HeroTooltip.Trigger>
 }
 export function TooltipContent({ side = 'top', align = 'center', sideOffset, collisionPadding, ...props }:

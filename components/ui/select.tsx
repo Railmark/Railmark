@@ -24,8 +24,8 @@ export function SelectTrigger({ children, size, disabled, className, ...props }:
     </HeroSelect.Trigger>
   )
 }
-export function SelectValue({ placeholder, children, ...props }: ComponentProps<typeof HeroSelect.Value> & { placeholder?: string }) {
-  return <HeroSelect.Value {...props}>{children ? <span className="flex items-center gap-2">{children as ReactNode}</span> : placeholder ? ({ isPlaceholder, defaultChildren }) => isPlaceholder ? placeholder : defaultChildren : undefined}</HeroSelect.Value>
+export function SelectValue({ placeholder, children, className, ...props }: ComponentProps<typeof HeroSelect.Value> & { placeholder?: string }) {
+  return <HeroSelect.Value className={cn('min-w-0 truncate', className)} {...props}>{children ? <span className="flex items-center gap-2">{children as ReactNode}</span> : placeholder ? ({ isPlaceholder, defaultChildren }) => isPlaceholder ? placeholder : defaultChildren : undefined}</HeroSelect.Value>
 }
 export function SelectContent({ children, align = 'start', position, ...props }: ComponentProps<typeof HeroSelect.Popover> & {
   align?: 'start' | 'end' | 'center', position?: string,

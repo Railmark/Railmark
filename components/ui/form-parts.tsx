@@ -1,24 +1,33 @@
 import type { ReactNode } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { STATES } from '../../lib/constants'
-import { Alert, AlertDescription } from './alert'
-import { Badge } from './badge'
+import { Alert, AlertContent, AlertDescription, AlertIndicator } from './alert'
 import { Field as FormField, FieldDescription, FieldLabel } from './field'
 import { OptionSelect } from './option-select'
+import { cn } from '../../lib/utils'
 
-export function Field({ id, label, description, required, children }: {
+export function Field({ id, label, hint, description, required, children }: {
   id: string
   label: string
+  hint?: string
   description?: ReactNode
   required?: boolean
   children: ReactNode
 }) {
+  const labelNode = (
+    <FieldLabel id={`${id}-label`} htmlFor={id} className="items-center">
+      {label}
+      {required && <span aria-hidden="true" className="text-danger">*</span>}
+    </FieldLabel>
+  )
   return (
     <FormField className="min-w-0">
-      <FieldLabel id={`${id}-label`} htmlFor={id} className="items-center">
-        {label}
-        {required && <Badge variant="secondary" aria-hidden="true">必填</Badge>}
-      </FieldLabel>
+      {hint ? (
+        <div className="flex items-baseline justify-between gap-2">
+          {labelNode}
+          <span className="text-[11px] font-normal text-muted">{hint}</span>
+        </div>
+      ) : labelNode}
       {children}
       {description && (
         <FieldDescription id={`${id}-description`} className="text-xs leading-relaxed">
@@ -41,12 +50,18 @@ export function StateSelect({ id, value, onChange, states = STATES }: {
   )
 }
 
-export function ErrorLine({ message }: { message: string }) {
+export function ErrorLine({ message, className }: { message: string; className?: string }) {
   if (!message) return null
   return (
-    <Alert variant="destructive">
-      <AlertCircle />
-      <AlertDescription className="wrap-anywhere">{message}</AlertDescription>
+    <Alert variant="destructive" className={cn('items-center', className)}>
+      <AlertIndicator className="p-0 text-danger-soft-foreground">
+        <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
+      </AlertIndicator>
+      <AlertContent className="min-w-0">
+        <AlertDescription className="wrap-anywhere text-xs leading-snug text-danger-soft-foreground">
+          {message}
+        </AlertDescription>
+      </AlertContent>
     </Alert>
   )
 }

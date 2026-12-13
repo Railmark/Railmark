@@ -42,28 +42,3 @@
     margin var(--dur-panel) var(--ease-workspace),
     opacity var(--dur-press) var(--ease-exit);
 }
-
-/* 亮色模式下略微压实次级文字对比度（在浅灰输入底与工具栏上仍 >= 4.5:1），并为浮层提供细腻边缘 */
-:root:not(.dark):not([data-theme='dark']),
-.light,
-[data-theme='light'] {
-  --muted: oklch(48% 0.014 285.94);
-  --overlay-shadow:
-    0 0 0 1px var(--border-subtle),
-    0 4px 12px rgba(0, 0, 0, 0.06),
-    0 12px 28px rgba(0, 0, 0, 0.08);
-}
-
-/* 暗色模式下将边框收为克制三档（主框 / 次级 / 分割线），并轻度抬升浮层明度与边影 */
-.dark,
-[data-theme='dark'] {
-  --muted: oklch(70.5% 0.015 286.067);
-  --overlay: oklch(24% 0.006 285.89);
-  --overlay-shadow:
-    0 0 0 1px oklch(34% 0.006 286.033 / 0.85),
-    0 12px 28px rgba(0, 0, 0, 0.45),
-    0 2px 6px rgba(0, 0, 0, 0.3);
-  --border: oklch(32% 0.006 286.033);
-  --border-subtle: oklch(29.5% 0.006 286.033);
-  --separator: oklch(27.5% 0.006 286.033);
-}

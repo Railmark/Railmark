@@ -21,6 +21,10 @@
   --surface-row-hover: color-mix(in oklab, var(--default) 42%, transparent);
   --surface-card-hover: color-mix(in oklab, var(--default) 22%, var(--surface));
   --border-subtle: color-mix(in oklab, var(--border) 72%, transparent);
+  --surface-sidebar: var(--surface);
+  --surface-canvas: var(--surface);
+  --shell-border: var(--border);
+  --sidebar-border: var(--border);
 
   // Motion tokens (exponential ease-out enter + accelerated exit)
   --ease-workspace: cubic-bezier(0.23, 1, 0.32, 1);

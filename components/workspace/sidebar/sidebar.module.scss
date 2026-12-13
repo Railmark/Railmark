@@ -1,4 +1,7 @@
 .sidebarIsland {
+  background: var(--surface-sidebar);
+  border-color: var(--sidebar-border);
+
   [data-slot='sidebar-content'] {
     scrollbar-gutter: stable;
   }
@@ -32,7 +35,7 @@
   gap: 2px;
   margin-inline-start: 0.875rem;
   padding-inline-start: 0.625rem;
-  border-inline-start: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border-subtle);
 
   li {
     opacity: 0;
