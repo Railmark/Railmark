@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from '../../lib/utils'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select'
 
 interface Option {
@@ -19,8 +20,15 @@ export function OptionSelect({ value, options, onChange, id, label, 'aria-label'
 }) {
   const accessibleLabel = ariaLabel ?? label
   return (
-    <Select aria-label={accessibleLabel} aria-labelledby={!accessibleLabel && id ? `${id}-label` : undefined} value={value} disabled={disabled} onValueChange={onChange}>
-      <SelectTrigger id={id} aria-label={accessibleLabel} className={className}>
+    <Select
+      aria-label={accessibleLabel}
+      aria-labelledby={!accessibleLabel && id ? `${id}-label` : undefined}
+      className={cn('min-w-0', className)}
+      value={value}
+      disabled={disabled}
+      onValueChange={onChange}
+    >
+      <SelectTrigger id={id} aria-label={accessibleLabel} className="w-full min-w-0">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

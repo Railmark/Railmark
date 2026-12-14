@@ -84,6 +84,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onVersion={onShowVersion}
               onProjects={onShowProjects}
               onProject={onShowProject}
+              onTeamSection={onTeamSection}
             />
           )}
           {(view === 'version' || view === 'requirement') && version && (

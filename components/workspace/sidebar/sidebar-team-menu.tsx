@@ -7,6 +7,7 @@ import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamView, View } from '../../../lib/types'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
+import { useSidebarCollapsible } from '../../ui/sidebar'
 import { SidebarMenuButton, SidebarMenuItem } from '../../ui/sidebar-items'
 import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent } from '../../ui/tooltip'
@@ -29,6 +30,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
   onSelect: (section: TeamView) => void
 }) {
   const { isMobile, state: sidebarState } = useSidebar()
+  const collapsible = useSidebarCollapsible()
   const { user, teams, activeTeamId, actors, squads, workflows } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
@@ -50,7 +52,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
     'team-workflow': workflows.length,
   }
 
-  if (!isMobile && sidebarState === 'collapsed') {
+  if (!isMobile && sidebarState === 'collapsed' && collapsible === 'icon') {
     return (
       <SidebarMenuItem>
         <Dropdown>
@@ -62,7 +64,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
               data-slot="sidebar-menu-button"
               data-active={activeTeamView}
               aria-label="组织与 Bot"
-              className="w-full justify-center [&>svg]:size-4"
+              className="justify-center [&>svg]:size-4"
             >
               <Network aria-hidden="true" />
             </Button>

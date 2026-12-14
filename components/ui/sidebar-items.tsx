@@ -5,6 +5,7 @@ import { Button } from "./button"
 import * as Slot from "@radix-ui/react-slot"
 import { cn } from "../../lib/utils"
 import { Separator } from "./separator"
+import { useSidebarCollapsible } from "./sidebar"
 import { useSidebar } from "./sidebar-provider"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 
@@ -120,7 +121,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
-      className={cn("group/menu-item relative", className)}
+      className={cn("group/menu-item relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center", className)}
       {...props}
     />
   )
@@ -132,11 +133,14 @@ function SidebarMenuButton({ asChild = false, isActive = false, variant, size, t
     tooltip?: string | React.ComponentProps<typeof TooltipContent>,
   }) {
   const { isMobile, state } = useSidebar()
-  const collapsed = state === 'collapsed'
+  const collapsible = useSidebarCollapsible()
+  const collapsed = !isMobile && state === 'collapsed' && collapsible === 'icon'
   const button = <Button asChild={asChild} variant={isActive ? 'secondary' : 'ghost'}
     size={collapsed ? 'icon-sm' : 'sm'} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-active={isActive}
-    className={cn('w-full justify-start [&>svg]:size-4 [&>svg]:shrink-0 [&>span:last-child]:truncate',
-      collapsed && 'justify-center [&>span]:hidden', className)} {...props} />
+    className={cn('[&>svg]:size-4 [&>svg]:shrink-0 [&>span:last-child]:truncate',
+      collapsed ? 'justify-center [&>span]:hidden' : 'w-full justify-start',
+      isActive && 'font-medium text-foreground',
+      className)} {...props} />
   if (!tooltip || !collapsed || isMobile) return button
   const content = typeof tooltip === 'string' ? { children: tooltip } : tooltip
   return <Tooltip><TooltipTrigger asChild>{button}</TooltipTrigger><TooltipContent side="right" {...content} /></Tooltip>

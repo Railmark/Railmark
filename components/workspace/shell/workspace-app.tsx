@@ -129,20 +129,6 @@ export function WorkspaceApp() {
 
   return (
     <SidebarProvider className={styles.layout}>
-      <WorkspaceToolbar
-        area={aiSettings.open ? 'AI 设置' : browserSettings.open ? '网页读取' : breadcrumb}
-        context={settingsOpen ? undefined : context}
-        details={!settingsOpen && view === 'requirement'}
-        onHome={teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard}
-        onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
-        onSearch={() => setSearching(true)}
-        loaded={!!data}
-        onActionError={setActionError}
-        aiSettingsOpen={aiSettings.open}
-        onAISettings={aiSettings.show}
-        browserSettingsOpen={browserSettings.open}
-        onBrowserSettings={browserSettings.show}
-      />
       <div className={styles.workspace}>
         <Sidebar
           versions={data?.versions ?? []}
@@ -155,34 +141,50 @@ export function WorkspaceApp() {
           onProjects={() => showWorkspace(showProjects)}
           onTeamSection={section => showWorkspace(() => showTeam(section))}
         />
-        <SidebarInset className="min-h-0 min-w-0 bg-transparent">
-          {settingsOpen && (
-            <SettingsIsland error={actionError}>
-              {aiSettings.open ? <AISettingsPage onBack={() => aiSettings.close()} />
-                : <BrowserSettingsPage onBack={() => browserSettings.close()} />}
-            </SettingsIsland>
-          )}
-          <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
-            onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
-            <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
-              className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
-              <WorkspaceContent
-                data={data} error={error} actionError={actionError} view={view}
-                version={version} versionId={versionId} requirement={requirement} project={project}
-                newRequirementId={newRequirementId} git={git} picking={picking}
-                detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
-                onReload={() => reloadThen()} onChanged={() => reloadThen()}
-                onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
-                onCreateRequirement={() => setCreatingRequirement(true)}
-                onShowVersion={showVersion} onShowRequirement={showRequirement}
-                onShowProjects={showProjects} onShowProject={showProject}
-                onPickProject={target => void pickProject(target)}
-                onEditProject={target => editProject({ kind: 'rename', project: target })}
-                onTeamSection={section => showWorkspace(() => showTeam(section))}
-                onGit={setGit}
-              />
-            </ScrollArea>
-          </WorkspacePanels>
+        <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
+          <div className={styles.canvasIsland}>
+            <WorkspaceToolbar
+              area={aiSettings.open ? 'AI 设置' : browserSettings.open ? '网页读取' : breadcrumb}
+              context={settingsOpen ? undefined : context}
+              details={!settingsOpen && view === 'requirement'}
+              onHome={teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard}
+              onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
+              onSearch={() => setSearching(true)}
+              loaded={!!data}
+              onActionError={setActionError}
+              aiSettingsOpen={aiSettings.open}
+              onAISettings={aiSettings.show}
+              browserSettingsOpen={browserSettings.open}
+              onBrowserSettings={browserSettings.show}
+            />
+            {settingsOpen && (
+              <SettingsIsland error={actionError}>
+                {aiSettings.open ? <AISettingsPage onBack={() => aiSettings.close()} />
+                  : <BrowserSettingsPage onBack={() => browserSettings.close()} />}
+              </SettingsIsland>
+            )}
+            <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
+              onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
+              <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
+                className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
+                <WorkspaceContent
+                  data={data} error={error} actionError={actionError} view={view}
+                  version={version} versionId={versionId} requirement={requirement} project={project}
+                  newRequirementId={newRequirementId} git={git} picking={picking}
+                  detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
+                  onReload={() => reloadThen()} onChanged={() => reloadThen()}
+                  onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
+                  onCreateRequirement={() => setCreatingRequirement(true)}
+                  onShowVersion={showVersion} onShowRequirement={showRequirement}
+                  onShowProjects={showProjects} onShowProject={showProject}
+                  onPickProject={target => void pickProject(target)}
+                  onEditProject={target => editProject({ kind: 'rename', project: target })}
+                  onTeamSection={section => showWorkspace(() => showTeam(section))}
+                  onGit={setGit}
+                />
+              </ScrollArea>
+            </WorkspacePanels>
+          </div>
         </SidebarInset>
       </div>
       <WorkspaceModals
