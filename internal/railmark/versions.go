@@ -2,74 +2,38 @@ package railmark
 
 import (
 	"context"
-	"database/sql"
-	"errors"
+
+	"railmark/internal/store/version"
 )
 
 func (s *Store) SaveVersion(ctx context.Context, input Version) (int64, error) {
-	if err := normalizeVersion(&input); err != nil {
-		return 0, err
-	}
-	var id int64
-	err := s.db.QueryRowContext(ctx, "SELECT id FROM versions WHERE name = ? AND id <> ?", input.Name, input.ID).Scan(&id)
-	if err == nil {
-		return 0, errors.New("版本名称已存在")
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return 0, err
-	}
-
-	if input.ID == 0 {
-		sortOrder, err := nextSortOrder(ctx, s.db, input.State, 0)
-		if err != nil {
-			return 0, err
-		}
-		result, err := s.db.ExecContext(ctx, "INSERT INTO versions (name, state, start_date, release_date, description, sort_order, pinned, health) VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
-			input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, sortOrder, input.Health)
-		if err != nil {
-			return 0, err
-		}
-		return result.LastInsertId()
-	}
-
-	var current string
-	err = s.db.QueryRowContext(ctx, "SELECT state FROM versions WHERE id=?", input.ID).Scan(&current)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, errors.New("版本已不存在")
-	}
-	if err != nil {
-		return 0, err
-	}
-	query := "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=?, health=? WHERE id=?"
-	args := []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, input.Health, input.ID}
-	if current != input.State {
-		sortOrder, err := nextSortOrder(ctx, s.db, input.State, input.ID)
-		if err != nil {
-			return 0, err
-		}
-		query = "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=?, health=?, sort_order=? WHERE id=?"
-		args = []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, input.Health, sortOrder, input.ID}
-	}
-	result, err := s.db.ExecContext(ctx, query, args...)
-	if err != nil {
-		return 0, err
-	}
-	if count, err := result.RowsAffected(); err != nil || count == 0 {
-		return 0, errors.New("版本已不存在")
-	}
-	return input.ID, nil
+	return version.Save(ctx, s.db, input)
 }
 
 func (s *Store) SelectVersion(ctx context.Context, id int64) error {
-	result, err := s.db.ExecContext(ctx, `INSERT INTO preferences (key, value)
-		SELECT 'last_version', id FROM versions WHERE id=?
-		ON CONFLICT(key) DO UPDATE SET value=excluded.value`, id)
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err == nil && count == 0 {
-		return errors.New("版本已不存在")
-	}
-	return err
+	return version.Select(ctx, s.db, id)
+}
+
+func (s *Store) ReorderVersions(ctx context.Context, placements []VersionPlacement) (Workspace, error) {
+	return version.Reorder(ctx, s.db, placements)
+}
+
+func (s *Store) PinVersion(ctx context.Context, id int64, pinned bool) (Workspace, error) {
+	return version.Pin(ctx, s.db, id, pinned)
+}
+
+func (s *Store) VersionSortMode(ctx context.Context) (string, error) {
+	return version.SortMode(ctx, s.db)
+}
+
+func (s *Store) SetVersionSortMode(ctx context.Context, mode string) error {
+	return version.SetSortMode(ctx, s.db, mode)
+}
+
+func (s *Store) UpdateVersionHealth(ctx context.Context, id int64, health string) (Workspace, error) {
+	return version.UpdateHealth(ctx, s.db, id, health)
+}
+
+func (s *Store) DeleteVersion(ctx context.Context, id int64, name string, requirementCount int) (Workspace, error) {
+	return version.Delete(ctx, s.db, id, name, requirementCount)
 }
