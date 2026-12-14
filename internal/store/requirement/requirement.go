@@ -1,0 +1,179 @@
+package requirement
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+
+	"railmark/internal/gitops"
+	"railmark/internal/model"
+	"railmark/internal/store/sqlite"
+	"railmark/internal/store/workspace"
+)
+
+func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (int64, error) {
+	if err := NormalizeRequirement(&input); err != nil {
+		return 0, err
+	}
+	probes := make([]gitops.ScannedDirectory, len(input.Projects))
+	for i, link := range input.Projects {
+		if link.DirectoryID == 0 {
+			probe, err := gitops.InspectDirectory(ctx, link.Path)
+			if err != nil {
+				return 0, fmt.Errorf("%s：%w", link.Path, err)
+			}
+			probes[i] = probe
+		}
+	}
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	if input.ParentID != 0 {
+		var pVersion, grandParent int64
+		err := tx.QueryRowContext(ctx, "SELECT version_id, COALESCE(parent_id, 0) FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, errors.New("父需求已不存在")
+		}
+		if err != nil {
+			return 0, err
+		}
+		if grandParent != 0 {
+			return 0, errors.New("暂不支持二级子任务嵌套")
+		}
+		input.VersionID = pVersion
+	}
+
+	target, err := workspace.ScanVersion(tx.QueryRowContext(ctx, workspace.VersionSelect+" WHERE id=?", input.VersionID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, errors.New("请选择有效的版本")
+	}
+	if err != nil {
+		return 0, err
+	}
+
+	var previous model.Requirement
+	if input.ID != 0 {
+		previous, err = workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", input.ID))
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, errors.New("需求已不存在")
+		}
+		if err != nil {
+			return 0, err
+		}
+		previous.Projects, err = sqlite.ReadRows(ctx, tx, workspace.ScanDelivery, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+" WHERE d.requirement_id=?", input.ID)
+		if err != nil {
+			return 0, err
+		}
+		if previous.ParentID != 0 {
+			input.ParentID = previous.ParentID
+		}
+	}
+
+	now := model.Stamp()
+	id, err := writeRequirement(ctx, tx, input, now)
+	if err != nil {
+		return 0, err
+	}
+	if input.ID != 0 && previous.ParentID == 0 && previous.VersionID != input.VersionID {
+		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET version_id=? WHERE parent_id=?", input.VersionID, id); err != nil {
+			return 0, err
+		}
+	}
+	deliveries, err := saveDeliveries(ctx, tx, id, input.Projects, probes, previous.Projects)
+	if err != nil {
+		return 0, err
+	}
+	message := "创建需求"
+	if previous.ID != 0 {
+		oldVersion, err := workspace.ScanVersion(tx.QueryRowContext(ctx, workspace.VersionSelect+" WHERE id=?", previous.VersionID))
+		if err != nil {
+			return 0, err
+		}
+		message = summarizeChanges(previous, input, deliveries, oldVersion.Name, target.Name)
+	}
+	if message != "" {
+		if err := WriteLog(ctx, tx, id, "system", message, now); err != nil {
+			return 0, err
+		}
+	}
+	return id, tx.Commit()
+}
+
+func nextIssueKey(ctx context.Context, tx *sql.Tx) (string, error) {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO preferences (key, value) VALUES ('issue_seq', 1)
+		ON CONFLICT(key) DO UPDATE SET value = value + 1`); err != nil {
+		return "", err
+	}
+	var seq int64
+	if err := tx.QueryRowContext(ctx, "SELECT value FROM preferences WHERE key='issue_seq'").Scan(&seq); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("RM-%d", seq), nil
+}
+
+func writeRequirement(ctx context.Context, tx *sql.Tx, input model.SaveRequirementInput, now string) (int64, error) {
+	labelsJSON := EncodeLabels(input.Labels)
+	if input.ID == 0 {
+		key, err := nextIssueKey(ctx, tx)
+		if err != nil {
+			return 0, err
+		}
+		var parent any
+		if input.ParentID != 0 {
+			parent = input.ParentID
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO requirements
+            (version_id,issue_key,parent_id,title,category,direction,state,priority,assignee,labels,background,implementation,scope,acceptance,source_url,updated_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+			input.VersionID, key, parent, input.Title, input.Category, input.Direction, input.State,
+			input.Priority, input.Assignee, labelsJSON, input.Background, input.Implementation,
+			input.Scope, input.Acceptance, input.SourceURL, now)
+		if err != nil {
+			return 0, err
+		}
+		return res.LastInsertId()
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE requirements SET version_id=?, title=?, category=?, direction=?, state=?,
+        priority=?, assignee=?, labels=?, background=?, implementation=?, scope=?, acceptance=?, source_url=?, updated_at=? WHERE id=?`,
+		input.VersionID, input.Title, input.Category, input.Direction, input.State,
+		input.Priority, input.Assignee, labelsJSON, input.Background, input.Implementation,
+		input.Scope, input.Acceptance, input.SourceURL, now, input.ID)
+	return input.ID, err
+}
+
+// AutomationTarget resolves the selected delivery from saved workspace data.
+func AutomationTarget(ctx context.Context, db *sql.DB, id, directoryID int64, group, expectedBranch string) (model.Requirement, model.Delivery, error) {
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return model.Requirement{}, model.Delivery{}, err
+	}
+	defer tx.Rollback()
+	req, err := workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Requirement{}, model.Delivery{}, errors.New("需求已删除")
+	}
+	if err != nil {
+		return model.Requirement{}, model.Delivery{}, err
+	}
+	delivery, err := workspace.ScanDelivery(tx.QueryRowContext(ctx, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+
+		" WHERE d.requirement_id=? AND d.directory_id=? AND d.group_name=?", id, directoryID, group))
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Requirement{}, model.Delivery{}, errors.New("该项目目录已取消关联")
+	}
+	if err != nil {
+		return model.Requirement{}, model.Delivery{}, err
+	}
+	if strings.TrimSpace(delivery.Branch) == "" || delivery.Branch != expectedBranch {
+		return model.Requirement{}, model.Delivery{}, errors.New("请核对关联项目的开发分支后重试")
+	}
+	if err := tx.Commit(); err != nil {
+		return model.Requirement{}, model.Delivery{}, err
+	}
+	return req, delivery, nil
+}
