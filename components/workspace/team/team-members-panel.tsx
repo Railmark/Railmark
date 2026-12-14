@@ -156,51 +156,49 @@ export function TeamMembersPage() {
 
       <ErrorLine message={error} />
 
-      <Card variant="default" className={cn(styles.directoryCard, 'gap-0 overflow-hidden border p-0')}>
-        <div className={styles.toolbarBand}>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <InputGroup variant="secondary" className="w-full min-w-0 @min-[30rem]:min-w-44 @min-[30rem]:flex-1 sm:max-w-72">
-              <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
-              <InputGroupInput
-                aria-label="搜索成员"
-                placeholder="按姓名或邮箱筛选…"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-              />
-              {query.trim().length > 0 && (
-                <InputGroupAddon align="inline-end">
-                  <button
-                    type="button"
-                    aria-label="清空成员搜索"
-                    className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
-                    onClick={() => setQuery('')}
-                  >
-                    <X aria-hidden="true" className="size-3.5" />
-                  </button>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-            {squads.length >= 2 && (
-              <OptionSelect
-                aria-label="按小团队筛选"
-                className="w-40 shrink-0"
-                value={activeSquadFilter}
-                options={squadOptions}
-                onChange={setSquadFilter}
-              />
+      <div className={styles.toolbarBand}>
+        <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)} className="w-full @min-[48rem]:w-auto">
+          <TabsList aria-label="成员账号状态筛选" className="w-full @min-[48rem]:w-fit">
+            <TabsTrigger value="all" className="flex-1 @min-[48rem]:flex-initial">全部 ({humans.length})</TabsTrigger>
+            <TabsTrigger value="claimed" className="flex-1 @min-[48rem]:flex-initial">已绑定 ({claimedCount})</TabsTrigger>
+            <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">待认领 ({unclaimedCount})</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[48rem]:justify-end">
+          {squads.length >= 2 && (
+            <OptionSelect
+              aria-label="按小团队筛选"
+              className="w-40 shrink-0"
+              value={activeSquadFilter}
+              options={squadOptions}
+              onChange={setSquadFilter}
+            />
+          )}
+          <InputGroup variant="secondary" className="w-full min-w-0 flex-1 @min-[48rem]:w-56 @min-[48rem]:flex-initial">
+            <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
+            <InputGroupInput
+              aria-label="搜索成员"
+              placeholder="按姓名或邮箱筛选…"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+            {query.trim().length > 0 && (
+              <InputGroupAddon align="inline-end">
+                <button
+                  type="button"
+                  aria-label="清空成员搜索"
+                  className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
+                  onClick={() => setQuery('')}
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </button>
+              </InputGroupAddon>
             )}
-          </div>
-          <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)}>
-            <TabsList aria-label="成员账号状态筛选">
-              <TabsTrigger value="all">全部 ({humans.length})</TabsTrigger>
-              <TabsTrigger value="claimed">已绑定 ({claimedCount})</TabsTrigger>
-              <TabsTrigger value="unclaimed">待认领 ({unclaimedCount})</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          </InputGroup>
         </div>
+      </div>
 
-        <Separator />
-
+      <Card variant="default" className={cn(styles.directoryCard, 'gap-0 overflow-hidden border p-0')}>
         {!visibleHumans.length ? (
           <div className="p-6">
             <EmptyPanel
@@ -231,7 +229,7 @@ export function TeamMembersPage() {
               <span>成员</span>
               <span>所属小团队</span>
               <span>状态</span>
-              <span className="text-end">角色与操作</span>
+              <span className="text-end">{visibleHumans.some(m => isAdmin && m.role !== 'owner') ? '角色与操作' : '角色'}</span>
             </div>
             <Separator className="hidden @min-[48rem]:block" />
             <div role="list" className="divide-y divide-border">

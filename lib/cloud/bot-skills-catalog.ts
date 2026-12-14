@@ -1,4 +1,5 @@
-import type { BotConfig, BotCustomSkill, BotRole } from './types'
+import { VALID_REASONING_EFFORTS } from './bot-model-options'
+import type { BotConfig, BotCustomSkill, BotReasoningEffort, BotRole } from './types'
 
 export interface BuiltinBotSkill {
   id: string
@@ -122,6 +123,10 @@ export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
   const src = raw as Record<string, unknown>
   const roleLabel = typeof src.roleLabel === 'string' ? src.roleLabel.trim() : ''
   const modelOverride = typeof src.modelOverride === 'string' ? src.modelOverride.trim() : ''
+  const rawEffort = typeof src.reasoningEffort === 'string' ? src.reasoningEffort.trim() : ''
+  const reasoningEffort = VALID_REASONING_EFFORTS.includes(rawEffort as BotReasoningEffort)
+    ? (rawEffort as BotReasoningEffort)
+    : undefined
   const customCommand = typeof src.customCommand === 'string' ? src.customCommand.trim() : ''
 
   const builtinSkillIds: string[] = []
@@ -165,6 +170,7 @@ export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
   const result: BotConfig = {}
   if (roleLabel) result.roleLabel = roleLabel
   if (modelOverride) result.modelOverride = modelOverride
+  if (reasoningEffort) result.reasoningEffort = reasoningEffort
   if (customCommand) result.customCommand = customCommand
   if (builtinSkillIds.length > 0) result.builtinSkillIds = builtinSkillIds
   if (customSkills.length > 0) result.customSkills = customSkills

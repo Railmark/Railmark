@@ -51,8 +51,14 @@ describe('TeamBotsPage (browser)', () => {
     await page.getByLabelText('职责标签').fill('前沿架构师')
     await page.getByLabelText('执行引擎').click()
     await page.getByRole('option', { name: /OpenCode/ }).click()
-    await page.getByLabelText('模型').click()
+    await page.getByRole('button', { name: /模型/ }).click()
+    await page.getByRole('option', { name: /GPT-5\.4/ }).click()
+    await expect.element(page.getByRole('button', { name: /模型/ })).toHaveTextContent('GPT-5.4')
+    await page.getByRole('button', { name: /模型/ }).click()
     await page.getByRole('option', { name: /DeepSeek R1/ }).click()
+    await expect.element(page.getByRole('button', { name: /模型/ })).toHaveTextContent('DeepSeek R1')
+    await page.getByRole('tab', { name: '极高', exact: true }).click()
+    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).toHaveAttribute('aria-selected', 'true')
 
     await page.getByRole('button', { name: /执行规则/ }).click()
     const promptInput = page.getByLabelText('执行规则（Prompt）')
@@ -69,7 +75,12 @@ describe('TeamBotsPage (browser)', () => {
     await expect.element(page.getByText('前沿架构师')).toBeVisible()
     await expect.element(page.getByText('OpenCode').first()).toBeVisible()
     await expect.element(page.getByText('deepseek/deepseek-reasoner')).toBeVisible()
+    await expect.element(page.getByText('极高思考')).toBeVisible()
     await expect.element(page.getByText('保留我自定义的审查规则')).toBeVisible()
+
+    await page.getByRole('button', { name: '编辑' }).first().click()
+    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('button', { name: '关闭', exact: true }).click()
   })
 
   it('supports AI assist, custom model fallback, stepped MIT/custom skills, creation, and Escape restore', async () => {
@@ -100,9 +111,21 @@ describe('TeamBotsPage (browser)', () => {
 
     await page.getByRole('button', { name: 'AI 生成' }).click()
     await page.getByRole('button', { name: '生成配置' }).click()
-    await page.getByLabelText('模型').click()
+    await page.getByRole('tab', { name: '极高', exact: true }).click()
+    await page.getByRole('button', { name: /执行引擎/ }).click()
+    await page.getByRole('option', { name: /xAI Grok API/ }).click()
+    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('tab', { name: '高', exact: true })).toHaveAttribute('aria-selected', 'true')
+
+    await page.getByRole('button', { name: /执行引擎/ }).click()
+    await page.getByRole('option', { name: /Claude Code/ }).click()
+    await page.getByRole('button', { name: /模型/ }).click()
     await page.getByRole('option', { name: /自定义模型 ID/ }).click()
-    await page.getByRole('textbox', { name: '自定义模型 ID' }).fill('deepseek-v3-custom')
+    const customModelInput = page.getByRole('textbox', { name: '自定义模型 ID' })
+    await customModelInput.fill('temp-custom')
+    await customModelInput.fill('')
+    await expect.element(customModelInput).toBeVisible()
+    await customModelInput.fill('deepseek-v3-custom')
 
     await page.getByRole('button', { name: '下一步' }).click()
     await expect.element(page.getByRole('button', { name: /挂载 Skills/ })).toHaveAttribute('aria-current', 'step')
@@ -138,6 +161,7 @@ describe('TeamBotsPage (browser)', () => {
     await expect.element(page.getByText('4 个可用 · 0 个停用')).toBeVisible()
     await expect.element(page.getByText('Oil UI').first()).toBeVisible()
     await expect.element(page.getByText('deepseek-v3-custom')).toBeVisible()
+    await expect.element(page.getByText('高思考')).toBeVisible()
     await expect.element(page.getByRole('switch', { name: '切换 前端 UI 精修 Bot 启用状态' })).toBeChecked()
 
     await createButton.click()

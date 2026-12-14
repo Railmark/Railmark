@@ -3,7 +3,7 @@
 import { Avatar } from '@heroui/react/avatar'
 import { AvatarGroup } from '@heroui/react/avatar-group'
 import { Chip } from '@heroui/react/chip'
-import { ArrowUpRight, Bot, Component, GitFork, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowRight, Bot, Component, GitFork, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
@@ -16,6 +16,7 @@ import { ErrorLine } from '../../ui/form-parts'
 import { Separator } from '../../ui/separator'
 import { EmptyPanel } from '../shared/empty-panel'
 import { BotEngineIcon } from './bot-engine-avatar'
+import { RemoveSquadDialog } from './remove-squad-dialog'
 import { actorInitials, findCurrentUserActor } from './squad-actor-picker'
 import { SquadActorPopover } from './squad-actor-popover'
 import { SquadEditorDialog } from './squad-editor-dialog'
@@ -35,8 +36,10 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
 
   const [editing, setEditing] = useState<{ open: boolean, squad?: TeamSquad }>({ open: false })
   const [removingId, setRemovingId] = useState<number>()
+  const [removingTarget, setRemovingTarget] = useState<TeamSquad>()
   const [error, setError] = useState('')
   const triggerRef = useRef<HTMLElement | null>(null)
+  const removeTriggerRef = useRef<HTMLElement | null>(null)
 
   function openEditor(trigger: HTMLElement | null, squad?: TeamSquad): void {
     triggerRef.current = trigger
@@ -51,6 +54,19 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
     }
   }
 
+  function openRemoveDialog(trigger: HTMLElement | null, targetSquad: TeamSquad): void {
+    removeTriggerRef.current = trigger
+    setRemovingTarget(targetSquad)
+  }
+
+  function restoreRemoveFocus(): void {
+    if (removeTriggerRef.current?.isConnected) {
+      removeTriggerRef.current.focus({ preventScroll: true })
+    } else {
+      document.getElementById('team-squads-title')?.focus({ preventScroll: true })
+    }
+  }
+
   async function handleRemoveSquad(id: number): Promise<void> {
     if (removingId !== undefined) return
     setRemovingId(id)
@@ -59,6 +75,7 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
       await removeSquad(id)
     } catch (problem) {
       setError(readableError(problem))
+      throw problem
     } finally {
       setRemovingId(undefined)
     }
@@ -117,7 +134,7 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                 <div className="min-w-0 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <Chip size="sm" variant="secondary">
                           <Chip.Label className="font-mono font-medium">{squad.issuePrefix}</Chip.Label>
                         </Chip>
@@ -131,14 +148,15 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                       <div className={styles.cardActions} data-busy={removing ? 'true' : undefined}>
                         <Button
                           type="button"
-                          size="icon-sm"
+                          size="xs"
                           variant="ghost"
-                          title={`编辑 ${squad.name}`}
                           aria-label={`编辑 ${squad.name}`}
+                          className="h-7 px-2 text-xs"
                           onClick={event => openEditor(event.currentTarget, squad)}
                         >
-                          <Pencil aria-hidden="true" />
+                          <Pencil aria-hidden="true" className="size-3" />编辑
                         </Button>
+                        <Separator orientation="vertical" isDecorative className="mx-0.5 h-3.5" />
                         <Button
                           type="button"
                           size="icon-sm"
@@ -146,8 +164,8 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
                           title={`删除 ${squad.name}`}
                           aria-label={`删除 ${squad.name}`}
                           disabled={removing}
-                          className="text-muted hover:text-danger"
-                          onClick={() => void handleRemoveSquad(squad.id)}
+                          className="size-7 text-foreground/70 hover:bg-danger/10 hover:text-danger"
+                          onClick={event => openRemoveDialog(event.currentTarget, squad)}
                         >
                           <Trash2 aria-hidden="true" />
                         </Button>
@@ -220,24 +238,24 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
 
                 <div className="min-w-0 space-y-2.5">
                   <Separator />
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                  <div className="flex flex-col items-start gap-1.5 @min-[26rem]:flex-row @min-[26rem]:items-center @min-[26rem]:justify-between">
                     {workflow ? (
                       <Button
                         type="button"
                         size="xs"
                         variant="ghost"
-                        className={cn(styles.workflowTrigger, '-ms-1 min-w-0 max-w-full flex-1 justify-start overflow-hidden text-muted hover:text-foreground')}
+                        className={cn(styles.workflowTrigger, '-ms-1 min-w-0 max-w-full justify-start overflow-hidden ps-2 pe-2.5 text-muted hover:text-foreground @min-[26rem]:flex-1')}
                         onClick={onOpenWorkflow}
                       >
                         <GitFork aria-hidden="true" className="size-3 shrink-0" />
                         <span className="truncate">{workflow.name}</span>
-                        <ArrowUpRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-70')} />
+                        <ArrowRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-70')} />
                       </Button>
                     ) : (
                       <span className="min-w-0 flex-1 truncate text-xs text-muted">未绑定默认编排流</span>
                     )}
                     {isAdmin && (
-                      <div className="ms-auto shrink-0">
+                      <div className="shrink-0 @min-[26rem]:ms-auto">
                         <SquadActorPopover squad={squad} />
                       </div>
                     )}
@@ -256,6 +274,17 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
           onSave={saveSquad}
           restoreFocus={restoreFocus}
           onClose={() => setEditing({ open: false })}
+        />
+      )}
+
+      {isAdmin && (
+        <RemoveSquadDialog
+          squad={removingTarget}
+          humans={removingTarget ? humans.filter(h => removingTarget.actorIds.includes(h.id)) : []}
+          bots={removingTarget ? bots.filter(b => removingTarget.actorIds.includes(b.id)) : []}
+          onConfirm={handleRemoveSquad}
+          restoreFocus={restoreRemoveFocus}
+          onClose={() => setRemovingTarget(undefined)}
         />
       )}
     </section>

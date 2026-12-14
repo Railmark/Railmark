@@ -2,8 +2,9 @@
 
 import { Chip } from '@heroui/react/chip'
 import { Switch } from '@heroui/react/switch'
-import { ArrowUpRight, Component, Cpu, GitFork, MousePointerClick, Pencil, Sparkles, Terminal, Trash2, Zap } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { ArrowRight, Brain, Component, Cpu, GitFork, MousePointerClick, Pencil, Sparkles, Terminal, Trash2, Zap } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
+import { BOT_REASONING_META, formatReasoningEffortBadge } from '../../../lib/cloud/bot-model-options'
 import { getBotRoleDisplay, getBotSkillNames } from '../../../lib/cloud/bot-templates'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
@@ -43,6 +44,8 @@ export function BotCard({
   const roleDisplay = getBotRoleDisplay(bot)
   const engineLabel = bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : 'Codex CLI'
   const modelOverride = bot.botConfig?.modelOverride?.trim()
+  const reasoningEffort = bot.botConfig?.reasoningEffort
+  const effortBadge = formatReasoningEffortBadge(reasoningEffort)
   const customCommand = bot.botEngine === 'custom' ? bot.botConfig?.customCommand?.trim() : ''
   const skillNames = getBotSkillNames(bot.botConfig)
   const isAuto = bot.triggerMode === 'auto'
@@ -54,6 +57,7 @@ export function BotCard({
   const squadTooltip = botSquads.length > 0 ? `所属小团队：${squadNames}` : '未编入小团队'
   const squadAriaLabel = botSquads.length > 0 ? `已编入 ${botSquads.length} 个小团队：${squadNames}` : '未编入小团队'
   const promptPreview = summarizeBotPrompt(bot.botPrompt)
+  const [expandedPrompt, setExpandedPrompt] = useState(false)
 
   return (
     <Card
@@ -119,6 +123,16 @@ export function BotCard({
                 <Chip.Label className="truncate font-mono text-[11px]">{modelOverride || customCommand}</Chip.Label>
               </Chip>
             )}
+            {reasoningEffort && effortBadge && (
+              <Chip
+                size="sm"
+                variant="secondary"
+                title={`思考等级：${BOT_REASONING_META[reasoningEffort].label}（${BOT_REASONING_META[reasoningEffort].description}）`}
+              >
+                <Brain aria-hidden="true" className="size-3 shrink-0 text-muted" />
+                <Chip.Label className="text-[11px]">{effortBadge}</Chip.Label>
+              </Chip>
+            )}
             <span className="inline-flex items-center gap-1 text-xs text-muted">
               {isAuto ? (
                 <>
@@ -152,11 +166,30 @@ export function BotCard({
           )}
 
           <div className={cn(styles.promptSurface, 'space-y-1.5')}>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
-              <Terminal aria-hidden="true" className="size-3" />
-              执行规则
-            </span>
-            <p className={cn('line-clamp-2 text-xs leading-relaxed', bot.enabled ? 'text-foreground/85' : 'text-muted')}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+                <Terminal aria-hidden="true" className="size-3" />
+                执行规则
+              </span>
+              {promptPreview.length > 48 && (
+                <button
+                  type="button"
+                  aria-expanded={expandedPrompt}
+                  className="-my-1 inline-flex min-h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[11px] text-muted transition-colors hover:bg-default/60 hover:text-foreground"
+                  onClick={() => setExpandedPrompt(prev => !prev)}
+                >
+                  {expandedPrompt ? '收起' : '展开'}
+                </button>
+              )}
+            </div>
+            <p
+              title={promptPreview || undefined}
+              className={cn(
+                'text-xs leading-relaxed',
+                !expandedPrompt && 'line-clamp-2',
+                bot.enabled ? 'text-foreground/85' : 'text-muted',
+              )}
+            >
               {promptPreview || '未配置执行规则，点击编辑补充约束说明。'}
             </p>
           </div>
@@ -178,13 +211,13 @@ export function BotCard({
                 onClick={onOpenSquads}
               >
                 {botSquads.length > 0 ? (
-                  <>
-                    <Component aria-hidden="true" className="size-3 shrink-0" />
-                    <span className="truncate font-mono">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[var(--default)]/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground/85">
+                    <Component aria-hidden="true" className="size-3 shrink-0 text-muted" />
+                    <span className="truncate">
                       {botSquads[0].issuePrefix}
                       {botSquads.length > 1 ? ` +${botSquads.length - 1}` : ''}
                     </span>
-                  </>
+                  </span>
                 ) : (
                   <span>未编入</span>
                 )}
@@ -196,14 +229,14 @@ export function BotCard({
               variant="ghost"
               title={workflowTooltip}
               aria-label={workflowAriaLabel}
-              className={cn(styles.workflowTrigger, 'h-7 px-2 text-xs text-muted hover:text-foreground')}
+              className={cn(styles.workflowTrigger, 'h-7 ps-2 pe-2.5 text-xs text-muted hover:text-foreground')}
               onClick={onOpenWorkflow}
             >
               <GitFork aria-hidden="true" className="size-3 shrink-0" />
               <span className="truncate tabular-nums">
                 {refCount > 0 ? `${refCount} 条编排流` : '接入编排流'}
               </span>
-              <ArrowUpRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-70')} />
+              <ArrowRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-70')} />
             </Button>
           </div>
 
@@ -218,6 +251,7 @@ export function BotCard({
               >
                 <Pencil aria-hidden="true" className="size-3" />编辑
               </Button>
+              <Separator orientation="vertical" isDecorative className="mx-0.5 h-3.5" />
               <Button
                 type="button"
                 size="icon-sm"
@@ -225,7 +259,7 @@ export function BotCard({
                 aria-label={`移除 ${bot.displayName}`}
                 disabled={removing}
                 data-busy={removing ? 'true' : undefined}
-                className={cn(styles.cardDangerAction, 'size-7 text-muted hover:text-danger')}
+                className={cn(styles.cardDangerAction, 'size-7 text-foreground/70 hover:bg-danger/10 hover:text-danger')}
                 onClick={event => onRemove(event.currentTarget, bot)}
               >
                 <Trash2 aria-hidden="true" />

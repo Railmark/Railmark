@@ -1,15 +1,22 @@
 'use client'
 
 import { RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  BOT_REASONING_META,
+  getSupportedReasoningEfforts,
+  type BotReasoningChoice,
+} from '../../../lib/cloud/bot-model-options'
 import { BOT_ENGINE_MODELS } from '../../../lib/cloud/bot-templates'
-import type { BotEngine } from '../../../lib/cloud/types'
+import type { BotEngine, BotReasoningEffort } from '../../../lib/cloud/types'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Field as FormField, FieldLabel } from '../../ui/field'
 import { Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
+import styles from './team-bots.module.scss'
 
 const CUSTOM_MODEL_KEY = '__custom__'
 const DEFAULT_MODEL_KEY = '__default__'
@@ -26,18 +33,22 @@ interface ModelListItem {
 export function BotModelFields({
   botEngine,
   modelOverride,
+  reasoningEffort,
   detectedModel,
   isDesktop,
   refreshingRunners,
   onChangeModelOverride,
+  onChangeReasoningEffort,
   onRefreshRunners,
 }: {
   botEngine: BotEngine
   modelOverride: string
+  reasoningEffort?: BotReasoningEffort
   detectedModel: string
   isDesktop: boolean
   refreshingRunners: boolean
   onChangeModelOverride: (value: string) => void
+  onChangeReasoningEffort: (value: BotReasoningEffort | undefined) => void
   onRefreshRunners?: () => void
 }) {
   const presets = BOT_ENGINE_MODELS[botEngine]
@@ -48,9 +59,17 @@ export function BotModelFields({
   const trimmed = modelOverride.trim()
   const isUnknownOverride = trimmed.length > 0 && !knownValues.has(trimmed)
   const [customMode, setCustomMode] = useState(isUnknownOverride)
+  const prevEngineRef = useRef(botEngine)
 
   useEffect(() => {
-    setCustomMode(isUnknownOverride)
+    if (prevEngineRef.current !== botEngine) {
+      prevEngineRef.current = botEngine
+      setCustomMode(isUnknownOverride)
+      return
+    }
+    if (isUnknownOverride) {
+      setCustomMode(true)
+    }
   }, [botEngine, isUnknownOverride])
 
   const defaultLabel = botEngine === 'grok'
@@ -67,7 +86,7 @@ export function BotModelFields({
   const selectedLabel = selectValue === DEFAULT_MODEL_KEY
     ? defaultLabel
     : selectValue === CUSTOM_MODEL_KEY
-      ? (trimmed || '自定义模型 ID')
+      ? (trimmed ? `自定义 · ${trimmed}` : '自定义模型 ID')
       : matchedPreset?.label ?? selectValue
 
   const modelOptions: ModelListItem[] = [
@@ -87,12 +106,23 @@ export function BotModelFields({
     }
     if (next === CUSTOM_MODEL_KEY) {
       setCustomMode(true)
-      requestAnimationFrame(() => document.getElementById('bot-model-custom')?.focus())
+      requestAnimationFrame(() => {
+        const input = document.getElementById('bot-model-custom') as HTMLInputElement | null
+        if (!input) return
+        input.focus()
+        if (input.value) input.select()
+      })
       return
     }
     setCustomMode(false)
     onChangeModelOverride(next)
   }
+
+  const supportedEfforts = getSupportedReasoningEfforts(botEngine, trimmed || detectedModel)
+  const activeChoice: BotReasoningChoice = reasoningEffort && supportedEfforts.includes(reasoningEffort)
+    ? reasoningEffort
+    : 'default'
+  const effortMeta = BOT_REASONING_META[activeChoice]
 
   return (
     <>
@@ -125,7 +155,7 @@ export function BotModelFields({
               <span className="truncate">{selectedLabel}</span>
             </SelectValue>
           </SelectTrigger>
-          <SelectContent className="max-w-72">
+          <SelectContent className="max-h-72 min-w-56 max-w-80 overflow-y-auto">
             {modelOptions.map(item => (
               <SelectItem key={item.value} value={item.value} textValue={`${item.label} ${item.value}`}>
                 <div className="flex w-full items-center justify-between gap-2">
@@ -161,6 +191,29 @@ export function BotModelFields({
           </Field>
         </div>
       ) : null}
+
+      <div className="sm:col-span-2">
+        <FormField className="min-w-0">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+            <FieldLabel id="bot-effort-label" className="shrink-0 whitespace-nowrap">思考等级</FieldLabel>
+            <span key={activeChoice} className={cn(styles.contextSwap, 'text-[11px] leading-snug text-muted sm:truncate')}>
+              {effortMeta.description}
+            </span>
+          </div>
+          <Tabs
+            value={activeChoice}
+            onValueChange={v => onChangeReasoningEffort(v === 'default' ? undefined : v as BotReasoningEffort)}
+          >
+            <TabsList aria-labelledby="bot-effort-label" className="w-full">
+              {supportedEfforts.map(choice => (
+                <TabsTrigger key={choice} value={choice} className="flex-1 justify-center px-1.5 text-xs whitespace-nowrap">
+                  {BOT_REASONING_META[choice].label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </FormField>
+      </div>
     </>
   )
 }

@@ -5,6 +5,7 @@ import { Chip } from '@heroui/react/chip'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Play, ShieldCheck } from 'lucide-react'
 import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
+import { requirementStateLabel } from '../../../lib/constants'
 import type { WorkflowNode } from '../../../lib/cloud/types'
 import { cn } from '../../../lib/utils'
 import { BotEngineAvatar } from './bot-engine-avatar'
@@ -20,7 +21,7 @@ export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
     <div className={cn(styles.nodeCard, selected && styles.nodeSelected)}>
       {!isTrigger && <Handle type="target" position={Position.Left} className={styles.handle} />}
       {!isTrigger && <Handle id="loop-target" type="target" position={Position.Bottom} className={styles.loopHandle} />}
-      <div className="flex items-start gap-2.5">
+      <div className="flex w-full items-start gap-2.5">
         {isBot ? (
           <BotEngineAvatar engine={data.botEngine} />
         ) : (
@@ -32,20 +33,20 @@ export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
           <p className="truncate text-xs font-semibold">{data.title}</p>
           {data.subtitle && <p className="line-clamp-2 text-[11px] leading-snug text-muted">{data.subtitle}</p>}
           {(data.botEngine || data.onPassState || data.triggerState) && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
+            <div className="flex flex-nowrap items-center gap-1 overflow-hidden pt-0.5">
               {data.botEngine && (
-                <Chip size="sm" variant="secondary">
-                  <Chip.Label className="font-mono text-[10px]">{BOT_ENGINE_LABELS[data.botEngine]}</Chip.Label>
+                <Chip size="sm" variant="secondary" className="min-w-0">
+                  <Chip.Label className="truncate font-mono text-[10px]">{BOT_ENGINE_LABELS[data.botEngine]}</Chip.Label>
                 </Chip>
               )}
               {data.triggerState && (
-                <Chip size="sm" variant="secondary">
-                  <Chip.Label className="font-mono text-[10px]">入口:{data.triggerState}</Chip.Label>
+                <Chip size="sm" variant="secondary" className="shrink-0">
+                  <Chip.Label className="text-[10px] font-medium">入口 · {requirementStateLabel(data.triggerState)}</Chip.Label>
                 </Chip>
               )}
               {data.onPassState && (
-                <Chip size="sm" variant="soft" color="accent">
-                  <Chip.Label className="font-mono text-[10px]">通过→{data.onPassState}</Chip.Label>
+                <Chip size="sm" variant="soft" color="accent" className="shrink-0">
+                  <Chip.Label className="text-[10px] font-medium">通过 → {requirementStateLabel(data.onPassState)}</Chip.Label>
                 </Chip>
               )}
             </div>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { normalizeReasoningEffortForModel } from '../../../lib/cloud/bot-model-options'
 import { normalizeBotConfig } from '../../../lib/cloud/bot-skills-catalog'
 import { BOT_BLUEPRINTS, type BotBlueprint } from '../../../lib/cloud/bot-templates'
-import type { BotConfig, BotCustomSkill, BotEngine, BotRole, BotTriggerMode, TeamActor } from '../../../lib/cloud/types'
+import type { BotConfig, BotCustomSkill, BotEngine, BotReasoningEffort, BotRole, BotTriggerMode, TeamActor } from '../../../lib/cloud/types'
 import { BOT_ROLE_PRESETS } from '../../../lib/cloud/workflow-templates'
 import type { BotDraft } from '../../../lib/mygo-automation'
 
@@ -11,6 +12,7 @@ export interface BotFormState {
   botRole: BotRole
   botEngine: BotEngine
   modelOverride: string
+  reasoningEffort?: BotReasoningEffort
   customCommand: string
   triggerMode: BotTriggerMode
   prompt: string
@@ -37,6 +39,7 @@ function buildInitialState(bot?: TeamActor): BotFormState {
       botRole: role,
       botEngine: bot.botEngine ?? BOT_ROLE_PRESETS[role].defaultEngine,
       modelOverride: bot.botConfig?.modelOverride ?? '',
+      reasoningEffort: bot.botConfig?.reasoningEffort,
       customCommand: bot.botConfig?.customCommand ?? '',
       triggerMode: bot.triggerMode ?? 'manual',
       prompt: bot.botPrompt ?? BOT_ROLE_PRESETS[role].defaultPrompt,
@@ -52,6 +55,7 @@ function buildInitialState(bot?: TeamActor): BotFormState {
     botRole: starter.botRole,
     botEngine: starter.botEngine,
     modelOverride: '',
+    reasoningEffort: undefined,
     customCommand: '',
     triggerMode: 'manual',
     prompt: starter.defaultPrompt,
@@ -91,17 +95,34 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
     patch({ prompt })
   }
 
-  function applyBlueprint(bp: BotBlueprint): void {
+  function changeModelOverride(modelOverride: string): void {
     setForm(prev => ({
       ...prev,
-      activeBlueprintId: bp.id,
-      botRole: bp.botRole,
-      roleLabel: bp.roleLabel ?? '',
-      name: bot ? prev.name : bp.defaultName,
-      botEngine: bp.botEngine,
-      builtinSkillIds: [...bp.builtinSkillIds],
-      prompt: bp.defaultPrompt,
+      modelOverride,
+      reasoningEffort: normalizeReasoningEffortForModel(prev.botEngine, modelOverride.trim(), prev.reasoningEffort),
     }))
+  }
+
+  function changeReasoningEffort(reasoningEffort?: BotReasoningEffort): void {
+    patch({ reasoningEffort })
+  }
+
+  function applyBlueprint(bp: BotBlueprint): void {
+    setForm(prev => {
+      const nextModel = bp.botEngine === prev.botEngine ? prev.modelOverride : ''
+      return {
+        ...prev,
+        activeBlueprintId: bp.id,
+        botRole: bp.botRole,
+        roleLabel: bp.roleLabel ?? '',
+        name: bot ? prev.name : bp.defaultName,
+        botEngine: bp.botEngine,
+        modelOverride: nextModel,
+        reasoningEffort: normalizeReasoningEffortForModel(bp.botEngine, nextModel.trim(), prev.reasoningEffort),
+        builtinSkillIds: [...bp.builtinSkillIds],
+        prompt: bp.defaultPrompt,
+      }
+    })
     setTouched(CLEAN_TOUCHED)
   }
 
@@ -123,11 +144,15 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
   }
 
   function selectEngine(engine: BotEngine): void {
-    setForm(prev => ({
-      ...prev,
-      botEngine: engine,
-      modelOverride: engine === prev.botEngine ? prev.modelOverride : '',
-    }))
+    setForm(prev => {
+      const nextModel = engine === prev.botEngine ? prev.modelOverride : ''
+      return {
+        ...prev,
+        botEngine: engine,
+        modelOverride: nextModel,
+        reasoningEffort: normalizeReasoningEffortForModel(engine, nextModel.trim(), prev.reasoningEffort),
+      }
+    })
   }
 
   function addCustomSkill(skill: BotCustomSkill): void {
@@ -150,17 +175,23 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
 
   function applyAiDraft(draft: BotDraft): void {
     setUndoSnapshot({ form, touched })
-    setForm(prev => ({
-      ...prev,
-      activeBlueprintId: undefined,
-      name: draft.displayName,
-      roleLabel: draft.roleLabel,
-      botRole: draft.botRole as BotRole,
-      botEngine: draft.botEngine as BotEngine,
-      triggerMode: draft.triggerMode === 'auto' ? 'auto' : 'manual',
-      builtinSkillIds: [...draft.skillIds],
-      prompt: draft.botPrompt,
-    }))
+    setForm(prev => {
+      const nextEngine = draft.botEngine as BotEngine
+      const nextModel = nextEngine === prev.botEngine ? prev.modelOverride : ''
+      return {
+        ...prev,
+        activeBlueprintId: undefined,
+        name: draft.displayName,
+        roleLabel: draft.roleLabel,
+        botRole: draft.botRole as BotRole,
+        botEngine: nextEngine,
+        modelOverride: nextModel,
+        reasoningEffort: normalizeReasoningEffortForModel(nextEngine, nextModel.trim(), prev.reasoningEffort),
+        triggerMode: draft.triggerMode === 'auto' ? 'auto' : 'manual',
+        builtinSkillIds: [...draft.skillIds],
+        prompt: draft.botPrompt,
+      }
+    })
     setTouched(CLEAN_TOUCHED)
   }
 
@@ -174,6 +205,7 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
   const currentConfig: BotConfig | undefined = normalizeBotConfig({
     roleLabel: form.roleLabel,
     modelOverride: form.modelOverride,
+    reasoningEffort: form.reasoningEffort,
     customCommand: form.customCommand,
     builtinSkillIds: form.builtinSkillIds,
     customSkills: form.customSkills,
@@ -194,6 +226,8 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
     changeName,
     changeRoleLabel,
     changePrompt,
+    changeModelOverride,
+    changeReasoningEffort,
     applyBlueprint,
     selectRole,
     selectEngine,

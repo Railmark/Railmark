@@ -117,6 +117,7 @@ export function summarizeBotPrompt(prompt?: string): string {
       .replace(/^\d+[.)]\s+/, '')
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .replace(/`([^`]*)`/g, '$1')
+      .replace(/[（(][A-Za-z0-9\s/-]+[）)]/g, '')
       .replace(/[。；;]+$/g, '')
       .trim())
     .filter(Boolean)

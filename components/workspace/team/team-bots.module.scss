@@ -46,9 +46,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
-  border-radius: var(--rm-radius-2xl);
-  background: var(--surface-lane);
-  padding: 0.625rem 0.75rem;
 
   @container (min-width: 48rem) {
     flex-direction: row;
@@ -203,7 +200,7 @@
 
 .workflowTrigger:hover .workflowArrow,
 .workflowTrigger:focus-visible .workflowArrow {
-  transform: translate(2px, -2px);
+  transform: translateX(2.5px);
   opacity: 1;
 }
 
@@ -215,7 +212,7 @@
 
 @media (hover: hover) {
   .cardDangerAction {
-    opacity: 0.42;
+    opacity: 0.85;
   }
 
   .botCard:hover .cardDangerAction,

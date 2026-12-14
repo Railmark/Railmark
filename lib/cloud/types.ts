@@ -4,6 +4,7 @@ export type TeamRole = 'owner' | 'admin' | 'member'
 export type ActorKind = 'human' | 'bot'
 export type BotRole = 'planner' | 'coder' | 'verifier' | 'custom'
 export type BotEngine = 'codex' | 'claude' | 'opencode' | 'gemini' | 'cursor' | 'grok' | 'custom'
+export type BotReasoningEffort = 'off' | 'low' | 'medium' | 'high' | 'xhigh'
 export type BotTriggerMode = 'manual' | 'auto'
 export type WorkflowNodeKind = 'trigger' | 'bot' | 'review'
 
@@ -20,6 +21,7 @@ export interface BotCustomSkill {
 export interface BotConfig {
   roleLabel?: string
   modelOverride?: string
+  reasoningEffort?: BotReasoningEffort
   customCommand?: string
   builtinSkillIds?: string[]
   customSkills?: BotCustomSkill[]

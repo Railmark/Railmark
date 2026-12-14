@@ -82,13 +82,12 @@
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
-  background: var(--surface-lane);
-  padding: 0.75rem 1rem;
 
   @container (min-width: 48rem) {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
   }
 }
 
@@ -100,7 +99,7 @@
 
   @container (min-width: 48rem) {
     display: grid;
-    grid-template-columns: minmax(14rem, 1.55fr) minmax(11rem, 1.45fr) 6.75rem minmax(10.5rem, auto);
+    grid-template-columns: minmax(14rem, 1.35fr) minmax(13rem, 1.45fr) 7.5rem minmax(8.5rem, 0.85fr);
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 1rem;
@@ -121,7 +120,7 @@
 
   @container (min-width: 48rem) {
     display: grid;
-    grid-template-columns: minmax(14rem, 1.55fr) minmax(11rem, 1.45fr) 6.75rem minmax(10.5rem, auto);
+    grid-template-columns: minmax(14rem, 1.35fr) minmax(13rem, 1.45fr) 7.5rem minmax(8.5rem, 0.85fr);
     align-items: center;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
@@ -152,7 +151,7 @@
 
 @media (hover: hover) {
   .rowDangerAction {
-    opacity: 0.42;
+    opacity: 0.85;
   }
 
   .memberRow:hover .rowDangerAction,
