@@ -1,13 +1,31 @@
 @use '../../../styles/tokens';
 
 .canvasStage {
+  --wf-edge-stroke: oklch(54% 0.015 264);
+  --wf-edge-loop-stroke: oklch(56% 0.14 48);
+
   position: relative;
-  block-size: max(540px, calc(100dvh - 140px));
+  display: flex;
+  block-size: clamp(360px, calc(100dvh - 230px), 520px);
   inline-size: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--rm-radius-xl);
   background: var(--background);
+
+  &[data-hidden='true'] {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    block-size: clamp(480px, calc(100dvh - 168px), 680px);
+  }
+
+  :global(.dark) &,
+  :global([data-theme='dark']) & {
+    --wf-edge-stroke: oklch(66% 0.014 264);
+    --wf-edge-loop-stroke: oklch(74% 0.14 55);
+  }
 
   :global(.react-flow__controls) {
     border: 1px solid var(--border);
@@ -26,6 +44,21 @@
     fill: currentColor;
   }
 
+  :global(.react-flow__edge-path) {
+    stroke: var(--wf-edge-stroke);
+    stroke-width: 1.75px;
+  }
+
+  :global(.react-flow__edge.wf-loop-edge .react-flow__edge-path) {
+    stroke: var(--wf-edge-loop-stroke);
+    stroke-dasharray: 5 4;
+  }
+
+  :global(.react-flow__edge.selected .react-flow__edge-path) {
+    stroke: var(--accent);
+    stroke-width: 2.25px;
+  }
+
   :global(.react-flow__edge-textbg) {
     fill: var(--overlay);
     stroke: var(--border);
@@ -40,20 +73,16 @@
 }
 
 .canvasViewport {
-  inline-size: 100%;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   block-size: 100%;
-  transition: padding-inline-end var(--dur-panel) var(--ease-workspace);
-
-  @media (min-width: 52rem) {
-    &[data-inspector-open='true'] {
-      padding-inline-end: 300px;
-    }
-  }
 }
 
 .nodeCard {
-  min-inline-size: 196px;
-  max-inline-size: 224px;
+  display: flex;
+  align-items: center;
+  inline-size: 228px;
+  block-size: 108px;
   border: 1px solid var(--border);
   border-radius: var(--rm-radius-xl);
   background: var(--surface);
@@ -74,6 +103,8 @@
   block-size: 8px;
   border: 2px solid var(--surface);
   background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-workspace);
 }
 
 .loopHandle {
@@ -81,15 +112,32 @@
   block-size: 6px;
   border: 1.5px solid var(--surface);
   background: var(--muted);
-  opacity: 0.7;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+}
+
+.nodeCard:hover .handle,
+.nodeCard:focus-within .handle,
+.nodeSelected .handle {
+  opacity: 1;
+}
+
+.nodeCard:hover .loopHandle,
+.nodeCard:focus-within .loopHandle {
+  opacity: 0.75;
 }
 
 .inspectorPanel {
   position: absolute;
-  inset-block: 12px;
-  inset-inline-end: 12px;
+  inset-block: 8px;
+  inset-inline-end: 8px;
   z-index: 10;
-  inline-size: min(288px, calc(100% - 24px));
+  inline-size: min(300px, calc(100% - 16px));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  background: var(--surface);
+  @include tokens.surface-lift;
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
@@ -109,12 +157,36 @@
       opacity 180ms var(--ease-workspace),
       visibility 0s linear 0s;
   }
-}
 
-.inspectorCard {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  @include tokens.surface-lift;
+  @media (min-width: 56rem) {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    flex: 0 0 0px;
+    inline-size: 0;
+    block-size: 100%;
+    border: none;
+    border-radius: 0;
+    border-inline-start: 0 solid var(--border);
+    box-shadow: none;
+    transform: none;
+    transition:
+      flex-basis var(--dur-panel) var(--ease-workspace),
+      inline-size var(--dur-panel) var(--ease-workspace),
+      opacity 140ms var(--ease-exit),
+      visibility 0s linear var(--dur-panel);
+
+    &[data-open='true'] {
+      flex-basis: 300px;
+      inline-size: 300px;
+      border-inline-start-width: 1px;
+      transition:
+        flex-basis var(--dur-panel) var(--ease-workspace),
+        inline-size var(--dur-panel) var(--ease-workspace),
+        opacity 180ms var(--ease-workspace),
+        visibility 0s linear 0s;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -122,8 +194,8 @@
     transition: border-color 140ms ease-out;
   }
 
-  .canvasViewport {
-    transition: none;
+  .loopHandle {
+    transition: opacity 140ms ease-out;
   }
 
   .inspectorPanel,

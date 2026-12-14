@@ -3,6 +3,7 @@
 import { Bot, Plus, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { detectBotRunnersClient, type BotRunnerSnapshot } from '../../../lib/bot-assist-client'
+import { BOT_REASONING_META, formatReasoningEffortBadge } from '../../../lib/cloud/bot-model-options'
 import { getBotRoleDisplay, getBotSkillNames } from '../../../lib/cloud/bot-templates'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { BotRole, TeamActor } from '../../../lib/cloud/types'
@@ -21,11 +22,11 @@ import { TeamPageHeader } from './team-page-header'
 
 type RoleFilter = 'all' | BotRole
 
-const ROLE_FILTERS: { value: RoleFilter, label: string }[] = [
+const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?: string }[] = [
   { value: 'all', label: '全部' },
-  { value: 'planner', label: '需求分析' },
-  { value: 'coder', label: '编码实现' },
-  { value: 'verifier', label: '测试验收' },
+  { value: 'planner', label: '分析', prefix: '需求' },
+  { value: 'coder', label: '编码', suffix: '实现' },
+  { value: 'verifier', label: '验收', prefix: '测试' },
   { value: 'custom', label: '自定义' },
 ]
 
@@ -76,6 +77,8 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
       roleInfo.label,
       roleDisplay,
       bot.botConfig?.modelOverride ?? '',
+      formatReasoningEffortBadge(bot.botConfig?.reasoningEffort),
+      bot.botConfig?.reasoningEffort ? BOT_REASONING_META[bot.botConfig.reasoningEffort].label : '',
       bot.botConfig?.customCommand ?? '',
       skillText,
       bot.botPrompt ?? '',
@@ -148,13 +151,26 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
       />
 
       <div className={styles.toolbarBand}>
-        <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)}>
-          <TabsList aria-label="按角色筛选 Bot">
+        <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)} className="w-full @min-[48rem]:w-auto">
+          <TabsList aria-label="按角色筛选 Bot" className="w-full flex-nowrap @min-[48rem]:w-fit">
             {ROLE_FILTERS.map(item => {
               const count = item.value === 'all'
                 ? bots.length
                 : bots.filter(b => (b.botRole ?? 'custom') === item.value).length
-              return <TabsTrigger key={item.value} value={item.value}>{item.label} ({count})</TabsTrigger>
+              return (
+                <TabsTrigger
+                  key={item.value}
+                  value={item.value}
+                  className="flex-1 justify-center px-1.5 text-xs whitespace-nowrap @min-[48rem]:flex-initial @min-[48rem]:px-2.5"
+                >
+                  <span>
+                    {item.prefix ? <span className="hidden @min-[36rem]:inline">{item.prefix}</span> : null}
+                    {item.label}
+                    {item.suffix ? <span className="hidden @min-[36rem]:inline">{item.suffix}</span> : null}
+                    {' '}({count})
+                  </span>
+                </TabsTrigger>
+              )
             })}
           </TabsList>
         </Tabs>

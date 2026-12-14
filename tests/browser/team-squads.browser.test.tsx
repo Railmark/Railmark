@@ -68,6 +68,10 @@ describe('TeamSquadsPage (browser)', () => {
     await userEvent.keyboard('{Escape}')
 
     await page.getByRole('button', { name: '删除 支付前端小队' }).click()
+    const removeDialog = page.getByRole('alertdialog')
+    await expect.element(removeDialog).toBeVisible()
+    await expect.element(removeDialog.getByText('移除小团队「支付前端小队」？')).toBeVisible()
+    await removeDialog.getByRole('button', { name: '确认移除' }).click()
     await expect.element(page.getByText('支付前端小队')).not.toBeInTheDocument()
 
     const createButton = page.getByRole('button', { name: '新建小团队' })

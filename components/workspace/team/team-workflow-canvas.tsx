@@ -1,22 +1,22 @@
 'use client'
 
 import '@xyflow/react/dist/style.css'
-import { Chip } from '@heroui/react/chip'
 import { Background, Controls, MarkerType, ReactFlow, addEdge, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
-import { Bot, Check, GitFork, Plus, Save, ShieldCheck } from 'lucide-react'
+import { GitFork, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
-import { readableError } from '../../../lib/utils'
+import { useIsMobile } from '../../../lib/use-mobile'
+import { cn, readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
-import { OptionSelect } from '../../ui/option-select'
-import { Spinner } from '../../ui/spinner'
 import { EmptyPanel } from '../shared/empty-panel'
 import styles from './workflow-canvas.module.scss'
 import { WorkflowInspector } from './workflow-inspector'
-import { decorateWorkflowEdges, normalizeWorkflowNodes } from './workflow-layout'
+import { computeWorkflowViewport, decorateWorkflowEdges, getFocusedWorkflowNodeIds, normalizeWorkflowNodes } from './workflow-layout'
+import { WorkflowMobileList } from './workflow-mobile-list'
 import { WorkflowStageNode } from './workflow-node'
+import { WorkflowToolbar } from './workflow-toolbar'
 
 const nodeTypes = { workflowStage: WorkflowStageNode }
 
@@ -24,6 +24,7 @@ export function TeamWorkflowPage() {
   const { teams, activeTeamId, actors, workflows, saveWorkflow, createWorkflow } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
+  const isMobile = useIsMobile()
   const bots = actors.filter(a => a.kind === 'bot')
   const [selectedWfId, setSelectedWfId] = useState<number>(() => workflows[0]?.id ?? 0)
   const current = workflows.find(w => w.id === selectedWfId) ?? workflows[0]
@@ -31,12 +32,14 @@ export function TeamWorkflowPage() {
   const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current ? normalizeWorkflowNodes(current.nodes) : [])
   const [edges, setEdges, onEdgesChange] = useEdgesState<WorkflowEdge>(current?.edges ?? [])
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
+  const [mobileView, setMobileView] = useState<'list' | 'canvas'>('list')
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<WorkflowNode, WorkflowEdge> | null>(null)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [savedFlag, setSavedFlag] = useState(false)
   const [error, setError] = useState('')
   const stageRef = useRef<HTMLDivElement>(null)
+  const viewportRef = useRef<HTMLDivElement>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => () => {
@@ -54,15 +57,36 @@ export function TeamWorkflowPage() {
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId)
   const inspectorOpen = !!selectedNode
-  const decoratedEdges = useMemo(() => decorateWorkflowEdges(edges, nodes), [edges, nodes])
+  const focusedNodeIds = useMemo(() => (!isMobile && inspectorOpen) ? getFocusedWorkflowNodeIds(nodes, selectedNodeId) : undefined, [isMobile, nodes, inspectorOpen, selectedNodeId])
+  const decoratedEdges = useMemo(() => decorateWorkflowEdges(edges, nodes, focusedNodeIds), [edges, nodes, focusedNodeIds])
+
+  const applyViewport = useCallback((duration: number) => {
+    const el = viewportRef.current
+    if (!rfInstance || !el || el.clientWidth <= 0 || el.clientHeight <= 0) return
+    const next = computeWorkflowViewport(nodes, el.clientWidth, el.clientHeight, inspectorOpen ? selectedNodeId : undefined)
+    void rfInstance.setViewport(next, { duration })
+  }, [rfInstance, nodes, inspectorOpen, selectedNodeId])
 
   useEffect(() => {
     if (!rfInstance) return
-    const timer = setTimeout(() => {
-      void rfInstance.fitView({ padding: 0.16, duration: 180 })
-    }, 230)
+    const timer = setTimeout(() => applyViewport(180), 260)
     return () => clearTimeout(timer)
-  }, [inspectorOpen, rfInstance])
+  }, [rfInstance, inspectorOpen, selectedNodeId, current?.id, mobileView, applyViewport])
+
+  useEffect(() => {
+    const el = viewportRef.current
+    if (!el || !rfInstance || typeof ResizeObserver === 'undefined') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const observer = new ResizeObserver(() => {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(() => applyViewport(160), 240)
+    })
+    observer.observe(el)
+    return () => {
+      if (timer) clearTimeout(timer)
+      observer.disconnect()
+    }
+  }, [rfInstance, applyViewport])
 
   const closeInspector = useCallback(() => {
     setSelectedNodeId(undefined)
@@ -78,8 +102,8 @@ export function TeamWorkflowPage() {
   function addNode(kind: 'bot' | 'review'): void {
     const firstBot = bots[0]
     const id = `node-${Date.now()}`
-    const x = 24 + (nodes.length % 4) * 320
-    const y = 90 + Math.floor(nodes.length / 4) * 150
+    const x = 24 + (nodes.length % 4) * 286
+    const y = nodes[0]?.position.y ?? 110
     const next: WorkflowNode = {
       id,
       type: 'workflowStage',
@@ -113,16 +137,12 @@ export function TeamWorkflowPage() {
     setDirty(true)
   }
 
-  async function persist(): Promise<void> {
-    if (!current || busy) return
+  async function runBusy(task: () => Promise<void>): Promise<void> {
+    if (busy) return
     setBusy(true)
     setError('')
     try {
-      await saveWorkflow({ ...current, nodes, edges })
-      setDirty(false)
-      setSavedFlag(true)
-      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
-      savedTimerRef.current = setTimeout(() => setSavedFlag(false), 1800)
+      await task()
     } catch (problem) {
       setError(readableError(problem))
     } finally {
@@ -130,18 +150,27 @@ export function TeamWorkflowPage() {
     }
   }
 
-  async function addWorkflow(): Promise<void> {
-    if (busy) return
-    setBusy(true)
-    setError('')
-    try {
+  function persist(): Promise<void> {
+    if (!current) return Promise.resolve()
+    return runBusy(async () => {
+      await saveWorkflow({ ...current, nodes, edges })
+      setDirty(false)
+      setSavedFlag(true)
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+      savedTimerRef.current = setTimeout(() => setSavedFlag(false), 1800)
+    })
+  }
+
+  function addWorkflow(): Promise<void> {
+    return runBusy(async () => {
       const created = await createWorkflow(`自定义编排流 ${workflows.length + 1}`, '支持拖拽节点与连线定义 Bot 流转顺序')
       setSelectedWfId(created.id)
-    } catch (problem) {
-      setError(readableError(problem))
-    } finally {
-      setBusy(false)
-    }
+    })
+  }
+
+  function renameWorkflow(name: string): Promise<void> {
+    if (!current) return Promise.resolve()
+    return runBusy(() => saveWorkflow({ ...current, name, nodes, edges }))
   }
 
   if (!current) {
@@ -165,56 +194,59 @@ export function TeamWorkflowPage() {
 
   return (
     <section aria-label="编排流工作台" className="rm-enter flex flex-col gap-3">
-      <header className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <OptionSelect
-            aria-label="选择编排流"
-            className="w-64 sm:w-72"
-            value={String(current.id)}
-            options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
-            onChange={v => setSelectedWfId(Number(v))}
-          />
-          {isAdmin && (
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void addWorkflow()}>
-              <Plus aria-hidden="true" />新建流
-            </Button>
-          )}
-          {dirty && (
-            <Chip size="sm" variant="soft" color="warning">
-              <Chip.Label>未保存改动</Chip.Label>
-            </Chip>
-          )}
-        </div>
-
-        {isAdmin ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button type="button" size="sm" variant="outline" onClick={() => addNode('bot')}>
-              <Bot aria-hidden="true" />+ Bot 节点
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => addNode('review')}>
-              <ShieldCheck aria-hidden="true" />+ 审阅节点
-            </Button>
-            <Button type="button" size="sm" className="min-w-26" disabled={busy || !dirty} onClick={() => void persist()}>
-              {busy ? <Spinner /> : savedFlag ? <Check aria-hidden="true" /> : <Save aria-hidden="true" />}
-              {savedFlag ? '已保存' : '保存编排'}
-            </Button>
-          </div>
-        ) : (
-          <Chip size="sm" variant="secondary">
-            <Chip.Label>只读预览（点节点可查看说明）</Chip.Label>
-          </Chip>
-        )}
-      </header>
+      <WorkflowToolbar
+        current={current}
+        workflows={workflows}
+        nodeCount={nodes.length}
+        isAdmin={isAdmin}
+        dirty={dirty}
+        busy={busy}
+        savedFlag={savedFlag}
+        mobileView={mobileView}
+        onToggleMobileView={() => setMobileView(v => v === 'list' ? 'canvas' : 'list')}
+        onSelectWorkflow={setSelectedWfId}
+        onCreateWorkflow={() => void addWorkflow()}
+        onRenameWorkflow={renameWorkflow}
+        onAddNode={addNode}
+        onPersist={() => void persist()}
+      />
 
       <ErrorLine message={error} />
 
-      <div ref={stageRef} tabIndex={-1} className={`${styles.canvasStage} outline-none`}>
-        <div className={styles.canvasViewport} data-inspector-open={inspectorOpen}>
+      {isMobile && mobileView === 'list' && (
+        <WorkflowMobileList
+          nodes={nodes}
+          edges={decoratedEdges}
+          selectedNode={selectedNode}
+          bots={bots}
+          isAdmin={isAdmin}
+          onSelectNode={setSelectedNodeId}
+          onPatchNode={patchNode}
+          onRemoveNode={removeNode}
+          onCloseDialog={closeInspector}
+        />
+      )}
+
+      <div
+        ref={stageRef}
+        tabIndex={-1}
+        data-hidden={isMobile && mobileView === 'list' ? 'true' : undefined}
+        className={cn(styles.canvasStage, 'outline-none')}
+      >
+        <div ref={viewportRef} className={styles.canvasViewport} data-inspector-open={inspectorOpen}>
           <ReactFlow
             nodes={nodes}
             edges={decoratedEdges}
             nodeTypes={nodeTypes}
-            onInit={setRfInstance}
+            defaultViewport={{ x: 24, y: 80, zoom: 0.78 }}
+            onInit={instance => {
+              setRfInstance(instance)
+              requestAnimationFrame(() => {
+                const el = viewportRef.current
+                if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) return
+                void instance.setViewport(computeWorkflowViewport(nodes, el.clientWidth, el.clientHeight), { duration: 0 })
+              })
+            }}
             onNodesChange={isAdmin ? onNodesChange : undefined}
             onEdgesChange={isAdmin ? onEdgesChange : undefined}
             onBeforeDelete={async ({ nodes: delNodes, edges: delEdges }) => {
@@ -234,21 +266,23 @@ export function TeamWorkflowPage() {
             nodesDraggable={isAdmin}
             nodesConnectable={isAdmin}
             elementsSelectable
-            fitView
-            fitViewOptions={{ padding: 0.16 }}
+            minZoom={0.2}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={16} size={1} />
+            <Background gap={16} size={1} color="color-mix(in oklab, var(--foreground) 14%, transparent)" />
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
 
         <WorkflowInspector
           node={selectedNode}
+          nodes={nodes}
+          edges={decoratedEdges}
           bots={bots}
           isAdmin={isAdmin}
           onPatch={patchNode}
           onRemove={removeNode}
+          onSelectNode={setSelectedNodeId}
           onClose={closeInspector}
         />
       </div>

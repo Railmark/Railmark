@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
+import { Sidebar as UISidebar } from '../../components/ui/sidebar'
 import { SidebarProvider } from '../../components/ui/sidebar-provider'
 import { SidebarTeamMenu } from '../../components/workspace/sidebar/sidebar-team-menu'
 import { useTeamStore } from '../../lib/cloud/team-store'
@@ -66,5 +67,26 @@ describe('SidebarTeamMenu (browser)', () => {
     await expect.element(item).toBeVisible()
     await item.click()
     expect(onSelect).toHaveBeenCalledWith('team-workflow')
+  })
+
+  it('keeps expanded button layout and marks container inert when collapsed in offcanvas mode', async () => {
+    await page.viewport(1280, 800)
+    await render(
+      <SidebarProvider defaultOpen={false}>
+        <UISidebar variant="inset" collapsible="offcanvas" aria-label="工作区导航">
+          <nav aria-label="offcanvas sidebar">
+            <ul className="w-60 p-2">
+              <SidebarTeamMenu view="team-squads" onSelect={vi.fn()} />
+            </ul>
+          </nav>
+        </UISidebar>
+      </SidebarProvider>,
+    )
+
+    const container = document.querySelector('[data-slot="sidebar-container"]')
+    expect(container?.hasAttribute('inert')).toBe(true)
+    expect(container?.getAttribute('aria-hidden')).toBe('true')
+    const parentBtn = container?.querySelector('button[aria-controls="sidebar-team-submenu"]')
+    expect(parentBtn?.getAttribute('aria-expanded')).toBe('true')
   })
 })

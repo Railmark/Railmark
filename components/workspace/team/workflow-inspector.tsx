@@ -1,17 +1,15 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { Play, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ScrollShadow } from '@heroui/react/scroll-shadow'
+import { ArrowRight, Play, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { REQUIREMENT_STATES } from '../../../lib/constants'
-import type { TeamActor, WorkflowNode } from '../../../lib/cloud/types'
-import { cn } from '../../../lib/utils'
+import type { TeamActor, WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
 import { Button } from '../../ui/button'
-import { Card } from '../../ui/card'
 import { Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { OptionSelect } from '../../ui/option-select'
-import { ScrollArea } from '../../ui/scroll-area'
 import { Separator } from '../../ui/separator'
 import { Textarea } from '../../ui/textarea'
 import { BotEngineIcon } from './bot-engine-avatar'
@@ -19,19 +17,168 @@ import styles from './workflow-canvas.module.scss'
 
 const stateOptions = REQUIREMENT_STATES.map(s => ({ value: s.id, label: s.label }))
 
+export function WorkflowInspectorBody({
+  node,
+  nodes,
+  edges,
+  bots,
+  isAdmin,
+  onPatch,
+  onSelectNode,
+}: {
+  node: WorkflowNode
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+  bots: TeamActor[]
+  isAdmin: boolean
+  onPatch: (id: string, patch: Partial<WorkflowNode['data']>) => void
+  onSelectNode?: (id: string) => void
+}) {
+  const nodeById = new Map(nodes.map(item => [item.id, item]))
+  const incoming = edges.filter(edge => edge.target === node.id)
+  const outgoing = edges.filter(edge => edge.source === node.id)
+
+  return (
+    <div key={node.id} className="rm-enter space-y-3.5 p-3.5">
+      <Field id="wf-node-title" label="节点名称">
+        <Input
+          id="wf-node-title"
+          disabled={!isAdmin}
+          value={node.data.title}
+          onChange={e => onPatch(node.id, { title: e.target.value })}
+        />
+      </Field>
+
+      <Field id="wf-node-subtitle" label="阶段说明">
+        <Textarea
+          id="wf-node-subtitle"
+          rows={2}
+          disabled={!isAdmin}
+          className="resize-none"
+          placeholder="说明此节点的执行范围或验收要求"
+          value={node.data.subtitle ?? ''}
+          onChange={e => onPatch(node.id, { subtitle: e.target.value })}
+        />
+      </Field>
+
+      {node.data.kind === 'bot' && (
+        <Field id="wf-node-bot" label="绑定 Bot 机器">
+          {(() => {
+            const matchedBot = bots.find(b => b.id === node.data.botActorId)
+            const botSelectValue = matchedBot ? String(matchedBot.id) : '__unassigned__'
+            const botOptions = [
+              ...(!matchedBot ? [{ value: '__unassigned__', label: '未绑定（请重新选择 Bot）' }] : []),
+              ...bots.map(b => ({ value: String(b.id), label: b.displayName })),
+            ]
+            return (
+              <OptionSelect
+                id="wf-node-bot"
+                className="w-full"
+                disabled={!isAdmin || bots.length === 0}
+                value={botSelectValue}
+                options={botOptions}
+                onChange={v => {
+                  if (v === '__unassigned__') return
+                  const matched = bots.find(b => b.id === Number(v))
+                  if (matched) {
+                    onPatch(node.id, {
+                      botActorId: matched.id,
+                      title: matched.displayName,
+                      botEngine: matched.botEngine,
+                      botRole: matched.botRole,
+                    })
+                  }
+                }}
+              />
+            )
+          })()}
+        </Field>
+      )}
+
+      <Field id="wf-node-state" label={node.data.kind === 'trigger' ? '入口状态' : '通过后流转状态'}>
+        <OptionSelect
+          id="wf-node-state"
+          className="w-full"
+          disabled={!isAdmin}
+          value={String((node.data.kind === 'trigger' ? node.data.triggerState : node.data.onPassState) ?? 'todo')}
+          options={stateOptions}
+          onChange={v => onPatch(
+            node.id,
+            node.data.kind === 'trigger' ? { triggerState: v } : { onPassState: v },
+          )}
+        />
+      </Field>
+
+      {(incoming.length > 0 || outgoing.length > 0) && (
+        <div className="space-y-2 border-t border-border/70 pt-3">
+          <p className="text-[11px] font-medium text-muted">流转关系</p>
+          <div className="space-y-1.5 text-xs">
+            {incoming.map(edge => {
+              const source = nodeById.get(edge.source)
+              if (!source) return null
+              return (
+                <button
+                  key={edge.id}
+                  type="button"
+                  onClick={() => onSelectNode?.(source.id)}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border"
+                >
+                  <span className="min-w-0 truncate text-foreground/90">
+                    上游：{source.data.title}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
+                    {edge.label ? String(edge.label) : '进入'}
+                    <ArrowRight aria-hidden="true" className="size-3" />
+                  </span>
+                </button>
+              )
+            })}
+            {outgoing.map(edge => {
+              const target = nodeById.get(edge.target)
+              if (!target) return null
+              return (
+                <button
+                  key={edge.id}
+                  type="button"
+                  onClick={() => onSelectNode?.(target.id)}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border"
+                >
+                  <span className="min-w-0 truncate text-foreground/90">
+                    下游：{target.data.title}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
+                    {edge.label ? String(edge.label) : '通过'}
+                    <ArrowRight aria-hidden="true" className="size-3" />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function WorkflowInspector({
   node,
+  nodes,
+  edges,
   bots,
   isAdmin,
   onPatch,
   onRemove,
+  onSelectNode,
   onClose,
 }: {
   node?: WorkflowNode
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
   bots: TeamActor[]
   isAdmin: boolean
   onPatch: (id: string, patch: Partial<WorkflowNode['data']>) => void
   onRemove: (id: string) => void
+  onSelectNode?: (id: string) => void
   onClose: () => void
 }) {
   const [cached, setCached] = useState(node)
@@ -63,7 +210,7 @@ export function WorkflowInspector({
       data-open={open}
       className={styles.inspectorPanel}
     >
-      <Card variant="default" className={cn(styles.inspectorCard, 'h-full gap-0 overflow-hidden p-0 shadow-none')}>
+      <div className="flex h-full w-full min-w-[280px] flex-col bg-surface md:w-[300px]">
         <header className="flex shrink-0 items-center justify-between gap-2 px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
             {kind === 'bot' ? (
@@ -84,96 +231,45 @@ export function WorkflowInspector({
         <Separator />
 
         {current && (
-          <ScrollArea className="min-h-0 flex-1">
-            <div key={current.id} className="rm-enter space-y-3.5 p-3.5">
-              <Field id="wf-node-title" label="节点名称">
-                <Input
-                  id="wf-node-title"
-                  disabled={!isAdmin}
-                  value={current.data.title}
-                  onChange={e => onPatch(current.id, { title: e.target.value })}
-                />
-              </Field>
-
-              <Field id="wf-node-subtitle" label="阶段说明">
-                <Textarea
-                  id="wf-node-subtitle"
-                  rows={2}
-                  disabled={!isAdmin}
-                  placeholder="说明此节点的执行范围或验收要求"
-                  value={current.data.subtitle ?? ''}
-                  onChange={e => onPatch(current.id, { subtitle: e.target.value })}
-                />
-              </Field>
-
-              {current.data.kind === 'bot' && (
-                <Field id="wf-node-bot" label="绑定 Bot 机器">
-                  {(() => {
-                    const matchedBot = bots.find(b => b.id === current.data.botActorId)
-                    const botSelectValue = matchedBot ? String(matchedBot.id) : '__unassigned__'
-                    const botOptions = [
-                      ...(!matchedBot ? [{ value: '__unassigned__', label: '未绑定（请重新选择 Bot）' }] : []),
-                      ...bots.map(b => ({ value: String(b.id), label: b.displayName })),
-                    ]
-                    return (
-                      <OptionSelect
-                        id="wf-node-bot"
-                        className="w-full"
-                        disabled={!isAdmin || bots.length === 0}
-                        value={botSelectValue}
-                        options={botOptions}
-                        onChange={v => {
-                          if (v === '__unassigned__') return
-                          const matched = bots.find(b => b.id === Number(v))
-                          if (matched) {
-                            onPatch(current.id, {
-                              botActorId: matched.id,
-                              title: matched.displayName,
-                              botEngine: matched.botEngine,
-                              botRole: matched.botRole,
-                            })
-                          }
-                        }}
-                      />
-                    )
-                  })()}
-                </Field>
-              )}
-
-              <Field id="wf-node-state" label={current.data.kind === 'trigger' ? '入口状态' : '通过后流转状态'}>
-                <OptionSelect
-                  id="wf-node-state"
-                  className="w-full"
-                  disabled={!isAdmin}
-                  value={String((current.data.kind === 'trigger' ? current.data.triggerState : current.data.onPassState) ?? 'todo')}
-                  options={stateOptions}
-                  onChange={v => onPatch(
-                    current.id,
-                    current.data.kind === 'trigger' ? { triggerState: v } : { onPassState: v },
-                  )}
-                />
-              </Field>
-            </div>
-          </ScrollArea>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <ScrollShadow size={24} orientation="vertical" className="h-full max-h-full overscroll-contain">
+              <WorkflowInspectorBody
+                node={current}
+                nodes={nodes}
+                edges={edges}
+                bots={bots}
+                isAdmin={isAdmin}
+                onPatch={onPatch}
+                onSelectNode={onSelectNode}
+              />
+            </ScrollShadow>
+          </div>
         )}
 
-        {isAdmin && current && current.data.kind !== 'trigger' && (
+        {current && (
           <>
             <Separator />
-            <footer className="flex shrink-0 items-center justify-end px-3.5 py-2.5">
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                className="text-muted hover:text-danger"
-                onClick={() => onRemove(current.id)}
-              >
-                <Trash2 aria-hidden="true" className="size-3" />删除节点
-              </Button>
+            <footer className="mt-auto flex shrink-0 items-center justify-between gap-2 px-3.5 py-2.5">
+              {current.data.kind === 'trigger' ? (
+                <span className="text-[11px] text-muted">触发入口为编排起点，不可删除</span>
+              ) : isAdmin ? (
+                <>
+                  <span className="text-[11px] text-muted">点击连线节点可快速切换</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="text-muted hover:bg-danger/10 hover:text-danger"
+                    onClick={() => onRemove(current.id)}
+                  >
+                    <Trash2 aria-hidden="true" className="size-3" />删除节点
+                  </Button>
+                </>
+              ) : null}
             </footer>
           </>
         )}
-      </Card>
+      </div>
     </aside>
   )
 }

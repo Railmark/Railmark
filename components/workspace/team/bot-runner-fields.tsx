@@ -3,7 +3,7 @@
 import { MousePointerClick, Zap } from 'lucide-react'
 import type { BotRunnerSnapshot } from '../../../lib/bot-assist-client'
 import { BOT_ENGINE_META, BOT_ENGINE_ORDER } from '../../../lib/cloud/bot-templates'
-import type { BotEngine, BotRole, BotTriggerMode } from '../../../lib/cloud/types'
+import type { BotEngine, BotReasoningEffort, BotRole, BotTriggerMode } from '../../../lib/cloud/types'
 import { Field as FormField, FieldLabel } from '../../ui/field'
 import { Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
@@ -25,6 +25,7 @@ export function BotRunnerFields({
   botRole,
   botEngine,
   modelOverride,
+  reasoningEffort,
   customCommand,
   triggerMode,
   runnerSnapshot,
@@ -34,6 +35,7 @@ export function BotRunnerFields({
   onSelectRole,
   onSelectEngine,
   onChangeModelOverride,
+  onChangeReasoningEffort,
   onChangeCustomCommand,
   onChangeTriggerMode,
   onRefreshRunners,
@@ -43,6 +45,7 @@ export function BotRunnerFields({
   botRole: BotRole
   botEngine: BotEngine
   modelOverride: string
+  reasoningEffort?: BotReasoningEffort
   customCommand: string
   triggerMode: BotTriggerMode
   runnerSnapshot: BotRunnerSnapshot
@@ -52,6 +55,7 @@ export function BotRunnerFields({
   onSelectRole: (role: BotRole) => void
   onSelectEngine: (engine: BotEngine) => void
   onChangeModelOverride: (value: string) => void
+  onChangeReasoningEffort: (value: BotReasoningEffort | undefined) => void
   onChangeCustomCommand: (value: string) => void
   onChangeTriggerMode: (mode: BotTriggerMode) => void
   onRefreshRunners?: () => void
@@ -167,10 +171,12 @@ export function BotRunnerFields({
         <BotModelFields
           botEngine={botEngine}
           modelOverride={modelOverride}
+          reasoningEffort={reasoningEffort}
           detectedModel={detected?.detectedModel?.trim() || ''}
           isDesktop={runnerSnapshot.runtime === 'desktop'}
           refreshingRunners={refreshingRunners}
           onChangeModelOverride={onChangeModelOverride}
+          onChangeReasoningEffort={onChangeReasoningEffort}
           onRefreshRunners={onRefreshRunners}
         />
       </div>

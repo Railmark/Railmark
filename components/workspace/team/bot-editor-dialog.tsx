@@ -60,6 +60,8 @@ export function BotEditorDialog({
     changeName,
     changeRoleLabel,
     changePrompt,
+    changeModelOverride,
+    changeReasoningEffort,
     applyBlueprint,
     selectRole,
     selectEngine,
@@ -177,6 +179,7 @@ export function BotEditorDialog({
                     botRole={form.botRole}
                     botEngine={form.botEngine}
                     modelOverride={form.modelOverride}
+                    reasoningEffort={form.reasoningEffort}
                     customCommand={form.customCommand}
                     triggerMode={form.triggerMode}
                     runnerSnapshot={runnerSnapshot}
@@ -185,7 +188,8 @@ export function BotEditorDialog({
                     onChangeRoleLabel={changeRoleLabel}
                     onSelectRole={selectRole}
                     onSelectEngine={selectEngine}
-                    onChangeModelOverride={value => patch({ modelOverride: value })}
+                    onChangeModelOverride={changeModelOverride}
+                    onChangeReasoningEffort={changeReasoningEffort}
                     onChangeCustomCommand={value => patch({ customCommand: value })}
                     onChangeTriggerMode={value => patch({ triggerMode: value })}
                     onRefreshRunners={onRefreshRunners}

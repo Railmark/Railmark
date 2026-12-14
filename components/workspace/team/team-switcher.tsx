@@ -43,19 +43,22 @@ export function TeamSwitcher() {
   }
 
   return (
-    <div className="mb-1.5">
+    <div className="mb-1.5 group-data-[collapsible=icon]:mb-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
       <Dropdown>
         <Button type="button" variant="secondary" size="sm"
           title={`${active?.name ?? '个人研发空间'}（点击切换工作空间）`}
           aria-label={`工作空间：${active?.name ?? '个人研发空间'}`}
-          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium text-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border group-data-[collapsible=icon]:border-border/80 group-data-[collapsible=icon]:bg-surface group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-default">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-surface px-1 font-mono text-[11px] font-semibold text-foreground">
+            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-surface px-1 font-mono text-[11px] font-semibold text-foreground group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0">
               {active?.issuePrefix ?? 'RM'}
             </span>
             <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? '个人研发空间'}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5 group-data-[collapsible=icon]:hidden">
+            {active && (
+              <span className="text-[11px] font-normal text-muted">{ROLE_LABELS[active.role]}</span>
+            )}
             {user && (
               <span
                 aria-label="云端账号已登录"
