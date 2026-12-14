@@ -1,58 +1,149 @@
 'use client'
 
 import { Dropdown } from '@heroui/react/dropdown'
+import { Header } from '@heroui/react/header'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { applyWebAppearance, isDesktopRuntime, readWebAppearance } from '../../../lib/cloud/runtime'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Desk } from '../../../lib/mygo'
+import {
+  type ThemeDefinition,
+  type ThemePreference,
+  type ThemeSwatches,
+  applyThemeToDocument,
+  getThemeById,
+  getThemesByPolarity,
+  normalizeAppearanceMode,
+  readStoredThemePair,
+  readThemePreference,
+  saveThemePreference,
+} from '../../../lib/themes'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
+import { Separator } from '../../ui/separator'
 import { Tooltip, TooltipContent } from '../../ui/tooltip'
 
-const options = [
-  { value: 'system', label: '跟随系统', icon: Monitor },
-  { value: 'light', label: '浅色', icon: Sun },
-  { value: 'dark', label: '暗色', icon: Moon },
-]
+function ThemeSwatch({ swatches }: { swatches: ThemeSwatches }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-flex size-3.5 shrink-0 items-center justify-center rounded-full shadow-xs"
+      style={{
+        backgroundColor: swatches.canvas,
+        boxShadow: 'inset 0 0 0 1px color-mix(in oklab, var(--foreground) 18%, transparent)',
+      }}
+    >
+      <span
+        className="size-2 rounded-full"
+        style={{ backgroundColor: swatches.accent }}
+      />
+    </span>
+  )
+}
+
+function SelectionIndicator({ isSelected }: { isSelected: boolean }) {
+  return (
+    <Check
+      aria-hidden="true"
+      className={isSelected ? 'size-3.5 opacity-100' : 'size-3.5 opacity-0'}
+    />
+  )
+}
+
+function ThemeMenuItem({
+  theme,
+  disabled,
+}: {
+  theme: ThemeDefinition
+  disabled: boolean
+}) {
+  return (
+    <Dropdown.Item key={`theme:${theme.id}`} id={`theme:${theme.id}`} isDisabled={disabled} textValue={theme.name}>
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <ThemeSwatch swatches={theme.swatches} />
+        <span className="truncate">{theme.name}</span>
+      </span>
+      <Dropdown.ItemIndicator>
+        {({ isSelected }) => <SelectionIndicator isSelected={isSelected} />}
+      </Dropdown.ItemIndicator>
+    </Dropdown.Item>
+  )
+}
 
 export function AppearancePicker({ loaded, onError }: {
   loaded: boolean
   onError: (message: string) => void
 }) {
-  const [mode, setMode] = useState<string>()
+  const [pref, setPref] = useState<ThemePreference>()
   const [saving, setSaving] = useState(false)
-  const selected = options.find(option => option.value === mode) ?? options[0]
-  const Icon = selected.icon
-  const label = `外观，${selected.label}`
+
+  const lightThemes = getThemesByPolarity('light')
+  const darkThemes = getThemesByPolarity('dark')
+  const groupedByPolarity = lightThemes.length > 1 || darkThemes.length > 1
+
+  const activeTheme = pref
+    ? getThemeById(pref.mode === 'dark' ? pref.darkThemeId : pref.lightThemeId)
+    : undefined
+  const activeKey = !pref || pref.mode === 'system'
+    ? 'mode:system'
+    : `theme:${pref.mode === 'dark' ? pref.darkThemeId : pref.lightThemeId}`
+
+  const Icon = pref?.mode === 'light' ? Sun : pref?.mode === 'dark' ? Moon : Monitor
+  const modeLabel = pref?.mode === 'system'
+    ? '跟随系统'
+    : (activeTheme?.name ?? (pref?.mode === 'dark' ? '暗色' : '亮色'))
+  const label = `外观，${modeLabel}`
 
   useEffect(() => {
     if (!loaded) return
     if (!isDesktopRuntime()) {
-      const saved = readWebAppearance()
-      applyWebAppearance(saved)
-      setMode(saved)
+      const saved = readThemePreference()
+      applyThemeToDocument(saved)
+      setPref(saved)
       return
     }
     let ignore = false
     void Desk.appearance().then(value => {
-      if (!ignore) setMode(value)
+      if (ignore) return
+      const next: ThemePreference = {
+        mode: normalizeAppearanceMode(value),
+        ...readStoredThemePair(),
+      }
+      saveThemePreference(next)
+      applyThemeToDocument(next)
+      setPref(next)
     }).catch(error => {
       if (!ignore) onError(`无法读取外观偏好：${readableError(error)}`)
     })
     return () => { ignore = true }
   }, [loaded, onError])
 
-  async function changeMode(value: string): Promise<void> {
-    if (!mode || saving || value === mode) return
+  async function selectKey(rawKey: string): Promise<void> {
+    if (!pref || saving || rawKey === activeKey) return
+    let next: ThemePreference
+    if (rawKey === 'mode:system') {
+      next = { ...pref, mode: 'system' }
+    } else if (rawKey.startsWith('theme:')) {
+      const theme = getThemeById(rawKey.slice(6))
+      if (!theme) return
+      next = {
+        mode: theme.polarity,
+        lightThemeId: theme.polarity === 'light' ? theme.id : pref.lightThemeId,
+        darkThemeId: theme.polarity === 'dark' ? theme.id : pref.darkThemeId,
+      }
+    } else {
+      return
+    }
+
     setSaving(true)
     onError('')
     try {
-      if (!isDesktopRuntime()) {
-        applyWebAppearance(value)
-      } else {
-        await Desk.setAppearance(value)
+      if (isDesktopRuntime()) {
+        await Desk.setAppearance(next.mode)
       }
-      setMode(value)
+      saveThemePreference(next)
+      applyThemeToDocument(next)
+      setPref(next)
     } catch (error) {
       onError(`无法保存外观偏好：${readableError(error)}`)
     } finally {
@@ -63,22 +154,48 @@ export function AppearancePicker({ loaded, onError }: {
   return (
     <Dropdown>
       <Tooltip>
-        <Button type="button" variant="ghost" size="icon-sm" disabled={!mode} aria-label={label} aria-busy={saving}>
+        <Button type="button" variant="ghost" size="icon-sm" disabled={!pref} aria-label={label} aria-busy={saving}>
           <Icon aria-hidden="true" />
         </Button>
         <TooltipContent side="bottom">{label}</TooltipContent>
       </Tooltip>
       <Dropdown.Popover placement="bottom end">
-        <Dropdown.Menu aria-label="外观" selectionMode="single" selectedKeys={[selected.value]}
-          onAction={key => void changeMode(String(key))}>
-          {options.map(({ value, label }) => (
-            <Dropdown.Item key={value} id={value} isDisabled={saving} textValue={label}>
-              {label}
+        <Dropdown.Menu
+          aria-label="外观与主题"
+          selectionMode="single"
+          selectedKeys={[activeKey]}
+          onAction={key => void selectKey(String(key))}
+        >
+          <Dropdown.Section>
+            <Dropdown.Item key="mode:system" id="mode:system" isDisabled={saving} textValue="跟随系统">
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Monitor aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
+                <span>跟随系统</span>
+              </span>
               <Dropdown.ItemIndicator>
-                {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                {({ isSelected }) => <SelectionIndicator isSelected={isSelected} />}
               </Dropdown.ItemIndicator>
             </Dropdown.Item>
-          ))}
+          </Dropdown.Section>
+          <Separator className="my-1" />
+          {groupedByPolarity ? (
+            <>
+              <Dropdown.Section>
+                <Header>亮色主题</Header>
+                {lightThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
+              </Dropdown.Section>
+              <Separator className="my-1" />
+              <Dropdown.Section>
+                <Header>暗色主题</Header>
+                {darkThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
+              </Dropdown.Section>
+            </>
+          ) : (
+            <Dropdown.Section>
+              {lightThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
+              {darkThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
+            </Dropdown.Section>
+          )}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
