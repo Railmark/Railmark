@@ -1,0 +1,101 @@
+/* Linear 亮色基色（theme-id: linear-light）：实算校色版冷雾灰 h=268 + Linear 清透靛紫 h=274 + 实色发丝线 */
+:root:not(.dark):not([data-theme='dark']):not([data-palette]),
+:root[data-palette='linear-light'] {
+  color-scheme: light;
+
+  /* 表面阶梯：L0 外框冷雾灰 #f3f4f7 → L2 纯白工作区画布 → L3 明确次级/泳道面 → L4 浮层 */
+  --background: oklch(96.8% 0.004 268);
+  --background-secondary: oklch(94.6% 0.005 268);
+  --background-tertiary: oklch(92.4% 0.006 268);
+  --surface-sidebar: transparent;
+  --surface-canvas: oklch(100% 0 0);
+  --surface: oklch(100% 0 0);
+  --surface-secondary: oklch(97.8% 0.003 268);
+  --surface-tertiary: oklch(95.4% 0.005 268);
+  --surface-hover: oklch(96.8% 0.004 268);
+  --surface-lane: oklch(97.2% 0.004 268);
+  --surface-row-hover: oklch(26.5% 0.008 268 / 0.048);
+  --surface-card-hover: oklch(98.6% 0.002 268);
+  --overlay: oklch(100% 0 0);
+
+  /* 前景文字：柔和炭墨 #232529（消除死黑刺眼），次级文字 WCAG AA >= 4.7:1 */
+  --foreground: oklch(26.5% 0.008 268);
+  --surface-foreground: var(--foreground);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --field-foreground: var(--foreground);
+  --muted: oklch(53.5% 0.011 264);
+  --field-placeholder: oklch(63.5% 0.012 264);
+  --link: var(--foreground);
+
+  /* 交互底与分段控制器：与 --background 拉开 4.4% 明度阶梯，激活态清晰可见 */
+  --default: oklch(92.4% 0.006 268);
+  --default-hover: oklch(89.6% 0.008 268);
+  --default-foreground: var(--foreground);
+  --default-soft: oklch(26.5% 0.008 268 / 0.055);
+  --default-soft-hover: oklch(26.5% 0.008 268 / 0.09);
+  --default-soft-foreground: var(--foreground);
+  --segment: oklch(100% 0 0);
+  --segment-foreground: var(--foreground);
+
+  /* 主色：清透 Linear 靛紫 #5b6ace（配白字 4.68:1，白底图标/文本 4.79:1） */
+  --accent: oklch(56.2% 0.155 274);
+  --accent-foreground: oklch(99.2% 0.002 268);
+  --accent-hover: oklch(51.5% 0.158 274);
+  --focus: oklch(58.5% 0.155 274);
+  --accent-soft: color-mix(in oklab, var(--accent) 11%, transparent);
+  --accent-soft-hover: color-mix(in oklab, var(--accent) 16%, transparent);
+  --accent-soft-foreground: oklch(48.5% 0.152 274);
+
+  /* 语义状态色 */
+  --success: oklch(60.5% 0.14 156);
+  --success-foreground: oklch(99.2% 0.002 156);
+  --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
+  --success-soft: color-mix(in oklab, var(--success) 12%, transparent);
+  --success-soft-hover: color-mix(in oklab, var(--success) 18%, transparent);
+  --success-soft-foreground: oklch(43% 0.125 156);
+
+  --warning: oklch(73% 0.15 72);
+  --warning-foreground: oklch(24% 0.02 72);
+  --warning-hover: color-mix(in oklab, var(--warning) 90%, var(--warning-foreground) 10%);
+  --warning-soft: color-mix(in oklab, var(--warning) 16%, transparent);
+  --warning-soft-hover: color-mix(in oklab, var(--warning) 22%, transparent);
+  --warning-soft-foreground: oklch(47% 0.12 68);
+
+  --danger: oklch(59% 0.19 25);
+  --danger-foreground: oklch(99.2% 0.002 25);
+  --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--danger-foreground) 10%);
+  --danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
+  --danger-soft-hover: color-mix(in oklab, var(--danger) 18%, transparent);
+  --danger-soft-foreground: oklch(47% 0.17 25);
+
+  /* 实色发丝线边框：防止 border-border/70 等半透明叠乘导致线条发虚隐形 */
+  --border: oklch(90.6% 0.008 268);
+  --border-subtle: oklch(93.8% 0.006 268);
+  --separator: oklch(92.8% 0.006 268);
+  --shell-border: oklch(90.0% 0.008 268);
+  --sidebar-border: oklch(91.5% 0.007 268);
+  --backdrop: rgba(18, 22, 33, 0.34);
+  --canvas-shadow:
+    0 1px 2px rgba(18, 22, 33, 0.045),
+    0 4px 14px rgba(18, 22, 33, 0.03);
+  --surface-shadow: 0 1px 2px rgba(18, 22, 33, 0.035);
+  --overlay-shadow:
+    0 0 0 1px var(--border),
+    0 4px 12px rgba(18, 22, 33, 0.06),
+    0 14px 32px rgba(18, 22, 33, 0.09);
+  --field-shadow: 0 1px 1px rgba(18, 22, 33, 0.03);
+
+  /* 表单凹槽（清晰实色边） */
+  --field-well: oklch(98.4% 0.003 268);
+  --field-well-hover: oklch(97.0% 0.004 268);
+  --field-well-focus: oklch(100% 0 0);
+  --field-background: var(--field-well);
+  --field-hover: var(--field-well-hover);
+  --field-focus: var(--field-well-focus);
+  --field-border-width: 1px;
+  --field-border: oklch(87.2% 0.010 268);
+  --field-border-hover: oklch(80.5% 0.013 268);
+  --field-border-focus: color-mix(in oklab, var(--focus) 72%, transparent);
+}

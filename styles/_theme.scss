@@ -1,124 +1,51 @@
-/* 亮色模式下略微压实次级文字对比度（在浅灰输入底与工具栏上仍 >= 4.5:1），并为浮层提供细腻边缘 */
-:root:not(.dark):not([data-theme='dark']),
-.light,
-[data-theme='light'] {
-  --accent: oklch(0.525 0.195 255);
-  --accent-hover: oklch(0.475 0.195 255);
-  --focus: oklch(0.545 0.195 255);
-  --muted: oklch(48% 0.014 285.94);
-  --overlay-shadow:
-    0 0 0 1px var(--border-subtle),
-    0 4px 12px rgba(0, 0, 0, 0.06),
-    0 12px 28px rgba(0, 0, 0, 0.08);
+/* 主题集合入口：各主题只定义语义 Token，控件凹槽规则按变量统一生效 */
+@use './themes/linear-light';
+@use './themes/linear-dark';
+
+.input--secondary {
+  --input-bg: var(--field-well);
+  --input-bg-hover: var(--field-well-hover);
+  --input-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
 }
 
-.dark,
-[data-theme='dark'] {
-  /* 5-tier Graphite Elevation Ladder: L0 frame → L1 sidebar → L2 canvas → L3 cards → L4 overlays */
-  --background: oklch(14.5% 0.006 264);
-  --surface-sidebar: oklch(16.2% 0.007 264);
-  --surface-canvas: oklch(18.0% 0.007 264);
-  --surface: oklch(21.4% 0.008 264);
-  --surface-secondary: oklch(24.0% 0.008 264);
-  --surface-tertiary: oklch(26.6% 0.008 264);
-  --overlay: oklch(23.2% 0.009 264);
-  --surface-lane: oklch(18.2% 0.007 264);
-  --surface-row-hover: oklch(100% 0 0 / 0.055);
-  --surface-card-hover: oklch(23.0% 0.008 264);
-  --surface-hover: oklch(23.8% 0.008 264);
+.textarea--secondary {
+  --textarea-bg: var(--field-well);
+  --textarea-bg-hover: var(--field-well-hover);
+  --textarea-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
+}
 
-  /* Softened anti-glare foreground & readable muted text (WCAG AA >= 4.5:1) */
-  --foreground: oklch(93.5% 0.005 264);
-  --surface-foreground: var(--foreground);
-  --surface-secondary-foreground: var(--foreground);
-  --surface-tertiary-foreground: var(--foreground);
-  --overlay-foreground: var(--foreground);
-  --field-foreground: var(--foreground);
-  --muted: oklch(68.5% 0.012 264);
+.select--secondary .select__trigger {
+  --select-trigger-bg: var(--field-well);
+  --select-trigger-bg-hover: var(--field-well-hover);
+  --select-trigger-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
+}
 
-  /* Interactive controls & segments */
-  --default: oklch(25.8% 0.009 264);
-  --default-hover: oklch(29.2% 0.010 264);
-  --default-foreground: var(--foreground);
-  --segment: oklch(34.5% 0.011 264);
-  --segment-foreground: var(--foreground);
+.autocomplete--secondary .autocomplete__trigger {
+  --autocomplete-trigger-bg: var(--field-well);
+  --autocomplete-trigger-bg-hover: var(--field-well-hover);
+  --autocomplete-trigger-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
+}
 
-  /* Refined precision slate-blue accent (contrast >= 4.5:1 with --accent-foreground) */
-  --accent: oklch(0.555 0.165 258);
-  --accent-foreground: oklch(98.5% 0.003 264);
-  --accent-hover: oklch(0.605 0.165 258);
-  --focus: oklch(0.64 0.16 258);
-  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
-  --accent-soft-foreground: oklch(78% 0.115 256);
-  --accent-soft-hover: color-mix(in oklab, var(--accent) 22%, transparent);
+.search-field--secondary .search-field__group {
+  --search-field-group-bg: var(--field-well);
+  --search-field-group-bg-hover: var(--field-well-hover);
+  --search-field-group-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
+}
 
-  /* Translucent hairline borders & subtle top-edge catchlight shadows */
-  --border: oklch(100% 0 0 / 0.105);
-  --border-subtle: oklch(100% 0 0 / 0.068);
-  --separator: oklch(100% 0 0 / 0.075);
-  --shell-border: oklch(100% 0 0 / 0.085);
-  --sidebar-border: oklch(100% 0 0 / 0.06);
-  --backdrop: rgba(4, 6, 10, 0.66);
-  --surface-shadow:
-    inset 0 1px 0 0 oklch(100% 0 0 / 0.045),
-    0 1px 2px rgba(0, 0, 0, 0.28);
-  --overlay-shadow:
-    0 0 0 1px oklch(100% 0 0 / 0.12),
-    inset 0 1px 0 0 oklch(100% 0 0 / 0.055),
-    0 16px 40px -4px rgba(0, 0, 0, 0.58),
-    0 4px 12px -2px rgba(0, 0, 0, 0.36);
+.input-group--secondary {
+  --input-group-bg: var(--field-well);
+  --input-group-bg-hover: var(--field-well-hover);
+  --input-group-bg-focus: var(--field-well-focus);
+  border: 1px solid var(--field-border);
+}
 
-  /* Recessed form fields with subtle hairline borders (so inputs sink & Chips pop) */
-  --field-well: oklch(17.8% 0.007 264);
-  --field-well-hover: oklch(19.2% 0.007 264);
-  --field-well-focus: oklch(17.0% 0.007 264);
-  --field-background: var(--field-well);
-  --field-hover: var(--field-well-hover);
-  --field-focus: var(--field-well-focus);
-  --field-border-width: 1px;
-  --field-border: oklch(100% 0 0 / 0.10);
-  --field-border-hover: oklch(100% 0 0 / 0.17);
-  --field-border-focus: color-mix(in oklab, var(--focus) 70%, transparent);
-
-  .input--secondary {
-    --input-bg: var(--field-well);
-    --input-bg-hover: var(--field-well-hover);
-    --input-bg-focus: var(--field-well-focus);
-  }
-
-  .textarea--secondary {
-    --textarea-bg: var(--field-well);
-    --textarea-bg-hover: var(--field-well-hover);
-    --textarea-bg-focus: var(--field-well-focus);
-  }
-
-  .select--secondary .select__trigger {
-    --select-trigger-bg: var(--field-well);
-    --select-trigger-bg-hover: var(--field-well-hover);
-    --select-trigger-bg-focus: var(--field-well-focus);
-  }
-
-  .autocomplete--secondary .autocomplete__trigger {
-    --autocomplete-trigger-bg: var(--field-well);
-    --autocomplete-trigger-bg-hover: var(--field-well-hover);
-    --autocomplete-trigger-bg-focus: var(--field-well-focus);
-  }
-
-  .search-field--secondary .search-field__group {
-    --search-field-group-bg: var(--field-well);
-    --search-field-group-bg-hover: var(--field-well-hover);
-    --search-field-group-bg-focus: var(--field-well-focus);
-  }
-
-  .input-group--secondary {
-    --input-group-bg: var(--field-well);
-    --input-group-bg-hover: var(--field-well-hover);
-    --input-group-bg-focus: var(--field-well-focus);
-  }
-
-  /* Prevent --field-border-width: 1px from adding a vertical divider next to InputGroup search icons */
-  .input-group__prefix,
-  .input-group__suffix {
-    border-inline: none;
-  }
+/* 避免 --field-border-width: 1px 在前缀/后缀图标旁产生额外竖线 */
+.input-group__prefix,
+.input-group__suffix {
+  border-inline: none;
 }
