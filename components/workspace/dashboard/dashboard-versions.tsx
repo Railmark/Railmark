@@ -29,7 +29,8 @@ export function DashboardVersions({ versions, requirements, onVersion, onCreate 
       />
       {versions.length === 0 ? (
         <EmptyPanel
-          variant="page"
+          variant="inline"
+          surface="outline"
           className="flex-1"
           icon={<Layers aria-hidden="true" className="size-4.5" />}
           title="还没有创建版本"

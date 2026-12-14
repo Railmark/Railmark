@@ -52,7 +52,7 @@ func main() {
 			Title: "Railmark", URL: "/", Width: 1180, Height: 810,
 			MinWidth: 840, MinHeight: 590, StateKey: "workspace",
 			TitleBarStyle:        mygo.TitleBarHiddenInset,
-			TrafficLightPosition: &mygo.Point{X: 17, Y: 17},
+			TrafficLightPosition: &mygo.Point{X: 17, Y: 22},
 		})
 		setupTray(win, service)
 	})

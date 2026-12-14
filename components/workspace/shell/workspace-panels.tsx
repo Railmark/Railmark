@@ -67,7 +67,7 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
     <ResizablePanelGroup orientation="vertical" inert={hidden}
       className={`min-h-0 flex-1 touch-auto! ${hidden ? 'hidden!' : ''}`}>
       <ResizablePanel id="workspace-content" minSize="25%" inert={maximized}
-        className={`${styles.island} touch-auto! ${maximized ? 'hidden!' : ''}`} style={{ overflow: 'hidden' }}>
+        className={`touch-auto! ${maximized ? 'hidden!' : ''}`} style={{ overflow: 'hidden' }}>
         {children}
       </ResizablePanel>
       {displayed && (
@@ -76,17 +76,17 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
             elementRef={handle}
             disabled={closing || maximized}
             aria-label="调整 Git 面板高度"
-            className={`${maximized ? 'hidden!' : ''} group mx-auto cursor-row-resize overflow-hidden rounded-md bg-transparent aria-[orientation=horizontal]:h-4 aria-[orientation=horizontal]:w-12`}
+            className={`${maximized ? 'hidden!' : ''} ${styles.gitHandle} group`}
           >
             <span
               aria-hidden="true"
-              className="h-1 w-7 rounded-full bg-muted-foreground/75 transition-colors group-hover:bg-foreground group-focus-visible:bg-foreground group-data-[separator=active]:bg-foreground"
+              className="h-0.5 w-8 rounded-full bg-muted-foreground/45 transition-colors group-hover:bg-foreground group-focus-visible:bg-foreground group-data-[separator=active]:bg-foreground"
             />
           </ResizableHandle>
           <ResizablePanel id="git-pane" elementRef={pane} defaultSize={shortWindow ? '72%' : '44%'} minSize="30%"
             className="touch-auto!" style={{ overflow: 'hidden' }}>
             <aside id="git-panel" aria-label="Git 面板" inert={closing}
-              className={`${styles.island} rm-enter-panel h-full min-h-0`}>
+              className={`${styles.gitDock} rm-enter-panel`}>
               <GitPanelContent
                 key={`${displayed.requirementId ?? ''}:${displayed.directoryId}:${displayed.delivery?.group ?? ''}:${displayed.delivery?.baseBranch ?? ''}:${displayed.delivery?.branch ?? ''}`}
                 request={displayed}

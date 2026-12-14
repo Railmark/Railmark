@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '../../ui/button'
 import { Kbd } from '../../ui/kbd'
 import { Separator } from '../../ui/separator'
 import { SidebarTrigger } from '../../ui/sidebar'
+import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 import { AppearancePicker } from './appearance-picker'
 import styles from './shell.module.scss'
@@ -31,20 +32,31 @@ export function WorkspaceToolbar({
   onBrowserSettings: () => void
 }) {
   const isDesktop = useIsDesktopRuntime()
+  const { isMobile, state } = useSidebar()
+  const showSidebarTrigger = isMobile || state === 'collapsed'
+
   return (
-    <header className={`${styles.toolbar} shrink-0`}>
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <span className="hidden font-semibold select-none min-[650px]:inline">Railmark</span>
-        <SidebarTrigger aria-label="切换侧栏" />
+    <header className={styles.canvasHeader}>
+      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+        {showSidebarTrigger && (
+          <span className={isMobile ? 'inline-flex items-center gap-2' : styles.canvasExpandEnter}>
+            <SidebarTrigger
+              id="sidebar-expand-trigger"
+              aria-label={isMobile ? '打开导航菜单' : '展开侧栏'}
+              onClick={!isMobile ? () => {
+                requestAnimationFrame(() => document.getElementById('sidebar-collapse-trigger')?.focus({ preventScroll: true }))
+              } : undefined}
+            />
+            {area && <Separator orientation="vertical" isDecorative className="h-4 self-center" />}
+          </span>
+        )}
+        {!area && <span className="font-semibold select-none">Railmark</span>}
         {area && (
-          <>
-            <Separator orientation="vertical" isDecorative className="h-4 self-center" />
-            <Breadcrumbs aria-label="当前位置" className="min-w-0" separator={<ChevronRight aria-hidden="true" />}>
-              <Breadcrumbs.Item id="area" onPress={context ? onHome : undefined}>{area}</Breadcrumbs.Item>
-              {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
-              {details && <Breadcrumbs.Item id="detail">需求详情</Breadcrumbs.Item>}
-            </Breadcrumbs>
-          </>
+          <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs}`} separator={<ChevronRight aria-hidden="true" />}>
+            <Breadcrumbs.Item id="area" onPress={context ? onHome : undefined}>{area}</Breadcrumbs.Item>
+            {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
+            {details && <Breadcrumbs.Item id="detail">需求详情</Breadcrumbs.Item>}
+          </Breadcrumbs>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">

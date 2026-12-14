@@ -5,7 +5,7 @@ import styles from './shell.module.scss'
 
 export function SettingsIsland({ error, children }: { error: string, children: ReactNode }) {
   return (
-    <ScrollArea className={`${styles.island} rm-enter flex-1`} viewportProps={{ className: '[&>div]:block!' }}>
+    <ScrollArea className="rm-enter min-h-0 flex-1" viewportProps={{ className: '[&>div]:block!' }}>
       <div className={styles.content}>
         <div className='space-y-3'>
           {error && <ErrorLine message={error} />}
