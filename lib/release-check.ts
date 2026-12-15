@@ -1,4 +1,4 @@
-import { loadDeliveryGit, countUnmergedProjects } from './delivery-git'
+import { loadDeliveryGit, unmergedDeliveries } from './delivery-git'
 import { beginGitCheck, publishGitChecks } from './git-checks'
 import { Desk } from './mygo'
 import type { Requirement } from './mygo'
@@ -9,7 +9,6 @@ import { deliveryIssues } from './workspace-data'
 export interface ReleaseFacts {
   unfinished: number
   gitIssues: number
-  dirtyProjects: number
   unmerged: number
   doneButUndelivered: number
   gitError: string
@@ -23,35 +22,34 @@ export async function checkRelease(versionId: number, requirements: Requirement[
   const facts: ReleaseFacts = {
     unfinished: requirements.filter(item => item.state !== 'done').length,
     doneButUndelivered: requirements.filter(item => item.state === 'done' && item.projects.some(link => link.state !== 'done')).length,
-    gitIssues: 0, dirtyProjects: 0, unmerged: 0, gitError: '', fetchedAt: '', neverFetched: false,
+    gitIssues: 0, unmerged: 0, gitError: '', fetchedAt: '', neverFetched: false,
   }
   if (!isLocalGitAvailable() || !requirements.some(item => item.projects.length)) return facts
   try {
     const order = beginGitCheck()
     const [snapshots, deliveries] = await Promise.all([Desk.gitOverview(versionId), loadDeliveryGit(versionId)])
     publishGitChecks(order, snapshots)
-    const byDirectory = new Map(snapshots.map(snapshot => [snapshot.directoryId, snapshot]))
-    const dirtyProjects = new Set<number>()
     const issueProjects = new Set<number>()
     for (const item of requirements) {
       for (const link of item.projects) {
-        const git = byDirectory.get(link.directoryId)
-        if (git && (git.staged || git.unstaged || git.untracked)) dirtyProjects.add(link.projectId)
-        if (deliveryIssues(link, git).length) issueProjects.add(link.projectId)
+        if (deliveryIssues(link, snapshots.find(value => value.directoryId === link.directoryId)).length) issueProjects.add(link.projectId)
       }
     }
-    facts.dirtyProjects = dirtyProjects.size
     facts.gitIssues = issueProjects.size
-    const failures = [...snapshots, ...deliveries].filter(value => value.issue)
-    if (failures.length) {
-      const directories = new Set(failures.map(value => value.directoryId))
-      const reasons = new Set(failures.map(value => value.issue))
-      facts.gitError = `${directories.size} 个目录 Git 核对失败：${[...reasons].join('；')}`
-    }
-    facts.unmerged = countUnmergedProjects(requirements, deliveries)
+    const unreadable = snapshots.filter(value => value.issue)
+    if (unreadable.length) facts.gitError = `${unreadable.length} 个目录读取 Git 失败：${[...new Set(unreadable.map(value => value.issue))].join('；')}`
+    facts.unmerged = unmergedDeliveries(deliveries)
     const readable = deliveries.filter(value => !value.issue || value.unmergedBase)
     facts.neverFetched = readable.some(value => !value.fetchedAt)
     facts.fetchedAt = readable.map(value => value.fetchedAt).filter(Boolean).sort()[0] ?? ''
+    const failedDirectories = new Set(unreadable.map(value => value.directoryId))
+    const failures = deliveries.filter(value => value.issue && !failedDirectories.has(value.directoryId))
+    if (failures.length) {
+      const directories = new Set(failures.map(value => value.directoryId))
+      const reasons = new Set(failures.map(value => value.issue))
+      const message = `${directories.size} 个目录交付核对失败：${[...reasons].join('；')}`
+      facts.gitError = [facts.gitError, message].filter(Boolean).join('；')
+    }
   } catch (error) {
     facts.gitError = readableError(error)
   }
@@ -59,7 +57,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
 }
 
 export function needsReleaseConfirm(facts: ReleaseFacts): boolean {
-  return Boolean(facts.unfinished || facts.gitIssues || facts.dirtyProjects || facts.unmerged || facts.doneButUndelivered || facts.gitError)
+  return Boolean(facts.unfinished || facts.gitIssues || facts.unmerged || facts.doneButUndelivered || facts.gitError)
 }
 
 const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })

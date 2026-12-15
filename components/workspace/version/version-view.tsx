@@ -2,7 +2,7 @@
 
 import { CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
 import { useMemo } from 'react'
-import { countUnmergedProjects, useDeliveryGit } from '../../../lib/delivery-git'
+import { unmergedDeliveries, useDeliveryGit } from '../../../lib/delivery-git'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
 import { buildSubIssueMap, deliveryIssues, requirementMatches, topLevelRequirements, versionDates } from '../../../lib/workspace-data'
@@ -43,8 +43,7 @@ export function VersionView(props: VersionProps) {
   const subIssues = useMemo(() => requirements.filter(item => item.parentId > 0), [requirements])
   const { checks, checking, fetchingRemote, recentlyChecked, error, refresh, fetchRemote } = useVersionGitOverview(version.id, requirements)
   const dates = versionDates(version)
-  const deliveries = useDeliveryGit(state => state.versions[version.id])
-  const unmerged = useMemo(() => countUnmergedProjects(requirements, deliveries), [requirements, deliveries])
+  const unmerged = useDeliveryGit(state => unmergedDeliveries(state.versions[version.id]))
   const reloadError = useDeliveryGit(state => state.reloadErrors[version.id])
 
   const problemProjects = new Set<number>()

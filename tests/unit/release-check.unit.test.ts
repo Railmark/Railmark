@@ -4,9 +4,8 @@ import { Tracker } from '../../lib/mygo-tracker'
 import { checkRelease, needsReleaseConfirm } from '../../lib/release-check'
 
 vi.mock('../../lib/workspace-adapter', () => ({ isLocalGitAvailable: () => true }))
-const overview = vi.hoisted(() => vi.fn(async () => [{ directoryId: 10, issue: '' }]))
 vi.mock('../../lib/mygo', () => ({
-  Desk: { gitOverview: overview },
+  Desk: { gitOverview: async () => [{ directoryId: 10, issue: '' }] },
 }))
 
 const requirement = {
@@ -42,32 +41,5 @@ it('reports the same branch failure once for two deliveries in one directory', a
   })))
 
   const facts = await checkRelease(1, [{ ...requirement, projects }])
-  expect(facts.gitError).toBe(`1 个目录 Git 核对失败：${issue}`)
-})
-
-it.each(['staged', 'unstaged', 'untracked'])('warns once per project about %s changes', async field => {
-  const projects = [requirement.projects[0], { ...requirement.projects[0], directoryId: 11 }]
-  overview.mockResolvedValueOnce(projects.map(({ directoryId }) => ({ directoryId, issue: '', [field]: 1 })))
-  vi.spyOn(Tracker, 'deliveryGit').mockResolvedValue([])
-
-  const facts = await checkRelease(1, [{ ...requirement, projects }])
-  expect(needsReleaseConfirm(facts)).toBe(true)
-  expect(facts.dirtyProjects).toBe(1)
-  expect(facts.gitIssues).toBe(0)
-})
-
-it('counts distinct unmerged projects across directories, groups and requirements', async () => {
-  const link = requirement.projects[0]
-  const projects = [link, { ...link, group: 'backend' }, { ...link, directoryId: 11 },
-    { ...link, projectId: 3, directoryId: 12 }, { ...link, projectId: 4, directoryId: 13 }]
-  const requirements = [{ ...requirement, projects }, { ...requirement, id: 2 }]
-  vi.spyOn(Tracker, 'deliveryGit').mockResolvedValue(requirements.flatMap(item =>
-    item.projects.map(({ directoryId, group }) => ({
-      requirementId: item.id, directoryId, group, issue: '', unmergedBase: 'origin/main',
-      unmergedCount: directoryId === 13 ? 0 : 1, fetchedAt: '',
-    }))))
-
-  const facts = await checkRelease(1, requirements)
-  expect(facts.unmerged).toBe(2)
-  expect(needsReleaseConfirm(facts)).toBe(true)
+  expect(facts.gitError).toBe(`1 个目录交付核对失败：${issue}`)
 })

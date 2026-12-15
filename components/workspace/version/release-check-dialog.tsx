@@ -71,7 +71,6 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
   const rows = facts ? [
     { label: '未完成的需求', value: facts.unfinished, unit: '条' },
     { label: 'Git 异常项目', value: facts.gitIssues, unit: '个', git: true },
-    { label: '有未提交改动的项目', value: facts.dirtyProjects, unit: '个', git: true },
     { label: '未合并的项目', value: facts.unmerged, unit: '个', git: true },
     { label: '需求已完成但交付未完成', value: facts.doneButUndelivered, unit: '条' },
   ].filter(row => row.value > 0) : []
