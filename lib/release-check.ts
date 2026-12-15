@@ -36,8 +36,12 @@ export async function checkRelease(versionId: number, requirements: Requirement[
       }
     }
     facts.gitIssues = issueProjects.size
-    const unreadable = snapshots.filter(value => value.issue)
-    if (unreadable.length) facts.gitError = `${unreadable.length} 个目录读取 Git 失败：${[...new Set(unreadable.map(value => value.issue))].join('；')}`
+    const failures = [...snapshots, ...deliveries].filter(value => value.issue)
+    if (failures.length) {
+      const directories = new Set(failures.map(value => value.directoryId))
+      const reasons = new Set(failures.map(value => value.issue))
+      facts.gitError = `${directories.size} 个目录 Git 核对失败：${[...reasons].join('；')}`
+    }
     facts.unmerged = unmergedDeliveries(deliveries)
     const readable = deliveries.filter(value => !value.issue || value.unmergedBase)
     facts.neverFetched = readable.some(value => !value.fetchedAt)
