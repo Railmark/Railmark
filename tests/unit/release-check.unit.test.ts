@@ -55,3 +55,19 @@ it.each(['staged', 'unstaged', 'untracked'])('warns once per project about %s ch
   expect(facts.dirtyProjects).toBe(1)
   expect(facts.gitIssues).toBe(0)
 })
+
+it('counts distinct unmerged projects across directories, groups and requirements', async () => {
+  const link = requirement.projects[0]
+  const projects = [link, { ...link, group: 'backend' }, { ...link, directoryId: 11 },
+    { ...link, projectId: 3, directoryId: 12 }, { ...link, projectId: 4, directoryId: 13 }]
+  const requirements = [{ ...requirement, projects }, { ...requirement, id: 2 }]
+  vi.spyOn(Tracker, 'deliveryGit').mockResolvedValue(requirements.flatMap(item =>
+    item.projects.map(({ directoryId, group }) => ({
+      requirementId: item.id, directoryId, group, issue: '', unmergedBase: 'origin/main',
+      unmergedCount: directoryId === 13 ? 0 : 1, fetchedAt: '',
+    }))))
+
+  const facts = await checkRelease(1, requirements)
+  expect(facts.unmerged).toBe(2)
+  expect(needsReleaseConfirm(facts)).toBe(true)
+})
