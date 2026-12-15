@@ -82,8 +82,10 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               data={data}
               onCreate={onCreateVersion}
               onVersion={onShowVersion}
+              onRequirement={onShowRequirement}
               onProjects={onShowProjects}
               onProject={onShowProject}
+              onPickProject={() => onPickProject()}
               onTeamSection={onTeamSection}
             />
           )}
