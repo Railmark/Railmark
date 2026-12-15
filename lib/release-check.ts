@@ -1,4 +1,4 @@
-import { loadDeliveryGit, unmergedDeliveries } from './delivery-git'
+import { loadDeliveryGit, countUnmergedProjects } from './delivery-git'
 import { beginGitCheck, publishGitChecks } from './git-checks'
 import { Desk } from './mygo'
 import type { Requirement } from './mygo'
@@ -38,7 +38,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
     facts.gitIssues = issueProjects.size
     const unreadable = snapshots.filter(value => value.issue)
     if (unreadable.length) facts.gitError = `${unreadable.length} 个目录读取 Git 失败：${[...new Set(unreadable.map(value => value.issue))].join('；')}`
-    facts.unmerged = unmergedDeliveries(deliveries)
+    facts.unmerged = countUnmergedProjects(requirements, deliveries)
     const readable = deliveries.filter(value => !value.issue || value.unmergedBase)
     facts.neverFetched = readable.some(value => !value.fetchedAt)
     facts.fetchedAt = readable.map(value => value.fetchedAt).filter(Boolean).sort()[0] ?? ''

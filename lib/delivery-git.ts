@@ -1,7 +1,7 @@
 'use client'
 
 import { create } from 'zustand'
-import type { Delivery } from './mygo'
+import type { Delivery, Requirement } from './mygo'
 import type { GitBatchFetchResult } from './mygo-git'
 import { Tracker } from './mygo-tracker'
 import { readableError } from './utils'
@@ -75,8 +75,17 @@ export function findDeliveryGit(values: DeliveryGit[] | undefined, requirementId
   return values?.find(item => item.requirementId === requirementId && item.directoryId === delivery.directoryId && item.group === delivery.group)
 }
 
-export function unmergedDeliveries(values: DeliveryGit[] | undefined): number {
-  return values?.filter(item => item.unmergedBase && item.unmergedCount > 0).length ?? 0
+export function countUnmergedProjects(requirements: Requirement[], values: DeliveryGit[] | undefined): number {
+  if (!values?.length) return 0
+  const unmerged = new Set(values.filter(item => item.unmergedBase && item.unmergedCount > 0)
+    .map(item => `${item.requirementId}:${item.directoryId}:${item.group}`))
+  const projects = new Set<number>()
+  for (const item of requirements) {
+    for (const link of item.projects) {
+      if (unmerged.has(`${item.id}:${link.directoryId}:${link.group}`)) projects.add(link.projectId)
+    }
+  }
+  return projects.size
 }
 
 export const notGitRepository = '该目录没有可读取的 Git 仓库'
