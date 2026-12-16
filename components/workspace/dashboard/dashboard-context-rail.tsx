@@ -12,7 +12,6 @@ import type { TeamView } from '../../../lib/types'
 import { cn } from '../../../lib/utils'
 import { topLevelRequirements } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
-import { Separator } from '../../ui/separator'
 import { BotEngineIcon } from '../team/bot-engine-avatar'
 import styles from './dashboard.module.scss'
 
@@ -49,8 +48,8 @@ export function DashboardContextRail({
 
   return (
     <aside aria-label="项目与协作上下文" className={styles.contextRail}>
-      <section aria-labelledby="dashboard-projects" className="grid gap-2.5">
-        <div className="flex items-center justify-between gap-2">
+      <section aria-labelledby="dashboard-projects" className="@container grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
           <h2 id="dashboard-projects" className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-foreground">
             <FolderGit2 aria-hidden="true" className="size-3.5 text-muted" />
             <span>本地项目</span>
@@ -65,16 +64,16 @@ export function DashboardContextRail({
         </div>
 
         {projects.length > 0 ? (
-          <ListBox aria-labelledby="dashboard-projects" selectionMode="none" className="workspace-list bg-transparent p-0">
+          <ListBox aria-labelledby="dashboard-projects" selectionMode="none" className="workspace-list w-full min-w-0 bg-transparent p-0">
             {projects.slice(0, 5).map(project => {
               const linkedVersion = projectActiveVersion.get(project.id)
               return (
-                <ListBox.Item key={project.id} id={project.id} textValue={project.name} onAction={() => onProject(project.id)}>
-                  <div className="min-w-0 flex-1" title={project.name}>
-                    <div className="flex items-center gap-1.5">
-                      <Label className="block max-w-full truncate font-medium">{project.name}</Label>
+                <ListBox.Item key={project.id} id={project.id} textValue={project.name} className="min-w-0" onAction={() => onProject(project.id)}>
+                  <div className="min-w-0 flex-1" title={linkedVersion ? `${project.name} · ${linkedVersion}` : project.name}>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <Label className="min-w-0 shrink-0 max-w-[55%] truncate font-medium @min-[18rem]:max-w-none">{project.name}</Label>
                       {linkedVersion && (
-                        <Chip size="sm" variant="soft" className="max-w-24 shrink-0">
+                        <Chip size="sm" variant="soft" className="min-w-0 max-w-[7.5rem] shrink @min-[18rem]:max-w-[11rem] @min-[22rem]:max-w-[14rem] @min-[28rem]:max-w-[18rem]">
                           <Chip.Label className="truncate text-[10.5px]">{linkedVersion}</Chip.Label>
                         </Chip>
                       )}
@@ -90,37 +89,43 @@ export function DashboardContextRail({
         ) : (
           <div className={styles.railEmptyBox}>
             <p className="text-xs font-medium text-foreground">暂无本地项目</p>
-            <p className="mt-0.5 text-xs text-muted">导入目录后，即可在新建需求时直接关联。</p>
-            <Button type="button" size="xs" variant="outline" className="mt-2.5" onClick={onPickProject ?? onProjects}>
-              去项目库导入
-            </Button>
+            <p className="mt-0.5 text-xs text-muted">
+              {versions.length === 0
+                ? '导入本地 Git 目录后，将在此展示活跃仓库与关联版本。'
+                : '导入目录后，即可在新建需求时直接关联。'}
+            </p>
+            {versions.length > 0 && (
+              <Button type="button" size="xs" variant="outline" className="mt-2.5" onClick={onPickProject ?? onProjects}>
+                去项目库导入
+              </Button>
+            )}
           </div>
         )}
       </section>
 
       {(bots.length > 0 || workflows.length > 0) && (
-        <>
-          <Separator className="my-4" />
-          <section aria-labelledby="dashboard-ai-rail" className="grid gap-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        <section aria-labelledby="dashboard-ai-rail" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
               <h2 id="dashboard-ai-rail" className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-foreground">
                 <Bot aria-hidden="true" className="size-3.5 text-accent" />
                 <span>AI 协作编排</span>
               </h2>
               {onTeamSection && (
                 <div className="flex items-center gap-0.5">
-                  <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={() => onTeamSection('team-squads')}>
-                    小团队
+                  <Button type="button" size="xs" variant="ghost" className={cn('text-muted hover:text-foreground', styles.railTrigger)} onClick={() => onTeamSection('team-squads')}>
+                    <span>小团队</span>
+                    <ArrowRight aria-hidden="true" className={cn('size-3', styles.railArrow)} />
                   </Button>
-                  <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={() => onTeamSection('team-bots')}>
-                    Bot 机器
+                  <Button type="button" size="xs" variant="ghost" className={cn('text-muted hover:text-foreground', styles.railTrigger)} onClick={() => onTeamSection('team-bots')}>
+                    <span>Bot 机器</span>
+                    <ArrowRight aria-hidden="true" className={cn('size-3', styles.railArrow)} />
                   </Button>
                 </div>
               )}
             </div>
 
             <p className="text-xs tabular-nums text-muted">
-              {squads.length} 个小团队 · {enabledBots.length} 个可用 Bot · {workflows.length} 条编排流
+              {squads.length} 个小团队<span aria-hidden="true" className="mx-1 opacity-60">·</span>{enabledBots.length} 个可用 Bot<span aria-hidden="true" className="mx-1 opacity-60">·</span>{workflows.length} 条编排流
             </p>
 
             {displayBots.length > 0 && (
@@ -146,18 +151,17 @@ export function DashboardContextRail({
                 type="button"
                 size="sm"
                 variant="outline"
-                className={cn('mt-0.5 w-full justify-between gap-2 text-xs text-muted hover:text-foreground', styles.railTrigger)}
+                className={cn('mt-0.5 w-full min-w-0 max-w-full justify-between gap-2 text-xs text-muted hover:text-foreground', styles.railTrigger)}
                 onClick={() => onTeamSection('team-workflow')}
               >
                 <span className="flex min-w-0 items-center gap-1.5">
                   <GitFork aria-hidden="true" className="size-3.5 shrink-0" />
                   <span className="truncate">{defaultWorkflow.name}</span>
                 </span>
-                <ArrowRight aria-hidden="true" className={cn('size-3 shrink-0 opacity-75', styles.railArrow)} />
+                <ArrowRight aria-hidden="true" className={cn('size-3 shrink-0', styles.railArrow)} />
               </Button>
             )}
           </section>
-        </>
       )}
     </aside>
   )

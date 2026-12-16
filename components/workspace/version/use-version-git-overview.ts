@@ -18,7 +18,8 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   const [fetchingRemote, setFetchingRemote] = useState(false)
   const [fetchRemoteError, setFetchRemoteError] = useState('')
   const [result, setResult] = useState<{ directoryKey: string, revision: number, error?: string }>()
-  const checking = !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
+  const localGit = isLocalGitAvailable()
+  const checking = localGit && !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
   const inspectionError = checking || !directoryKey ? '' : result?.error
   const hasPrevious = [...directories].some(id => checks[id])
   const recentlyChecked = !!directoryKey && !checking && !inspectionError && revision > acknowledged

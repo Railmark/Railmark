@@ -3,7 +3,7 @@ import type { Delivery, GitSnapshot } from './mygo'
 
 export type Group = typeof GROUPS[number]['id']
 export type TeamView = 'team-squads' | 'team-members' | 'team-bots' | 'team-workflow'
-export type View = 'dashboard' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
+export type View = 'dashboard' | 'direction' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
 
 export interface GitRequest {
   directoryId: number

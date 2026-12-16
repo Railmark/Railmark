@@ -19,8 +19,8 @@ export function isVersionSortMode(value: string): value is VersionSortMode {
   return versionSortModes.some(mode => mode.value === value)
 }
 
-export function dashboardVersions(versions: Version[]): Version[] {
-  return versions.slice().sort((a, b) => a.state.localeCompare(b.state) || b.id - a.id)
+export function dashboardVersions(versions: Version[], mode: VersionSortMode = 'custom'): Version[] {
+  return versions.slice().sort((a, b) => compareSidebarVersions(a, b, mode))
 }
 
 export function sidebarVersions(versions: Version[], mode: VersionSortMode): Version[] {

@@ -4,7 +4,8 @@ import { ListBox } from '@heroui/react/list-box'
 import { useState } from 'react'
 import type { DropItem, Key } from 'react-aria-components'
 import { DropIndicator, isTextDropItem, useDragAndDrop } from 'react-aria-components'
-import type { Version } from '../../../lib/mygo'
+import { directionsByVersion } from '../../../lib/business-lines'
+import type { Requirement, Version } from '../../../lib/mygo'
 import { cn, readableError } from '../../../lib/utils'
 import { isVersionSortMode, moveVersionToState, moveVersions, placementsFrom, sidebarVersions, versionStates, versionsInState } from '../../../lib/version-order'
 import type { VersionSortMode } from '../../../lib/version-order'
@@ -14,8 +15,9 @@ import { SidebarVersionItem } from './sidebar-version-item'
 
 const versionType = 'railmark/version'
 
-export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, onDelete }: {
+export function SidebarVersionList({ versions, requirements = [], versionId, mode, onOpen, onEdit, onDelete }: {
   versions: Version[]
+  requirements?: Requirement[]
   versionId: number
   mode: string
   onOpen: (id: number) => void
@@ -29,6 +31,7 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
   const [error, setError] = useState('')
   const [releasing, setReleasing] = useState<{ version: Version, next: Version[] }>()
   const ordered = sidebarVersions(versions, sortMode)
+  const versionDirections = directionsByVersion(requirements)
   const canDrag = sortMode === 'custom' && !renamingId && !releasing
 
   async function commit(next: Version[]): Promise<void> {
@@ -50,10 +53,10 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
   }
 
   return (
-    <>
+    <div className="space-y-2 pt-1.5">
       {versionStates.map(group => (
         <SidebarVersionGroup key={group.id} label={group.label} versions={ordered}
-          items={versionsInState(ordered, group.id, sortMode)} versionId={versionId} canDrag={canDrag}
+          items={versionsInState(ordered, group.id, sortMode)} versionDirections={versionDirections} versionId={versionId} canDrag={canDrag}
           renamingId={renamingId} moveDisabled={!!releasing} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete}
           onRename={setRenamingId} onMove={(ids, target) => requestMove(moveVersions(ordered, ids, group.id, target), ids, group.id)}
           onMoveState={(id, state) => requestMove(moveVersionToState(ordered, id, state), [id], state)}
@@ -72,14 +75,15 @@ export function SidebarVersionList({ versions, versionId, mode, onOpen, onEdit, 
         setReleasing(undefined)
         if (confirmed) void commit(pending.next)
       }} />}
-    </>
+    </div>
   )
 }
 
-function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renamingId, moveDisabled, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
+function SidebarVersionGroup({ label, versions, items, versionDirections, versionId, canDrag, renamingId, moveDisabled, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
   label: string
   versions: Version[]
   items: Version[]
+  versionDirections: Map<number, Array<{ name: string, count: number }>>
   versionId: number
   canDrag: boolean
   renamingId: number
@@ -119,7 +123,7 @@ function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renam
       <ListBox aria-label={label} items={items} selectionMode="single" selectionBehavior="replace"
         selectedKeys={selectedKey(versionId, items)}
         dragAndDropHooks={dragAndDropHooks} renderEmptyState={({ isDropTarget }) => (
-          <p className={cn('min-h-8 px-2 py-2 text-xs text-muted-foreground', canDrag && !isDropTarget && 'opacity-60')}>
+          <p className={cn('min-h-8 px-2 py-2 text-xs text-muted', isDropTarget && 'text-foreground')}>
             {canDrag && isDropTarget ? '拖到这里即可移入此分组' : canDrag ? '可以把版本拖到这里' : ''}
           </p>
         )}
@@ -128,11 +132,11 @@ function SidebarVersionGroup({ label, versions, items, versionId, canDrag, renam
         onAction={key => openVersion(key, renamingId, onOpen)}>
         {item => (
           <ListBox.Item id={item.id} textValue={item.name} className={cn(
-            'my-0.5 flex items-center rounded-lg px-1.5 py-1 text-sm outline-none',
-            'selected:bg-default data-[selected=true]:bg-default',
+            'my-0.5 flex items-center rounded-lg px-2 py-1.5 text-sm font-normal text-muted outline-none transition-colors hover:text-foreground',
+            'selected:bg-default selected:font-medium selected:text-foreground data-[selected=true]:bg-default data-[selected=true]:font-medium data-[selected=true]:text-foreground',
             'data-[dragging=true]:opacity-60 data-[pressed=true]:scale-100',
           )}>
-            <SidebarVersionItem version={item} canDrag={canDrag} renaming={renamingId === item.id}
+            <SidebarVersionItem version={item} directions={versionDirections.get(item.id) ?? []} canDrag={canDrag} renaming={renamingId === item.id}
               onEdit={() => onEdit(item.id)} onDelete={trigger => onDelete(item, trigger)}
               onRename={() => onRename(item.id)} onRenamed={() => onRename(0)} onCancelRename={() => onRename(0)}
               onPin={pinned => onPin(item.id, pinned)}

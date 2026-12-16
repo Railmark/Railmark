@@ -18,13 +18,14 @@ interface EditorProps {
   versions: Version[]
   projects: Project[]
   requirements: Requirement[]
+  initialDirection?: string
   onClose: () => void
   onBrowserSettings?: () => void
   onSaved: (id: number, versionId: number) => void
 }
 
-export function RequirementEditor({ versionId, versions, projects, requirements, onClose, onBrowserSettings, onSaved }: EditorProps) {
-  const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(versionId, projects)
+export function RequirementEditor({ versionId, versions, projects, requirements, initialDirection, onClose, onBrowserSettings, onSaved }: EditorProps) {
+  const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(versionId, projects, undefined, initialDirection)
   const [imported, setImported] = useState(false)
   const [projectsMissing, setProjectsMissing] = useState(false)
   const [view, setView] = useState<'initial' | 'import' | 'form'>('initial')

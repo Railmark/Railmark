@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { FolderGit2, LayoutDashboard, Plus } from 'lucide-react'
-import type { Version } from '../../../lib/mygo'
+import type { Requirement, Version } from '../../../lib/mygo'
 import type { TeamView, View } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { isVersionSortMode } from '../../../lib/version-order'
@@ -10,13 +10,14 @@ import type { VersionSortMode } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Sidebar as UISidebar, SidebarTrigger } from '../../ui/sidebar'
 import {
-  SidebarContent, SidebarGroup, SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarGroupLabel,
+  SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator,
 } from '../../ui/sidebar-items'
 import { useSidebar } from '../../ui/sidebar-provider'
 
 import { DeleteVersionDialog } from '../version/delete-version-dialog'
 import { TeamSwitcher } from '../team/team-switcher'
+import { SidebarDirections } from './sidebar-directions'
 import { SidebarTeamMenu } from './sidebar-team-menu'
 import { SidebarVersionList } from './sidebar-version-list'
 import { SidebarVersionSort } from './sidebar-version-sort'
@@ -24,9 +25,13 @@ import sidebarStyles from './sidebar.module.scss'
 
 interface SidebarProps {
   versions: Version[]
+  requirements?: Requirement[]
   versionId: number
+  activeDirection?: string
   view?: View
   onDashboard: () => void
+  onDirection: (direction: string) => void
+  onNewDirection: () => void
   onVersion: (id: number) => void
   onNewVersion: () => void
   onEditVersion: (id: number) => void
@@ -34,9 +39,13 @@ interface SidebarProps {
   onTeamSection: (section: TeamView) => void
 }
 
-export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onNewVersion, onEditVersion, onProjects, onTeamSection }: SidebarProps) {
+export function Sidebar({
+  versions, requirements = [], versionId, activeDirection = '', view,
+  onDashboard, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects, onTeamSection,
+}: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar()
   const dashboard = useRef<HTMLButtonElement>(null)
+  const collapseByKey = useRef(false)
   const [deletion, setDeletion] = useState<{ version: Version, trigger: HTMLElement | null }>()
   const sortMode = useWorkspace(state => {
     const value = state.data?.versionSortMode ?? 'custom'
@@ -63,8 +72,17 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
               <SidebarTrigger
                 id="sidebar-collapse-trigger"
                 aria-label="收起侧栏"
-                onClick={() => {
-                  requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.focus({ preventScroll: true }))
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') collapseByKey.current = true
+                }}
+                onClick={event => {
+                  if (collapseByKey.current) {
+                    collapseByKey.current = false
+                    requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.focus({ preventScroll: true }))
+                  } else {
+                    event.currentTarget.blur()
+                    requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.blur())
+                  }
                 }}
                 className={sidebarStyles.sidebarCollapseBtn}
               />
@@ -72,7 +90,6 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
           ) : (
             <div className="flex h-11 items-center px-1 font-semibold tracking-tight select-none">Railmark</div>
           )}
-          <TeamSwitcher />
           <SidebarGroup className="p-0">
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
@@ -95,6 +112,14 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
         </SidebarHeader>
         <SidebarSeparator />
         <SidebarContent className="overscroll-none">
+          <SidebarDirections
+            requirements={requirements}
+            activeDirection={activeDirection}
+            directionActive={view === 'direction'}
+            onSelect={onDirection}
+            onNewDirection={onNewDirection}
+          />
+          <SidebarSeparator />
           <SidebarGroup>
             <SidebarGroupLabel className="font-medium">版本</SidebarGroupLabel>
             <SidebarGroupActions>
@@ -119,7 +144,7 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
                 <p className="px-2 py-2 text-xs text-muted">暂无版本，点右侧 + 新建</p>
               )}
               {!!versions.length && (
-                <SidebarVersionList versions={versions} versionId={versionView ? versionId : 0} mode={sortMode}
+                <SidebarVersionList versions={versions} requirements={requirements} versionId={versionView ? versionId : 0} mode={sortMode}
                   onOpen={openVersion}
                   onEdit={id => { setOpenMobile(false); onEditVersion(id) }}
                   onDelete={(version, trigger) => setDeletion({ version, trigger })} />
@@ -127,6 +152,10 @@ export function Sidebar({ versions, versionId, view, onDashboard, onVersion, onN
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        <SidebarSeparator />
+        <SidebarFooter className="px-2 py-2">
+          <TeamSwitcher />
+        </SidebarFooter>
       </UISidebar>
       {deletion && (
         <DeleteVersionDialog version={deletion.version} onClose={() => setDeletion(undefined)}
