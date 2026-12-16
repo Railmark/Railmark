@@ -32,19 +32,25 @@ export function StateLabel({ state }: { state: string }) {
 }
 
 export function RequirementCategory({ category }: { category: string }) {
-  return <Chip size="sm" variant="soft">{requirementCategoryLabel(category)}</Chip>
+  return (
+    <Chip size="sm" variant="soft" color="default" className="px-2 text-muted">
+      <Chip.Label className="text-[11px] font-normal">{requirementCategoryLabel(category)}</Chip.Label>
+    </Chip>
+  )
 }
 
 export function VersionStatus({ state }: { state: string }) {
   const open = state === 'open'
-  return <Chip size="sm" variant="tertiary" color={open ? 'accent' : 'success'}>
-    <Chip.Label>{open ? '进行中' : '已发布'}</Chip.Label>
-  </Chip>
+  return (
+    <Chip size="sm" variant="soft" color={open ? 'accent' : 'success'} className="px-2">
+      <Chip.Label>{open ? '进行中' : '已发布'}</Chip.Label>
+    </Chip>
+  )
 }
 
 function StatusChip({ icon: Icon, color, label }: { icon: LucideIcon, color: StatusColor, label: string }) {
   return (
-    <Chip size="sm" variant="soft" color={color}>
+    <Chip size="sm" variant="soft" color={color} className="gap-1.5 px-2">
       <Icon aria-hidden="true" className="size-3 shrink-0" />
       <Chip.Label>{label}</Chip.Label>
     </Chip>

@@ -57,7 +57,7 @@ export function TeamWorkflowPage() {
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId)
   const inspectorOpen = !!selectedNode
-  const focusedNodeIds = useMemo(() => (!isMobile && inspectorOpen) ? getFocusedWorkflowNodeIds(nodes, selectedNodeId) : undefined, [isMobile, nodes, inspectorOpen, selectedNodeId])
+  const focusedNodeIds = useMemo(() => (!isMobile && inspectorOpen && nodes.length > 6) ? getFocusedWorkflowNodeIds(nodes, selectedNodeId) : undefined, [isMobile, nodes, inspectorOpen, selectedNodeId])
   const decoratedEdges = useMemo(() => decorateWorkflowEdges(edges, nodes, focusedNodeIds), [edges, nodes, focusedNodeIds])
 
   const applyViewport = useCallback((duration: number) => {
@@ -269,7 +269,7 @@ export function TeamWorkflowPage() {
             minZoom={0.2}
             proOptions={{ hideAttribution: true }}
           >
-            <Background gap={16} size={1} color="color-mix(in oklab, var(--foreground) 14%, transparent)" />
+            <Background gap={18} size={1.25} color="color-mix(in oklab, var(--foreground) 18%, transparent)" />
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>

@@ -72,9 +72,9 @@ export function ConfirmGitMerge({ source, target, onClose, onConfirm }: {
 
 export function GitIssues({ issues, children }: { issues: string[], children?: ReactNode }) {
   return (
-    <Alert variant="destructive" className="border border-danger/30 bg-danger/5 py-2">
+    <Alert variant="destructive" className="border border-danger/30 bg-danger/5 px-2.5 py-1.5 text-xs">
       <AlertTriangle aria-hidden="true" className="text-danger" />
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
         <ul className="min-w-0 flex-1 space-y-0.5">{issues.map(issue => <li className="wrap-anywhere" key={issue}>{issue}</li>)}</ul>
         {children && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>}
       </AlertDescription>
@@ -85,12 +85,12 @@ export function GitIssues({ issues, children }: { issues: string[], children?: R
 // 异常用警告样式；中性提示用默认样式。操作按钮跟在最后一块下面。
 export function GitAlerts({ issues, notices, children }: { issues: string[], notices: string[], children?: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       {issues.length > 0 && <GitIssues issues={issues}>{!notices.length && children}</GitIssues>}
       {notices.length > 0 && (
-        <Alert className="py-2">
+        <Alert className="px-2.5 py-1.5 text-xs">
           <Info aria-hidden="true" />
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
             <ul className="min-w-0 flex-1 space-y-0.5">{notices.map(notice => <li className="wrap-anywhere" key={notice}>{notice}</li>)}</ul>
             {children && <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>}
           </AlertDescription>

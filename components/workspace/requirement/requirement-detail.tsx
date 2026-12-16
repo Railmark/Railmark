@@ -1,6 +1,6 @@
 'use client'
 
-import { FolderGit2, Pencil } from 'lucide-react'
+import { FileText, FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -93,8 +93,8 @@ export function RequirementDetail({
         backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
         onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}
       />
-      <div className="grid items-start gap-4 @min-[48rem]:grid-cols-[minmax(0,1.7fr)_minmax(260px,1fr)]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-5 @min-[48rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,24%,23rem)]">
+        <div className="min-w-0 max-w-[68rem] space-y-4">
           {editing === 'request-title' && (
             <>
               <Card variant="transparent" className="p-0">
@@ -104,11 +104,13 @@ export function RequirementDetail({
               <Separator isDecorative />
             </>
           )}
-          <Card variant="transparent" className="p-0">
-            <CardHeader className="flex-row items-center justify-between gap-2">
-              <CardTitle role="heading" aria-level={2}>需求内容</CardTitle>
+          <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
+            <CardHeader className="flex-row items-center gap-1.5">
+              <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
+                <FileText aria-hidden="true" className="size-4 shrink-0 text-muted" />需求内容
+              </CardTitle>
               {!editing && (
-                <ProjectIconAction id="edit-request-background" label="编辑需求内容" className="text-muted"
+                <ProjectIconAction id="edit-request-background" label="编辑需求内容" className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-background')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
@@ -125,13 +127,13 @@ export function RequirementDetail({
             </>
           )}
           <Separator isDecorative />
-          <Card variant="transparent" className="p-0">
-            <CardHeader className="flex-row items-center justify-between gap-2">
+          <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
+            <CardHeader className="flex-row items-center gap-1.5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
-                <FolderGit2 aria-hidden="true" className="size-4 shrink-0" />关联项目
+                <FolderGit2 aria-hidden="true" className="size-4 shrink-0 text-muted" />关联项目
               </CardTitle>
               {!editing && (
-                <ProjectIconAction id="edit-request-projects" label="管理关联项目" className="text-muted"
+                <ProjectIconAction id="edit-request-projects" label="管理关联项目" className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-projects')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
@@ -142,10 +144,17 @@ export function RequirementDetail({
                   <Button type="button" size="xs" variant="outline" onClick={refreshGit}>重试</Button>
                 </div>
               )}
-              {editing === 'request-projects' ? inlineForm : (
+              {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
                 <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects}
                   versionId={requirement.versionId} onProject={editing ? undefined : onProject}
                   onGit={editing ? undefined : onGit} editable={!editing} />
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2.5">
+                  <span className="text-xs text-muted">暂未关联本地项目，关联后可追踪仓库分支与 Git 状态。</span>
+                  <Button type="button" size="xs" variant="outline" onClick={() => beginEdit('request-projects')}>
+                    <Plus aria-hidden="true" className="size-3.5" />关联项目
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>

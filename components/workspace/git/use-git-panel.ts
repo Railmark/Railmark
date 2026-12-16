@@ -61,9 +61,11 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
     issues.push(`当前正在进行${label}，可先解决冲突提交或直接中止${label}`)
   }
-  const notices = delivery ? deliveryNotices(delivery, status) : []
-  if (bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch) {
-    issues.push(`本地找不到需求绑定分支 ${bound}`)
+  const missingBound = Boolean(bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch)
+  const notices = (delivery ? deliveryNotices(delivery, status) : [])
+    .filter(item => !(missingBound && item.startsWith('本地检出 ') && item.includes('需求绑定 ')))
+  if (missingBound) {
+    issues.push(`本地尚未创建需求分支 ${bound}（当前检出 ${snapshot?.branch || '分离 HEAD'}）`)
   }
   const groups = gitCommitGroups({ snapshot, base, branch, history, boundRef, branchLabel })
 

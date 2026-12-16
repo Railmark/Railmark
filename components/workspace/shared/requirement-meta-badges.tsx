@@ -1,7 +1,10 @@
-import { AlertTriangle, Bot, User } from 'lucide-react'
+import { AlertTriangle, User } from 'lucide-react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement } from '../../../lib/mygo'
+import { cn } from '../../../lib/utils'
 import { Badge } from '../../ui/badge'
+import { BotEngineIcon } from '../team/bot-engine-avatar'
+import { actorInitials } from '../team/squad-actor-picker'
 import { SubIssueProgress } from './subissue-progress'
 
 export function RequirementMetaBadges({
@@ -18,7 +21,8 @@ export function RequirementMetaBadges({
   compact?: boolean
 }) {
   const actors = useTeamStore(state => state.actors)
-  const isBot = Boolean(assignee && actors.some(a => a.kind === 'bot' && a.displayName === assignee))
+  const matchedActor = assignee ? actors.find(a => a.displayName === assignee) : undefined
+  const isBot = matchedActor?.kind === 'bot'
 
   return (
     <>
@@ -27,11 +31,23 @@ export function RequirementMetaBadges({
         <Badge key={label} variant="outline" className="text-xs font-normal">{label}</Badge>
       ))}
       {assignee && (
-        <span className={compact ? 'inline-flex items-center gap-1 text-muted' : 'hidden max-w-20 items-center gap-1 truncate text-xs text-muted @min-[30rem]:inline-flex'}
+        <span className={compact ? 'inline-flex items-center gap-1 text-muted' : 'hidden max-w-28 items-center gap-1.5 truncate text-xs text-muted @min-[30rem]:inline-flex @min-[50rem]:max-w-40 @min-[72rem]:max-w-52'}
           title={`负责人：${assignee}`}>
-          {isBot
-            ? <Bot aria-hidden="true" className="size-3 shrink-0 text-accent" />
-            : <User aria-hidden="true" className="size-3 shrink-0" />}
+          {isBot ? (
+            <BotEngineIcon engine={matchedActor?.botEngine} className="size-3.5 shrink-0" />
+          ) : matchedActor ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
+                matchedActor.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
+              )}
+            >
+              {actorInitials(matchedActor.displayName)}
+            </span>
+          ) : (
+            <User aria-hidden="true" className="size-3 shrink-0" />
+          )}
           <span className="truncate">{assignee}</span>
         </span>
       )}

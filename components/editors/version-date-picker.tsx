@@ -21,8 +21,11 @@ export function VersionDatePicker({ id, value, min, onChange }: {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button id={id} type="button" variant="outline"
-          className={cn("w-full justify-start tabular-nums", !value && "")}>
-          <CalendarDays />{value || '选择日期'}
+          className={cn(
+            'w-full justify-start rounded-[var(--radius-field,0.75rem)] border border-[var(--field-border)] bg-[var(--field-well)] font-normal tabular-nums hover:border-[var(--field-border-hover)] hover:bg-[var(--field-well-hover)]',
+            !value && 'text-muted',
+          )}>
+          <CalendarDays className="text-muted" />{value || '选择日期'}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={8}

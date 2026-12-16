@@ -1,20 +1,22 @@
-import { AlertTriangle, FolderGit2, GitBranch, Info } from 'lucide-react'
+import { Table } from '@heroui/react/table'
+import { AlertTriangle, FolderGit2, GitBranch, GitCompareArrows, Info } from 'lucide-react'
 import { GROUPS } from '../../../lib/constants'
 import { notGitRepository } from '../../../lib/delivery-git'
 import { useGitChecks } from '../../../lib/git-checks'
 import type { Delivery } from '../../../lib/mygo'
 import { deliveryDirectoryLabels } from '../../../lib/project-directory-groups'
 import type { GitRequest } from '../../../lib/types'
+import { cn } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, pushTargetNeedsReview } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
-import { Table } from '@heroui/react/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
-import { DeliveryBranchEditor } from './delivery-branch-editor'
-import { DeliveryGitSummary } from './delivery-git-summary'
 import { InlineStatus } from '../shared/inline-status'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { StateLabel } from '../shared/status'
+import { DeliveryBranchEditor } from './delivery-branch-editor'
+import { DeliveryGitSummary } from './delivery-git-summary'
+import styles from './delivery-groups.module.scss'
 
 interface DeliveryGroupProps {
   scope: 'version' | 'requirement'
@@ -34,15 +36,16 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
   if (!groups.length) return null
   const grouped = groups.length > 1
 
-  return (
-    <Table className="@container/deliveries min-w-0">
+  const tableNode = (
+    <Table variant={scope === 'version' ? 'secondary' : 'primary'}
+      className={cn('@container/deliveries min-w-0', styles.reqTable, scope === 'version' && styles.versionTable)}>
       <Table.ScrollContainer>
         <Table.Content aria-label="关联项目" className="table-fixed">
           <Table.Header>
-            <Table.Column isRowHeader className="w-[36%]">{grouped ? '项目' : `${groups[0].label}项目`}</Table.Column>
-            <Table.Column className="w-22 @min-[32rem]/deliveries:w-26">交付状态</Table.Column>
+            <Table.Column isRowHeader className="w-48 @min-[36rem]/deliveries:w-64">项目</Table.Column>
+            <Table.Column className="w-28 @min-[36rem]/deliveries:w-32">交付状态</Table.Column>
             <Table.Column>开发分支</Table.Column>
-            {onGit && <Table.Column className="w-14 text-end"><span className="sr-only">Git 操作</span></Table.Column>}
+            {onGit && <Table.Column className="w-14 text-end">Git</Table.Column>}
           </Table.Header>
           <Table.Body>
             {groups.flatMap(group => {
@@ -65,10 +68,39 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
       </Table.ScrollContainer>
     </Table>
   )
+
+  if (scope !== 'version') return tableNode
+
+  return (
+    <div className="@container/deliveries min-w-0">
+      <div className="hidden @min-[34rem]/deliveries:block">{tableNode}</div>
+      <div className="divide-y divide-border-subtle overflow-hidden rounded-lg border border-border bg-surface @min-[34rem]/deliveries:hidden dark:bg-[var(--surface-lane)]">
+        {groups.flatMap(group => {
+          const directoryLabels = deliveryDirectoryLabels(group.projects)
+          return [
+            grouped && (
+              <div key={`m-group-${group.id}`} className="bg-[var(--surface-secondary)] px-3 py-1 text-[11px] font-medium text-muted">
+                {group.label}
+              </div>
+            ),
+            ...group.projects.map(delivery => (
+              <DeliveryMobileRow key={`m-${delivery.group}-${delivery.directoryId}`} scope={scope}
+                requirementId={requirementId} delivery={delivery} editable={editable}
+                directoryLabel={directoryLabels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} />
+            )),
+          ]
+        })}
+      </div>
+    </div>
+  )
 }
 
-function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject, onGit, editable, versionId }: Omit<DeliveryGroupProps, 'deliveries'> & {
-  delivery: Delivery, directoryLabel?: string,
+function useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit }: {
+  scope: 'version' | 'requirement'
+  requirementId: number
+  delivery: Delivery
+  directoryLabel?: string
+  onGit?: (request: GitRequest) => void
 }) {
   const update = useWorkspace(state => state.updateDeliveryField)
   const status = useGitChecks(state => state.checks[delivery.directoryId]?.status)
@@ -79,46 +111,111 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
   const directoryHint = directoryLabel ? `（${directoryLabel}）` : ''
   const projectLinkId = `${scope}-delivery-${requirementId}-${delivery.group}-${delivery.directoryId}`
   const openGit = () => onGit?.({
-    directoryId: delivery.directoryId,
-    name: delivery.projectName,
-    path: delivery.path,
-    requirementId,
-    delivery,
+    directoryId: delivery.directoryId, name: delivery.projectName, path: delivery.path, requirementId, delivery,
   })
+  return { update, status, issues, notices, unresolvedPush, showPath, directoryHint, projectLinkId, openGit }
+}
 
+function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, directoryHint, directoryLabel, openGit }: {
+  delivery: Delivery, scope: 'version' | 'requirement', statusIssues?: string, issues: string[], notices: string[]
+  directoryHint: string, directoryLabel?: string, openGit: () => void
+}) {
+  return (
+    <ProjectIconAction
+      label={`核对 ${delivery.projectName} 的 Git 状态${issues.length ? `（${issues.length} 项异常）` : notices.length ? `（提示：${notices.join('；')}）` : ''}${directoryHint}`}
+      size={issues.length ? 'xs' : 'icon-sm'} disabled={scope === 'requirement' && statusIssues === notGitRepository}
+      aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
+      className={issues.length ? 'gap-1 px-1.5 text-xs tabular-nums text-danger' : 'text-muted'}
+      onClick={event => { event.currentTarget.focus({ preventScroll: true }); openGit() }}>
+      {issues.length ? <><AlertTriangle aria-hidden="true" /><span className="max-w-5 truncate">{issues.length}</span></>
+        : notices.length ? <Info aria-hidden="true" /> : <GitCompareArrows aria-hidden="true" />}
+    </ProjectIconAction>
+  )
+}
+
+function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onProject, onGit, editable }: Omit<DeliveryGroupProps, 'deliveries'> & {
+  delivery: Delivery, directoryLabel?: string,
+}) {
+  const meta = useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit })
+  return (
+    <div className="space-y-1 px-2.5 py-2">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          {onProject ? (
+            <Button id={`${meta.projectLinkId}-m`} type="button" variant="ghost" size="xs"
+              className="-ms-1.5 h-7 min-w-0 justify-start px-1.5 text-start"
+              onClick={() => onProject(delivery.projectId, `${meta.projectLinkId}-m`)}>
+              <FolderGit2 aria-hidden="true" className="mx-0 size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate font-medium">{delivery.projectName}</span>
+            </Button>
+          ) : (
+            <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium">
+              <FolderGit2 aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate">{delivery.projectName}</span>
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {editable ? (
+            <InlineStatus label={`修改 ${delivery.projectName} 的交付状态${meta.directoryHint}`} state={delivery.state}
+              onSave={value => meta.update(requirementId, delivery, 'state', value)} />
+          ) : <StateLabel state={delivery.state} />}
+          {onGit && (
+            <DeliveryGitButton delivery={delivery} scope={scope} statusIssues={meta.status?.issue}
+              issues={meta.issues} notices={meta.notices} directoryHint={meta.directoryHint}
+              directoryLabel={directoryLabel} openGit={meta.openGit} />
+          )}
+        </div>
+      </div>
+      <div className="ps-0.5">
+        {editable ? (
+          <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
+            currentBranch={meta.status?.branch} directoryHint={meta.directoryHint} />
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <GitBranch aria-hidden="true" className="size-3 shrink-0" />
+            <span className="truncate font-mono">{delivery.branch || '分支待绑定'}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject, onGit, editable, versionId }: Omit<DeliveryGroupProps, 'deliveries'> & {
+  delivery: Delivery, directoryLabel?: string,
+}) {
+  const meta = useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit })
   const projectLabel = (
     <>
       <FolderGit2 aria-hidden="true" className="mx-0 size-3.5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 wrap-anywhere">{delivery.projectName}</span>
     </>
   )
-
   return (
     <Table.Row id={`${delivery.group}-${delivery.directoryId}`} textValue={delivery.projectName}>
       <Table.Cell>
         <div className="flex items-center gap-1">
           {onProject ? (
-            <Button id={projectLinkId} type="button" variant="ghost" size="xs"
-              aria-label={`打开项目 ${delivery.projectName}${directoryHint}`}
-              aria-description={showPath ? delivery.path : undefined}
+            <Button id={meta.projectLinkId} type="button" variant="ghost" size="xs"
+              aria-label={`打开项目 ${delivery.projectName}${meta.directoryHint}`}
+              aria-description={meta.showPath ? delivery.path : undefined}
               className="-ms-1 min-w-0 justify-start px-2 text-start whitespace-normal"
-              onClick={() => onProject(delivery.projectId, projectLinkId)}>
-              {projectLabel}
-            </Button>
+              onClick={() => onProject(delivery.projectId, meta.projectLinkId)}>{projectLabel}</Button>
           ) : <span className="inline-flex min-h-6 items-center gap-1 px-1 text-xs font-medium">{projectLabel}</span>}
-          {!onGit && issues.length > 0 && (
+          {!onGit && meta.issues.length > 0 && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-danger">
-              <AlertTriangle aria-hidden="true" className="size-3" />{issues.length}<span className="sr-only"> 项异常</span>
+              <AlertTriangle aria-hidden="true" className="size-3" />{meta.issues.length}<span className="sr-only"> 项异常</span>
             </span>
           )}
-          {!onGit && !issues.length && notices.length > 0 && (
-            <span title={notices.join('；')} className="inline-flex shrink-0 items-center text-muted">
-              <Info aria-hidden="true" className="size-3" /><span className="sr-only">{notices.join('；')}</span>
+          {!onGit && !meta.issues.length && meta.notices.length > 0 && (
+            <span title={meta.notices.join('；')} className="inline-flex shrink-0 items-center text-muted">
+              <Info aria-hidden="true" className="size-3" /><span className="sr-only">{meta.notices.join('；')}</span>
             </span>
           )}
         </div>
-        {unresolvedPush && <p className="px-1 text-xs text-danger">推送目标待确认</p>}
-        {showPath && (
+        {meta.unresolvedPush && <p className="px-1 text-xs text-danger">推送目标待确认</p>}
+        {meta.showPath && (
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
               <p tabIndex={0} className="truncate rounded-sm px-1 text-xs text-muted-foreground focus-visible:outline-ring">
@@ -131,13 +228,14 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
       </Table.Cell>
       <Table.Cell className="[&_[data-slot=button]]:px-1">
         {editable ? (
-          <InlineStatus label={`修改 ${delivery.projectName} 的交付状态${directoryHint}`} state={delivery.state}
-            onSave={value => update(requirementId, delivery, 'state', value)} />
+          <InlineStatus label={`修改 ${delivery.projectName} 的交付状态${meta.directoryHint}`} state={delivery.state}
+            onSave={value => meta.update(requirementId, delivery, 'state', value)} />
         ) : <span className="px-1 text-xs"><StateLabel state={delivery.state} /></span>}
       </Table.Cell>
       <Table.Cell>
         {editable ? (
-          <DeliveryBranchEditor requirementId={requirementId} delivery={delivery} currentBranch={status?.branch} directoryHint={directoryHint} />
+          <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
+            currentBranch={meta.status?.branch} directoryHint={meta.directoryHint} />
         ) : (
           <span className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground" title={delivery.branch}>
             <GitBranch aria-hidden="true" className="size-3 shrink-0" />
@@ -145,21 +243,14 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
           </span>
         )}
         {scope === 'requirement' && versionId !== undefined && (
-          <DeliveryGitSummary requirementId={requirementId} versionId={versionId} delivery={delivery} status={status} />
+          <DeliveryGitSummary requirementId={requirementId} versionId={versionId} delivery={delivery} status={meta.status} />
         )}
       </Table.Cell>
       {onGit && (
         <Table.Cell className="text-end">
-          <ProjectIconAction label={`核对 ${delivery.projectName} 的 Git 状态${issues.length ? `（${issues.length} 项异常）` : notices.length ? `（提示：${notices.join('；')}）` : ''}${directoryHint}`}
-            size={issues.length ? 'xs' : 'icon-sm'} disabled={scope === 'requirement' && status?.issue === notGitRepository}
-            aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
-            className={issues.length
-              ? 'w-full gap-1 px-0 text-xs tabular-nums text-danger'
-              : 'text-muted'}
-            onClick={event => { event.currentTarget.focus({ preventScroll: true }); openGit() }}>
-            {issues.length ? <><AlertTriangle aria-hidden="true" /><span className="max-w-5 truncate">{issues.length}</span></>
-              : notices.length ? <Info aria-hidden="true" /> : <GitBranch aria-hidden="true" />}
-          </ProjectIconAction>
+          <DeliveryGitButton delivery={delivery} scope={scope} statusIssues={meta.status?.issue}
+            issues={meta.issues} notices={meta.notices} directoryHint={meta.directoryHint}
+            directoryLabel={directoryLabel} openGit={meta.openGit} />
         </Table.Cell>
       )}
     </Table.Row>

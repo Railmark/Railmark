@@ -229,7 +229,10 @@ export function TeamMembersPage() {
               <span>成员</span>
               <span>所属小团队</span>
               <span>状态</span>
-              <span className="text-end">{visibleHumans.some(m => isAdmin && m.role !== 'owner') ? '角色与操作' : '角色'}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span>角色</span>
+                {visibleHumans.some(m => isAdmin && m.role !== 'owner') && <span>操作</span>}
+              </span>
             </div>
             <Separator className="hidden @min-[48rem]:block" />
             <div role="list" className="divide-y divide-border">

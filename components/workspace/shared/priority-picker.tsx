@@ -1,7 +1,7 @@
 'use client'
 
 import { Dropdown } from '@heroui/react/dropdown'
-import { AlertCircle, Minus, SignalHigh, SignalLow, SignalMedium } from 'lucide-react'
+import { AlertCircle, ArrowDown, Minus, SignalHigh, SignalMedium } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PRIORITIES, priorityLabel } from '../../../lib/constants'
 import type { Requirement } from '../../../lib/mygo'
@@ -11,12 +11,12 @@ import { Button } from '../../ui/button'
 import { Spinner } from '../../ui/spinner'
 import { useAsyncAction } from './use-async-action'
 
-const priorityMeta: Record<string, { Icon: LucideIcon, className: string }> = {
-  urgent: { Icon: AlertCircle, className: 'text-danger' },
-  high: { Icon: SignalHigh, className: 'text-warning' },
-  medium: { Icon: SignalMedium, className: 'text-foreground' },
-  low: { Icon: SignalLow, className: 'text-muted' },
-  none: { Icon: Minus, className: 'text-muted/60' },
+const priorityMeta: Record<string, { Icon: LucideIcon, className: string, pillClass: string, short: string }> = {
+  urgent: { Icon: AlertCircle, className: 'text-danger', pillClass: 'bg-danger-soft text-danger-soft-foreground', short: '紧急' },
+  high: { Icon: SignalHigh, className: 'text-warning', pillClass: 'bg-warning-soft text-warning-soft-foreground', short: '高' },
+  medium: { Icon: SignalMedium, className: 'text-foreground', pillClass: 'bg-default/60 text-muted', short: '中' },
+  low: { Icon: ArrowDown, className: 'text-foreground/70', pillClass: 'bg-default/40 text-muted', short: '低' },
+  none: { Icon: Minus, className: 'text-muted/75', pillClass: 'bg-transparent px-1.5 text-muted/75 hover:bg-default/50', short: '无' },
 }
 
 export function PriorityGlyph({ priority, className }: { priority: string, className?: string }) {
@@ -26,21 +26,23 @@ export function PriorityGlyph({ priority, className }: { priority: string, class
 
 export function PriorityLabel({ priority }: { priority: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
+    <span className={cn('inline-flex items-center gap-1.5 text-xs', priority === 'none' && 'text-muted')}>
       <PriorityGlyph priority={priority} />
       <span>{priorityLabel(priority)}</span>
     </span>
   )
 }
 
-export function PriorityPicker({ requirement, compact = false, className }: {
+export function PriorityPicker({ requirement, compact = false, pill = false, className }: {
   requirement: Requirement
   compact?: boolean
+  pill?: boolean
   className?: string
 }) {
   const updateMeta = useWorkspace(state => state.updateRequirementMeta)
   const { busy, error, run } = useAsyncAction()
   const current = requirement.priority || 'none'
+  const meta = priorityMeta[current] ?? priorityMeta.none
 
   function save(next: string): void {
     if (next === current) return
@@ -54,10 +56,16 @@ export function PriorityPicker({ requirement, compact = false, className }: {
   return (
     <div className="min-w-0">
       <Dropdown>
-        <Button type="button" variant="ghost" size={compact ? 'icon-sm' : 'xs'} disabled={busy}
-          aria-label={`修改优先级（当前：${priorityLabel(current)}）`} title={`优先级：${priorityLabel(current)}`}
-          className={className}>
-          {busy ? <Spinner /> : compact ? <PriorityGlyph priority={current} /> : <PriorityLabel priority={current} />}
+        <Button
+          type="button"
+          variant="ghost"
+          size={pill ? 'xs' : compact ? 'icon-sm' : 'xs'}
+          disabled={busy}
+          aria-label={`修改优先级（当前：${priorityLabel(current)}）`}
+          title={`优先级：${priorityLabel(current)}`}
+          className={pill ? cn('h-5 min-w-10 justify-center rounded-full px-2 text-[11px] font-medium', meta.pillClass, className) : className}
+        >
+          {busy ? <Spinner /> : pill ? (current === 'none' ? <PriorityGlyph priority="none" /> : meta.short) : compact ? <PriorityGlyph priority={current} /> : <PriorityLabel priority={current} />}
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu aria-label="选择优先级" selectionMode="single" selectedKeys={[current]}

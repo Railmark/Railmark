@@ -2,7 +2,7 @@ import { Chip } from '@heroui/react/chip'
 import { Description } from '@heroui/react/description'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
-import { ArrowLeft, ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
+import { ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -13,6 +13,7 @@ import { Card } from '../../ui/card'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../../ui/item'
 import { Separator } from '../../ui/separator'
 import { EmptyPanel } from '../shared/empty-panel'
+import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { SectionHeader } from '../shared/section-header'
 import { Status } from '../shared/status'
@@ -35,7 +36,7 @@ interface ProjectDetailProps {
 }
 
 export function ProjectDetail(props: ProjectDetailProps) {
-  const { project, requirements, versions, onBack, backLabel, activeDirectoryId, onRename, onAddDirectory, onRequirement, onGit, importing } = props
+  const { project, requirements, versions, activeDirectoryId, onRename, onAddDirectory, onRequirement, onGit, importing } = props
   const associations = Map.groupBy(requirements.filter(req => req.projects.some(item => item.projectId === project.id)),
     req => req.versionId)
   const totalLinked = [...associations.values()].reduce((sum, list) => sum + list.length, 0)
@@ -50,10 +51,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
 
   return (
     <article className="@container rm-enter space-y-5">
-      <header className="space-y-1.5 pb-1">
-        <Button type="button" variant="ghost" size="xs" onClick={onBack} className="-ms-2 text-muted hover:text-foreground">
-          <ArrowLeft aria-hidden="true" />{backLabel}
-        </Button>
+      <header className="pb-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 data-detail-heading tabIndex={-1}
             className="min-w-0 flex-1 text-lg font-semibold tracking-tight wrap-anywhere outline-none">
@@ -74,7 +72,8 @@ export function ProjectDetail(props: ProjectDetailProps) {
 
       <ProjectConventionsCard project={project} onEdit={onRename} />
 
-      <section aria-labelledby="project-directories" className="space-y-2">
+      <div className="grid grid-cols-1 items-start gap-5 @min-[76rem]:grid-cols-[minmax(22rem,0.95fr)_minmax(0,1.45fr)]">
+        <section aria-labelledby="project-directories" className="min-w-0 space-y-2">
         <SectionHeader
           id="project-directories"
           title={localGit ? '本地目录' : '仓库绑定'}
@@ -87,7 +86,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
             </Button>
           ) : undefined}
         />
-        <Card variant="default" className="gap-0 overflow-hidden border border-border p-0 shadow-none">
+        <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
           <ItemGroup className="gap-0 divide-y divide-border">
             {project.directories.map(dir => {
               const active = activeDirectoryId === dir.id
@@ -145,7 +144,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         </Card>
       </section>
 
-      <section aria-labelledby="project-requirements" className="space-y-2.5">
+        <section aria-labelledby="project-requirements" className="min-w-0 space-y-2.5">
         <SectionHeader
           id="project-requirements"
           title="关联版本与需求"
@@ -166,15 +165,18 @@ export function ProjectDetail(props: ProjectDetailProps) {
                       <Chip.Label className="tabular-nums">{list.length}</Chip.Label>
                     </Chip>
                   </div>
-                  <Card variant="default" className="gap-0 overflow-hidden border border-border p-1.5 shadow-none">
-                    <ListBox aria-labelledby={`project-version-${version.id}`} selectionMode="none" className="bg-transparent p-0">
+                  <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
+                    <ListBox aria-labelledby={`project-version-${version.id}`} selectionMode="none" className="divide-y divide-border/70 bg-transparent p-0">
                       {list.map(req => {
                         const links = req.projects.filter(link => link.projectId === project.id)
                         const branches = [...new Set(links.map(link => link.branch || '分支待绑定'))].join(' · ')
                         return (
-                          <ListBox.Item key={req.id} id={req.id} textValue={req.title} onAction={() => onRequirement(req)}>
+                          <ListBox.Item key={req.id} id={req.id} textValue={req.title} className="rounded-none px-3.5 py-2.5" onAction={() => onRequirement(req)}>
                             <div id={`project-requirement-${req.id}`} className="min-w-0 flex-1">
-                              <Label className="block max-w-full wrap-anywhere font-medium">{req.title}</Label>
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <IssueKeyBadge issueKey={req.key} />
+                                <Label className="min-w-0 flex-1 wrap-anywhere font-medium">{req.title}</Label>
+                              </div>
                               <Description className="block font-mono wrap-anywhere" title={branches}>
                                 <span className="sr-only">{requirementStateLabel(req.state)}，</span>
                                 {branches}
@@ -203,6 +205,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
           />
         )}
       </section>
+      </div>
 
       {removing && <RemoveProjectDialog target={removing} onClose={() => setRemoving(undefined)}
         restoreFocus={() => {

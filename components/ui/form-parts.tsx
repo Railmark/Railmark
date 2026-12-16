@@ -17,7 +17,7 @@ export function Field({ id, label, hint, description, required, children }: {
   const labelNode = (
     <FieldLabel id={`${id}-label`} htmlFor={id} className="items-center">
       {label}
-      {required && <span aria-hidden="true" className="text-danger">*</span>}
+      {required && <span aria-hidden="true" className="ms-0.5 text-danger">*</span>}
     </FieldLabel>
   )
   return (

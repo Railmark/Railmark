@@ -18,9 +18,12 @@ export function DialogContent({ children, className, showCloseButton = true, onO
   } & Pick<ComponentProps<typeof Modal.Container>, 'size' | 'scroll'>) {
   return <Modal.Backdrop isDismissable={!onInteractOutside}>
     <Modal.Container size={size} scroll={scroll}>
-      <DialogSurface className={className} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus}
-        onKeyDownCapture={(event: React.KeyboardEvent<HTMLElement>) => onEscapeKeyDown?.(event.nativeEvent)} {...props}>
-        {children}
+      <DialogSurface className={className} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>
+        <div className="contents" onKeyDownCapture={event => {
+          if (event.key === 'Escape') onEscapeKeyDown?.(event.nativeEvent)
+        }}>
+          {children}
+        </div>
         {showCloseButton && <Modal.CloseTrigger aria-label="关闭"><X aria-hidden="true" /></Modal.CloseTrigger>}
       </DialogSurface>
     </Modal.Container>

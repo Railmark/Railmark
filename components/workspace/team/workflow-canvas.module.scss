@@ -6,7 +6,7 @@
 
   position: relative;
   display: flex;
-  block-size: clamp(360px, calc(100dvh - 230px), 520px);
+  block-size: clamp(300px, calc(100dvh - 260px), 400px);
   inline-size: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -18,7 +18,7 @@
   }
 
   @media (min-width: 48rem) {
-    block-size: clamp(480px, calc(100dvh - 168px), 680px);
+    block-size: clamp(400px, calc(100dvh - 185px), 880px);
   }
 
   :global(.dark) &,
@@ -108,6 +108,9 @@
 }
 
 .loopHandle {
+  inset-inline-start: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, 50%);
   inline-size: 6px;
   block-size: 6px;
   border: 1.5px solid var(--surface);

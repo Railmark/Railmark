@@ -28,9 +28,8 @@
 }
 
 .subissueTray {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--rm-radius-xl);
-  background: var(--surface-lane);
+  border-inline-start: 2px solid var(--border-subtle);
+  padding-inline-start: 0.625rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,7 +3,7 @@
 import { Chip } from '@heroui/react/chip'
 import { Switch } from '@heroui/react/switch'
 import { ArrowRight, Brain, Component, Cpu, GitFork, MousePointerClick, Pencil, Sparkles, Terminal, Trash2, Zap } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { BOT_REASONING_META, formatReasoningEffortBadge } from '../../../lib/cloud/bot-model-options'
 import { getBotRoleDisplay, getBotSkillNames } from '../../../lib/cloud/bot-templates'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
@@ -58,6 +58,19 @@ export function BotCard({
   const squadAriaLabel = botSquads.length > 0 ? `已编入 ${botSquads.length} 个小团队：${squadNames}` : '未编入小团队'
   const promptPreview = summarizeBotPrompt(bot.botPrompt)
   const [expandedPrompt, setExpandedPrompt] = useState(false)
+  const [promptClipped, setPromptClipped] = useState(false)
+  const promptRef = useRef<HTMLParagraphElement>(null)
+
+  useLayoutEffect(() => {
+    const el = promptRef.current
+    if (!el || expandedPrompt) return
+    const check = () => setPromptClipped(el.scrollHeight > el.clientHeight + 1)
+    check()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(check)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [promptPreview, expandedPrompt])
 
   return (
     <Card
@@ -69,15 +82,8 @@ export function BotCard({
       <div className="min-w-0 space-y-3">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className={styles.avatarWrap}>
-              <div className={styles.avatarInner}>
-                <BotEngineAvatar engine={bot.botEngine} size="md" />
-              </div>
-              <span
-                aria-hidden="true"
-                data-enabled={bot.enabled ? 'true' : 'false'}
-                className={styles.statusDot}
-              />
+            <div className={cn(styles.avatarInner, 'shrink-0')}>
+              <BotEngineAvatar engine={bot.botEngine} size="md" />
             </div>
             <div className="min-w-0">
               <h2 className={cn(styles.botTitle, 'truncate text-sm font-semibold')}>{bot.displayName}</h2>
@@ -171,7 +177,7 @@ export function BotCard({
                 <Terminal aria-hidden="true" className="size-3" />
                 执行规则
               </span>
-              {promptPreview.length > 48 && (
+              {(promptClipped || expandedPrompt) && (
                 <button
                   type="button"
                   aria-expanded={expandedPrompt}
@@ -183,6 +189,7 @@ export function BotCard({
               )}
             </div>
             <p
+              ref={promptRef}
               title={promptPreview || undefined}
               className={cn(
                 'text-xs leading-relaxed',
@@ -211,7 +218,7 @@ export function BotCard({
                 onClick={onOpenSquads}
               >
                 {botSquads.length > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[var(--default)]/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground/85">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--default)]/70 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/85">
                     <Component aria-hidden="true" className="size-3 shrink-0 text-muted" />
                     <span className="truncate">
                       {botSquads[0].issuePrefix}

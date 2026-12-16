@@ -42,3 +42,47 @@
     margin var(--dur-panel) var(--ease-workspace),
     opacity var(--dur-press) var(--ease-exit);
 }
+
+/* 焦点环仅键盘可见，鼠标点击不残留亮蓝框；聚焦态统一使用主题靛蓝细环。 */
+:where(
+  button,
+  a,
+  [role='button'],
+  [role='tab'],
+  [data-slot='button'],
+  .button,
+  .toggle-button,
+  [data-slot='sidebar-menu-button']
+):focus:not(:focus-visible):not([data-focus-visible='true']) {
+  outline: none;
+  box-shadow: none;
+}
+
+:where(
+  button,
+  [role='button'],
+  [role='tab'],
+  [data-slot='button'],
+  .button,
+  .toggle-button,
+  [data-slot='sidebar-menu-button']
+):is(:focus-visible, [data-focus-visible='true']) {
+  outline: 1.5px solid color-mix(in oklab, var(--focus) 78%, transparent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+/* 输入框/文本域与 HeroUI Checkbox 圆角一致性 */
+.textarea:is(:focus-within, [data-focused='true']),
+.input:is(:focus-within, [data-focused='true']) {
+  border-color: var(--focus);
+  outline: none;
+  box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--focus) 18%, transparent);
+}
+
+[data-slot='checkbox-control'],
+[data-slot='checkbox-control']::before,
+.checkbox__control,
+.checkbox__control::before {
+  border-radius: 0.25rem !important;
+}

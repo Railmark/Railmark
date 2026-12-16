@@ -1,7 +1,7 @@
 'use client'
 
 import { Dropdown } from '@heroui/react/dropdown'
-import { Check, ChevronsUpDown, Cloud, Laptop, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, Cloud, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ROLE_LABELS } from '../../../lib/cloud/workflow-templates'
@@ -43,14 +43,14 @@ export function TeamSwitcher() {
   }
 
   return (
-    <div className="mb-1.5 group-data-[collapsible=icon]:mb-2 group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+    <div className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
       <Dropdown>
-        <Button type="button" variant="secondary" size="sm"
+        <Button type="button" variant="ghost" size="sm"
           title={`${active?.name ?? '个人研发空间'}（点击切换工作空间）`}
           aria-label={`工作空间：${active?.name ?? '个人研发空间'}`}
-          className="h-9 w-full justify-between gap-2 px-2.5 text-start font-medium text-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border group-data-[collapsible=icon]:border-border/80 group-data-[collapsible=icon]:bg-surface group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-default">
+          className="h-9 w-full justify-between gap-2 rounded-lg px-2 text-start font-medium text-foreground hover:bg-default/65 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border/80 bg-surface px-1 font-mono text-[11px] font-semibold text-foreground group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0">
+            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[11px] font-semibold text-foreground group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0">
               {active?.issuePrefix ?? 'RM'}
             </span>
             <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? '个人研发空间'}</span>
@@ -69,7 +69,7 @@ export function TeamSwitcher() {
             <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted" />
           </span>
         </Button>
-        <Dropdown.Popover placement="bottom start">
+        <Dropdown.Popover placement="top start" className="min-w-64">
           <Dropdown.Menu aria-label="切换工作空间" selectionMode="single"
             selectedKeys={active ? [`team:${active.id}`] : []}
             onAction={key => {
@@ -80,32 +80,34 @@ export function TeamSwitcher() {
             }}>
             <Dropdown.Section>
               {teams.map(team => (
-                <Dropdown.Item key={`team:${team.id}`} id={`team:${team.id}`} textValue={team.name}>
+                <Dropdown.Item key={`team:${team.id}`} id={`team:${team.id}`} textValue={team.name}
+                  className="rounded-lg data-[selected=true]:bg-default/70">
                   <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
-                      {team.source === 'cloud'
-                        ? <Cloud aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
-                        : <Laptop aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
+                      <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[10px] font-semibold text-foreground">
+                        {team.issuePrefix ?? 'RM'}
+                      </span>
                       <span className="truncate">{team.name}</span>
+                      {team.source === 'cloud' && <Cloud aria-hidden="true" className="size-3 shrink-0 text-accent" />}
                     </span>
-                    <span className="shrink-0 text-[11px] text-muted">{ROLE_LABELS[team.role]}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span className="text-[11px] text-muted">{ROLE_LABELS[team.role]}</span>
+                      <Check aria-hidden="true" className={active?.id === team.id ? 'size-3.5 text-foreground opacity-100' : 'size-3.5 opacity-0'} />
+                    </span>
                   </span>
-                  <Dropdown.ItemIndicator>
-                    {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
-                  </Dropdown.ItemIndicator>
                 </Dropdown.Item>
               ))}
             </Dropdown.Section>
             <Separator className="my-1" />
             <Dropdown.Section>
               <Dropdown.Item key="action:new" id="action:new" textValue="新建工作空间">
-                <span className="inline-flex items-center gap-1.5 text-foreground">
-                  <Plus aria-hidden="true" className="size-3.5" />新建工作空间
+                <span className="inline-flex items-center gap-2 text-foreground">
+                  <Plus aria-hidden="true" className="size-3.5 shrink-0" />新建工作空间
                 </span>
               </Dropdown.Item>
               <Dropdown.Item key="action:auth" id="action:auth" textValue="云端账号">
-                <span className="inline-flex items-center gap-1.5 text-muted">
-                  <Cloud aria-hidden="true" className={`size-3.5 ${user ? 'text-success' : ''}`} />
+                <span className="inline-flex items-center gap-2 text-muted">
+                  <Cloud aria-hidden="true" className={`size-3.5 shrink-0 ${user ? 'text-success' : ''}`} />
                   {user ? `云端已登录 (${user.name})` : cloudConfigured ? '登录云端 (邮箱 / GitHub / Google)' : '云端配置与登录'}
                 </span>
               </Dropdown.Item>

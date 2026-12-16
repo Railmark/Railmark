@@ -8,6 +8,7 @@ import { useTeamStore } from '../../../lib/cloud/team-store'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { BotEngineIcon } from '../team/bot-engine-avatar'
+import { actorInitials } from '../team/squad-actor-picker'
 
 export function ActorPicker({
   value,
@@ -41,6 +42,16 @@ export function ActorPicker({
         )}>
         {isBot ? (
           <BotEngineIcon engine={matched?.botEngine} className="size-3.5 shrink-0" />
+        ) : matched ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
+              matched.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
+            )}
+          >
+            {actorInitials(matched.displayName)}
+          </span>
         ) : (
           <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
         )}
@@ -69,7 +80,15 @@ export function ActorPicker({
               {humans.map(actor => (
                 <Dropdown.Item key={`actor:${actor.id}`} id={`actor:${actor.id}`} textValue={actor.displayName}>
                   <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
+                        actor.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
+                      )}
+                    >
+                      {actorInitials(actor.displayName)}
+                    </span>
                     <span className="truncate">{actor.displayName}</span>
                     {!actor.userId && <span className="shrink-0 text-[10px] text-muted">占位</span>}
                   </span>

@@ -20,11 +20,11 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
   return (
     <>
       {hasContent ? (
-        <dl className="divide-y">
+        <dl className="space-y-3">
           {content.filter(([, value]) => value.trim()).map(([label, value]) => (
-            <div key={label} className="py-2 first:pt-0 last:pb-0">
-              <dt className="mb-1 font-medium">{label}</dt>
-              <dd className="rm-prose text-sm leading-relaxed whitespace-pre-wrap text-muted">{value}</dd>
+            <div key={label}>
+              <dt className="mb-0.5 text-xs font-medium text-muted">{label}</dt>
+              <dd className="rm-prose max-w-[82ch] text-sm leading-relaxed whitespace-pre-wrap text-foreground">{value}</dd>
             </div>
           ))}
         </dl>

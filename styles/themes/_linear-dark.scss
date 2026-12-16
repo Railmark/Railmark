@@ -1,105 +1,105 @@
-/* Linear 暗色基色（theme-id: linear-dark）：5 层深炭石墨阶梯 h=268 与 Linear 亮靛紫主色 h=273 */
+/* Linear 暗色基色（theme-id: linear-dark）：5 层炭石墨阶梯 h=268 + Linear 亮靛紫主色 h=273 + 实色暗灰发丝线 */
 :root.dark:not([data-palette]),
 :root[data-theme='dark']:not([data-palette]),
 :root[data-palette='linear-dark'] {
   color-scheme: dark;
 
-  /* 5-tier Linear Charcoal Elevation Ladder: L0 外框 → L1 侧栏/泳道 → L2 主画布 → L3 卡片/次级面 → L4 浮层 */
-  --background: oklch(12.8% 0.004 268);
-  --background-secondary: oklch(15.0% 0.005 268);
-  --background-tertiary: oklch(17.6% 0.005 268);
+  /* 5-tier Linear Charcoal Elevation Ladder: L0 外框 → L1 下沉泳道/子抽屉 → L2 主画布 → L3 卡片/列表 → L4 分组头/次级面 → 浮层 */
+  --background: oklch(17.5% 0.006 268);
+  --background-secondary: oklch(19.5% 0.007 268);
+  --background-tertiary: oklch(22.2% 0.007 268);
   --surface-sidebar: transparent;
-  --surface-canvas: oklch(16.2% 0.005 268);
-  --surface: oklch(19.0% 0.005 268);
-  --surface-secondary: oklch(21.6% 0.006 268);
-  --surface-tertiary: oklch(24.2% 0.006 268);
-  --surface-hover: oklch(21.2% 0.006 268);
-  --surface-lane: oklch(14.8% 0.005 268);
-  --surface-row-hover: oklch(100% 0 0 / 0.048);
-  --surface-card-hover: oklch(20.8% 0.006 268);
-  --overlay: oklch(20.6% 0.006 268);
+  --surface-canvas: oklch(21.5% 0.007 268);
+  --surface: oklch(24.8% 0.008 268);
+  --surface-secondary: oklch(27.8% 0.009 268);
+  --surface-tertiary: oklch(30.2% 0.010 268);
+  --surface-hover: oklch(27.2% 0.009 268);
+  --surface-lane: oklch(19.5% 0.007 268);
+  --surface-row-hover: oklch(100% 0 0 / 0.055);
+  --surface-card-hover: oklch(26.6% 0.009 268);
+  --overlay: oklch(26.8% 0.009 268);
 
-  /* 低眩光柔白前景与高可读冷灰次级文字 */
-  --foreground: oklch(94.2% 0.004 268);
+  /* 低眩光柔白前景与清晰次级/占位文字 */
+  --foreground: oklch(94.8% 0.004 268);
   --surface-foreground: var(--foreground);
   --surface-secondary-foreground: var(--foreground);
   --surface-tertiary-foreground: var(--foreground);
   --overlay-foreground: var(--foreground);
   --field-foreground: var(--foreground);
-  --muted: oklch(65.5% 0.008 268);
-  --field-placeholder: oklch(57.5% 0.008 268);
+  --muted: oklch(73.5% 0.009 268);
+  --field-placeholder: oklch(65.5% 0.009 268);
   --link: var(--foreground);
 
   /* 交互底与分段控制器 */
-  --default: oklch(23.4% 0.006 268);
-  --default-hover: oklch(26.8% 0.007 268);
+  --default: oklch(30.5% 0.010 268);
+  --default-hover: oklch(34.0% 0.011 268);
   --default-foreground: var(--foreground);
-  --default-soft: oklch(100% 0 0 / 0.06);
-  --default-soft-hover: oklch(100% 0 0 / 0.095);
+  --default-soft: oklch(100% 0 0 / 0.075);
+  --default-soft-hover: oklch(100% 0 0 / 0.115);
   --default-soft-foreground: var(--foreground);
-  --segment: oklch(29.8% 0.008 268);
+  --segment: oklch(36.8% 0.011 268);
   --segment-foreground: var(--foreground);
 
   /* 主色：Linear 亮靛紫 */
-  --accent: oklch(0.585 0.168 273);
+  --accent: oklch(0.562 0.168 273);
   --accent-foreground: oklch(99% 0.002 268);
-  --accent-hover: oklch(0.635 0.168 273);
+  --accent-hover: oklch(0.608 0.168 273);
   --focus: oklch(0.665 0.162 273);
-  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
-  --accent-soft-hover: color-mix(in oklab, var(--accent) 23%, transparent);
-  --accent-soft-foreground: oklch(80% 0.11 273);
+  --accent-soft: color-mix(in oklab, var(--accent) 18%, transparent);
+  --accent-soft-hover: color-mix(in oklab, var(--accent) 25%, transparent);
+  --accent-soft-foreground: oklch(83% 0.11 273);
 
   /* 语义状态色 */
   --success: oklch(0.67 0.145 155);
   --success-foreground: oklch(16% 0.02 155);
   --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
-  --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
-  --success-soft-hover: color-mix(in oklab, var(--success) 21%, transparent);
-  --success-soft-foreground: oklch(79% 0.115 155);
+  --success-soft: color-mix(in oklab, var(--success) 16%, transparent);
+  --success-soft-hover: color-mix(in oklab, var(--success) 22%, transparent);
+  --success-soft-foreground: oklch(82% 0.115 155);
 
   --warning: oklch(0.79 0.135 76);
   --warning-foreground: oklch(18% 0.02 76);
   --warning-hover: color-mix(in oklab, var(--warning) 90%, var(--warning-foreground) 10%);
-  --warning-soft: color-mix(in oklab, var(--warning) 15%, transparent);
-  --warning-soft-hover: color-mix(in oklab, var(--warning) 21%, transparent);
-  --warning-soft-foreground: oklch(84% 0.115 76);
+  --warning-soft: color-mix(in oklab, var(--warning) 16%, transparent);
+  --warning-soft-hover: color-mix(in oklab, var(--warning) 22%, transparent);
+  --warning-soft-foreground: oklch(86% 0.115 76);
 
   --danger: oklch(0.62 0.195 25);
   --danger-foreground: oklch(99% 0.002 25);
   --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--danger-foreground) 10%);
-  --danger-soft: color-mix(in oklab, var(--danger) 16%, transparent);
-  --danger-soft-hover: color-mix(in oklab, var(--danger) 22%, transparent);
-  --danger-soft-foreground: oklch(80% 0.13 25);
+  --danger-soft: color-mix(in oklab, var(--danger) 18%, transparent);
+  --danger-soft-hover: color-mix(in oklab, var(--danger) 24%, transparent);
+  --danger-soft-foreground: oklch(83% 0.13 25);
 
-  /* 半透明发丝线边框与顶部微高光阴影 */
-  --border: oklch(100% 0 0 / 0.095);
-  --border-subtle: oklch(100% 0 0 / 0.055);
-  --separator: oklch(100% 0 0 / 0.068);
-  --shell-border: oklch(100% 0 0 / 0.085);
-  --sidebar-border: oklch(100% 0 0 / 0.055);
-  --backdrop: rgba(4, 5, 8, 0.7);
+  /* 实色石墨发丝线边框：防止 border-border/70 等透明叠乘在暗底上隐形 */
+  --border: oklch(38.0% 0.012 268);
+  --border-subtle: oklch(31.5% 0.010 268);
+  --separator: oklch(33.0% 0.010 268);
+  --shell-border: oklch(35.5% 0.011 268);
+  --sidebar-border: oklch(30.0% 0.009 268);
+  --backdrop: rgba(4, 5, 8, 0.72);
   --canvas-shadow:
-    inset 0 1px 0 0 oklch(100% 0 0 / 0.048),
-    0 8px 28px rgba(0, 0, 0, 0.44);
+    inset 0 1px 0 0 oklch(100% 0 0 / 0.065),
+    0 8px 28px rgba(0, 0, 0, 0.42);
   --surface-shadow:
-    inset 0 1px 0 0 oklch(100% 0 0 / 0.04),
-    0 1px 2px rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 0 oklch(100% 0 0 / 0.055),
+    0 1px 2px rgba(0, 0, 0, 0.3);
   --overlay-shadow:
-    0 0 0 1px oklch(100% 0 0 / 0.11),
-    inset 0 1px 0 0 oklch(100% 0 0 / 0.05),
-    0 16px 40px -4px rgba(0, 0, 0, 0.64),
-    0 4px 12px -2px rgba(0, 0, 0, 0.4);
+    0 0 0 1px var(--border),
+    inset 0 1px 0 0 oklch(100% 0 0 / 0.065),
+    0 16px 40px -4px rgba(0, 0, 0, 0.6),
+    0 4px 12px -2px rgba(0, 0, 0, 0.36);
   --field-shadow: none;
 
-  /* 下沉式表单凹槽 */
-  --field-well: oklch(14.6% 0.005 268);
-  --field-well-hover: oklch(16.0% 0.005 268);
-  --field-well-focus: oklch(13.8% 0.005 268);
+  /* 下沉式表单凹槽（与 --border 形成顺滑层级） */
+  --field-well: oklch(18.5% 0.006 268);
+  --field-well-hover: oklch(20.0% 0.007 268);
+  --field-well-focus: oklch(17.8% 0.006 268);
   --field-background: var(--field-well);
   --field-hover: var(--field-well-hover);
   --field-focus: var(--field-well-focus);
   --field-border-width: 1px;
-  --field-border: oklch(100% 0 0 / 0.115);
-  --field-border-hover: oklch(100% 0 0 / 0.185);
+  --field-border: oklch(39.5% 0.012 268);
+  --field-border-hover: oklch(47.5% 0.014 268);
   --field-border-focus: color-mix(in oklab, var(--focus) 72%, transparent);
 }

@@ -23,15 +23,17 @@ export function BrowserSettingsPage({ onBack }: { onBack: () => void }) {
   const cli = providerLabel || '默认 CLI'
 
   return (
-    <section aria-labelledby={browserSettingsHeadingId} className="rm-enter max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <Button type="button" variant="ghost" size="xs" onClick={onBack} className="-ms-2 text-muted hover:text-foreground">
-          <ArrowLeft aria-hidden="true" />返回工作区
-        </Button>
-        <h1 id={browserSettingsHeadingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
-          网页读取
-        </h1>
-        <p className="text-sm text-muted [text-wrap:pretty]">导入钉钉以外的链接时，用这里的浏览器读取页面正文。</p>
+    <section aria-labelledby={browserSettingsHeadingId} className="rm-enter max-w-4xl space-y-5">
+      <header className="space-y-1.5 border-b border-separator pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 id={browserSettingsHeadingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
+            网页读取
+          </h1>
+          <Button type="button" variant="ghost" size="xs" onClick={onBack} className="text-muted hover:text-foreground">
+            <ArrowLeft aria-hidden="true" />返回工作区
+          </Button>
+        </div>
+        <p className="text-xs text-muted [text-wrap:pretty]">导入钉钉以外的链接时，用这里的浏览器读取页面正文。</p>
       </header>
       <section aria-labelledby="browser-tools-heading" className="space-y-2.5">
         <SectionHeader

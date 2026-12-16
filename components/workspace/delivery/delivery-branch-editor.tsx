@@ -3,7 +3,7 @@ import { Check, GitBranch, Plus } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Delivery } from '../../../lib/mygo'
-import { readableError } from '../../../lib/utils'
+import { cn, readableError } from '../../../lib/utils'
 import { localBranchName } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { DevelopmentBranchFields } from '../../editors/development-branch-fields'
@@ -82,7 +82,12 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
         <Tooltip delay={400} isDisabled={!showBranchTooltip}>
           <Button type="button" variant="ghost" size="xs" aria-label={`${bound ? '修改' : '绑定'} ${delivery.projectName} 的开发分支${directoryHint}`}
             aria-description={[directoryHint ? delivery.path : '', delivery.branch].filter(Boolean).join('；') || undefined}
-            className="-ms-1 h-auto min-h-6 max-w-[calc(100%+var(--spacing))] min-w-0 justify-start px-2 py-0.5 text-start whitespace-normal">
+            className={cn(
+              'h-auto min-h-6 max-w-[calc(100%+var(--spacing))] min-w-0 justify-start px-2 py-0.5 text-start whitespace-normal',
+              bound
+                ? '-ms-1'
+                : 'border border-dashed border-border bg-surface/60 text-muted hover:border-foreground/30 hover:text-foreground',
+            )}>
             {bound ? <GitBranch aria-hidden="true" className="mx-0 text-muted" /> : <Plus aria-hidden="true" className="mx-0" />}
             {bound ? (
               <span ref={branchLabel} className="line-clamp-2 min-w-0 font-mono wrap-anywhere">{delivery.branch}</span>

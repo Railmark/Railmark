@@ -66,7 +66,7 @@ export function SquadActorField({
         const list = Array.isArray(keys) ? keys : keys !== null ? [keys] : []
         onChange(list.map(k => Number(k)).filter(n => !Number.isNaN(n)))
       }}
-      onClear={() => onChange([])}
+      onClear={selectedActors.length > 1 ? () => onChange([]) : undefined}
     >
       <Autocomplete.Trigger id={id} className={styles.compositeTrigger}>
         <Autocomplete.Value className="min-w-0 flex-1">
@@ -110,11 +110,11 @@ export function SquadActorField({
             <span className="text-field-placeholder">{copy.placeholder}</span>
           )}
         </Autocomplete.Value>
-        <Autocomplete.ClearButton aria-label={copy.clearLabel} />
+        {selectedActors.length > 1 && <Autocomplete.ClearButton aria-label={copy.clearLabel} />}
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
 
-      <Autocomplete.Popover placement="bottom" className={cn(styles.actorDropdownPopover, 'p-0')}>
+      <Autocomplete.Popover placement={kind === 'bot' ? 'top' : 'bottom'} className={cn(styles.actorDropdownPopover, 'p-0')}>
         <Autocomplete.Filter filter={contains}>
           <div className="flex items-center gap-1.5 px-2.5 pt-2.5 pb-2">
             <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ export function SquadActorField({
           <ListBox
             aria-label={copy.searchLabel}
             escapeKeyBehavior="none"
-            className="max-h-52 overflow-y-auto p-1.5 scrollbar outline-none"
+            className="max-h-44 overflow-y-auto p-1.5 scrollbar outline-none"
             renderEmptyState={() => (
               <p className="py-4 text-center text-xs text-muted">
                 {actors.length ? copy.emptyText : copy.noActorsText}

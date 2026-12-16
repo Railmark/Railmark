@@ -4,11 +4,11 @@ import { Chip } from '@heroui/react/chip'
 import { Bot, Check, LayoutGrid, List, Pencil, Plus, Save, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import type { TeamWorkflow } from '../../../lib/cloud/types'
-import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { OptionSelect } from '../../ui/option-select'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../../ui/popover'
+import { Separator } from '../../ui/separator'
 import { Spinner } from '../../ui/spinner'
 
 export function WorkflowToolbar({
@@ -126,9 +126,9 @@ export function WorkflowToolbar({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 disabled={busy}
-                className="shrink-0 px-2.5"
+                className="shrink-0 px-2.5 text-muted hover:text-foreground"
                 onClick={onCreateWorkflow}
               >
                 <Plus aria-hidden="true" />新建流
@@ -158,21 +158,19 @@ export function WorkflowToolbar({
       {isAdmin ? (
         <div className="flex items-center justify-between gap-1.5 md:justify-end">
           <div className="flex items-center gap-1.5">
-            <Button type="button" size="sm" variant="outline" className="px-2 sm:px-2.5" onClick={() => onAddNode('bot')}>
+            <Button type="button" size="xs" variant="outline" className="px-2.5" onClick={() => onAddNode('bot')}>
               <Bot aria-hidden="true" className="hidden sm:inline" />+ Bot 节点
             </Button>
-            <Button type="button" size="sm" variant="outline" className="px-2 sm:px-2.5" onClick={() => onAddNode('review')}>
+            <Button type="button" size="xs" variant="outline" className="px-2.5" onClick={() => onAddNode('review')}>
               <ShieldCheck aria-hidden="true" className="hidden sm:inline" />+ 审阅节点
             </Button>
           </div>
+          <Separator orientation="vertical" isDecorative className="mx-0.5 hidden h-4 sm:block" />
           <Button
             type="button"
-            size="sm"
+            size="xs"
             variant={dirty || savedFlag ? 'default' : 'outline'}
-            className={cn(
-              'min-w-22 shrink-0 px-2.5 sm:min-w-26',
-              !dirty && !savedFlag && 'border-border bg-surface/60 text-foreground/75 disabled:opacity-90',
-            )}
+            className={!dirty && !savedFlag ? 'min-w-22 shrink-0 px-2.5 text-foreground/75 disabled:opacity-65 sm:min-w-24' : 'min-w-22 shrink-0 px-2.5 sm:min-w-24'}
             disabled={busy || !dirty}
             onClick={onPersist}
           >

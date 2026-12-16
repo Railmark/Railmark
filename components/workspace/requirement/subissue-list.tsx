@@ -79,7 +79,7 @@ export function SubIssueList({ parentId, subIssues, onOpen }: {
       <form onSubmit={event => void submit(event)} className="flex items-center gap-2">
         <Input ref={inputRef} aria-label="快速添加子任务" placeholder="输入子任务标题，回车快速添加…"
           value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="flex-1" />
-        <Button type="submit" size="sm" variant="outline" disabled={busy || !title.trim()}>
+        <Button type="submit" size="sm" variant="outline" className="rounded-lg" disabled={busy || !title.trim()}>
           {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加
         </Button>
       </form>

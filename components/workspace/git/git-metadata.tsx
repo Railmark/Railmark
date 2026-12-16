@@ -30,7 +30,7 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
   ]
 
   return (
-    <Collapsible className="shrink-0 border-b px-2 py-1">
+    <Collapsible className="shrink-0 border-b px-2 py-0.5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
         <Tooltip delayDuration={300}>
           <CollapsibleTrigger asChild>
@@ -45,7 +45,7 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
           </CollapsibleTrigger>
           <TooltipContent className="max-w-80 wrap-anywhere font-mono" sideOffset={4}>{branch}</TooltipContent>
         </Tooltip>
-        <div role="group" aria-label="工作区状态与操作" className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-xs text-muted">
+        <div role="group" aria-label="工作区状态与操作" className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 px-1.5 text-xs text-muted">
           {changes.length === 0 && <span>工作区干净</span>}
           {changes.map(({ label, count }) => (
             <span key={label} className={label === '冲突' ? 'text-danger' : undefined}>

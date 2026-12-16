@@ -106,7 +106,7 @@ export function GitPanelExtraActions({
   }
 
   return (
-    <div className="space-y-1.5 border-b px-2.5 py-1.5 text-xs">
+    <div className="space-y-1.5 border-b px-2.5 py-1 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
         {canCreate && (
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
