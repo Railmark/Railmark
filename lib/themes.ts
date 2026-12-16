@@ -36,11 +36,11 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
     name: 'Linear 亮色',
     shortName: '亮色',
     polarity: 'light',
-    description: '高净度冷雾灰外框、纯白工作区画布与 Linear 经典靛紫主色',
+    description: '极净雪白中性灰侧栏、纯白工作区画布与克制 Linear 靛紫主色',
     swatches: {
       canvas: '#ffffff',
-      surface: '#f3f4f7',
-      accent: '#5b6ace',
+      surface: '#f7f8f9',
+      accent: '#5563c3',
     },
   },
   {
@@ -50,9 +50,9 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
     polarity: 'dark',
     description: '深炭石墨五层阶梯、低眩光柔白文字与 Linear 亮靛紫主色',
     swatches: {
-      canvas: '#111215',
-      surface: '#1b1d22',
-      accent: '#6e7bf2',
+      canvas: '#18191d',
+      surface: '#1f2125',
+      accent: '#5768d6',
     },
   },
 ] as const

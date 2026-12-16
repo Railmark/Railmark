@@ -2,11 +2,11 @@ import { MarkerType, type Viewport } from '@xyflow/react'
 import type { WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
 
 const HORIZONTAL_STEP = 286
-const MIN_HORIZONTAL_GAP = 264
+const MIN_HORIZONTAL_GAP = 268
 const NODE_W = 228
 const NODE_H = 108
 const LOOP_EXTRA_H = 68
-const PAD_X = 36
+const PAD_X = 28
 
 export function normalizeWorkflowNodes(nodes: WorkflowNode[]): WorkflowNode[] {
   if (nodes.length < 2) return nodes
@@ -56,8 +56,8 @@ export function computeWorkflowViewport(
 ): Viewport {
   if (!nodes.length || viewportW <= 0 || viewportH <= 0) return { x: 24, y: 80, zoom: 0.78 }
 
-  const focus = selectFocusNodes(nodes, selectedNodeId)
-  if (selectedNodeId) {
+  const focus = nodes.length > 6 ? selectFocusNodes(nodes, selectedNodeId) : [...nodes].sort((a, b) => a.position.x - b.position.x)
+  if (selectedNodeId && nodes.length > 6) {
     const minX = Math.min(...focus.map(n => n.position.x))
     const maxX = Math.max(...focus.map(n => n.position.x)) + NODE_W
     const minY = Math.min(...focus.map(n => n.position.y))
@@ -75,7 +75,7 @@ export function computeWorkflowViewport(
   const maxY = Math.max(...focus.map(n => n.position.y)) + NODE_H + LOOP_EXTRA_H
   const graphW = Math.max(NODE_W, maxX - minX)
   const graphH = Math.max(NODE_H, maxY - minY)
-  const zoom = Math.min(0.95, Math.max(0.45, Math.min((viewportW - PAD_X * 2) / graphW, (viewportH - 72) / graphH)))
+  const zoom = Math.min(1, Math.max(0.76, Math.min((viewportW - PAD_X * 2) / graphW, (viewportH - 72) / graphH)))
   const x = Math.round((viewportW - graphW * zoom) / 2 - minX * zoom)
   const y = Math.round((viewportH - graphH * zoom) / 2 - minY * zoom)
   return { x, y, zoom }
@@ -106,7 +106,7 @@ export function decorateWorkflowEdges(
       ...(label
         ? {
           labelShowBg: true,
-          labelBgPadding: [8, 4] as [number, number],
+          labelBgPadding: [6, 3] as [number, number],
           labelBgBorderRadius: 6,
         }
         : {}),

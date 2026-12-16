@@ -1,6 +1,5 @@
 'use client'
 
-import { Chip } from '@heroui/react/chip'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { sanitizeIssuePrefix } from '../../../lib/cloud/workflow-templates'
@@ -171,9 +170,7 @@ export function SquadEditorDialog({
               <FormField>
                 <div className="flex items-center justify-between gap-2">
                   <FieldLabel id="squad-humans-label" htmlFor="squad-humans">编入成员</FieldLabel>
-                  <Chip size="sm" variant="secondary">
-                    <Chip.Label className="tabular-nums">已选 {selectedHumanIds.length}</Chip.Label>
-                  </Chip>
+                  <span className="text-[11px] tabular-nums text-muted">已选 {selectedHumanIds.length}</span>
                 </div>
                 <SquadActorField
                   key={open ? `humans-${squad?.id ?? 'new'}` : 'humans-closed'}
@@ -189,9 +186,7 @@ export function SquadEditorDialog({
               <FormField>
                 <div className="flex items-center justify-between gap-2">
                   <FieldLabel id="squad-bots-label" htmlFor="squad-bots">编入 Bot 机器</FieldLabel>
-                  <Chip size="sm" variant="secondary">
-                    <Chip.Label className="tabular-nums">已选 {selectedBotIds.length}</Chip.Label>
-                  </Chip>
+                  <span className="text-[11px] tabular-nums text-muted">已选 {selectedBotIds.length}</span>
                 </div>
                 <SquadActorField
                   key={open ? `bots-${squad?.id ?? 'new'}` : 'bots-closed'}

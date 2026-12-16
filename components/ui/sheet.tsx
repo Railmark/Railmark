@@ -22,9 +22,12 @@ export function SheetContent({ children, className, overlayClassName, side = 'ri
   const lateral = side === 'left' || side === 'right'
   return <Drawer.Backdrop isDismissable={!onInteractOutside} className={overlayClassName}>
     <Drawer.Content placement={side} className={lateral ? 'p-(--workspace-gap)' : undefined}>
-      <SheetSurface className={cn(lateral && 'data-[placement]:rounded-3xl', className)} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus}
-        onKeyDownCapture={(event: React.KeyboardEvent<HTMLElement>) => onEscapeKeyDown?.(event.nativeEvent)} {...props}>
-        {children}
+      <SheetSurface className={cn(lateral && 'data-[placement]:rounded-3xl', className)} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>
+        <div className="contents" onKeyDownCapture={event => {
+          if (event.key === 'Escape') onEscapeKeyDown?.(event.nativeEvent)
+        }}>
+          {children}
+        </div>
         {showCloseButton && <Drawer.CloseTrigger aria-label="关闭"><X aria-hidden="true" /></Drawer.CloseTrigger>}
       </SheetSurface>
     </Drawer.Content>

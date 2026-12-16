@@ -46,14 +46,17 @@ export function gitCommitGroups({ snapshot, base, branch, history, boundRef, bra
   if (snapshot && base && (!branch || !history?.error)) {
     const error = branch ? comparison?.issue : snapshot.baseIssue
     const baseLabel = (branch ? comparison?.baseLabel : undefined) || base
-    groups.push({
-      title: `${branchLabel} 相对 ${baseLabel} 的提交`,
-      head: branch ? history?.history?.head : snapshot.head,
-      exclude: branch ? comparison?.base : snapshot.releaseBase,
-      commits: error ? undefined : branch ? comparison?.commits : snapshot.releaseCommits,
-      more: branch ? comparison?.more : snapshot.moreRelease,
-      error, empty: '当前查看的分支没有额外提交',
-    })
+    const sameAsBase = stripBranchPrefix(branchLabel) === stripBranchPrefix(baseLabel)
+    if (!sameAsBase || error) {
+      groups.push({
+        title: `${branchLabel} 相对 ${baseLabel} 的提交`,
+        head: branch ? history?.history?.head : snapshot.head,
+        exclude: branch ? comparison?.base : snapshot.releaseBase,
+        commits: error ? undefined : branch ? comparison?.commits : snapshot.releaseCommits,
+        more: branch ? comparison?.more : snapshot.moreRelease,
+        error, empty: '当前查看的分支没有额外提交',
+      })
+    }
   }
   if (branch) {
     groups.push({

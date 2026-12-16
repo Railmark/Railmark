@@ -5,23 +5,29 @@ import '@fontsource/ibm-plex-mono/400.css'
 import './globals.css'
 import '../styles/workspace.scss'
 import { ThemeSync } from '../components/ui/theme-sync'
+import { DEFAULT_DARK_THEME_ID, DEFAULT_LIGHT_THEME_ID, getThemesByPolarity } from '../lib/themes'
 
 export const metadata: Metadata = { title: 'Railmark' }
 export const viewport: Viewport = { colorScheme: 'light dark' }
 
+const lightThemeIds = JSON.stringify(getThemesByPolarity('light').map(theme => theme.id))
+const darkThemeIds = JSON.stringify(getThemesByPolarity('dark').map(theme => theme.id))
+
 const themeBootstrapScript = `(() => {
   const root = document.documentElement;
   const prefersDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+  const lightIds = ${lightThemeIds};
+  const darkIds = ${darkThemeIds};
   let isDark = prefersDark;
-  let lightId = 'linear-light';
-  let darkId = 'linear-dark';
+  let lightId = ${JSON.stringify(DEFAULT_LIGHT_THEME_ID)};
+  let darkId = ${JSON.stringify(DEFAULT_DARK_THEME_ID)};
   try {
     const mode = localStorage.getItem('railmark.appearance.v1');
     isDark = mode === 'dark' || (mode !== 'light' && prefersDark);
     const raw = localStorage.getItem('railmark.theme-collection.v1');
     const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed && parsed.lightThemeId === 'linear-light') lightId = parsed.lightThemeId;
-    if (parsed && parsed.darkThemeId === 'linear-dark') darkId = parsed.darkThemeId;
+    if (parsed && lightIds.includes(parsed.lightThemeId)) lightId = parsed.lightThemeId;
+    if (parsed && darkIds.includes(parsed.darkThemeId)) darkId = parsed.darkThemeId;
   } catch {}
   root.dataset.theme = isDark ? 'dark' : 'light';
   root.dataset.palette = isDark ? darkId : lightId;

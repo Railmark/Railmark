@@ -1,4 +1,4 @@
-/* 主题集合入口：各主题只定义语义 Token，控件凹槽规则按变量统一生效 */
+/* 主题集合入口：各主题只定义语义 Token，次级表单仅覆写凹槽底色并交由 HeroUI 原生处理 hover/focus/invalid 边框 */
 @use './themes/linear-light';
 @use './themes/linear-dark';
 
@@ -6,42 +6,36 @@
   --input-bg: var(--field-well);
   --input-bg-hover: var(--field-well-hover);
   --input-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 .textarea--secondary {
   --textarea-bg: var(--field-well);
   --textarea-bg-hover: var(--field-well-hover);
   --textarea-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 .select--secondary .select__trigger {
   --select-trigger-bg: var(--field-well);
   --select-trigger-bg-hover: var(--field-well-hover);
   --select-trigger-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 .autocomplete--secondary .autocomplete__trigger {
   --autocomplete-trigger-bg: var(--field-well);
   --autocomplete-trigger-bg-hover: var(--field-well-hover);
   --autocomplete-trigger-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 .search-field--secondary .search-field__group {
   --search-field-group-bg: var(--field-well);
   --search-field-group-bg-hover: var(--field-well-hover);
   --search-field-group-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 .input-group--secondary {
   --input-group-bg: var(--field-well);
   --input-group-bg-hover: var(--field-well-hover);
   --input-group-bg-focus: var(--field-well-focus);
-  border: 1px solid var(--field-border);
 }
 
 /* 避免 --field-border-width: 1px 在前缀/后缀图标旁产生额外竖线 */

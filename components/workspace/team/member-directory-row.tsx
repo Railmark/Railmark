@@ -92,49 +92,53 @@ export function MemberDirectoryRow({
           <Chip.Label>{member.userId ? '已绑定' : '占位待认领'}</Chip.Label>
         </Chip>
 
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
-          {member.role === 'owner' ? (
-            <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS.owner}</Chip.Label></Chip>
-          ) : isAdmin && member.userId ? (
-            <OptionSelect
-              aria-label={`调整 ${member.displayName} 权限`}
-              className="w-24"
-              value={member.role ?? 'member'}
-              options={memberRoleOptions}
-              onChange={v => onRoleChange(member.id, v as 'admin' | 'member')}
-            />
-          ) : (
-            <Chip size="sm" variant="secondary"><Chip.Label>{ROLE_LABELS[member.role ?? 'member']}</Chip.Label></Chip>
-          )}
-          {isAdmin && !member.userId && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={busy}
-              className="min-w-22"
-              onClick={() => onExclusiveInvite(member.id)}
-            >
-              {copied
-                ? <Check aria-hidden="true" className={cn(styles.copyIconPop, 'size-3 text-success')} />
-                : <Link2 aria-hidden="true" className="size-3" />}
-              {copied ? '已复制' : '专属邀请'}
-            </Button>
-          )}
-          {isAdmin && member.role !== 'owner' && (
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={removing}
-              data-busy={removing ? 'true' : undefined}
-              aria-label={`移除 ${member.displayName}`}
-              className={cn(styles.rowDangerAction, 'text-muted hover:text-danger')}
-              onClick={event => onRemove(event.currentTarget, member)}
-            >
-              <Trash2 aria-hidden="true" />
-            </Button>
-          )}
+        <div className="flex items-center justify-between gap-2">
+          <div className="shrink-0">
+            {member.role === 'owner' ? (
+              <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS.owner}</Chip.Label></Chip>
+            ) : isAdmin && member.userId ? (
+              <OptionSelect
+                aria-label={`调整 ${member.displayName} 权限`}
+                className="w-24"
+                value={member.role ?? 'member'}
+                options={memberRoleOptions}
+                onChange={v => onRoleChange(member.id, v as 'admin' | 'member')}
+              />
+            ) : (
+              <Chip size="sm" variant="secondary"><Chip.Label>{ROLE_LABELS[member.role ?? 'member']}</Chip.Label></Chip>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center justify-end gap-1">
+            {isAdmin && !member.userId && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                className="min-w-22"
+                onClick={() => onExclusiveInvite(member.id)}
+              >
+                {copied
+                  ? <Check aria-hidden="true" className={cn(styles.copyIconPop, 'size-3 text-success')} />
+                  : <Link2 aria-hidden="true" className="size-3" />}
+                {copied ? '已复制' : '专属邀请'}
+              </Button>
+            )}
+            {isAdmin && member.role !== 'owner' && (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={removing}
+                data-busy={removing ? 'true' : undefined}
+                aria-label={`移除 ${member.displayName}`}
+                className={cn(styles.rowDangerAction, 'text-muted hover:text-danger')}
+                onClick={event => onRemove(event.currentTarget, member)}
+              >
+                <Trash2 aria-hidden="true" />
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

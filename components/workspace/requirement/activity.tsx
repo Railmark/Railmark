@@ -59,9 +59,9 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
       <CardContent>
         <form onSubmit={addNote} className="space-y-2">
           <Textarea aria-label="日志内容" placeholder="记录这次改动或联调进展…" rows={3} value={text}
-            className="w-full" disabled={saving} onChange={event => setNoteDraft(id, event.target.value)} />
+            className="w-full resize-none" disabled={saving} onChange={event => setNoteDraft(id, event.target.value)} />
           <div className="flex justify-end">
-            <Button type="submit" size="sm" variant="secondary" disabled={saving || !text.trim()}>
+            <Button type="submit" size="sm" variant={text.trim() ? 'secondary' : 'outline'} disabled={saving || !text.trim()}>
               <MessageSquarePlus />{saving ? '保存中' : '记一条日志'}
             </Button>
           </div>

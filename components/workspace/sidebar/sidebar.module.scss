@@ -20,13 +20,13 @@
 .sidebarTitlebar {
   --app-region: drag;
   display: flex;
-  min-block-size: max(calc(var(--workspace-gap) + 2.5rem), var(--mygo-titlebar-height, 0px));
+  min-block-size: max(2.875rem, var(--mygo-titlebar-height, 0px));
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   overflow: hidden;
-  padding-block-start: max(0px, calc(var(--workspace-gap) - var(--mygo-titlebar-inset-left, 0px)));
+  padding-block-start: 2px;
   padding-inline: calc(var(--mygo-titlebar-inset-left, 0px) + 10px) 2px;
 
   :is(button, a) {

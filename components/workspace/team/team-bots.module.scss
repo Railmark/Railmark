@@ -58,7 +58,7 @@
 .botCard {
   min-inline-size: 0;
   overflow: hidden;
-  border-color: var(--border-subtle);
+  border-color: var(--border);
   box-shadow: var(--surface-shadow);
   animation: bot-card-in var(--dur-panel) var(--ease-workspace) var(--rm-stagger, 0ms) both;
   transition:
@@ -69,11 +69,6 @@
     border-color: color-mix(in oklab, var(--border) 100%, var(--foreground) 10%);
     background: var(--surface-card-hover);
   }
-}
-
-.avatarWrap {
-  position: relative;
-  flex-shrink: 0;
 }
 
 .avatarInner {
@@ -97,28 +92,11 @@
   }
 }
 
-.statusDot {
-  position: absolute;
-  inset-inline-end: -1px;
-  inset-block-end: -1px;
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
-  border-radius: 9999px;
-  border: 2px solid var(--surface);
-  background: color-mix(in oklab, var(--muted) 55%, transparent);
-  transition:
-    background-color var(--dur-micro) var(--ease-workspace),
-    transform var(--dur-micro) var(--ease-workspace);
-
-  &[data-enabled='true'] {
-    background: var(--success);
-  }
-}
-
 .promptSurface {
-  background: var(--surface-lane);
-  border-radius: var(--rm-radius-xl);
-  padding: 0.625rem 0.75rem;
+  background: var(--surface-secondary);
+  border: 0;
+  border-radius: var(--rm-radius-lg);
+  padding: 0.5625rem 0.75rem;
 }
 
 .contextSwap {
@@ -180,6 +158,11 @@
     background: color-mix(in oklab, var(--accent) 7%, var(--surface));
   }
 
+  :global([data-slot='checkbox-control']),
+  :global([data-slot='checkbox-control'])::before {
+    border-radius: 0.25rem !important;
+  }
+
   &:not([data-selected='true']) :global([data-slot='checkbox-control']) {
     border-width: 1.5px;
     border-color: color-mix(in oklab, var(--muted) 72%, var(--border));
@@ -231,7 +214,6 @@
 
   .avatarInner,
   .botTitle,
-  .statusDot,
   .cardDangerAction,
   .guardChip,
   .skillRow {

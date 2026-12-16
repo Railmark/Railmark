@@ -222,7 +222,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
           ) : undefined}
         />
       ) : (
-        <div className="grid grid-cols-1 content-start gap-3.5 @min-[40rem]:grid-cols-2 @min-[66rem]:grid-cols-3">
+        <div className="grid grid-cols-1 content-start gap-3.5 @min-[40rem]:grid-cols-[repeat(auto-fill,minmax(20.5rem,1fr))]">
           {visibleBots.map((bot, index) => (
             <BotCard
               key={bot.id}

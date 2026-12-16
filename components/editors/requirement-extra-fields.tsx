@@ -40,8 +40,11 @@ export function RequirementBackgroundField({ value, onChange, compact = false }:
 }) {
   return (
     <TextField id="request-background" variant="secondary" fullWidth value={value} onChange={onChange}>
-      <Label>{compact ? '需求背景（选填）' : '需求背景'}</Label>
-      <TextArea rows={compact ? 2 : undefined} placeholder={compact ? '这条需求要解决什么问题？' : undefined} />
+      <div className="flex items-baseline justify-between gap-2">
+        <Label>需求背景</Label>
+        {compact && <span className="text-[11px] font-normal text-muted">选填</span>}
+      </div>
+      <TextArea rows={compact ? 2 : undefined} className="resize-none" placeholder={compact ? '这条需求要解决什么问题？' : undefined} />
     </TextField>
   )
 }
@@ -52,8 +55,11 @@ export function RequirementImplementationField({ value, onChange }: {
 }) {
   return (
     <TextField id="request-implementation" variant="secondary" fullWidth value={value} onChange={onChange}>
-      <Label>实现逻辑（选填）</Label>
-      <TextArea placeholder="简述主要处理流程、关键判断或涉及的模块" />
+      <div className="flex items-baseline justify-between gap-2">
+        <Label>实现逻辑</Label>
+        <span className="text-[11px] font-normal text-muted">选填</span>
+      </div>
+      <TextArea className="resize-none" placeholder="简述主要处理流程、关键判断或涉及的模块" />
     </TextField>
   )
 }

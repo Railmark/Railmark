@@ -64,13 +64,13 @@
 .canvasHeader {
   --app-region: drag;
   display: flex;
-  min-block-size: max(2.5rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+  min-block-size: max(2.25rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border-block-end: 1px solid var(--separator);
-  padding-inline: 14px calc(var(--mygo-titlebar-inset-right, 0px) + 14px);
+  padding-inline: var(--workspace-pad-x) calc(var(--mygo-titlebar-inset-right, 0px) + var(--workspace-pad-x));
   transition: padding-inline-start var(--dur-panel) var(--ease-workspace);
 
   :is(button, a, input, kbd) {
@@ -85,13 +85,35 @@
 }
 
 .canvasBreadcrumbs {
-  :global(.breadcrumbs__item),
-  :global(.breadcrumbs__link) {
+  flex: 1 1 0%;
+  min-inline-size: 0;
+  overflow: hidden;
+  flex-wrap: nowrap;
+
+  :global(.breadcrumbs__item) {
+    min-inline-size: 0;
     line-height: 1.15;
+
+    &:not(:first-child) {
+      flex-shrink: 1;
+      overflow: hidden;
+    }
   }
 
   :global(.breadcrumbs__link) {
+    display: block;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.15;
     padding-block-start: 1px;
+  }
+
+  :global(.breadcrumbs__separator) {
+    flex-shrink: 0;
   }
 }
 
@@ -126,24 +148,24 @@
 
 .content {
   min-inline-size: 0;
-  padding: 14px 16px;
+  padding: 14px var(--workspace-pad-x);
 
   @media (min-width: 48rem) {
-    padding: 18px 22px;
+    padding: 18px var(--workspace-pad-x);
   }
 
   > * {
-    max-inline-size: var(--workspace-content-max);
-    margin-inline: auto;
+    max-inline-size: none;
+    margin-inline: 0;
   }
 }
 
 .contentFull {
   min-inline-size: 0;
-  padding: 12px 16px;
+  padding: 12px var(--workspace-pad-x);
 
   @media (min-width: 48rem) {
-    padding: 16px 20px;
+    padding: 16px var(--workspace-pad-x);
   }
 
   > * {
@@ -176,13 +198,18 @@
 }
 
 .searchTrigger {
-  border-color: var(--border-subtle);
-  background: var(--surface-lane);
+  border-color: transparent;
+  background: transparent;
   color: var(--muted);
   transition:
     background-color var(--dur-micro) var(--ease-workspace),
     border-color var(--dur-micro) var(--ease-workspace),
     color var(--dur-micro) var(--ease-workspace);
+
+  @media (min-width: 40rem) {
+    border-color: var(--border-subtle);
+    background: var(--surface-lane);
+  }
 
   &:hover:not(:disabled) {
     background: var(--surface-row-hover);

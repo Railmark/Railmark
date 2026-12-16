@@ -82,7 +82,7 @@ export function GitHistoryPane({
           className="flex min-h-0 min-w-0 flex-col" style={{ overflow: 'hidden' }}>
           {dirtyCount > 0 && (
             <div className="shrink-0 border-b bg-surface/60 px-2.5 py-1">
-              <Tabs value={activeTab} onValueChange={v => setTab(v as 'commits' | 'worktree')}>
+              <Tabs value={activeTab} className="w-fit" onValueChange={v => setTab(v as 'commits' | 'worktree')}>
                 <TabsList aria-label="提交与工作区视图" className="w-fit">
                   <TabsTrigger value="commits" className="shrink-0 whitespace-nowrap">提交历史</TabsTrigger>
                   <TabsTrigger value="worktree" className="shrink-0 whitespace-nowrap">

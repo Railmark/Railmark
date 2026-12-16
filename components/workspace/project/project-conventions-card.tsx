@@ -1,7 +1,6 @@
-import { GitBranch, GitCommitHorizontal, Pencil, Tag, Terminal } from 'lucide-react'
+import { GitBranch, GitCommitHorizontal, Tag, Terminal } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import type { Project } from '../../../lib/mygo'
-import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { SectionHeader } from '../shared/section-header'
 
@@ -10,9 +9,9 @@ const groupLabels: Record<string, string> = {
   backend: '后端',
 }
 
-export function ProjectConventionsCard({ project, onEdit }: {
+export function ProjectConventionsCard({ project }: {
   project: Project
-  onEdit: () => void
+  onEdit?: () => void
 }) {
   const cells = [
     {
@@ -50,12 +49,6 @@ export function ProjectConventionsCard({ project, onEdit }: {
       <SectionHeader
         id="project-conventions"
         title="默认交付约定"
-        actions={
-          <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={onEdit}>
-            <Pencil aria-hidden="true" className="size-3" />
-            编辑约定
-          </Button>
-        }
       />
       <Card variant="secondary" className="overflow-hidden p-0 shadow-none">
         <dl aria-label="默认交付约定详情"

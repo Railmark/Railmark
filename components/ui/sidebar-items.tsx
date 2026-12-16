@@ -20,6 +20,17 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-footer"
+      data-sidebar="footer"
+      className={cn("mt-auto flex shrink-0 flex-col gap-1 p-2", className)}
+      {...props}
+    />
+  )
+}
+
 function SidebarSeparator({
   className,
   ...props
@@ -139,15 +150,29 @@ function SidebarMenuButton({ asChild = false, isActive = false, variant, size, t
     size={collapsed ? 'icon-sm' : 'sm'} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-active={isActive}
     className={cn('[&>svg]:size-4 [&>svg]:shrink-0 [&>span:last-child]:truncate',
       collapsed ? 'justify-center [&>span]:hidden' : 'w-full justify-start',
-      isActive && 'font-medium text-foreground',
+      isActive ? 'font-medium text-foreground' : 'font-normal text-foreground/75 hover:text-foreground',
       className)} {...props} />
   if (!tooltip || !collapsed || isMobile) return button
   const content = typeof tooltip === 'string' ? { children: tooltip } : tooltip
   return <Tooltip><TooltipTrigger asChild>{button}</TooltipTrigger><TooltipContent side="right" {...content} /></Tooltip>
 }
 
+function SidebarMenuBadge({ className, ...props }: React.ComponentProps<'span'>) {
+  return (
+    <span
+      data-slot="sidebar-menu-badge"
+      data-sidebar="menu-badge"
+      className={cn(
+        'ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md px-1 text-xs font-medium text-muted select-none group-data-[collapsible=icon]:hidden',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
 
 export {
-  SidebarHeader, SidebarSeparator, SidebarContent, SidebarGroup, SidebarGroupLabel,
+  SidebarHeader, SidebarFooter, SidebarSeparator, SidebarContent, SidebarGroup, SidebarGroupLabel,
   SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
+  SidebarMenuBadge,
 }

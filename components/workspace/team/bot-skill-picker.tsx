@@ -234,7 +234,7 @@ export function BotSkillPicker({
                       <div className="flex items-start justify-between gap-2">
                         <Checkbox isSelected={selected} onChange={() => onToggleBuiltin(skill.id)} className="min-w-0 flex-1">
                           <Checkbox.Content className="w-full items-start gap-2.5">
-                            <Checkbox.Control className="mt-0.5 shrink-0">
+                            <Checkbox.Control className="mt-0.5 shrink-0 rounded-[4px] before:rounded-[4px]">
                               <Checkbox.Indicator />
                             </Checkbox.Control>
                             <span className="min-w-0 flex-1 space-y-0.5">

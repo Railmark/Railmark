@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { BotRunnerSnapshot } from '../../../lib/bot-assist-client'
 import type { SaveBotInput, TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
-import { readableError } from '../../../lib/utils'
+import { cn, readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
@@ -163,7 +163,7 @@ export function BotEditorDialog({
               onUndoDraft={undoAiDraft}
             />
 
-            <div key={step} className={direction >= 0 ? stepStyles.stepForward : stepStyles.stepBackward}>
+            <div key={step} className={cn('min-h-[26.5rem]', direction >= 0 ? stepStyles.stepForward : stepStyles.stepBackward)}>
               {step === 0 ? (
                 <div className="space-y-3">
                   {!bot ? (

@@ -18,9 +18,9 @@ export function SelectTrigger({ children, size, disabled, className, ...props }:
   children?: ReactNode, size?: 'sm' | 'default', disabled?: boolean, title?: string,
 }) {
   return (
-    <HeroSelect.Trigger isDisabled={disabled} className={cn('items-center', className)} {...props}>
+    <HeroSelect.Trigger isDisabled={disabled} className={cn('items-center justify-between gap-2', className)} {...props}>
       {children}
-      <HeroSelect.Indicator className="size-4"><ChevronDown aria-hidden="true" /></HeroSelect.Indicator>
+      <HeroSelect.Indicator className="size-4 shrink-0"><ChevronDown aria-hidden="true" /></HeroSelect.Indicator>
     </HeroSelect.Trigger>
   )
 }

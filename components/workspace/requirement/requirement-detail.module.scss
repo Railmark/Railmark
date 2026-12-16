@@ -1,14 +1,21 @@
 @use '../../../styles/tokens';
 
-.titleTrigger {
-  .editIcon {
-    opacity: 0.42;
-    transition: opacity var(--dur-micro) var(--ease-workspace);
-  }
+.editIcon {
+  opacity: 0.55;
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+}
 
-  &:hover .editIcon,
-  &:focus-visible .editIcon {
-    opacity: 1;
+.titleTrigger:hover .editIcon,
+.titleTrigger:focus-visible .editIcon,
+.editableSection:hover .editIcon,
+.editableSection:focus-within .editIcon {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .titleTrigger .editIcon,
+  .editableSection .editIcon {
+    opacity: 0;
   }
 }
 
@@ -43,7 +50,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .titleTrigger .editIcon,
+  .editIcon,
   .subissueItem {
     transition-duration: 140ms;
   }

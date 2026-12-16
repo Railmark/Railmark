@@ -4,8 +4,8 @@ import { ArrowLeft, FileText, Pencil, Terminal } from 'lucide-react'
 import type { Requirement } from '../../../lib/mygo'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
+import { Separator } from '../../ui/separator'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
-import { RequirementStatusPicker } from '../shared/inline-status'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { Status, VersionStatus } from '../shared/status'
 import { RequirementDeleteButton } from './requirement-delete-button'
@@ -38,7 +38,7 @@ export function RequirementDetailHeader({
   onAutomate: () => void
 }) {
   return (
-    <header className="mb-4 flex items-start gap-2">
+    <header className="mb-4 flex items-start gap-2 border-b border-separator pb-3.5">
       <ProjectIconAction label={backLabel} className="mt-0.5 shrink-0 text-muted"
         onClick={onBack} disabled={busy}>
         <ArrowLeft aria-hidden="true" />
@@ -70,7 +70,7 @@ export function RequirementDetailHeader({
             )}
           </h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted">
-            {editing ? <Status state={requirement.state} /> : <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />}
+            {editing && <Status state={requirement.state} />}
             {released && <VersionStatus state="released" />}
             <time dateTime={requirement.updatedAt} className="tabular-nums">{displayDate(requirement.updatedAt, 'time')} 更新</time>
           </div>
@@ -83,6 +83,7 @@ export function RequirementDetailHeader({
             <Button type="button" size="sm" variant="outline" onClick={onAutomate}>
               <Terminal aria-hidden="true" />CLI 自动化
             </Button>
+            <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
             <RequirementDeleteButton requirement={requirement} />
           </div>
         )}

@@ -1,7 +1,7 @@
 'use client'
 
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
-import { Check, ChevronDown, ChevronUp, Code2, Copy, Eye, Plus, RotateCcw } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Code2, Copy, Eye, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { composeBotEffectivePrompt } from '../../../lib/cloud/bot-skills-catalog'
 import { BOT_BLUEPRINTS, type BotBlueprint } from '../../../lib/cloud/bot-templates'
@@ -51,29 +51,31 @@ export function BotPromptGuards({
   onToggle: (guard: PromptGuardPreset) => void
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-muted">常用约束：</span>
-      {PROMPT_GUARD_PRESETS.map(guard => {
-        const included = isGuardIncluded(prompt, guard)
-        return (
-          <Button
-            key={guard.id}
-            type="button"
-            size="xs"
-            variant={included ? 'secondary' : 'outline'}
-            aria-pressed={included}
-            className={styles.guardChip}
-            onClick={() => onToggle(guard)}
-          >
-            {included ? (
-              <Check aria-hidden="true" className={cn(styles.guardCheckIcon, 'size-3 text-success')} />
-            ) : (
-              <Plus aria-hidden="true" className="size-3 text-muted" />
-            )}
-            {guard.label}
-          </Button>
-        )
-      })}
+    <div className="space-y-1.5 pt-0.5">
+      <span className="block text-[11px] font-medium text-muted">常用约束</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {PROMPT_GUARD_PRESETS.map(guard => {
+          const included = isGuardIncluded(prompt, guard)
+          return (
+            <Button
+              key={guard.id}
+              type="button"
+              size="xs"
+              variant={included ? 'secondary' : 'outline'}
+              aria-pressed={included}
+              className={styles.guardChip}
+              onClick={() => onToggle(guard)}
+            >
+              {included ? (
+                <Check aria-hidden="true" className={cn(styles.guardCheckIcon, 'size-3 text-success')} />
+              ) : (
+                <Plus aria-hidden="true" className="size-3 text-muted" />
+              )}
+              {guard.label}
+            </Button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -106,7 +108,7 @@ export function BotComposedPromptPreview({
           className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground/90 transition-[color,transform] duration-150 hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100"
           onClick={() => setOpen(prev => !prev)}
         >
-          {open ? <ChevronUp aria-hidden="true" className="size-3.5 shrink-0 text-muted" /> : <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
+          {open ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" /> : <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
           <span className="truncate">已生效完整指令预览</span>
           <span className="shrink-0 font-mono text-[11px] text-muted">
             {skillCount > 0 ? `规则 + ${skillCount} Skills · ` : ''}{composed.length} 字
@@ -155,7 +157,7 @@ export function BotComposedPromptPreview({
 
       {open ? (
         <div className={cn(styles.contextSwap, 'mt-2 overflow-hidden rounded-lg border border-border/50 bg-surface')}>
-          <ScrollShadow size={28} orientation="vertical" className="max-h-60 overscroll-contain p-3">
+          <ScrollShadow size={24} orientation="vertical" className="max-h-60 overscroll-contain p-3 pb-4">
             {mode === 'preview' ? (
               composed ? (
                 <MarkdownView content={composed} />

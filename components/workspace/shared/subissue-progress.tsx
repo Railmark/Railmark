@@ -8,7 +8,7 @@ export function SubIssueProgress({ subIssues }: { subIssues: Requirement[] }) {
   return (
     <Chip size="sm" variant="soft" title={`子任务完成 ${done} / ${subIssues.length}`}>
       <ListChecks aria-hidden="true" className="size-3 shrink-0" />
-      <Chip.Label className="tabular-nums">{done}/{subIssues.length}</Chip.Label>
+      <Chip.Label className="tabular-nums">{done} / {subIssues.length}</Chip.Label>
     </Chip>
   )
 }

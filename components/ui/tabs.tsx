@@ -10,9 +10,10 @@ export function Tabs({ value, defaultValue, onValueChange, ...props }: Omit<Comp
 export function TabsList({ children, variant, className, ...props }: Omit<ComponentProps<typeof HeroTabs.List>, 'children'> & {
   children: ReactNode, variant?: string,
 }) {
+  const responsiveFull = Boolean(className && /\bw-full\b/.test(className))
   return (
-    <div className={tabsVariants().tabListContainer({ className: 'overflow-x-auto' })}>
-      <HeroTabs.List className={cn('w-fit', className)} {...props}>{children}</HeroTabs.List>
+    <div className={tabsVariants().tabListContainer({ className: cn('overflow-x-auto', !responsiveFull && 'w-fit max-w-full') })}>
+      <HeroTabs.List className={cn(!responsiveFull && 'w-fit!', className)} {...props}>{children}</HeroTabs.List>
     </div>
   )
 }

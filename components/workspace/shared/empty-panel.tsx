@@ -27,7 +27,7 @@ export function EmptyPanel({
       variant={isOutline ? 'default' : 'secondary'}
       aria-label={title}
       className={cn(
-        'shadow-none',
+        'rounded-xl shadow-none',
         isOutline ? 'border border-dashed border-border bg-transparent' : 'border border-border/75',
         inline ? styles.inline : styles.page,
         className,

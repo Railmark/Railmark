@@ -3,7 +3,7 @@
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Desk } from '../../../lib/mygo'
 import {
@@ -76,6 +76,11 @@ export function AppearancePicker({ loaded, onError }: {
 }) {
   const [pref, setPref] = useState<ThemePreference>()
   const [saving, setSaving] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const pointerModeRef = useRef(false)
+  const restoreBlurRef = useRef(false)
 
   const lightThemes = getThemesByPolarity('light')
   const darkThemes = getThemesByPolarity('dark')
@@ -119,6 +124,12 @@ export function AppearancePicker({ loaded, onError }: {
   }, [loaded, onError])
 
   async function selectKey(rawKey: string): Promise<void> {
+    setTooltipOpen(false)
+    setMenuOpen(false)
+    if (pointerModeRef.current) {
+      restoreBlurRef.current = true
+      requestAnimationFrame(() => triggerRef.current?.blur())
+    }
     if (!pref || saving || rawKey === activeKey) return
     let next: ThemePreference
     if (rawKey === 'mode:system') {
@@ -152,9 +163,45 @@ export function AppearancePicker({ loaded, onError }: {
   }
 
   return (
-    <Dropdown>
-      <Tooltip>
-        <Button type="button" variant="ghost" size="icon-sm" disabled={!pref} aria-label={label} aria-busy={saving}>
+    <Dropdown
+      isOpen={menuOpen}
+      onOpenChange={open => {
+        setMenuOpen(open)
+        if (open) {
+          setTooltipOpen(false)
+          restoreBlurRef.current = false
+        } else if (pointerModeRef.current) {
+          restoreBlurRef.current = true
+          requestAnimationFrame(() => triggerRef.current?.blur())
+        }
+      }}
+    >
+      <Tooltip
+        isOpen={tooltipOpen && !menuOpen}
+        onOpenChange={open => {
+          setTooltipOpen(menuOpen ? false : open)
+        }}
+      >
+        <Button
+          ref={triggerRef}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={!pref}
+          aria-label={label}
+          aria-busy={saving}
+          onPointerDown={() => { pointerModeRef.current = true }}
+          onKeyDown={() => {
+            pointerModeRef.current = false
+            restoreBlurRef.current = false
+          }}
+          onFocus={event => {
+            if (restoreBlurRef.current) {
+              event.currentTarget.blur()
+              restoreBlurRef.current = false
+            }
+          }}
+        >
           <Icon aria-hidden="true" />
         </Button>
         <TooltipContent side="bottom">{label}</TooltipContent>
@@ -164,6 +211,7 @@ export function AppearancePicker({ loaded, onError }: {
           aria-label="外观与主题"
           selectionMode="single"
           selectedKeys={[activeKey]}
+          onPointerDown={() => { pointerModeRef.current = true }}
           onAction={key => void selectKey(String(key))}
         >
           <Dropdown.Section>

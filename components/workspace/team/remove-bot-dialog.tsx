@@ -76,7 +76,7 @@ export function RemoveBotDialog({
         </DialogHeader>
 
         {hasImpact ? (
-          <div className="overflow-hidden rounded-xl border border-border/70 bg-[var(--surface-lane)]">
+          <div className="my-2 overflow-hidden rounded-xl border border-border/70 bg-[var(--surface-lane)]">
             <ScrollShadow size={24} orientation="vertical" className="max-h-40 divide-y divide-border/60 overscroll-contain text-xs">
               {usedSquads.map(sq => (
                 <div key={`sq-${sq.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
@@ -96,7 +96,7 @@ export function RemoveBotDialog({
 
         <ErrorLine message={error} />
 
-        <DialogFooter className="flex-row justify-end gap-2">
+        <DialogFooter className="flex-row justify-end gap-2 pt-2">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleConfirm()}>
             {busy && <Spinner aria-hidden="true" />}

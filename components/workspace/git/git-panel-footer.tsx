@@ -30,6 +30,7 @@ export function GitPanelFooter({ heading, name, path, status, loading, busy, max
           <GitBranch aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
           <span className="truncate">Git · {name}</span>
         </h2>
+        {status && <span aria-hidden="true" className="text-muted/60">·</span>}
         <span role="status" className="min-w-0 truncate text-muted-foreground" title={status || undefined}>{status}</span>
       </div>
       <div role="group" aria-label="Git 面板操作" className="flex shrink-0 items-center gap-0.5">

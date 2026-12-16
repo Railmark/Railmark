@@ -122,7 +122,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
             </FieldSet>
           </ScrollArea>
           {error && !footerActions && <div className="shrink-0 px-4 pb-2.5"><ErrorLine message={error} /></div>}
-          <SheetFooter className="shrink-0 flex-row flex-wrap items-center justify-end">
+          <SheetFooter className="shrink-0 flex-row flex-wrap items-center justify-end border-t border-separator pt-3">
             {more && (
               <span aria-hidden="true" className="me-auto flex items-center gap-1 text-xs text-muted-foreground">
                 <ArrowDown className="size-3" />{footerActions ? '下方还有内容' : '下方还有字段'}

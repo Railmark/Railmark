@@ -1,12 +1,12 @@
 'use client'
 
 import { Bot, ChevronRight, Globe, Search } from 'lucide-react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
 import { useIsDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Button, buttonVariants } from '../../ui/button'
 import { Kbd } from '../../ui/kbd'
-import { Separator } from '../../ui/separator'
 import { SidebarTrigger } from '../../ui/sidebar'
 import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
@@ -33,21 +33,30 @@ export function WorkspaceToolbar({
 }) {
   const isDesktop = useIsDesktopRuntime()
   const { isMobile, state } = useSidebar()
+  const expandByKey = useRef(false)
   const showSidebarTrigger = isMobile || state === 'collapsed'
 
   return (
     <header className={styles.canvasHeader}>
-      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
         {showSidebarTrigger && (
           <span className={isMobile ? 'inline-flex items-center gap-2' : styles.canvasExpandEnter}>
             <SidebarTrigger
               id="sidebar-expand-trigger"
               aria-label={isMobile ? '打开导航菜单' : '展开侧栏'}
-              onClick={!isMobile ? () => {
-                requestAnimationFrame(() => document.getElementById('sidebar-collapse-trigger')?.focus({ preventScroll: true }))
+              onKeyDown={!isMobile ? event => {
+                if (event.key === 'Enter' || event.key === ' ') expandByKey.current = true
+              } : undefined}
+              onClick={!isMobile ? event => {
+                if (expandByKey.current) {
+                  expandByKey.current = false
+                  requestAnimationFrame(() => document.getElementById('sidebar-collapse-trigger')?.focus({ preventScroll: true }))
+                } else {
+                  event.currentTarget.blur()
+                }
               } : undefined}
             />
-            {area && <Separator orientation="vertical" isDecorative className="h-4 self-center" />}
+            {area && <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 self-center bg-foreground/20" />}
           </span>
         )}
         {!area && <span className="font-semibold select-none">Railmark</span>}
@@ -68,13 +77,11 @@ export function WorkspaceToolbar({
           <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
         </Button>
         {isDesktop && (
-          <>
-            <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
-              onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>
-            <SettingsLink id={aiSettingsTriggerId} href={aiSettingsRoute} label="AI 设置" open={aiSettingsOpen}
-              onOpen={onAISettings}><Bot aria-hidden="true" /></SettingsLink>
-          </>
+          <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
+            onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>
         )}
+        <SettingsLink id={aiSettingsTriggerId} href={aiSettingsRoute} label="AI 设置" open={aiSettingsOpen}
+          onOpen={onAISettings}><Bot aria-hidden="true" /></SettingsLink>
         <AppearancePicker loaded={loaded} onError={onActionError} />
       </div>
     </header>
