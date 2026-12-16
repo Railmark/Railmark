@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"railmark/internal/automation/cli"
+	"railmark/internal/automation/direct"
 )
 
 type BotAssistRequest struct {
@@ -39,12 +40,16 @@ const botDraftSchema = `{"type":"object","additionalProperties":false,"required"
 
 var (
 	validBotRoles     = []string{"planner", "coder", "verifier", "custom"}
-	validBotEngines   = []string{"claude", "codex", "opencode", "gemini", "cursor", "grok", "custom"}
-	assistProviders   = []string{"claude", "codex", "opencode", "gemini"}
+	validBotEngines   = []string{"claude", "codex", "opencode", "gemini", "antigravity", "cursor", "grok", "custom"}
+	assistProviders   = []string{"claude", "codex", "opencode", "gemini", "antigravity"}
 	botAssistDuration = 90 * time.Second
 )
 
 func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(string)) (BotDraft, error) {
+	return GenerateBotDraftWithDirect(ctx, req, "", report)
+}
+
+func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, directConfigPath string, report func(string)) (BotDraft, error) {
 	goal := strings.TrimSpace(req.Goal)
 	if goal == "" || len(goal) > 4000 {
 		return BotDraft{}, errors.New("请输入有效的 Bot 目标描述（最多 4000 字节）")
@@ -54,15 +59,22 @@ func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(str
 		return BotDraft{}, errors.New("模型名称格式无效")
 	}
 	provider := strings.TrimSpace(req.Provider)
+	prompt := buildBotAssistPrompt(req, goal)
+	if strings.HasPrefix(provider, "api:") {
+		return generateBotDraftDirect(ctx, directConfigPath, provider, modelOverride, prompt, req, report)
+	}
 	if !slices.Contains(assistProviders, provider) {
 		return BotDraft{}, errors.New("所选执行引擎暂不支持本地 AI 辅助生成")
 	}
 	home, _ := os.UserHomeDir()
-	cliPath := cli.FindCLI(provider, home)
+	binName := provider
+	if provider == "antigravity" {
+		binName = "agy"
+	}
+	cliPath := cli.FindCLI(binName, home)
 	if cliPath == "" {
 		return BotDraft{}, errors.New("未找到所选 CLI，请安装后重试")
 	}
-
 	state, err := os.MkdirTemp("", "railmark-bot-assist-")
 	if err != nil {
 		return BotDraft{}, errors.New("无法创建临时工作目录")
@@ -72,15 +84,11 @@ func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(str
 	if err := os.Mkdir(workspace, 0700); err != nil {
 		return BotDraft{}, errors.New("无法创建临时工作目录")
 	}
-
 	if report != nil {
 		report(fmt.Sprintf("正在调用本机 %s 生成 Bot 配置…", provider))
 	}
-
-	prompt := buildBotAssistPrompt(req, goal)
 	runCtx, cancel := context.WithTimeout(ctx, botAssistDuration)
 	defer cancel()
-
 	env := cli.CLIEnv(home)
 	var out []byte
 	switch provider {
@@ -93,24 +101,20 @@ func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(str
 		if modelOverride != "" {
 			args = append(args, "-m", modelOverride)
 		}
-		args = append(args, prompt)
-		out, err = cli.Command(runCtx, cliPath, workspace, env, nil, args...)
-	case "gemini":
+		out, err = cli.Command(runCtx, cliPath, workspace, env, nil, append(args, prompt)...)
+	case "gemini", "antigravity":
 		args := []string{}
 		if modelOverride != "" {
 			args = append(args, "-m", modelOverride)
 		}
-		args = append(args, "-p", prompt)
-		out, err = cli.Command(runCtx, cliPath, workspace, env, nil, args...)
+		out, err = cli.Command(runCtx, cliPath, workspace, env, nil, append(args, "-p", prompt)...)
 	}
-
 	if runCtx.Err() != nil {
 		return BotDraft{}, cli.OperationError(runCtx, "CLI 生成 Bot 配置")
 	}
 	if err != nil {
 		return BotDraft{}, err
 	}
-
 	jsonBytes, err := extractJSONObject(out)
 	if err != nil {
 		return BotDraft{}, errors.New("CLI 没有返回有效的 Bot 配置 JSON")
@@ -118,6 +122,32 @@ func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(str
 	var draft BotDraft
 	if json.Unmarshal(jsonBytes, &draft) != nil {
 		return BotDraft{}, errors.New("CLI 返回的 Bot 配置解析失败")
+	}
+	return sanitizeBotDraft(draft, req)
+}
+
+func generateBotDraftDirect(ctx context.Context, configPath, provider, modelOverride, prompt string, req BotAssistRequest, report func(string)) (BotDraft, error) {
+	resolved, err := direct.ResolveProvider(configPath, provider, modelOverride)
+	if err != nil {
+		return BotDraft{}, err
+	}
+	if report != nil {
+		report(fmt.Sprintf("正在直连 %s（%s）生成 Bot 配置…", resolved.Label, resolved.Model))
+	}
+	runCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	out, err := direct.CompleteJSON(runCtx, resolved, "你是研发团队工作流与 AI Agent 配置专家。", prompt, botDraftSchema)
+	if err != nil {
+		return BotDraft{}, err
+	}
+	var draft BotDraft
+	if json.Unmarshal(out, &draft) != nil {
+		return BotDraft{}, errors.New("直连模型返回的 Bot 配置解析失败")
+	}
+	if req.Provider = resolved.ID; resolved.ID == "openai" {
+		req.Provider = "codex"
+	} else if resolved.ID == "anthropic" {
+		req.Provider = "claude"
 	}
 	return sanitizeBotDraft(draft, req)
 }

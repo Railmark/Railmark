@@ -12,7 +12,7 @@ import (
 func TestDetectBotRunnersSanitizesGatewayAndReadsModels(t *testing.T) {
 	home := t.TempDir()
 	bin := t.TempDir()
-	for _, name := range []string{"claude", "codex", "opencode"} {
+	for _, name := range []string{"claude", "codex", "opencode", "agy"} {
 		writeExecScript(t, filepath.Join(bin, name), "#!/bin/sh\nexit 0\n")
 	}
 
@@ -39,6 +39,14 @@ func TestDetectBotRunnersSanitizesGatewayAndReadsModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(openCodeDir, "opencode.json"), []byte(`{"model":"openrouter/qwen3-coder"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	agyDir := filepath.Join(home, ".gemini", "antigravity-cli")
+	if err := os.MkdirAll(agyDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(agyDir, "settings.json"), []byte(`{"model":"gemini-3-pro"}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -72,6 +80,10 @@ func TestDetectBotRunnersSanitizesGatewayAndReadsModels(t *testing.T) {
 	opencode := byID["opencode"]
 	if !opencode.Available || opencode.DetectedModel != "openrouter/qwen3-coder" {
 		t.Fatalf("unexpected opencode runner: %+v", opencode)
+	}
+	agy := byID["antigravity"]
+	if !agy.Available || !agy.CanAssist || agy.DetectedModel != "gemini-3-pro" {
+		t.Fatalf("unexpected antigravity runner: %+v", agy)
 	}
 	if byID["cursor"].Available || byID["cursor"].CanAssist {
 		t.Fatalf("expected cursor unavailable without binary: %+v", byID["cursor"])

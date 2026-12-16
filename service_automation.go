@@ -20,16 +20,49 @@ func (d *Automation) Capabilities() automation.Capabilities {
 	return automation.Detect()
 }
 
+func directConfigPath() (string, error) {
+	dir, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return "", errors.New("无法读取 Railmark 数据目录")
+	}
+	return filepath.Join(dir, "ai-providers.json"), nil
+}
+
+func (d *Automation) DirectProviders() []automation.DirectProviderStatus {
+	path, err := directConfigPath()
+	if err != nil {
+		return nil
+	}
+	return automation.DirectProviders(path)
+}
+
+func (d *Automation) SaveDirectProvider(input automation.DirectProviderInput) ([]automation.DirectProviderStatus, error) {
+	path, err := directConfigPath()
+	if err != nil {
+		return nil, err
+	}
+	return automation.SaveDirectProvider(path, input)
+}
+
+func (d *Automation) TestDirectProvider(ctx context.Context, providerID string) (string, error) {
+	path, err := directConfigPath()
+	if err != nil {
+		return "", err
+	}
+	return automation.TestDirectProvider(ctx, path, providerID)
+}
+
 func (d *Automation) DetectBotRunners() []automation.BotRunnerInfo {
 	return automation.DetectBotRunners()
 }
 
 func (d *Automation) GenerateBotDraft(ctx context.Context, req automation.BotAssistRequest, progress *mygo.Channel[string]) (automation.BotDraft, error) {
 	if !d.busy.TryLock() {
-		return automation.BotDraft{}, errors.New("已有 CLI 任务正在运行")
+		return automation.BotDraft{}, errors.New("已有 AI 任务正在运行")
 	}
 	defer d.busy.Unlock()
-	return automation.GenerateBotDraft(ctx, req, func(value string) {
+	path, _ := directConfigPath()
+	return automation.GenerateBotDraftWithDirect(ctx, req, path, func(value string) {
 		if progress != nil {
 			_ = progress.Send(value)
 		}
@@ -64,13 +97,14 @@ func (d *Automation) ReadRequirementDocument(ctx context.Context, provider, sour
 
 func (d *Automation) GenerateRequirementDraft(ctx context.Context, provider string, document automation.Document, progress *mygo.Channel[string]) (automation.Draft, error) {
 	if !d.busy.TryLock() {
-		return automation.Draft{}, errors.New("已有 CLI 任务正在运行")
+		return automation.Draft{}, errors.New("已有 AI 任务正在运行")
 	}
 	defer d.busy.Unlock()
 	if err := progress.Send("正在整理需求草稿…"); err != nil {
 		return automation.Draft{}, err
 	}
-	return automation.GenerateDraft(ctx, provider, document)
+	path, _ := directConfigPath()
+	return automation.GenerateDraftWithDirect(ctx, provider, path, document)
 }
 
 func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID, directoryID int64, group, branch, provider string,

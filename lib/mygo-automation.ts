@@ -45,6 +45,27 @@ export interface Change {
   status: string;
 }
 
+export interface DirectProviderInput {
+  id: string;
+  apiKey: string;
+  clearKey: boolean;
+  baseUrl: string;
+  model: string;
+  default: boolean;
+}
+
+export interface DirectProviderStatus {
+  id: string;
+  label: string;
+  protocol: string;
+  configured: boolean;
+  fromEnv: boolean;
+  keyHint: string;
+  baseUrl: string;
+  model: string;
+  isDefault: boolean;
+}
+
 export interface Document {
   title: string;
   markdown: string;
@@ -105,6 +126,9 @@ export const Automation = {
   detectBotRunners(): Promise<BotRunnerInfo[]> {
     return call("Automation.DetectBotRunners");
   },
+  directProviders(): Promise<DirectProviderStatus[]> {
+    return call("Automation.DirectProviders");
+  },
   fetchRegistrySkill(source: string, skillID: string): Promise<RegistrySkillDetail> {
     return call("Automation.FetchRegistrySkill", source, skillID);
   },
@@ -123,11 +147,17 @@ export const Automation = {
   runRequirementAutomation(requirementID: number, directoryID: number, group: string, branch: string, provider: string, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.RunRequirementAutomation", requirementID, directoryID, group, branch, provider, progress);
   },
+  saveDirectProvider(input: DirectProviderInput): Promise<DirectProviderStatus[]> {
+    return call("Automation.SaveDirectProvider", input);
+  },
   searchSkillsRegistry(query: string, limit: number): Promise<RegistrySkillItem[]> {
     return call("Automation.SearchSkillsRegistry", query, limit);
   },
   setDefaultProvider(provider: string): Promise<void> {
     return call("Automation.SetDefaultProvider", provider);
+  },
+  testDirectProvider(providerID: string): Promise<string> {
+    return call("Automation.TestDirectProvider", providerID);
   },
 } as const;
 
