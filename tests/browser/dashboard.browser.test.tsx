@@ -174,4 +174,32 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
     await page.getByRole('button', { name: '新建版本' }).last().click()
     expect(onCreate).toHaveBeenCalled()
   })
+
+  it('orders pinned versions first to match sidebar version order', async () => {
+    const versions = [
+      makeVersion({ id: 301, name: 'v2.1 · 置顶版本', state: 'open', pinned: true, sortOrder: 3 }),
+      makeVersion({ id: 302, name: 'v2.2 · 普通版本', state: 'open', pinned: false, sortOrder: 1 }),
+      makeVersion({ id: 303, name: 'v2.0 · 已发布', state: 'released', pinned: false, sortOrder: 2 }),
+    ]
+    const data: Workspace = {
+      versions,
+      requirements: [],
+      projects: [],
+      lastVersionId: 301,
+      projectGrouping: false,
+      versionSortMode: 'custom',
+    }
+    await render(
+      <Dashboard
+        data={data}
+        onCreate={vi.fn()}
+        onVersion={vi.fn()}
+        onProjects={vi.fn()}
+        onProject={vi.fn()}
+      />,
+    )
+    const titles = [...document.querySelectorAll('ol[aria-label="版本进度时间线"] > li button[class*="timelineTitleBtn"]')]
+      .map(el => el.textContent?.trim())
+    expect(titles).toEqual(['v2.1 · 置顶版本', 'v2.2 · 普通版本', 'v2.0 · 已发布'])
+  })
 })
