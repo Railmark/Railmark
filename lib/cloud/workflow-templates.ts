@@ -44,6 +44,7 @@ export const BOT_ENGINE_LABELS: Record<BotEngine, string> = {
   claude: 'Claude Code',
   opencode: 'OpenCode',
   gemini: 'Gemini CLI',
+  antigravity: 'Antigravity CLI',
   cursor: 'Cursor CLI',
   grok: 'xAI Grok API',
   custom: '自定义 CLI',

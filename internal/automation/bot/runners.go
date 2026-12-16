@@ -38,6 +38,7 @@ func DetectBotRunners() []BotRunnerInfo {
 		detectCodexRunner(home),
 		detectOpenCodeRunner(home),
 		detectGeminiRunner(home),
+		detectAntigravityRunner(home),
 		detectCursorRunner(home),
 	}
 }
@@ -126,6 +127,31 @@ func detectGeminiRunner(home string) BotRunnerInfo {
 	}
 	return BotRunnerInfo{
 		ID:            "gemini",
+		Available:     bin != "",
+		BinaryPath:    bin,
+		DetectedModel: model,
+		CanAssist:     bin != "",
+	}
+}
+
+func detectAntigravityRunner(home string) BotRunnerInfo {
+	bin := cli.FindCLI("agy", home)
+	raw, _ := readBoundedFile(filepath.Join(home, ".gemini", "antigravity-cli", "settings.json"), maxRunnerConfigBytes)
+	model := ""
+	if len(raw) > 0 {
+		var parsed map[string]any
+		if json.Unmarshal(raw, &parsed) == nil {
+			if value, ok := parsed["model"].(string); ok {
+				model = validModelName(value)
+			} else if nested, ok := parsed["model"].(map[string]any); ok {
+				if name, ok := nested["name"].(string); ok {
+					model = validModelName(name)
+				}
+			}
+		}
+	}
+	return BotRunnerInfo{
+		ID:            "antigravity",
 		Available:     bin != "",
 		BinaryPath:    bin,
 		DetectedModel: model,
