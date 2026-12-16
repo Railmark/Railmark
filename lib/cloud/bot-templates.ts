@@ -8,6 +8,7 @@ export const BOT_ENGINE_ORDER: readonly BotEngine[] = [
   'codex',
   'opencode',
   'gemini',
+  'antigravity',
   'cursor',
   'grok',
   'custom',
@@ -47,6 +48,13 @@ export const BOT_ENGINE_META: Record<BotEngine, {
     summary: '超长上下文与多模态理解，适合大型仓库检索与方案梳理',
     supportsLocalCli: true,
     modelPlaceholder: '如 gemini-2.5-pro 或留空沿用本机配置',
+  },
+  antigravity: {
+    label: BOT_ENGINE_LABELS.antigravity,
+    runtime: '本机 CLI',
+    summary: 'Google Antigravity 代理终端（agy），支持工作区编排与深度编码',
+    supportsLocalCli: true,
+    modelPlaceholder: '如 gemini-3-pro 或留空沿用 ~/.gemini/antigravity-cli/settings.json',
   },
   cursor: {
     label: BOT_ENGINE_LABELS.cursor,
@@ -104,6 +112,11 @@ export const BOT_ENGINE_MODELS: Record<BotEngine, readonly BotModelOption[]> = {
   gemini: [
     { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tag: '长上下文' },
     { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tag: '快速' },
+  ],
+  antigravity: [
+    { value: 'gemini-3-pro', label: 'Gemini 3 Pro', tag: '旗舰' },
+    { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', tag: '均衡' },
+    { value: 'claude-opus-4-6', label: 'Claude Opus 4.6', tag: '深度推理' },
   ],
   cursor: [
     { value: 'claude-4-sonnet', label: 'Claude 4 Sonnet' },
