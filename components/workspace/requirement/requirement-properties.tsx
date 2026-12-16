@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, X } from 'lucide-react'
+import { Plus, SlidersHorizontal, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Requirement, Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
@@ -9,6 +9,7 @@ import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { ActorPicker } from '../shared/actor-picker'
+import { DirectionPicker } from '../shared/direction-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityPicker } from '../shared/priority-picker'
 import { SectionHeader } from '../shared/section-header'
@@ -22,6 +23,7 @@ export function RequirementProperties({ requirement, version }: {
 }) {
   const updateMeta = useWorkspace(state => state.updateRequirementMeta)
   const [newLabel, setNewLabel] = useState('')
+  const [addingLabel, setAddingLabel] = useState(false)
   const { busy, error, run } = useAsyncAction()
 
   function saveMeta(nextAssignee: string, nextLabels: string[]): void {
@@ -37,6 +39,7 @@ export function RequirementProperties({ requirement, version }: {
     if (!clean || busy) return
     const current = requirement.labels ?? []
     setNewLabel('')
+    setAddingLabel(false)
     if (current.includes(clean)) return
     saveMeta(requirement.assignee ?? '', [...current, clean])
   }
@@ -48,7 +51,7 @@ export function RequirementProperties({ requirement, version }: {
 
   return (
     <section aria-label="需求属性" className="space-y-3 pb-3">
-      <SectionHeader title="属性" />
+      <SectionHeader title="属性" icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
       <dl className={styles.propertyGrid}>
         <dt className="text-muted">状态</dt>
         <dd className="min-w-0">
@@ -71,12 +74,10 @@ export function RequirementProperties({ requirement, version }: {
         )}
         <dt className="text-muted">类型</dt>
         <dd><RequirementCategory category={requirement.category} /></dd>
-        {requirement.direction && (
-          <>
-            <dt className="text-muted">方向</dt>
-            <dd className="rm-prose">{requirement.direction}</dd>
-          </>
-        )}
+        <dt className="text-muted">业务线</dt>
+        <dd className="min-w-0">
+          <DirectionPicker requirement={requirement} />
+        </dd>
         <dt className="self-start pt-1.5 text-muted">标签</dt>
         <dd className="space-y-1.5">
           {requirement.labels.length > 0 && (
@@ -93,21 +94,38 @@ export function RequirementProperties({ requirement, version }: {
               ))}
             </div>
           )}
-          <div className="flex items-center gap-1">
-            <Input aria-label="添加标签" placeholder="添加标签…" value={newLabel} disabled={busy || requirement.labels.length >= 8}
-              className="flex-1 text-xs"
-              onChange={event => setNewLabel(event.target.value)}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  addLabel()
-                }
-              }} />
-            <Button type="button" size="icon-xs" variant="ghost" aria-label="确认添加标签"
-              disabled={busy || !newLabel.trim() || requirement.labels.length >= 8} onClick={addLabel}>
-              <Plus aria-hidden="true" />
-            </Button>
-          </div>
+          {addingLabel ? (
+            <div className="flex items-center gap-1">
+              <Input autoFocus aria-label="添加标签" placeholder="输入标签，回车确认…" value={newLabel} disabled={busy || requirement.labels.length >= 8}
+                className="flex-1 text-xs"
+                onChange={event => setNewLabel(event.target.value)}
+                onBlur={() => {
+                  if (!newLabel.trim()) setAddingLabel(false)
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    addLabel()
+                  } else if (event.key === 'Escape') {
+                    setNewLabel('')
+                    setAddingLabel(false)
+                  }
+                }} />
+              <Button type="button" size="icon-xs" variant="outline" aria-label="确认添加标签"
+                disabled={busy || !newLabel.trim() || requirement.labels.length >= 8} onClick={addLabel}>
+                <Plus aria-hidden="true" />
+              </Button>
+            </div>
+          ) : (
+            requirement.labels.length < 8 && (
+              <Button type="button" size="xs" variant="ghost" disabled={busy}
+                className="-ms-1.5 h-6 gap-1 px-1.5 text-xs text-muted hover:text-foreground"
+                onClick={() => setAddingLabel(true)}>
+                <Plus aria-hidden="true" className="size-3" />
+                <span>添加标签</span>
+              </Button>
+            )
+          )}
         </dd>
       </dl>
       <ErrorLine message={error} />

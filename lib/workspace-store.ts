@@ -15,6 +15,7 @@ interface WorkspaceState {
   requirementId: number
   projectId: number
   newRequirementId: number
+  activeDirection: string
   view: View
   lastTeamView: TeamView
   git?: GitRequest
@@ -38,6 +39,7 @@ interface WorkspaceState {
   removeProject: (id: number) => Promise<void>
   removeDirectory: (id: number) => Promise<void>
   openDashboard: () => void
+  openDirection: (direction: string) => void
   openVersion: (id: number, newRequirementId?: number) => void
   openRequirement: (id: number, versionId: number) => void
   openProjects: () => void
@@ -68,6 +70,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   requirementId: 0,
   projectId: 0,
   newRequirementId: 0,
+  activeDirection: '',
   view: 'dashboard',
   lastTeamView: 'team-squads',
   setGit: git => set({ git }),
@@ -237,6 +240,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   },
   openDashboard() {
     set({ view: 'dashboard', git: undefined })
+  },
+  openDirection(direction) {
+    set({ view: 'direction', activeDirection: direction, git: undefined })
   },
   openVersion(id, newRequirementId = 0) {
     set({ versionId: id, view: 'version', newRequirementId, git: undefined })

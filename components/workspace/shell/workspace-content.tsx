@@ -8,6 +8,7 @@ import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Spinner } from '../../ui/spinner'
 import { Dashboard } from '../dashboard/dashboard'
+import { DirectionView } from '../direction/direction-view'
 import { ProjectDetail } from '../project/project-detail'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
@@ -23,6 +24,7 @@ interface WorkspaceContentProps {
   error: string
   actionError: string
   view: View
+  activeDirection: string
   version?: Version
   versionId: number
   requirement?: Requirement
@@ -37,7 +39,9 @@ interface WorkspaceContentProps {
   onChanged: () => void
   onCreateVersion: () => void
   onEditVersion: (id: number) => void
-  onCreateRequirement: () => void
+  onCreateRequirement: (direction?: string) => void
+  onEditDirection: (name: string) => void
+  onShowDirection: (direction: string) => void
   onShowVersion: (id: number, highlightId?: number) => void
   onShowRequirement: (requirement: Requirement) => void
   onShowProjects: () => void
@@ -50,9 +54,9 @@ interface WorkspaceContentProps {
 
 export function WorkspaceContent(props: WorkspaceContentProps) {
   const {
-    data, error, actionError, view, version, requirement, project, newRequirementId, git,
+    data, error, actionError, view, activeDirection, version, requirement, project, newRequirementId, git,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
-    onEditVersion, onCreateRequirement, onShowVersion, onShowRequirement, onShowProjects,
+    onEditVersion, onCreateRequirement, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
     onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
   } = props
 
@@ -82,11 +86,28 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               data={data}
               onCreate={onCreateVersion}
               onVersion={onShowVersion}
+              onDirection={onShowDirection}
               onRequirement={onShowRequirement}
               onProjects={onShowProjects}
               onProject={onShowProject}
               onPickProject={() => onPickProject()}
               onTeamSection={onTeamSection}
+            />
+          )}
+          {view === 'direction' && (
+            <DirectionView
+              direction={activeDirection}
+              versions={data.versions}
+              versionSortMode={data.versionSortMode}
+              requirements={data.requirements}
+              projects={data.projects}
+              onCreateRequirement={dir => onCreateRequirement(dir)}
+              onEditDirection={onEditDirection}
+              onOpenRequirement={onShowRequirement}
+              onOpenVersion={id => onShowVersion(id)}
+              onSelectDirection={onShowDirection}
+              onProject={onShowProject}
+              onGit={onGit}
             />
           )}
           {(view === 'version' || view === 'requirement') && version && (
@@ -97,8 +118,9 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 projects={data.projects}
                 newRequirementId={newRequirementId}
                 onEdit={() => onEditVersion(version.id)}
-                onCreate={onCreateRequirement}
+                onCreate={dir => onCreateRequirement(dir)}
                 onOpen={onShowRequirement}
+                onDirection={onShowDirection}
                 onProject={onShowProject}
                 onGit={onGit}
               />
@@ -120,7 +142,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onGit={onGit}
             />
           )}
-          <Activity mode={view === 'projects' ? 'visible' : 'hidden'}>
+          {view === 'projects' && (
             <ProjectLibrary
               projects={data.projects}
               requirements={data.requirements}
@@ -128,7 +150,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               importing={picking}
               onImport={() => onPickProject()}
             />
-          </Activity>
+          )}
           {view === 'project' && project && (
             <ProjectDetail
               project={project}

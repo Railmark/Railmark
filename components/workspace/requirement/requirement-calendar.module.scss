@@ -1,0 +1,160 @@
+@use '../../../styles/tokens';
+
+.calendarShell {
+  --fc-classic-background: var(--surface);
+  --fc-classic-faint: var(--surface-lane);
+  --fc-classic-muted: var(--surface-row-hover);
+  --fc-classic-strong: var(--border);
+  --fc-classic-foreground: var(--foreground);
+  --fc-classic-faint-foreground: color-mix(in oklab, var(--muted) 68%, transparent);
+  --fc-classic-muted-foreground: var(--muted);
+  --fc-classic-border: color-mix(in oklab, var(--border) 84%, transparent);
+  --fc-classic-strong-border: var(--border);
+  --fc-classic-primary: var(--accent);
+  --fc-classic-primary-foreground: var(--accent-foreground);
+  --fc-classic-event: transparent;
+  --fc-classic-event-contrast: var(--foreground);
+  --fc-classic-today: color-mix(in oklab, var(--accent) 8%, transparent);
+  --fc-classic-highlight: color-mix(in oklab, var(--accent) 14%, transparent);
+  --fc-classic-now: var(--accent);
+  --fc-classic-button: var(--surface);
+  --fc-classic-button-border: var(--border);
+  --fc-classic-button-strong: var(--surface-secondary);
+  --fc-classic-button-strong-border: var(--border);
+  --fc-classic-button-foreground: var(--foreground);
+
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  background: var(--surface);
+  padding: 0;
+  overflow: hidden;
+
+  :global(.fc-classic-n5m) {
+    font-size: 0.8125rem;
+  }
+
+  :global(.fc-scrollgrid) {
+    border: 0 !important;
+  }
+
+  :global(.fc-scrollgrid > tbody > tr > td),
+  :global(.fc-scrollgrid > thead > tr > th) {
+    border-inline: 0 !important;
+  }
+
+  :global(.fc-scrollgrid > thead > tr > th) {
+    border-block-start: 0 !important;
+  }
+
+  :global(.fc-scrollgrid > tbody > tr:last-child > td) {
+    border-block-end: 0 !important;
+  }
+
+  :global(th.fc-col-header-cell),
+  :global(.fc-col-header-cell) {
+    background: var(--surface-lane);
+    font-weight: 500;
+    padding-block: 0.375rem;
+  }
+
+  :global(.fc-daygrid-day-events) {
+    padding-inline: 2px;
+    padding-bottom: 3px;
+  }
+
+  :global(.fc-daygrid-event-harness) {
+    margin-bottom: 3px;
+  }
+
+  :global(.fc-daygrid-event),
+  :global(.fc-event) {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  :global(.fc-daygrid-day-top) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  :global(a[data-navlink]) {
+    text-decoration: none;
+  }
+
+  :global([data-date]):hover .dayAddHint {
+    opacity: 0.85;
+  }
+}
+
+.dayHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.dayAddHint {
+  width: 0.75rem;
+  height: 0.75rem;
+  opacity: 0;
+  color: var(--muted);
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+}
+
+.eventPill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 1.375rem;
+  padding: 0.1875rem 0.375rem;
+  border-radius: var(--rm-radius-sm);
+  border: 1px solid var(--border);
+  border-inline-start: 2.5px solid color-mix(in oklab, var(--muted) 65%, var(--border));
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+  color: var(--foreground);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-card-hover);
+    border-color: var(--border);
+  }
+
+  &[data-state='in_progress'],
+  &[data-state='in_review'] {
+    border-inline-start-color: var(--accent);
+  }
+
+  &[data-state='testing'] {
+    border-inline-start-color: var(--warning);
+  }
+
+  &[data-state='done'] {
+    border-inline-start-color: var(--success);
+    opacity: 0.82;
+  }
+
+  &[data-milestone='true'] {
+    border-inline-start-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eventPill {
+    transition: none;
+  }
+}

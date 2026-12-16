@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
-import { REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '../../lib/constants'
+import { normalizeDirectionName, useBusinessLines } from '../../lib/business-lines'
+import { REQUIREMENT_CATEGORIES, REQUIREMENT_STATES, SUGGESTED_BUSINESS_LINES } from '../../lib/constants'
 import type { Requirement, Version } from '../../lib/mygo'
 import { FieldGroup } from '../ui/field'
 import { Field, StateSelect } from '../ui/form-parts'
 import { Input } from '../ui/input'
 import { OptionSelect } from '../ui/option-select'
+import { DirectionBadge } from '../workspace/shared/direction-badge'
 import type { RequirementFieldsDraft } from './use-requirement-draft'
 
 export function RequirementFields({ draft, versions, requirements, onChange, children }: {
@@ -15,10 +17,13 @@ export function RequirementFields({ draft, versions, requirements, onChange, chi
   children?: ReactNode
 }) {
   const category = draft.category || 'uncategorized'
-  const directions = [...new Set(requirements
+  const catalog = useBusinessLines(state => state.catalog)
+  const existing = requirements
     .filter(item => !item.category || item.category === draft.category)
-    .map(item => item.direction).filter(Boolean))].sort()
-  const directionLabel = category === 'business' ? '业务方向' : category === 'technical' ? '技术方向' : '方向'
+    .map(item => normalizeDirectionName(item.direction))
+  const directions = [...new Set([...catalog.map(c => c.name), ...existing].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  const quickDirections = [...new Set([...directions, ...SUGGESTED_BUSINESS_LINES])].slice(0, 6)
+  const directionLabel = category === 'business' ? '业务线 / 方向' : category === 'technical' ? '技术线 / 方向' : '业务线 / 方向'
 
   return (
     <FieldGroup className="gap-3">
@@ -44,11 +49,24 @@ export function RequirementFields({ draft, versions, requirements, onChange, chi
           <StateSelect id="request-state" value={draft.state} states={REQUIREMENT_STATES} onChange={state => onChange({ state })} />
         </Field>
         <Field id="request-direction" label={directionLabel}>
-          <Input id="request-direction" list="direction-options" value={draft.direction} placeholder={category === 'technical' ? '例如 工程效率' : '例如 订单管理'}
+          <Input id="request-direction" list="direction-options" value={draft.direction} placeholder={category === 'technical' ? '例如 工程效率' : '例如 核心交易、支付结算'}
             onChange={event => onChange({ direction: event.target.value })} />
           <datalist id="direction-options">{directions.map(direction => <option value={direction} key={direction} />)}</datalist>
         </Field>
       </div>
+      {quickDirections.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="快捷选择业务线">
+          <span className="text-[11px] text-muted">业务线：</span>
+          {quickDirections.map(item => (
+            <DirectionBadge
+              key={item}
+              direction={item}
+              active={normalizeDirectionName(draft.direction) === item}
+              onClick={() => onChange({ direction: normalizeDirectionName(draft.direction) === item ? '' : item })}
+            />
+          ))}
+        </div>
+      )}
     </FieldGroup>
   )
 }

@@ -14,6 +14,9 @@ export function displayDate(value: string, format: 'short' | 'time' = 'short'): 
 }
 
 export function versionDates(version: Version): string {
+  if (version.startDate && version.releaseDate && version.startDate === version.releaseDate) {
+    return version.startDate
+  }
   return [version.startDate, version.releaseDate].filter(Boolean).join(' 至 ')
 }
 

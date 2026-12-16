@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
 import type { Requirement, Workspace } from '../../../lib/mygo'
 import type { GitRequest, TeamView, View } from '../../../lib/types'
 import { useWorkspace } from '../../../lib/workspace-store'
@@ -9,6 +10,7 @@ import { emptyVersionFilters, useVersionLists } from '../version/version-list-st
 
 type Location =
   | { view: 'version', id: number }
+  | { view: 'direction', name: string }
   | { view: 'requirement', id: number }
   | { view: 'project', id: number }
   | { view: 'dashboard' | 'projects' | TeamView }
@@ -21,7 +23,9 @@ interface ReturnEntry {
 }
 
 function locationKey(location: Location): string {
-  return 'id' in location ? `${location.view}:${location.id}` : location.view
+  if ('id' in location) return `${location.view}:${location.id}`
+  if ('name' in location) return `${location.view}:${location.name}`
+  return location.view
 }
 
 function canReturn(location: Location, data: Workspace | null): boolean {
@@ -38,8 +42,9 @@ function nextReturn(entry: ReturnEntry | undefined, data: Workspace | null): Ret
   return entry
 }
 
-export function useWorkspaceNavigation({ view, versionId, requirementId, projectId, data }: {
+export function useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data }: {
   view: View
+  activeDirection: string
   versionId: number
   requirementId: number
   projectId: number
@@ -48,12 +53,15 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
   const detailNavigation = useRef<RequirementNavigation>(null)
   const [route, setRoute] = useState<{ destination: string, entry?: ReturnEntry }>()
   const current: Location = view === 'version' ? { view, id: versionId }
+    : view === 'direction' ? { view, name: activeDirection }
     : view === 'requirement' ? { view, id: requirementId }
     : view === 'project' ? { view, id: projectId } : { view }
   const location = locationKey(current)
   const entry = route?.destination === location ? route.entry : undefined
   const returnEntry = nextReturn(entry, data)
   const { viewport, capturePosition, restorePosition, rememberVersion } = useListReturn(location)
+  const latestRef = useRef({ view, versionId, requirementId, projectId, current, entry })
+  latestRef.current = { view, versionId, requirementId, projectId, current, entry }
 
   function navigate(action: () => void): void {
     const run = () => {
@@ -65,30 +73,42 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
   }
 
   function recordVisit(destination: Location, triggerId?: string, git?: GitRequest): void {
+    const latest = latestRef.current
     setRoute({ destination: locationKey(destination), entry: {
-      location: current, position: capturePosition(triggerId), git, previous: entry,
+      location: latest.current, position: capturePosition(triggerId), git, previous: latest.entry,
     } })
   }
 
   function showRequirement(item: Requirement, sourceGit?: GitRequest): void {
-    if (view === 'requirement' && item.id === requirementId) return
+    const latest = latestRef.current
+    if (latest.view === 'requirement' && item.id === latest.requirementId) return
     navigate(() => {
-      const trigger = view === 'project' ? `project-requirement-${item.id}`
-        : view === 'version' ? `requirement-link-${sourceGit?.requirementId ?? item.id}`
-        : view === 'requirement' ? 'requirement-detail-title' : undefined
+      const activeView = latestRef.current.view
+      const trigger = activeView === 'project' ? `project-requirement-${item.id}`
+        : activeView === 'version' ? `requirement-link-${sourceGit?.requirementId ?? item.id}`
+        : activeView === 'requirement' ? 'requirement-detail-title' : undefined
       recordVisit({ view: 'requirement', id: item.id }, trigger, sourceGit)
       useWorkspace.getState().openRequirement(item.id, item.versionId)
     })
   }
 
   function showProject(id: number, triggerId?: string, sourceGit?: GitRequest): void {
-    if (view === 'project' && id === projectId) return
+    const latest = latestRef.current
+    if (latest.view === 'project' && id === latest.projectId) return
     navigate(() => {
-      const trigger = triggerId ?? (view === 'projects' ? `project-link-${id}`
-        : sourceGit && view === 'version' ? `requirement-link-${sourceGit.requirementId}`
-        : sourceGit && view === 'requirement' ? 'requirement-detail-title' : undefined)
+      const activeView = latestRef.current.view
+      const trigger = triggerId ?? (activeView === 'projects' ? `project-link-${id}`
+        : sourceGit && activeView === 'version' ? `requirement-link-${sourceGit.requirementId}`
+        : sourceGit && activeView === 'requirement' ? 'requirement-detail-title' : undefined)
       recordVisit({ view: 'project', id }, trigger, sourceGit)
       useWorkspace.getState().openProject(id)
+    })
+  }
+
+  function showDirection(name: string): void {
+    navigate(() => {
+      setRoute(undefined)
+      useWorkspace.getState().openDirection(name)
     })
   }
 
@@ -134,6 +154,9 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
         case 'dashboard':
           store.openDashboard()
           break
+        case 'direction':
+          store.openDirection(target.name)
+          break
         case 'projects':
           store.openProjects()
           break
@@ -163,17 +186,18 @@ export function useWorkspaceNavigation({ view, versionId, requirementId, project
   const backLabel = target?.view === 'project' ? '返回项目'
     : target?.view === 'requirement' ? view === 'requirement' ? '返回原需求' : '返回需求'
     : target?.view === 'dashboard' ? '返回版本工作台'
+    : target?.view === 'direction' ? `返回 ${target.name === UNASSIGNED_DIRECTION ? '未归属业务线' : target.name}`
     : target?.view === 'projects' ? '返回本地项目'
     : target?.view === 'team-squads' ? '返回小团队'
     : target?.view === 'team-members' ? '返回成员'
     : target?.view === 'team-bots' ? '返回 Bot 机器'
     : target?.view === 'team-workflow' ? '返回编排流'
-    : target?.view === 'version' && returnEntry?.git
+    : target?.view === 'version'
       ? `返回 ${data?.versions.find(item => item.id === target.id)?.name ?? '版本'}`
       : view === 'project' && !target ? '返回本地项目' : '返回版本'
 
   return {
-    viewport, detailNavigation, showRequirement, showProject, showVersion, back, backLabel,
+    viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
     showTeam: (section?: TeamView) => showRoot(section ?? useWorkspace.getState().lastTeamView),

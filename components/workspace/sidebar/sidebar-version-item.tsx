@@ -1,15 +1,17 @@
 import { FieldError } from '@heroui/react/field-error'
 import { TextField } from '@heroui/react/textfield'
-import { Milestone, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
+import { PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { cn, readableError } from '../../../lib/utils'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '../../ui/context-menu'
 import { Input } from '../../ui/input'
+import { DirectionDots } from '../shared/direction-badge'
 
-export function SidebarVersionItem({ version, canDrag, renaming, moveDisabled, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
+export function SidebarVersionItem({ version, directions = [], canDrag, renaming, moveDisabled, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
   version: Version
+  directions?: Array<{ name: string, count: number }>
   canDrag: boolean
   renaming: boolean
   moveDisabled?: boolean
@@ -31,14 +33,12 @@ export function SidebarVersionItem({ version, canDrag, renaming, moveDisabled, o
           'flex min-w-0 flex-1 items-center gap-1.5 outline-none',
           canDrag && !renaming && 'cursor-grab',
         )}>
-          {version.state === 'released'
-            ? <PackageCheck aria-hidden="true" className="size-4 shrink-0 text-foreground" />
-            : <Milestone aria-hidden="true" className="size-4 shrink-0 text-foreground" />}
           {renaming ? (
             <VersionNameEditor version={version} onSaved={onRenamed} onCancel={onCancelRename} />
           ) : (
-            <span className="min-w-0 flex-1 truncate font-mono" title={version.name}>{version.name}</span>
+            <span className="min-w-0 flex-1 truncate text-xs tracking-tight" title={version.name}>{version.name}</span>
           )}
+          {!renaming && directions.length > 0 && <DirectionDots directions={directions} />}
           {version.pinned && !renaming && <Pin aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
         </div>
       </ContextMenuTrigger>

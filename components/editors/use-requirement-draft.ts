@@ -8,13 +8,13 @@ import type { LinkDraft } from './link-draft'
 
 export type RequirementFieldsDraft = Omit<SaveRequirementInput, 'projects'>
 
-export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement) {
+export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement, initialDirection = '') {
   const toDraftLink = (delivery: Delivery) => fromDelivery(
     delivery,
     projects.find(p => p.id === delivery.projectId)?.branchPrefix ?? '',
   )
   const [draft, setDraft] = useState<RequirementFieldsDraft>(() => requirement ?? {
-    id: 0, versionId, parentId: 0, title: '', category: 'business', direction: '', state: 'todo',
+    id: 0, versionId, parentId: 0, title: '', category: 'business', direction: initialDirection, state: 'todo',
     priority: 'none', assignee: '', labels: [],
     background: '', implementation: '', scope: '', acceptance: '', sourceUrl: '',
   })

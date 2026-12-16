@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { Desk, type Project } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
@@ -28,8 +29,9 @@ import { WorkspacePanels } from './workspace-panels'
 import { WorkspaceToolbar } from './workspace-toolbar'
 
 export function WorkspaceApp() {
-  const { data, error, view, versionId, requirementId, projectId,
+  const { data, error, view, activeDirection, versionId, requirementId, projectId,
     newRequirementId, git: gitRequest, setGit, reload } = useWorkspace()
+  const catalog = useBusinessLines(state => state.catalog)
   const teamInitialized = useTeamStore(s => s.initialized)
   const activeTeamId = useTeamStore(s => s.activeTeamId)
   const cloudUserId = useTeamStore(s => s.user?.id ?? '')
@@ -37,6 +39,8 @@ export function WorkspaceApp() {
   const syncedTeamKey = useRef<string | undefined>(undefined)
   const [versionEditor, editVersion] = useState<number>()
   const [creatingRequirement, setCreatingRequirement] = useState(false)
+  const [requirementDirection, setRequirementDirection] = useState<string | undefined>()
+  const [directionEditor, setDirectionEditor] = useState<{ open: boolean, editing?: BusinessLineSummary }>()
   const [projectEditor, editProject] = useState<ProjectEditorInput>()
   const [searching, setSearching] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -49,13 +53,15 @@ export function WorkspaceApp() {
   const requirement = data?.requirements.find(item => item.id === requirementId)
   const project = data?.projects.find(item => item.id === projectId)
   const projectView = view === 'projects' || view === 'project'
+  const directionView = view === 'direction'
   const teamView = view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
-  const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor
-  const { viewport, detailNavigation, showDashboard, showVersion, showRequirement,
+  const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
+  const { viewport, detailNavigation, showDashboard, showDirection, showVersion, showRequirement,
     showProjects, showProject, showTeam, back, backLabel } =
-    useWorkspaceNavigation({ view, versionId, requirementId, projectId, data })
+    useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data })
 
   useEffect(() => {
+    useBusinessLines.getState().hydrate()
     void reload().catch(() => {})
     void useTeamStore.getState().bootstrap()
   }, [reload])
@@ -81,11 +87,17 @@ export function WorkspaceApp() {
     view,
     versionId,
     onSearch: () => setSearching(true),
-    onCreateRequirement: () => setCreatingRequirement(true),
+    onCreateRequirement: () => {
+      setRequirementDirection(directionView && activeDirection !== UNASSIGNED_DIRECTION ? activeDirection : undefined)
+      setCreatingRequirement(true)
+    },
   })
 
   useTrayActions({ editorOpen: modalOpen, showWorkspace,
-    showVersion, openNewRequirement: () => setCreatingRequirement(true) })
+    showVersion, openNewRequirement: () => {
+      setRequirementDirection(directionView && activeDirection !== UNASSIGNED_DIRECTION ? activeDirection : undefined)
+      setCreatingRequirement(true)
+    } })
 
   function showWorkspace(action: () => void): void {
     aiSettings.close(false)
@@ -120,21 +132,37 @@ export function WorkspaceApp() {
     }
   }
 
-  const breadcrumb = teamView ? '组织与 Bot' : projectView ? '本地项目' : '版本工作台'
+  function openCreateRequirement(dir?: string): void {
+    setRequirementDirection(dir || undefined)
+    setCreatingRequirement(true)
+  }
+
+  function openEditDirection(name: string): void {
+    const summary = data ? deriveBusinessLines(data.requirements, catalog).lines.find(line => line.name === name) : undefined
+    setDirectionEditor({ open: true, editing: summary })
+  }
+
+  const breadcrumb = teamView ? '组织与 Bot' : projectView ? '本地项目' : directionView ? '业务线' : '版本工作台'
   const context = projectView
     ? (view === 'project' ? project?.name : undefined)
     : teamView
       ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
-      : (view === 'dashboard' ? undefined : version?.name)
+      : directionView
+        ? (activeDirection === UNASSIGNED_DIRECTION ? '未归属业务线' : activeDirection)
+        : (view === 'dashboard' ? undefined : version?.name)
 
   return (
     <SidebarProvider className={styles.layout}>
       <div className={styles.workspace}>
         <Sidebar
           versions={data?.versions ?? []}
+          requirements={data?.requirements ?? []}
           versionId={versionId}
+          activeDirection={activeDirection}
           view={settingsOpen ? undefined : view}
           onDashboard={() => showWorkspace(showDashboard)}
+          onDirection={dir => showWorkspace(() => showDirection(dir))}
+          onNewDirection={() => setDirectionEditor({ open: true })}
           onVersion={id => showWorkspace(() => showVersion(id))}
           onNewVersion={() => showWorkspace(() => editVersion(0))}
           onEditVersion={id => showWorkspace(() => editVersion(id))}
@@ -168,13 +196,15 @@ export function WorkspaceApp() {
               <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
-                  data={data} error={error} actionError={actionError} view={view}
+                  data={data} error={error} actionError={actionError} view={view} activeDirection={activeDirection}
                   version={version} versionId={versionId} requirement={requirement} project={project}
                   newRequirementId={newRequirementId} git={git} picking={picking}
                   detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
                   onReload={() => reloadThen()} onChanged={() => reloadThen()}
                   onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
-                  onCreateRequirement={() => setCreatingRequirement(true)}
+                  onCreateRequirement={openCreateRequirement}
+                  onEditDirection={openEditDirection}
+                  onShowDirection={showDirection}
                   onShowVersion={showVersion} onShowRequirement={showRequirement}
                   onShowProjects={showProjects} onShowProject={showProject}
                   onPickProject={target => void pickProject(target)}
@@ -189,19 +219,28 @@ export function WorkspaceApp() {
       </div>
       <WorkspaceModals
         data={data} view={view} versionId={versionId} versionEditor={versionEditor}
-        creatingRequirement={creatingRequirement} projectEditor={projectEditor} searching={searching}
+        creatingRequirement={creatingRequirement} initialDirection={requirementDirection} directionEditor={directionEditor}
+        projectEditor={projectEditor} searching={searching}
         onCloseVersionEditor={() => editVersion(undefined)}
         onSavedVersion={id => { editVersion(undefined); reloadThen(() => showVersion(id)) }}
-        onCloseRequirementEditor={() => setCreatingRequirement(false)}
+        onCloseRequirementEditor={() => { setCreatingRequirement(false); setRequirementDirection(undefined) }}
+        onCloseDirectionEditor={() => setDirectionEditor(undefined)}
+        onSavedDirection={name => { setDirectionEditor(undefined); showWorkspace(() => showDirection(name)) }}
         onOpenBrowserSettings={() => { setCreatingRequirement(false); browserSettings.show() }}
-        onOpenCreateRequirement={() => setCreatingRequirement(true)}
-        onSavedRequirement={(id, targetVersion) => { setCreatingRequirement(false); reloadThen(() => showVersion(targetVersion, id)) }}
+        onOpenCreateRequirement={() => openCreateRequirement()}
+        onSavedRequirement={(id, targetVersion) => {
+          const stayInDirection = view === 'direction'
+          setCreatingRequirement(false)
+          setRequirementDirection(undefined)
+          reloadThen(() => { if (!stayInDirection) showVersion(targetVersion, id) })
+        }}
         onCloseProjectEditor={() => editProject(undefined)}
         onSavedProject={id => {
           editProject(undefined)
           reloadThen(() => { if (id) showProject(id); else showProjects() })
         }}
         onCloseSearch={() => setSearching(false)}
+        onShowDirection={name => showWorkspace(() => showDirection(name))}
         onShowRequirement={showRequirement} onShowProject={showProject}
         onShowDashboard={() => showWorkspace(showDashboard)}
         onShowProjects={() => showWorkspace(showProjects)}

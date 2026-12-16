@@ -1,0 +1,224 @@
+'use client'
+
+import { Check, Pin } from 'lucide-react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import {
+  BUSINESS_LINE_TONE_LIST,
+  hashDirectionTone,
+  normalizeDirectionName,
+  useBusinessLines,
+  type BusinessLineSummary,
+  type BusinessLineToneId,
+} from '../../../lib/business-lines'
+import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import { cn, readableError } from '../../../lib/utils'
+import { isCloudWorkspaceActive } from '../../../lib/workspace-adapter'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { Button } from '../../ui/button'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import { ErrorLine, Field } from '../../ui/form-parts'
+import { Input } from '../../ui/input'
+import { Textarea } from '../../ui/textarea'
+
+export function DirectionEditorDialog({
+  open,
+  editing,
+  existingNames,
+  onClose,
+  onSaved,
+}: {
+  open: boolean
+  editing?: BusinessLineSummary
+  existingNames: string[]
+  onClose: () => void
+  onSaved: (name: string) => void
+}) {
+  const squads = useTeamStore(state => state.squads)
+  const upsertLine = useBusinessLines(state => state.upsertLine)
+  const data = useWorkspace(state => state.data)
+  const saveRequirementEdit = useWorkspace(state => state.saveRequirementEdit)
+
+  const initialName = editing?.name ?? ''
+  const [name, setName] = useState(initialName)
+  const [tone, setTone] = useState<BusinessLineToneId>(editing?.tone ?? 'indigo')
+  const [toneTouched, setToneTouched] = useState(Boolean(editing))
+  const [description, setDescription] = useState(editing?.description ?? '')
+  const [pinned, setPinned] = useState(Boolean(editing?.pinned))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const existingSet = new Set(existingNames)
+  const quickSuggestions = [
+    ...squads.map(s => normalizeDirectionName(s.name)),
+    ...SUGGESTED_BUSINESS_LINES,
+  ].filter((item, idx, arr) => item && !existingSet.has(item) && arr.indexOf(item) === idx).slice(0, 6)
+
+  function handleNameChange(value: string): void {
+    setName(value)
+    setError('')
+    if (!toneTouched && value.trim()) {
+      setTone(hashDirectionTone(value))
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault()
+    if (busy) return
+    const clean = normalizeDirectionName(name)
+    if (!clean) {
+      setError('请填写业务线名称')
+      return
+    }
+    if (clean !== initialName && existingSet.has(clean)) {
+      setError('该业务线名称已存在')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      upsertLine({
+        name: clean,
+        previousName: initialName || undefined,
+        tone,
+        description,
+        pinned,
+      })
+      if (initialName && clean !== initialName) {
+        const affected = (data?.requirements ?? []).filter(
+          item => normalizeDirectionName(item.direction) === initialName,
+        )
+        const desktop = isDesktopRuntime() && !isCloudWorkspaceActive()
+        for (const req of affected) {
+          if (desktop && req.parentId === 0 && req.projects.length === 0) continue
+          await saveRequirementEdit(req.id, { direction: clean })
+        }
+      }
+      onSaved(clean)
+      onClose()
+    } catch (problem) {
+      setError(readableError(problem))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{editing ? '编辑业务线' : '新建业务线'}</DialogTitle>
+          <DialogDescription>
+            {editing
+              ? '调整名称、识别色与置顶状态；修改名称会同步更新名下需求归属。'
+              : '用独立的业务方向归拢跨版本需求，避免仅按发版号切片时职责混杂。'}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={event => void submit(event)} className="space-y-3">
+          <DialogBody className="space-y-3.5">
+            <Field id="direction-name" label="业务线名称" required>
+              <Input
+                id="direction-name"
+                autoFocus
+                required
+                placeholder="例如 核心交易、支付结算、AI 与自动化"
+                value={name}
+                onChange={event => handleNameChange(event.target.value)}
+              />
+            </Field>
+
+            {!editing && quickSuggestions.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-medium text-muted">快速填入</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {quickSuggestions.map(suggestion => (
+                    <Button
+                      key={suggestion}
+                      type="button"
+                      size="xs"
+                      variant={normalizeDirectionName(name) === suggestion ? 'secondary' : 'outline'}
+                      className="h-6 rounded-full px-2.5 text-[11px]"
+                      onClick={() => handleNameChange(suggestion)}
+                    >
+                      {suggestion}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-foreground">标识色</span>
+              <div role="group" aria-label="选择业务线标识色" className="flex flex-wrap gap-1.5">
+                {BUSINESS_LINE_TONE_LIST.map(item => {
+                  const selected = tone === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={item.label}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setTone(item.id)
+                        setToneTouched(true)
+                      }}
+                      style={{ backgroundColor: selected ? item.bg : undefined, borderColor: selected ? item.dot : undefined }}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs transition-colors',
+                        'hover:bg-default/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                        selected ? 'font-medium text-foreground' : 'text-muted',
+                      )}
+                    >
+                      <span aria-hidden="true" style={{ backgroundColor: item.dot }} className="size-2.5 rounded-full" />
+                      <span>{item.label}</span>
+                      {selected && <Check aria-hidden="true" className="size-3 text-foreground" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <Field id="direction-desc" label="职责说明" hint="选填">
+              <Textarea
+                id="direction-desc"
+                rows={2}
+                className="resize-none"
+                placeholder="简述该业务线负责的产品模块或目标范围"
+                value={description}
+                onChange={event => setDescription(event.target.value)}
+              />
+            </Field>
+
+            <div className="flex items-center justify-between rounded-lg border border-border/70 bg-[var(--surface-lane)] px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                <Pin aria-hidden="true" className="size-3.5 text-muted" />
+                <span>在侧栏与工作台置顶展示</span>
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant={pinned ? 'secondary' : 'outline'}
+                aria-pressed={pinned}
+                onClick={() => setPinned(prev => !prev)}
+              >
+                {pinned ? '已置顶' : '置顶'}
+              </Button>
+            </div>
+
+            <ErrorLine message={error} />
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+              取消
+            </Button>
+            <Button type="submit" size="sm" isPending={busy} disabled={busy || !name.trim()}>
+              {editing ? '保存修改' : '创建业务线'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

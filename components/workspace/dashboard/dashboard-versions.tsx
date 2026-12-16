@@ -1,16 +1,18 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { AlertTriangle, ArrowRight, Check, ChevronRight, FolderGit2, Layers, Plus } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, ChevronDown, FolderGit2, Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import { priorityRank, requirementStateLabel, VERSION_HEALTHS } from '../../../lib/constants'
+import { directionsByVersion, normalizeDirectionName } from '../../../lib/business-lines'
+import { priorityRank, VERSION_HEALTHS } from '../../../lib/constants'
 import type { Requirement, Version } from '../../../lib/mygo'
 import { cn } from '../../../lib/utils'
 import { topLevelRequirements } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
 import { Progress } from '../../ui/progress'
-import { StateGlyph, VersionStatus } from '../shared/status'
+import { DirectionBadge } from '../shared/direction-badge'
+import { StateGlyph, Status, VersionStatus } from '../shared/status'
 import styles from './dashboard.module.scss'
 
 export type DashboardVersionFilter = 'all' | 'open' | 'attention'
@@ -20,8 +22,10 @@ interface DashboardVersionsProps {
   allVersionCount: number
   projectCount: number
   filter: DashboardVersionFilter
+  activeDirection?: string
   requirements: Requirement[]
   onVersion: (id: number) => void
+  onDirection?: (direction: string) => void
   onRequirement?: (requirement: Requirement) => void
   onCreate: () => void
   onProjects: () => void
@@ -45,10 +49,11 @@ function nodeTone(version: Version): { tone: 'danger' | 'warning' | 'active' | '
 }
 
 export function DashboardVersions({
-  versions, allVersionCount, projectCount, filter, requirements,
-  onVersion, onRequirement, onCreate, onProjects, onPickProject, onResetFilter,
+  versions, allVersionCount, projectCount, filter, activeDirection = 'all', requirements,
+  onVersion, onDirection, onRequirement, onCreate, onProjects, onPickProject, onResetFilter,
 }: DashboardVersionsProps) {
   const byVersion = Map.groupBy(topLevelRequirements(requirements), item => item.versionId)
+  const versionDirections = directionsByVersion(requirements)
   const [expandedId, setExpandedId] = useState<number | null>(() => (
     versions.find(v => v.state === 'open' && (byVersion.get(v.id)?.length ?? 0) > 0)?.id ?? null
   ))
@@ -63,7 +68,7 @@ export function DashboardVersions({
           <li className={styles.timelineItem}>
             <div className={styles.timelineNode} data-tone="active"><Layers aria-hidden="true" className="size-3.5" /></div>
             <div className={styles.timelineCard}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">1. 新建迭代版本</span>
@@ -71,7 +76,7 @@ export function DashboardVersions({
                   </div>
                   <p className="text-xs leading-relaxed text-muted">设定目标发布日，集中管理需求、子任务与多仓库交付分支。</p>
                 </div>
-                <Button type="button" size="sm" onClick={onCreate}><Plus aria-hidden="true" />新建版本</Button>
+                <Button type="button" size="sm" className="shrink-0" onClick={onCreate}><Plus aria-hidden="true" />新建版本</Button>
               </div>
             </div>
           </li>
@@ -80,7 +85,7 @@ export function DashboardVersions({
               {projectCount > 0 ? <Check aria-hidden="true" className="size-3.5" /> : <FolderGit2 aria-hidden="true" className="size-3.5" />}
             </div>
             <div className={styles.timelineCard}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1 space-y-1">
                   <span className="text-sm font-semibold text-foreground">
                     {projectCount > 0 ? '2. 本地项目已就绪' : '2. 导入本地项目仓库'}
@@ -92,11 +97,11 @@ export function DashboardVersions({
                   </p>
                 </div>
                 {projectCount > 0 ? (
-                  <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={onProjects}>
+                  <Button type="button" size="xs" variant="ghost" className="shrink-0 text-muted hover:text-foreground" onClick={onProjects}>
                     查看项目库<ArrowRight aria-hidden="true" className="size-3" />
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outline" onClick={onPickProject ?? onProjects}>去项目库导入</Button>
+                  <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={onPickProject ?? onProjects}>去项目库导入</Button>
                 )}
               </div>
             </div>
@@ -110,17 +115,18 @@ export function DashboardVersions({
     <section aria-labelledby="dashboard-versions" className="min-w-0">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id="dashboard-versions" className="text-xs font-semibold tracking-tight text-muted">
-          版本时间线 · {versions.length}
+          版本时间线<span aria-hidden="true" className="mx-1 opacity-60">·</span>{versions.length}
         </h2>
-        <span className="hidden text-[11px] text-muted sm:inline">点击右侧箭头可展开待办需求预览</span>
       </div>
 
       {versions.length === 0 ? (
         <div className={styles.filterEmptyBox}>
           <p className="text-sm font-medium text-foreground">
-            {filter === 'attention' ? '当前没有需关注或延期的版本' : '当前筛选下暂无版本'}
+            {activeDirection !== 'all'
+              ? '当前业务线在该筛选下暂无版本'
+              : filter === 'attention' ? '当前没有需关注或延期的版本' : '当前筛选下暂无版本'}
           </p>
-          <p className="text-xs text-muted">可切换回「全部」查看历史与正常推进中的迭代。</p>
+          <p className="text-xs text-muted">可切换回「全部」或清空业务线筛选查看其它迭代。</p>
           <Button type="button" size="xs" variant="outline" className="mt-1" onClick={onResetFilter}>查看全部版本</Button>
         </div>
       ) : (
@@ -132,6 +138,7 @@ export function DashboardVersions({
             const projects = [...new Map(items.flatMap(item =>
               item.projects.map(project => [project.projectId, project.projectName] as const),
             )).values()].join('、')
+            const lineTags = versionDirections.get(version.id) ?? []
             const { tone, icon } = nodeTone(version)
             const healthLabel = version.health && version.health !== 'on_track'
               ? VERSION_HEALTHS.find(item => item.id === version.health)?.label
@@ -147,7 +154,7 @@ export function DashboardVersions({
                   {icon === 'check' && <Check className="size-3.5" />}
                 </div>
                 <div className={styles.timelineCard}>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
                     <span className="font-mono text-[11px] tabular-nums text-muted">
                       {version.releaseDate || '未安排日期'}
                     </span>
@@ -163,14 +170,25 @@ export function DashboardVersions({
                         <span className="truncate">{projects}</span>
                       </span>
                     )}
+                    {lineTags.slice(0, 3).map(tag => (
+                      <DirectionBadge
+                        key={tag.name}
+                        direction={tag.name}
+                        count={tag.count}
+                        onClick={onDirection ? () => onDirection(tag.name) : undefined}
+                      />
+                    ))}
+                    {lineTags.length > 3 && (
+                      <span className="font-mono text-[10.5px] text-muted">+{lineTags.length - 3}</span>
+                    )}
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <button type="button" className={styles.timelineTitleBtn} onClick={() => onVersion(version.id)}>
                       <span className="truncate text-sm font-semibold tracking-tight text-foreground">{version.name}</span>
                       <ArrowRight aria-hidden="true" className={cn('size-3.5 shrink-0 text-muted', styles.timelineArrow)} />
                     </button>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="ms-auto flex shrink-0 items-center gap-2">
                       {total > 0 ? (
                         <>
                           <span aria-hidden="true" className="text-xs tabular-nums text-muted">{done} / {total}</span>
@@ -181,7 +199,7 @@ export function DashboardVersions({
                             aria-label={isOpen ? `收起 ${version.name} 需求预览` : `展开 ${version.name} 需求预览`}
                             aria-expanded={isOpen} aria-controls={`version-preview-${version.id}`}
                             onClick={() => setExpandedId(prev => prev === version.id ? null : version.id)}>
-                            <ChevronRight aria-hidden="true" className={cn('rm-chevron size-3.5 text-muted', isOpen && 'rotate-90')} />
+                            <ChevronDown aria-hidden="true" className={cn('rm-chevron size-3.5 text-muted', isOpen && 'rotate-180')} />
                           </Button>
                         </>
                       ) : (
@@ -194,16 +212,18 @@ export function DashboardVersions({
                     <div id={`version-preview-${version.id}`} data-open={isOpen} aria-hidden={!isOpen} inert={!isOpen}
                       className={styles.timelinePreview}>
                       <div className={styles.timelinePreviewInner}>
-                        <div className={styles.timelinePreviewBox}>
+                        <div className={cn(styles.timelinePreviewBox, '@container')}>
                           {visible.map((req, index) => (
                             <button key={req.id} type="button" style={{ '--rm-stagger': `${index * 28}ms` } as CSSProperties}
-                              className={styles.previewRow} onClick={() => (onRequirement ? onRequirement(req) : onVersion(version.id))}>
+                              className={cn(styles.previewRow, '@min-[28rem]:flex-nowrap')}
+                              onClick={() => (onRequirement ? onRequirement(req) : onVersion(version.id))}>
                               <StateGlyph state={req.state} />
                               {req.key && <span className="shrink-0 font-mono text-[11px] text-muted">{req.key}</span>}
-                              <span className="min-w-0 flex-1 truncate text-start text-xs text-foreground">{req.title}</span>
-                              <Chip size="sm" variant="soft" className="shrink-0">
-                                <Chip.Label className="text-[11px]">{requirementStateLabel(req.state)}</Chip.Label>
-                              </Chip>
+                              {req.direction && <DirectionBadge direction={normalizeDirectionName(req.direction)} className="shrink-0 max-w-28" />}
+                              <span className="order-last basis-full text-start text-xs leading-snug text-foreground wrap-anywhere @min-[28rem]:order-none @min-[28rem]:basis-auto @min-[28rem]:min-w-0 @min-[28rem]:flex-1 @min-[28rem]:truncate">{req.title}</span>
+                              <span className="ms-auto shrink-0 @min-[28rem]:ms-0">
+                                <Status state={req.state} />
+                              </span>
                             </button>
                           ))}
                           {hasMore && (
