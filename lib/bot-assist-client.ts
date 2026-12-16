@@ -8,22 +8,26 @@ import { isDesktopRuntime } from './cloud/runtime'
 import type { BotEngine, BotRole, BotTriggerMode } from './cloud/types'
 import { BOT_ENGINE_LABELS } from './cloud/workflow-templates'
 import { Automation } from './mygo-automation'
-import type { BotDraft, BotRunnerInfo } from './mygo-automation'
+import type { BotDraft, BotRunnerInfo, DirectProviderStatus } from './mygo-automation'
 
 export interface BotRunnerSnapshot {
   runtime: 'desktop' | 'web'
   runners: BotRunnerInfo[]
+  directProviders?: DirectProviderStatus[]
 }
 
 export async function detectBotRunnersClient(): Promise<BotRunnerSnapshot> {
   if (!isDesktopRuntime()) {
-    return { runtime: 'web', runners: [] }
+    return { runtime: 'web', runners: [], directProviders: [] }
   }
   try {
-    const runners = await Automation.detectBotRunners()
-    return { runtime: 'desktop', runners }
+    const [runners, directProviders] = await Promise.all([
+      Automation.detectBotRunners(),
+      Automation.directProviders().catch(() => [] as DirectProviderStatus[]),
+    ])
+    return { runtime: 'desktop', runners, directProviders }
   } catch {
-    return { runtime: 'desktop', runners: [] }
+    return { runtime: 'desktop', runners: [], directProviders: [] }
   }
 }
 
@@ -35,16 +39,20 @@ export async function generateBotDraftClient(
     currentName?: string
     currentPrompt?: string
     runners: BotRunnerInfo[]
+    directProviders?: DirectProviderStatus[]
   },
   onProgress?: (message: string) => void,
-): Promise<{ draft: BotDraft; via: 'cli' | 'offline'; providerLabel: string }> {
+): Promise<{ draft: BotDraft; via: 'cli' | 'direct' | 'offline'; providerLabel: string }> {
   const goal = params.goal.trim()
   if (!goal) {
     throw new Error('请先输入一句话描述你希望这个 Bot 承担的职责')
   }
 
-  const matchedRunner = params.runners.find(r => r.id === params.provider)
-  if (isDesktopRuntime() && params.provider !== 'offline' && matchedRunner?.available && matchedRunner.canAssist) {
+  const isDirect = params.provider.startsWith('api:')
+  const directId = isDirect ? params.provider.slice(4) : ''
+  const matchedDirect = isDirect ? params.directProviders?.find(d => d.id === directId && d.configured) : undefined
+  const matchedRunner = !isDirect ? params.runners.find(r => r.id === params.provider) : undefined
+  if (isDesktopRuntime() && params.provider !== 'offline' && (matchedDirect || (matchedRunner?.available && matchedRunner.canAssist))) {
     const channel = new Channel<string>(message => {
       if (message) onProgress?.(message)
     })
@@ -60,8 +68,10 @@ export async function generateBotDraftClient(
         },
         channel,
       )
-      const label = BOT_ENGINE_LABELS[params.provider as BotEngine] ?? params.provider
-      return { draft, via: 'cli', providerLabel: label }
+      const label = matchedDirect
+        ? `直连 ${matchedDirect.label}`
+        : (BOT_ENGINE_LABELS[params.provider as BotEngine] ?? params.provider)
+      return { draft, via: matchedDirect ? 'direct' : 'cli', providerLabel: label }
     } finally {
       channel.close()
     }

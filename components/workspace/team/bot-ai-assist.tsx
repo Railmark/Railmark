@@ -18,7 +18,16 @@ import styles from './team-bots.module.scss'
 interface ProviderOption {
   id: string
   label: string
-  isLocal: boolean
+  badge?: string
+  iconEngine?: BotEngine
+}
+
+const DIRECT_ICON_ENGINE: Record<string, BotEngine> = {
+  openai: 'codex',
+  anthropic: 'claude',
+  grok: 'grok',
+  gemini: 'gemini',
+  custom: 'custom',
 }
 
 interface AppliedSummary {
@@ -55,8 +64,11 @@ export function BotAiAssistBar({
   onApplyDraft: (draft: BotDraft) => void
   onUndoDraft: () => void
 }) {
+  const directList = (runnerSnapshot.directProviders ?? []).filter(d => d.configured)
   const assistRunners = runnerSnapshot.runners.filter(r => r.available && r.canAssist)
+  const preferredDirect = directList.find(d => d.isDefault) ?? directList[0]
   const defaultProvider = assistRunners.find(r => r.id === preferredEngine)?.id
+    ?? (preferredDirect ? `api:${preferredDirect.id}` : undefined)
     ?? assistRunners[0]?.id
     ?? 'offline'
 
@@ -70,9 +82,12 @@ export function BotAiAssistBar({
 
   useEffect(() => {
     if (userPickedRef.current) return
-    const firstMatch = runnerSnapshot.runners.find(r => r.available && r.canAssist && r.id === preferredEngine)
-      ?? runnerSnapshot.runners.find(r => r.available && r.canAssist)
-    if (firstMatch) setProvider(firstMatch.id)
+    const configuredDirects = (runnerSnapshot.directProviders ?? []).filter(d => d.configured)
+    const defaultDirect = configuredDirects.find(d => d.isDefault) ?? configuredDirects[0]
+    const firstMatch = runnerSnapshot.runners.find(r => r.available && r.canAssist && r.id === preferredEngine)?.id
+      ?? (defaultDirect ? `api:${defaultDirect.id}` : undefined)
+      ?? runnerSnapshot.runners.find(r => r.available && r.canAssist)?.id
+    if (firstMatch) setProvider(firstMatch)
   }, [runnerSnapshot, preferredEngine])
 
   useEffect(() => {
@@ -82,12 +97,19 @@ export function BotAiAssistBar({
   }, [open])
 
   const providerOptions: ProviderOption[] = [
+    ...directList.map(item => ({
+      id: `api:${item.id}`,
+      label: item.label,
+      badge: '直连 API',
+      iconEngine: DIRECT_ICON_ENGINE[item.id] ?? 'custom',
+    })),
     ...assistRunners.map(item => ({
       id: item.id,
       label: BOT_ENGINE_LABELS[item.id as BotEngine] ?? item.id,
-      isLocal: true,
+      badge: '本机',
+      iconEngine: item.id as BotEngine,
     })),
-    { id: 'offline', label: '离线推演', isLocal: false },
+    { id: 'offline', label: '离线推演' },
   ]
 
   async function handleGenerate(): Promise<void> {
@@ -109,6 +131,7 @@ export function BotAiAssistBar({
           currentName,
           currentPrompt,
           runners: runnerSnapshot.runners,
+          directProviders: runnerSnapshot.directProviders,
         },
         message => setProgress(message),
       )
@@ -143,9 +166,8 @@ export function BotAiAssistBar({
     )
   }
 
-  const activeLabel = provider === 'offline'
-    ? '离线推演'
-    : (BOT_ENGINE_LABELS[provider as BotEngine] ?? provider)
+  const activeOption = providerOptions.find(opt => opt.id === provider)
+  const activeLabel = activeOption?.label ?? '离线推演'
 
   if (!open && appliedInfo) {
     const scopeParts = [
@@ -209,30 +231,16 @@ export function BotAiAssistBar({
           if (error) setError('')
         }}
         onKeyDown={e => {
-          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-            e.preventDefault()
-            void handleGenerate()
-          }
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void handleGenerate() }
         }}
       />
-
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Select
-          aria-label="选择 AI 草拟引擎"
-          value={provider}
-          onValueChange={next => {
-            userPickedRef.current = true
-            setProvider(next)
-          }}
-          className="w-40"
-        >
+        <Select aria-label="选择 AI 草拟引擎" value={provider} className="w-40"
+          onValueChange={next => { userPickedRef.current = true; setProvider(next) }}>
           <SelectTrigger className="h-7 w-full text-xs">
             <SelectValue>
-              {provider === 'offline' ? (
-                <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
-              ) : (
-                <BotEngineIcon engine={provider as BotEngine} className="size-3.5 shrink-0" />
-              )}
+              {activeOption?.iconEngine ? <BotEngineIcon engine={activeOption.iconEngine} className="size-3.5 shrink-0" />
+                : <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />}
               <span className="truncate">{activeLabel}</span>
             </SelectValue>
           </SelectTrigger>
@@ -241,14 +249,11 @@ export function BotAiAssistBar({
               <SelectItem key={item.id} value={item.id} textValue={item.label}>
                 <div className="flex w-full items-center justify-between gap-2 py-0.5 text-xs">
                   <span className="flex items-center gap-1.5 font-medium">
-                    {item.isLocal ? (
-                      <BotEngineIcon engine={item.id as BotEngine} className="size-3.5 shrink-0" />
-                    ) : (
-                      <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
-                    )}
+                    {item.iconEngine ? <BotEngineIcon engine={item.iconEngine} className="size-3.5 shrink-0" />
+                      : <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />}
                     <span>{item.label}</span>
                   </span>
-                  {item.isLocal ? <span className="text-[11px] text-success">本机</span> : null}
+                  {item.badge ? <span className={cn('text-[11px]', item.id.startsWith('api:') ? 'text-accent' : 'text-success')}>{item.badge}</span> : null}
                 </div>
               </SelectItem>
             ))}
@@ -264,13 +269,12 @@ export function BotAiAssistBar({
           </Button>
         </div>
       </div>
-
-      {error ? (
+      {error && (
         <p role="alert" className="flex items-center gap-1.5 text-xs text-danger-soft-foreground">
           <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="wrap-anywhere">{error}</span>
         </p>
-      ) : null}
+      )}
     </div>
   )
 }

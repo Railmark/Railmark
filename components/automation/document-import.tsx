@@ -37,7 +37,7 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
 }) {
   const task = useAutomationRun()
   const settings = useAutomationConfiguration()
-  const { capabilities, detecting, detect, provider, providerLabel, available, detectionError } = settings
+  const { capabilities, detecting, detect, provider, providerLabel, available, detectionError, defaultDirect } = settings
   const [selectedKind, setSelectedKind] = useState<SourceKind>()
   const [url, setURL] = useState('')
   const [text, setText] = useState('')
@@ -60,6 +60,8 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
   const kind = selectedKind ?? 'link'
   const draft = generated?.kind === kind ? generated.value : undefined
   const checkingProvider = !draft && (detecting || settings.loading || !!settings.saving)
+  const canDraft = Boolean(defaultDirect) || (available && !!provider)
+  const draftProvider = defaultDirect ? `api:${defaultDirect.id}` : (provider ?? '')
   const canRead = !detecting && !!url.trim() && (dingTalk ? !!capabilities?.dingTalk : !!capabilities?.ego || available && !!provider)
   const source = kind === 'link' ? document
     : text.trim() ? { title: '', markdown: text, sourceUrl: '', via: '' } : undefined
@@ -104,9 +106,9 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
   }
 
   async function generate(): Promise<void> {
-    if (!source || !available || !provider || running) return
+    if (!source || !canDraft || !draftProvider || running) return
     setAction('generate')
-    const result = await task.run(channel => Automation.generateRequirementDraft(provider, source, channel), '正在整理需求草稿…')
+    const result = await task.run(channel => Automation.generateRequirementDraft(draftProvider, source, channel), '正在整理需求草稿…')
     if (result) {
       setGenerated({ kind, value: result })
       setReviewing(true)
@@ -171,7 +173,7 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
                 </Field>
               </TabsContent>
             </Tabs>
-            {source && !checkingProvider && ((source.via !== 'ego' && source.via !== 'dws') || (!draft && !available)) && (
+            {source && !checkingProvider && ((source.via !== 'ego' && source.via !== 'dws') || (!draft && !canDraft)) && (
               <ExecutionProvider settings={settings} />
             )}
           </fieldset>
@@ -194,9 +196,9 @@ export function DocumentImport({ current, footer, onOpenSettings, onApply }: {
         <>
           {generating && <Button type="button" variant="outline" onClick={task.cancel}>停止</Button>}
           <Button type="button"
-            variant={!source || running || checkingProvider || (!draft && !available) ? 'secondary' : 'default'}
+            variant={!source || running || checkingProvider || (!draft && !canDraft) ? 'secondary' : 'default'}
             isPending={generating || Boolean(source && checkingProvider && !running)}
-            disabled={!source || checkingProvider || (!draft && !available) || running && !generating}
+            disabled={!source || checkingProvider || (!draft && !canDraft) || running && !generating}
             onClick={draft ? () => setReviewing(true) : generate}>
             {generating ? task.status : source && checkingProvider ? '正在检查执行工具…' : <><Sparkles aria-hidden="true" />{draft ? '查看草稿' : '生成需求草稿'}</>}
           </Button>
