@@ -11,6 +11,8 @@ import { isVersionSortMode, moveVersionToState, moveVersions, placementsFrom, si
 import type { VersionSortMode } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { ReleaseCheckDialog } from '../version/release-check-dialog'
+import { VersionEditor } from '../../editors/version-editor'
+import { availableOwner } from '../../../lib/planning/lifecycle'
 import { SidebarVersionItem } from './sidebar-version-item'
 
 const versionType = 'railmark/version'
@@ -30,6 +32,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   const [renamingId, setRenamingId] = useState(0)
   const [error, setError] = useState('')
   const revision = useWorkspace(s=>s.data?.planning?.revision)
+  const [opening, setOpening] = useState<Version>()
   const [releasing, setReleasing] = useState<{ version: Version, next: Version[], expected?:number }>()
   const ordered = sidebarVersions(versions, sortMode)
   const versionDirections = directionsByVersion(requirements)
@@ -45,7 +48,12 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   }
 
   function requestMove(next: Version[], ids: number[], nextState: string) {
-    if (releasing) return
+    if (releasing || opening) return
+    const inactive = ordered.find(v => ids.includes(v.id) && v.state === 'released' && v.ownerId && !availableOwner(v.ownerId))
+    if (nextState === 'open' && inactive) {
+      setOpening(inactive)
+      return
+    }
     const version = nextState === 'released'
       ? ordered.find(item => ids.includes(item.id) && item.state === 'open')
       : undefined
@@ -71,6 +79,8 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
           }} />
       ))}
       {error && <p role="alert" className="px-2 py-1 text-xs text-danger">{error}</p>}
+      {opening && <VersionEditor reopen version={opening} onClose={() => setOpening(undefined)}
+        onSaved={() => { setOpening(undefined); void useWorkspace.getState().reload() }} />}
       {releasing && <ReleaseCheckDialog versionId={releasing.version.id} name={releasing.version.name} onDone={confirmed => {
         const pending = releasing
         setReleasing(undefined)

@@ -15,6 +15,11 @@ export function impact(data: Workspace, v: Version) {
   }
 }
 
+export function availableOwner(id?: number) {
+  const { activeTeamId, actors } = useTeamStore.getState()
+  return actors.find(a => a.id === id && a.teamId === activeTeamId && a.enabled && a.kind === 'human')
+}
+
 export function validateVersion(data: Workspace, v: Version) {
   check(
     v.name.trim() && !data.versions.some((other) => other.id !== v.id && other.name === v.name.trim()),
@@ -30,10 +35,11 @@ export function validateVersion(data: Workspace, v: Version) {
 }
 
 export function adjust(data: Board, cmd: Extract<Command, { kind: 'version' }>) {
-  const v = cmd.version
+  const v = { ...cmd.version }
   const old = data.versions.find((x) => x.id === v.id)
   check(old && old.revision === v.revision, '版本修订冲突')
   check(old.state === 'open' || v.state === 'open', '请先重新打开版本')
+  if (old.state === 'released' && old.ownerId === v.ownerId && !availableOwner(v.ownerId)) v.ownerId = 0
   validateVersion(data, v)
   const { assignments, issues } = impact(data, v)
   if (old.startDate !== v.startDate || old.releaseDate !== v.releaseDate) {

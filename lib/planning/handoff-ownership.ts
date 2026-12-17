@@ -46,13 +46,18 @@ export function recordTransfer(data: Board, item: Requirement, event: Handoff) {
 
 // Called in the Web snapshot transaction. SQLite and PostgreSQL do this on the version state transition.
 export function onWebReopen(data: Board & { profiles?: Profiles }) {
-  const frozen = new Set(data.versions.filter((v) => v.state === 'released').map((v) => v.id))
+  const frozen = new Map(data.versions.filter(v => v.state === 'released').map(v => [v.id, v.ownerId]))
   return () => {
     const reopened = new Set(data.versions.filter((v) => v.state === 'open' && frozen.has(v.id)).map((v) => v.id))
     if (!reopened.size) return
     const latest = new Map(data.planning.handoffs.map((h) => [h.requirementId, h]))
     const eligible = eligibleRecipients()
     const valid = (id: number) => eligible.has(id) && data.profiles?.[id]?.enabled !== false
+    for (const v of data.versions) {
+      if (!reopened.has(v.id) || !v.ownerId || valid(v.ownerId)) continue
+      if (v.ownerId !== frozen.get(v.id)) throw new Error('版本负责人已失效，请重新选择')
+      v.ownerId = 0
+    }
     function resolve(id: number) {
       if (valid(id)) return id
       const candidate = data.profiles?.[id]?.handoffSuccessorId
