@@ -1,12 +1,39 @@
 package document
 
 import (
+	"io"
 	"os"
 	"path/filepath"
-	"railmark/internal/testcli"
+	"slices"
 	"strings"
 	"testing"
+
+	"railmark/internal/testcli"
 )
+
+// Exercise the native argv and file paths without passing through Git Bash.
+func TestMain(m *testing.M) {
+	argsFile := os.Getenv("RAILMARK_TEST_CODEX_ARGS")
+	if argsFile == "" || strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") != "codex" {
+		os.Exit(m.Run())
+	}
+	args := os.Args[1:]
+	if err := os.WriteFile(argsFile, []byte(strings.Join(args, "\n")+"\n"), 0600); err != nil {
+		os.Exit(2)
+	}
+	if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
+		os.Exit(3)
+	}
+	i := slices.Index(args, "--output-last-message")
+	if i < 0 || i+1 >= len(args) {
+		os.Exit(4)
+	}
+	result := []byte(`{"ok":true,"title":"云效需求","markdown":"需求正文","reason":""}`)
+	if err := os.WriteFile(args[i+1], result, 0600); err != nil {
+		os.Exit(5)
+	}
+	os.Exit(0)
+}
 
 func TestWebLinksAreNotLimitedToDingTalk(t *testing.T) {
 	for _, link := range []string{
@@ -111,16 +138,8 @@ func TestReadDocumentReportsCLIFailureForOtherLinks(t *testing.T) {
 func TestReadDocumentSendsOtherLinksToCodexWithUserTools(t *testing.T) {
 	bin := t.TempDir()
 	argsFile := filepath.Join(t.TempDir(), "args")
-	codex := `#!/bin/sh
-printf '%s\n' "$@" > '` + argsFile + `'
-cat >/dev/null
-while [ "$#" -gt 0 ]; do
-  if [ "$1" = --output-last-message ]; then out="$2"; fi
-  shift
-done
-printf '%s' '{"ok":true,"title":"云效需求","markdown":"需求正文","reason":""}' > "$out"
-`
-	if err := testcli.Write(filepath.Join(bin, "codex"), []byte(codex)); err != nil {
+	t.Setenv("RAILMARK_TEST_CODEX_ARGS", argsFile)
+	if err := testcli.InstallSelf(filepath.Join(bin, "codex")); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
@@ -130,7 +149,10 @@ printf '%s' '{"ok":true,"title":"云效需求","markdown":"需求正文","reason
 	if err != nil || doc.Markdown != "需求正文" || doc.Via != "codex" {
 		t.Fatalf("document = %+v, %v", doc, err)
 	}
-	args, _ := os.ReadFile(argsFile)
+	args, err := os.ReadFile(argsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	got := "\n" + string(args)
 	for _, want := range []string{"\n-a\nnever\n", "\n--disable\nshell_tool\n", "\nweb_search=\"live\"\n", "\n--sandbox\nread-only\n", "\n--output-schema\n"} {
 		if !strings.Contains(got, want) {
