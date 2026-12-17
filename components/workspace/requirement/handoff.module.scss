@@ -29,12 +29,12 @@
       position: absolute;
       bottom: -4px;
       left: 50%;
-      width: 14px;
-      height: 14px;
-      background: var(--surface);
-      border: solid var(--border);
-      border-width: 1px 0 0 1px;
-      transform: translate(-50%, 50%) rotate(45deg);
+      // Keep the caret inside the horizontal track's bottom padding.
+      width: 20px;
+      height: 10px;
+      background: var(--border);
+      clip-path: polygon(0 100%, 50% 0, 100% 100%, 93% 100%, 50% 14%, 7% 100%);
+      transform: translateX(-50%);
     }
     > button, > div {
       display: grid;

@@ -28,6 +28,7 @@ export function Composer({ thread }: { thread: Thread }) {
   const [composing, compose] = useState(false)
   const saving = useRef(false)
   const target = thread.rows.find((r) => r.id === thread.reply)
+  const sendLabel = error ? '重试发送' : target ? '发送回复' : '发送评论'
   const input = () => document.getElementById('comment-input') as HTMLTextAreaElement
   const match = caret < 0 ? null : /@([^@\s]*)$/.exec(draft.body.slice(0, caret))
   const options = match
@@ -186,7 +187,8 @@ export function Composer({ thread }: { thread: Thread }) {
         {draft.body && !busy && <span>本页草稿</span>}
         <Button
           type="submit"
-          title={chord('Enter')}
+          aria-label={sendLabel}
+          tooltip={sendLabel + ' (' + chord('Enter') + ')'}
           aria-keyshortcuts={submit}
           className="ms-auto"
           size="sm"
@@ -194,7 +196,7 @@ export function Composer({ thread }: { thread: Thread }) {
           disabled={busy || !draft.body.trim() || (!!thread.reply && !target)}
         >
           <Send />
-          {error ? '重试发送' : target ? '发送回复' : '发送评论'}
+          {sendLabel}
         </Button>
       </div>
     </form>
