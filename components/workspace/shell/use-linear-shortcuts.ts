@@ -33,15 +33,15 @@ export function useLinearShortcuts({
     function onKeyDown(event: KeyboardEvent): void {
       if (event.defaultPrevented || composingKey(event) || event.repeat) return
       const key = event.key.toLowerCase()
+      if (primaryKey(event) && (key === 'k' || key === ',') &&
+        document.querySelector('[role=dialog], [role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
       if (primaryKey(event) && event.key === ',' && onSettings && settingsEnabled) {
-        if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
         event.preventDefault()
         onSettings()
         return
       }
       if (!enabled) return
       if (primaryKey(event) && key === 'k') {
-        if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
         event.preventDefault()
         onSearch()
         return

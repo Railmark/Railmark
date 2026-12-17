@@ -90,6 +90,15 @@ export async function review(browser, url, title) {
       const box = await cancel.boundingBox()
       assert.ok(box && box.y >= 0 && box.y + box.height <= height, 'dialog footer clipped')
       await shot('form')
+      if (width === 879) {
+        const question = dialog.getByRole('textbox', { name: '待确认问题' })
+        await question.focus()
+        await page.keyboard.press('Control+k')
+        await page.keyboard.type('RM-204')
+        assert.equal(await question.inputValue(), 'RM-204')
+        assert.equal(await page.getByPlaceholder(/输入 RM-编号/).count(), 0)
+        await question.fill('')
+      }
       await cancel.click()
       await dialog.waitFor({ state: 'hidden' })
     }
