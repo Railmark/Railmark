@@ -12,7 +12,8 @@ const socket = createServer().listen(0, '127.0.0.1')
 await once(socket, 'listening')
 const { port } = socket.address()
 socket.close()
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port }
+const env = { ...process.env, LOCALAPPDATA: process.env.RAILMARK_LOCAL, APPDATA: process.env.RAILMARK_ROAMING,
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port }
 const app = spawn(exe, [], { env })
 const finished = once(app, 'exit')
 try {
