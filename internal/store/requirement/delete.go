@@ -14,6 +14,14 @@ func Delete(ctx context.Context, db *sql.DB, id int64, logCount, deliveryCount i
 	}
 	defer tx.Rollback()
 
+	var blocked bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM requirements WHERE parent_id=?1)
+ OR EXISTS(SELECT 1 FROM requirements r JOIN versions v ON r.version_id=v.id WHERE r.id=?1 AND v.state='released')`, id).Scan(&blocked); err != nil {
+		return err
+	}
+	if blocked {
+		return errors.New("请先处理子任务或重新打开版本")
+	}
 	var logs, deliveries int
 	err = tx.QueryRowContext(ctx, `SELECT
 		(SELECT COUNT(*) FROM logs WHERE requirement_id=requirements.id),

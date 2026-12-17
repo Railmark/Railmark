@@ -19,6 +19,7 @@
   --color-destructive: var(--danger);
   --color-input: var(--border);
   --color-ring: var(--focus);
+  --color-focus: var(--focus);
   --color-sidebar: var(--surface-sidebar);
   --color-sidebar-foreground: var(--foreground);
   --color-sidebar-primary: var(--accent);
@@ -37,4 +38,8 @@
     overscroll-behavior: none;
   }
   body { @apply bg-background font-sans text-sm text-foreground; }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }

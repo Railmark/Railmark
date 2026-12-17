@@ -80,7 +80,7 @@ func setupTray(win *mygo.Window, service *Desk) {
 	tray.OnRightClick(func() {
 		hasVersion := service.hasCurrentVersion()
 		openVersion.SetEnabled(hasVersion)
-		newRequirement.SetEnabled(hasVersion)
+		newRequirement.SetEnabled(true)
 		tray.SetMenu(menu)
 		defer tray.SetMenu(nil)
 		tray.PopUpMenu()
@@ -88,13 +88,12 @@ func setupTray(win *mygo.Window, service *Desk) {
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 }
 
-// hasCurrentVersion reports whether a version exists to open or to add a
-// requirement to. A read error counts as none, so the items stay disabled.
+// hasCurrentVersion reports whether a version exists to open.
 func (d *Desk) hasCurrentVersion() bool {
-	if d.store == nil {
+	if d.current() == nil {
 		return false
 	}
-	data, err := d.store.Workspace(context.Background())
+	data, err := d.current().Workspace(context.Background())
 	if err != nil {
 		log.Printf("菜单栏读取版本：%v", err)
 		return false

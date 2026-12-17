@@ -50,6 +50,26 @@ describe('TeamWorkflowPage (browser)', () => {
     await expect.element(deleteBtn).toBeVisible()
     await deleteBtn.click()
     expect(document.querySelector('[aria-label="节点属性检查器"]')?.getAttribute('data-open')).toBe('false')
+
+    await expect.element(page.getByText(/已移除节点/)).toBeVisible()
+    await page.getByRole('button', { name: '撤销删除' }).click()
+    await expect.element(page.getByText('需求分析 Bot').first()).toBeVisible()
+  })
+
+  it('prompts discard confirmation when switching workflows with unsaved edits', async () => {
+    await render(
+      <div className="h-[780px] w-[1120px] p-4">
+        <TeamWorkflowPage />
+      </div>,
+    )
+
+    await page.getByRole('button', { name: '新建流' }).click()
+    await page.getByRole('button', { name: '+ Bot 节点' }).click()
+    await page.getByRole('button', { name: /选择编排流/ }).click()
+    await page.getByRole('option').first().click()
+    await expect.element(page.getByText('放弃未保存的修改？')).toBeVisible()
+    await page.getByRole('button', { name: '继续编辑' }).click()
+    await expect.element(page.getByText('放弃未保存的修改？')).not.toBeInTheDocument()
   })
 
   it('renders EmptyPanel when a team has no workflows', async () => {

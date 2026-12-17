@@ -1,0 +1,216 @@
+[red]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| tests/unit/phase1-git.unit.test.ts > non-default ports on a self-hosted git server stay distinct
+AssertionError: expected 'git.example.org/team/web' to not deeply equal 'git.example.org/team/web'
+ FAIL  |unit| tests/unit/phase1-git.unit.test.ts > ambiguous remote requires explicit choice instead of first match
+AssertionError: expected { directory: { id: 11, …(3) }, …(1) } to be null
+ FAIL  |unit| tests/unit/phase1-git.unit.test.ts > do not silently retarget a stale manual binding
+AssertionError: expected { directory: { id: 11, …(3) }, …(1) } to be null
+      Tests  3 failed | 1 passed (4)
+
+[original]
+ ✓ |unit| tests/unit/phase1-git.unit.test.ts > non-default ports on a self-hosted git server stay distinct 1ms
+ ✓ |unit| tests/unit/phase1-git.unit.test.ts > ambiguous remote requires explicit choice instead of first match 0ms
+ ✓ |unit| tests/unit/phase1-git.unit.test.ts > an explicit binding wins when several checkouts share the same remote 0ms
+ ✓ |unit| tests/unit/phase1-git.unit.test.ts > do not silently retarget a stale manual binding 0ms
+      Tests  4 passed (4)
+
+[generate]
+npm notice run railmark@0.1.2 generate
+npm notice run go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  3.3s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-automation.ts is up to date  1.3s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-tracker.ts is up to date  1.3s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-git.ts is up to date  1.3s
+
+[ci]
+Longest source file: 300/300 lines
+ Test Files  47 passed (47)
+      Tests  203 passed (203)
+
+[go]
+ok  	railmark	5.685s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	4.914s
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	1.648s
+ok  	railmark/internal/automation/document	9.076s
+ok  	railmark/internal/automation/workspace	1.366s
+ok  	railmark/internal/gitops	6.033s
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/railmark	8.348s
+ok  	railmark/internal/store/project	3.932s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	2.642s
+ok  	railmark/internal/store/sqlite	3.021s
+ok  	railmark/internal/store/version	2.917s
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+
+[race]
+ok  	railmark	7.266s
+ok  	railmark/internal/railmark	4.398s
+ok  	railmark/internal/gitops	2.899s
+
+[build]
+npm notice run railmark@0.1.2 build:web
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 54ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.9s
+  Running TypeScript ...
+  Finished TypeScript in 3.7s ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/4) ...
+  Generating static pages using 5 workers (1/4)
+  Generating static pages using 5 workers (2/4)
+  Generating static pages using 5 workers (3/4)
+✓ Generating static pages using 5 workers (4/4) in 308ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /icon.svg
+
+
+○  (Static)  prerendered as static content
+
+
+[tabs]
+before save 工作空间：个人研发空间 工作空间：团队B支付中心
+after save 工作空间：个人研发空间 工作空间：团队B支付中心
+record belongs to 个人研发空间
+after reload 工作空间：个人研发空间 工作空间：团队B支付中心
+
+[draft]
+before 工作空间：个人研发空间 未提交的标题变更
+after 工作空间：个人研发空间 prompts [ '有未保存的草稿，仍要切换并放弃更改吗？' ]
+back 工作空间：个人研发空间 未提交的标题变更
+
+[discussion]
+Viewport passed 1440 900
+Viewport passed 1280 720
+Viewport passed 390 844
+Viewport passed 320 700
+Draft, mention, reply, two citations, draft answer, return, revise, confirm, continue, two-way links and concurrent tabs passed
+
+[arch-browser]
+A PressResponder was rendered without a pressable child. Either call the usePress hook, or wrap your DOM node with <Pressable> component.
+pool mounted milliseconds 183/60/58
+scope mounted milliseconds 36/31/31
+staffing mounted milliseconds 48/45/44
+ Test Files  4 passed (4)
+      Tests  17 passed (17)
+
+[arch-go]
+ok  	railmark/internal/railmark	0.662s
+
+[old-perf]
+Git index 50 0.492 1325 0.096 50
+Git index 200 5.531 20300 0.258 200
+Git index 500 34.301 125750 0.613 500
+ ✓ |unit| tests/unit/actual-git-index.unit.test.ts > GIT-07 evaluate original linear search vs one index; count real normalizer calls 212ms
+      Tests  1 passed (1)
+
+[perf2]
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-02–04 keeps a manual choice or tombstone when paths, ids, remotes or workspaces change 1ms
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-07 linear search vs one index, sample 1 152ms
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-07 linear search vs one index, sample 2 144ms
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-07 linear search vs one index, sample 3 145ms
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-07 linear search vs one index, sample 4 140ms
+ ✓ |unit| tests/unit/git-resolution.unit.test.ts > GIT-07 linear search vs one index, sample 5 142ms
+Git index 50 1.337 1325 0.072 50
+Git index 200 19.775 20300 0.254 200
+Git index 500 120.224 125750 0.706 500
+      Tests  6 passed (6)
+
+[check.mjs.log]
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+Planning, roles, handoff and isolation passed
+
+[independent-review.mjs.log]
+scope confirmation rejected: 标题、拆分、交付范围或验收条件已变更
+R1 含跨境订单 {"scope": "仅国内零售", "title": "退款", "children": [], "acceptance": "退款失败允许再次提交", "implementation": "重试入口"} product
+PASS: stale/missing revision, parent and child scopes, draft and signed provenance, publish/freeze/reopen, capacity sources
+
+[lifecycle-check.mjs.log]
+J 标题、拆分、交付范围或验收条件已变更
+J title change refused
+G no successor: transfer and manual continuation preserved signed decisions
+G 2 {
+  disabled: true,
+  recipient: 1,
+  status: 'confirmed',
+  replacementContinued: true
+}
+G 3 {
+  disabled: true,
+  recipient: 1,
+  status: 'confirmed',
+  replacementContinued: true
+}
+G 4 {
+  disabled: true,
+  recipient: 1,
+  status: 'confirmed',
+  replacementContinued: true
+}
+H change after continuation: no signature changes or extra tasks
+
+[discussion.mjs.log]
+C2–3 dedup, reply root, scoped read, no signature
+C4 references through return, revise, confirm, continue
+C5 restricted after departure, child isolation and release/reopen passed
+C1 persisted, idempotent, scoped to authenticated human
+
+[owner-reopen.mjs.log]
+editor ok {
+  id: 1,
+  name: '结算V1',
+  state: 'open',
+  health: 'on_track',
+  pinned: false,
+  team_id: 1,
+  owner_id: null,
+  revision: 3,
+  created_at: '2026-12-17T07:22:55.759+00:00',
+  sort_order: 1,
+  start_date: '',
+  description: '',
+  release_date: ''
+}
+before order released 5
+after order {
+  versionState: 'open',
+  owner: null,
+  receiver: 1,
+  disabled: 5,
+  confirmedBy: 1
+}

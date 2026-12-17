@@ -59,6 +59,8 @@ function makeReq(partial: Partial<Requirement> & { id: number, versionId: number
     assignee: 'Alice',
     labels: ['UI'],
     sortOrder: partial.id,
+    squadId: 0,
+    workflowId: 0,
     background: '',
     implementation: '',
     scope: '',

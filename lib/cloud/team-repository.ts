@@ -1,5 +1,6 @@
 'use client'
 
+import { command } from './planning-rpc'
 import { normalizeBotConfig } from './bot-skills-catalog'
 import { getSupabase } from './supabase-client'
 import { loadCloudSquads } from './squad-repository'
@@ -62,6 +63,7 @@ export async function loadCloudTeamDetails(teamId: number, role: TeamRole): Prom
     kind: row.kind as 'human' | 'bot',
     userId: row.user_id ? String(row.user_id) : undefined,
     displayName: String(row.display_name),
+    jobs: Array.isArray(row.jobs) ? row.jobs.map(String) : [],
     email: row.email ? String(row.email) : undefined,
     role: row.user_id ? roleMap.get(String(row.user_id)) : undefined,
     botRole: (row.bot_role || undefined) as TeamActor['botRole'],
@@ -188,23 +190,11 @@ export async function saveCloudWorkflow(wf: TeamWorkflow): Promise<TeamWorkflow>
 }
 
 export async function addCloudPlaceholderMember(teamId: number, displayName: string, email: string, targetSquadIds: number[]): Promise<void> {
-  const sb = getSupabase()
-  const { data: inserted, error } = await sb.from('team_actors').insert({
-    team_id: teamId, kind: 'human', display_name: displayName, email,
-  }).select('id').single()
-  if (error) throw error
-  if (targetSquadIds.length > 0 && inserted) {
-    const actorId = Number(inserted.id)
-    await sb.from('team_squad_actors').insert(
-      targetSquadIds.map(squadId => ({ squad_id: squadId, actor_id: actorId, team_id: teamId })),
-    )
-  }
+  await command(teamId,{kind:'placeholder',displayName,email,targetSquadIds})
 }
 
-export async function updateCloudMemberRole(teamId: number, userId: string, role: 'admin' | 'member'): Promise<void> {
-  const { error } = await getSupabase().from('team_members')
-    .update({ role }).eq('team_id', teamId).eq('user_id', userId)
-  if (error) throw error
+export async function updateCloudMemberRole(teamId:number,userId:string,role:'admin'|'member') {
+  await command(teamId,{kind:'role',userId,role})
 }
 
 export async function createCloudInvite(

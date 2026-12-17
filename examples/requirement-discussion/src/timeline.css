@@ -1,0 +1,150 @@
+.center {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  container: detail / inline-size;
+}
+.sticky-head,
+.compose-wrap,
+main {
+  padding-inline: var(--pad);
+}
+.center :is(.sticky-head, .compose-wrap) > *,
+main > section,
+main > .back-to {
+  max-width: 860px;
+  margin-inline: auto;
+}
+.sticky-head {
+  padding-top: 14px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.eyebrow .state {
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  margin-left: 1px;
+}
+.pager {
+  gap: 0;
+}
+.pager span {
+  font-size: 12px;
+  margin-right: 8px;
+}
+.headline {
+  margin-top: 4px;
+  gap: 12px;
+}
+.headline h1 {
+  font-size: clamp(20px, 3.3cqw, 26px);
+  letter-spacing: -0.035em;
+  line-height: 1.36;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.jump {
+  font-size: 13px;
+  white-space: nowrap;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--sub);
+  border: 1px solid var(--line);
+}
+.jump:hover,
+.section-toggle:hover {
+  background: var(--surface-row-hover);
+}
+.jump > span {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  padding: 1px 6px;
+  line-height: 18px;
+  font-size: 11px;
+  border-radius: var(--rm-radius-sm);
+}
+main {
+  min-width: 0;
+  padding-block: 17px 12px;
+  position: relative;
+}
+.section-toggle {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 25px;
+}
+.section-toggle svg,
+.talk-head svg {
+  color: var(--dim);
+}
+.steps {
+  display: flex;
+  align-items: stretch;
+  margin: 9px 0 13px;
+}
+.step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  position: relative;
+  padding-block: 3px;
+}
+.step:not(:last-child):after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 18px);
+  width: calc(100% - 36px);
+}
+.step > span {
+  background: var(--sub);
+  color: var(--dim);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  margin-bottom: 4px;
+}
+.step strong {
+  font-size: 13px;
+}
+.step small {
+  font-size: 12px;
+}
+.step:is(.signed, .done) > span {
+  background: var(--success);
+  color: var(--success-foreground);
+  border-color: transparent;
+}
+.step:is(.signed, .done) small {
+  color: var(--ok);
+}
+.step[aria-pressed='true'] > span {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  border: 1px solid var(--hot);
+}
+.step[aria-pressed='true'] strong {
+  color: var(--hot);
+}
+.step[aria-pressed='true']:is(.signed, .done) > span {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+.step[aria-pressed='true']:is(.signed, .done) strong {
+  color: var(--ok);
+}
+.step.pending > span {
+  background: var(--accent-soft);
+  color: var(--hot);
+}
+.step:hover:not(.receipt) {
+  background: var(--sub);
+}

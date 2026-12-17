@@ -6,7 +6,7 @@ import { cn } from '../../../lib/utils'
 import { deliveryIssues } from '../../../lib/workspace-data'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { DirectionBadge } from '../shared/direction-badge'
-import { PriorityPicker } from '../shared/priority-picker'
+import { PriorityLabel, PriorityPicker } from '../shared/priority-picker'
 import { RequirementMetaBadges } from '../shared/requirement-meta-badges'
 import styles from './requirement-board.module.scss'
 
@@ -34,6 +34,7 @@ export function RequirementBoardCard({
   checks,
   versionName,
   showDirection = true,
+  readOnly,
   dragging,
   onDragStart,
   onDragEnd,
@@ -44,6 +45,7 @@ export function RequirementBoardCard({
   checks: GitChecksByDirectory
   versionName?: string
   showDirection?: boolean
+  readOnly?: boolean
   dragging: boolean
   onDragStart: (id: number, dataTransfer: DataTransfer) => void
   onDragEnd: () => void
@@ -60,7 +62,7 @@ export function RequirementBoardCard({
 
   return (
     <article
-      draggable
+      draggable={!readOnly}
       onDragStart={event => onDragStart(requirement.id, event.dataTransfer)}
       onDragEnd={onDragEnd}
       className={cn('group/card', styles.card, 'text-xs', dragging && styles.cardDragging)}>
@@ -73,11 +75,11 @@ export function RequirementBoardCard({
             </span>
           )}
         </div>
-        <PriorityPicker
+        {readOnly ? <PriorityLabel priority={requirement.priority} /> : <PriorityPicker
           requirement={requirement}
           pill
           className={unprioritized ? 'opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100' : undefined}
-        />
+        />}
       </div>
       <button type="button" className={styles.cardTitle} title={requirement.title} onClick={() => onOpen(requirement)}>
         {requirement.title}
@@ -90,7 +92,7 @@ export function RequirementBoardCard({
           <RequirementMetaBadges
             subIssues={subIssues}
             labels={requirement.labels}
-            assignee={requirement.assignee}
+            assignee={requirement.assignee} assigneeActorId={requirement.assigneeActorId}
             issueCount={0}
             compact
           />

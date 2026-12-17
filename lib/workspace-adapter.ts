@@ -1,13 +1,21 @@
 'use client'
 
+import { comments, postComment } from './discussion/repository'
+import { generation, ensureCurrent } from './cloud/scope'
+import { cloudPlan } from './cloud/workspace-loader'
+import { desktopRead, desktopPlan, desktopPatch, reloadDesktop } from './planning/desktop'
+import { locked, webPlan } from './planning/web'
+import type { Command } from './planning/types'
 import { isDesktopRuntime } from './cloud/runtime'
 import { useTeamStore } from './cloud/team-store'
 import {
-  addWebNote, createWebProject, deleteWebRequirement, deleteWebVersion, loadWebLogs, loadWebWorkspace,
-  moveWebRequirementState, pinWebVersion, quickCreateWebSubIssue, removeWebProject,
-  reorderWebProjects, reorderWebVersions, saveWebProjectSettings, saveWebRequirement, saveWebVersion,
-  selectWebVersion, setWebProjectGrouping, setWebVersionSortMode,
-  updateWebDeliveryField, updateWebRequirementMeta, updateWebRequirementState, updateWebVersionHealth,
+  addWebNote, createWebProject, loadWebLogs, removeWebProject, reorderWebProjects, saveWebProjectSettings,
+} from './cloud/web-project-log-store'
+import {
+  deleteWebRequirement, deleteWebVersion, loadWebWorkspace, moveWebRequirementState, pinWebVersion,
+  quickCreateWebSubIssue, reorderWebVersions, saveWebRequirement, saveWebVersion, selectWebVersion,
+  setWebProjectGrouping, setWebVersionSortMode, updateWebDeliveryField, updateWebRequirementMeta,
+  updateWebRequirementState, updateWebVersionHealth,
 } from './cloud/web-workspace-store'
 import { updateWebPrefs } from './cloud/workspace-mapper'
 import {
@@ -36,14 +44,22 @@ export function isCloudWorkspaceActive(): boolean {
 }
 
 export function isLocalGitAvailable(): boolean {
-  return isDesktopRuntime() && !isCloudWorkspaceActive()
+  const {teams,activeTeamId}=useTeamStore.getState()
+  return isDesktopRuntime() && !teams.some(t=>t.id===activeTeamId && t.source==='cloud')
+}
+
+export function hasBoundLocalGit(targets?: Array<{ directoryId?: number, id?: number }>): boolean {
+  if (isLocalGitAvailable()) return true
+  if (!isDesktopRuntime() || !targets?.length) return false
+  return targets.some(item => (item.directoryId ?? item.id ?? 0) > 0)
 }
 
 function resolveActorIdByName(name: string): number | null {
   const clean = name.trim()
   if (!clean) return null
   const { actors, activeTeamId } = useTeamStore.getState()
-  return actors.find(a => a.teamId === activeTeamId && a.displayName === clean)?.id ?? null
+  const matches = actors.filter(a => a.teamId === activeTeamId && a.displayName === clean)
+  return matches.length === 1 ? matches[0].id : null
 }
 
 function resolveCurrentUserActorId(): number | null {
@@ -60,10 +76,17 @@ function resolveMode(): { mode: 'cloud', teamId: number } | { mode: 'desktop' } 
 }
 
 export const WorkspaceAdapter = {
+  comments, postComment,
+  async plan(command: Command, expectedRevision: number, key: string = crypto.randomUUID()): Promise<Workspace> {
+    const ctx = resolveMode()
+    if (ctx.mode === 'desktop') return desktopPlan(command, expectedRevision, key)
+    if (ctx.mode === 'cloud') return cloudPlan(ctx.teamId,command,expectedRevision,key)
+    return webPlan(command, expectedRevision, key)
+  },
   async loadWorkspace(): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return loadCloudWorkspace(ctx.teamId)
-    if (ctx.mode === 'desktop') return Desk.workspace()
+    if (ctx.mode === 'desktop') return desktopRead()
     return loadWebWorkspace()
   },
 
@@ -71,135 +94,143 @@ export const WorkspaceAdapter = {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { updateWebPrefs({ lastVersionId: id }); return }
     if (ctx.mode === 'desktop') { await Desk.selectVersion(id); return }
-    selectWebVersion(id)
+    return locked(() => selectWebVersion(id))
   },
 
   async setProjectGrouping(enabled: boolean): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { updateWebPrefs({ projectGrouping: enabled }); return }
     if (ctx.mode === 'desktop') { await Desk.setProjectGrouping(enabled); return }
-    setWebProjectGrouping(enabled)
+    return locked(() => setWebProjectGrouping(enabled))
   },
 
   async setVersionSortMode(mode: string): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { updateWebPrefs({ versionSortMode: mode }); return }
     if (ctx.mode === 'desktop') { await Desk.setVersionSortMode(mode); return }
-    setWebVersionSortMode(mode)
+    return locked(() => setWebVersionSortMode(mode))
   },
 
   async saveVersion(input: Version): Promise<number> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return saveCloudVersion(ctx.teamId, input)
     if (ctx.mode === 'desktop') return Desk.saveVersion(input)
-    return saveWebVersion(input)
+    return locked(() => saveWebVersion(input))
   },
 
-  async reorderVersions(placements: VersionPlacement[]): Promise<Workspace> {
+  async reorderVersions(placements: VersionPlacement[], expected?:number): Promise<Workspace> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return reorderCloudVersions(ctx.teamId, placements)
-    if (ctx.mode === 'desktop') return Desk.reorderVersions(placements)
-    return reorderWebVersions(placements)
+    if (ctx.mode === 'cloud') return reorderCloudVersions(ctx.teamId, placements, expected)
+    if (ctx.mode === 'desktop') {
+      if (expected === undefined) throw new Error('请先核对版本列表')
+      return desktopPlan({kind:'order',placements},expected,crypto.randomUUID())
+    }
+    return locked(() => reorderWebVersions(placements,expected))
   },
 
   async pinVersion(id: number, pinned: boolean): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return pinCloudVersion(ctx.teamId, id, pinned)
-    if (ctx.mode === 'desktop') return Desk.pinVersion(id, pinned)
-    return pinWebVersion(id, pinned)
+    if (ctx.mode === 'desktop') return reloadDesktop(Desk.pinVersion(id, pinned))
+    return locked(() => pinWebVersion(id, pinned))
   },
 
   async updateVersionHealth(id: number, health: string): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return updateCloudVersionHealth(ctx.teamId, id, health)
-    if (ctx.mode === 'desktop') return Tracker.updateVersionHealth(id, health)
-    return updateWebVersionHealth(id, health)
+    if (ctx.mode === 'desktop') return reloadDesktop(Tracker.updateVersionHealth(id, health))
+    return locked(() => updateWebVersionHealth(id, health))
   },
 
   async deleteVersion(version: Version, requirementCount: number): Promise<Workspace> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return deleteCloudVersion(ctx.teamId, version.id)
-    if (ctx.mode === 'desktop') return Desk.deleteVersion(version.id, version.name, requirementCount)
-    return deleteWebVersion(version.id)
+    if (ctx.mode === 'cloud') return deleteCloudVersion(ctx.teamId, version)
+    if (ctx.mode === 'desktop') return reloadDesktop(Desk.deleteVersion(version.id, version.name, requirementCount))
+    return locked(() => deleteWebVersion(version.id))
   },
 
   async saveRequirement(input: SaveRequirementInput): Promise<number> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return saveCloudRequirement(ctx.teamId, input, resolveActorIdByName(input.assignee))
-    if (ctx.mode === 'desktop') return Desk.saveRequirement(input)
-    return saveWebRequirement(input)
+    if (ctx.mode === 'cloud') return saveCloudRequirement(ctx.teamId, input, input.assigneeActorId ?? resolveActorIdByName(input.assignee))
+    if (ctx.mode === 'desktop') {
+      const token = generation()
+      await desktopRead()
+      ensureCurrent(token)
+      return Desk.saveRequirement(input)
+    }
+    return locked(() => saveWebRequirement(input))
   },
 
   async updateRequirementState(id: number, state: string): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return updateCloudRequirementState(ctx.teamId, id, state)
-    if (ctx.mode === 'desktop') return Desk.updateRequirementState(id, state)
-    return updateWebRequirementState(id, state)
+    if (ctx.mode === 'desktop') return reloadDesktop(Desk.updateRequirementState(id, state))
+    return locked(() => updateWebRequirementState(id, state))
   },
 
   async moveRequirementState(id: number, state: string, sortOrder: number): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return moveCloudRequirementState(ctx.teamId, id, state, sortOrder)
-    if (ctx.mode === 'desktop') return Tracker.moveRequirementState(id, state, sortOrder)
-    return moveWebRequirementState(id, state, sortOrder)
+    if (ctx.mode === 'desktop') return reloadDesktop(Tracker.moveRequirementState(id, state, sortOrder))
+    return locked(() => moveWebRequirementState(id, state, sortOrder))
   },
 
   async updateRequirementMeta(id: number, input: RequirementMetaInput): Promise<Workspace> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return updateCloudRequirementMeta(ctx.teamId, id, input, resolveActorIdByName(input.assignee))
-    if (ctx.mode === 'desktop') return Tracker.updateRequirementMeta(id, input)
-    return updateWebRequirementMeta(id, input)
+    if (ctx.mode === 'cloud') return updateCloudRequirementMeta(ctx.teamId, id, input, input.assigneeActorId ?? resolveActorIdByName(input.assignee))
+    if (ctx.mode === 'desktop') return desktopPatch(id, input)
+    return locked(() => updateWebRequirementMeta(id, input))
   },
 
-  async quickCreateSubIssue(parentId: number, title: string, priority: string, assignee: string): Promise<Workspace> {
+  async quickCreateSubIssue(parentId: number, title: string, priority: string, assignee: string, actorId?: number): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') {
-      return quickCreateCloudSubIssue(ctx.teamId, parentId, title, priority, assignee, resolveActorIdByName(assignee))
+      return quickCreateCloudSubIssue(ctx.teamId, parentId, title, priority, assignee, actorId ?? resolveActorIdByName(assignee))
     }
-    if (ctx.mode === 'desktop') return Tracker.quickCreateSubIssue(parentId, title, priority, assignee)
-    return quickCreateWebSubIssue(parentId, title, priority, assignee)
+    if (ctx.mode === 'desktop') return desktopPatch(parentId, {title,priority,assignee,assigneeActorId:actorId}, true)
+    return locked(() => quickCreateWebSubIssue(parentId, title, priority, assignee, actorId))
   },
 
-  async deleteRequirement(id: number, logCount: number, deliveryCount: number): Promise<void> {
+  async deleteRequirement(id: number, logCount: number, deliveryCount: number, revision?:number): Promise<void> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') { await deleteCloudRequirement(ctx.teamId, id); return }
+    if (ctx.mode === 'cloud') { await deleteCloudRequirement(ctx.teamId, id,logCount,deliveryCount,revision); return }
     if (ctx.mode === 'desktop') { await Tracker.deleteRequirement(id, logCount, deliveryCount); return }
-    deleteWebRequirement(id)
+    await locked(() => deleteWebRequirement(id,logCount,deliveryCount,revision))
   },
 
   async updateDeliveryField(id: number, delivery: Delivery, field: 'state' | 'branch', value: string): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return updateCloudDeliveryField(ctx.teamId, id, delivery.projectId, delivery.group, field, value)
-    if (ctx.mode === 'desktop') return Desk.updateDeliveryField(id, delivery.directoryId, delivery.group, field, value)
-    return updateWebDeliveryField(id, delivery.directoryId, delivery.group, field, value)
+    if (ctx.mode === 'desktop') return reloadDesktop(Desk.updateDeliveryField(id, delivery.directoryId, delivery.group, field, value))
+    return locked(() => updateWebDeliveryField(id, delivery.projectId, delivery.directoryId, delivery.group, field, value))
   },
 
   async createProject(input: CreateCloudProjectInput): Promise<number> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return createCloudProject(ctx.teamId, input)
     if (ctx.mode === 'desktop') throw new Error('桌面本地模式请使用「导入目录」创建项目')
-    return createWebProject(input)
+    return locked(() => createWebProject(input))
   },
 
   async saveProjectSettings(id: number, input: ProjectSettingsInput): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { await saveCloudProjectSettings(ctx.teamId, id, input); return }
     if (ctx.mode === 'desktop') { await Tracker.saveProjectSettings(id, input); return }
-    saveWebProjectSettings(id, input)
+    return locked(() => saveWebProjectSettings(id, input))
   },
 
   async reorderProjects(ids: number[]): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { await reorderCloudProjects(ctx.teamId, ids); return }
     if (ctx.mode === 'desktop') { await Tracker.reorderProjects(ids); return }
-    reorderWebProjects(ids)
+    await locked(() => reorderWebProjects(ids))
   },
 
   async removeProject(id: number): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { await removeCloudProject(ctx.teamId, id); return }
     if (ctx.mode === 'desktop') { await Tracker.removeProject(id); return }
-    removeWebProject(id)
+    await locked(() => removeWebProject(id))
   },
 
   async removeDirectory(id: number): Promise<void> {
@@ -210,7 +241,7 @@ export const WorkspaceAdapter = {
 
   async loadLogs(requirementId: number): Promise<LogEntry[]> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return loadCloudLogs(requirementId)
+    if (ctx.mode === 'cloud') return loadCloudLogs(ctx.teamId, requirementId)
     if (ctx.mode === 'desktop') return Desk.logs(requirementId)
     return loadWebLogs(requirementId)
   },
@@ -219,6 +250,6 @@ export const WorkspaceAdapter = {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') { await addCloudNote(ctx.teamId, requirementId, text, resolveCurrentUserActorId()); return }
     if (ctx.mode === 'desktop') { await Desk.addNote(requirementId, text); return }
-    addWebNote(requirementId, text)
+    return locked(() => addWebNote(requirementId, text))
   },
 } as const

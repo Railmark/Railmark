@@ -25,13 +25,15 @@ interface BoardProps {
   checks: GitChecksByDirectory
   showAllColumns?: boolean
   defaultDirection?: string
+  defaultSquadId?: number
+  readOnly?: boolean
   versionNamesById?: ReadonlyMap<number, string>
   onOpen: (requirement: Requirement) => void
 }
 
 export function RequirementBoard({
   versionId, requirements, subIssuesByParent, checks, showAllColumns = false,
-  defaultDirection = '', versionNamesById, onOpen,
+  defaultDirection = '', defaultSquadId = 0, readOnly = false, versionNamesById, onOpen,
 }: BoardProps) {
   const data = useWorkspace(state => state.data)
   const moveRequirementState = useWorkspace(state => state.moveRequirementState)
@@ -39,12 +41,15 @@ export function RequirementBoard({
   const [draggingId, setDraggingId] = useState<number>()
   const [dropState, setDropState] = useState<string>()
   const [moveError, setMoveError] = useState('')
+  const [limits, setLimits] = useState<Record<string, number>>({})
   const [addingLane, setAddingLane] = useState<string>()
   const [draftTitle, setDraftTitle] = useState('')
   const [savingLane, setSavingLane] = useState(false)
 
+  const released = new Set(data?.versions.filter(v => v.state === 'released').map(v => v.id))
+  const populated = new Set(requirements.map(req => req.state))
   const columns = REQUIREMENT_STATES.filter(col =>
-    showAllColumns || CORE_LANE_IDS.has(col.id))
+    showAllColumns || CORE_LANE_IDS.has(col.id) || populated.has(col.id))
 
   async function handleDrop(targetState: string): Promise<void> {
     const id = draggingId
@@ -52,7 +57,7 @@ export function RequirementBoard({
     setDropState(undefined)
     if (!id) return
     const item = requirements.find(r => r.id === id)
-    if (!item || item.state === targetState) return
+    if (!item || readOnly || released.has(item.versionId) || item.state === targetState) return
     setMoveError('')
     try {
       await moveRequirementState(id, targetState, item.sortOrder)
@@ -64,8 +69,8 @@ export function RequirementBoard({
   async function submitQuickAdd(laneState: string): Promise<void> {
     const title = draftTitle.trim()
     if (!title || savingLane) return
-    const targetVersion = versionId ?? requirements[0]?.versionId ?? data?.versions.find(v => v.state === 'open')?.id ?? data?.versions[0]?.id ?? 0
-    if (!targetVersion) return
+    const targetVersion = versionId ?? 0
+    if (readOnly || released.has(targetVersion)) return
     setSavingLane(true)
     setMoveError('')
     try {
@@ -80,6 +85,8 @@ export function RequirementBoard({
         priority: 'medium',
         assignee: '',
         labels: [],
+        squadId: defaultSquadId,
+        workflowId: 0,
         background: '',
         implementation: '',
         scope: '',
@@ -101,9 +108,10 @@ export function RequirementBoard({
     <div className="rm-enter space-y-2">
       <ErrorLine message={moveError} />
       <ScrollShadow orientation="horizontal" size={28} className="w-full pb-1 scrollbar">
-        <div className={cn(styles.boardGrid, showAllColumns && styles.boardGridExpanded)}>
+        <div className={styles.boardGrid} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(var(--lane-min), 1fr))` }}>
         {columns.map(col => {
           const cards = requirements.filter(r => r.state === col.id)
+          const limit = limits[col.id] ?? 40
           const activeDrop = dropState === col.id
           return (
             <section key={col.id} aria-label={col.label}
@@ -127,13 +135,13 @@ export function RequirementBoard({
                   <span>{col.label}</span>
                   <span className="font-normal tabular-nums text-muted">{cards.length}</span>
                 </div>
-                <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${col.label}快速添加需求`}
+                {!readOnly && !released.has(versionId ?? 0) && <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${col.label}快速添加需求`}
                   onClick={() => { setAddingLane(col.id); setDraftTitle('') }}>
                   <Plus aria-hidden="true" className="size-3.5" />
-                </Button>
+                </Button>}
               </header>
               <div className="space-y-2">
-                {cards.map(item => (
+                {cards.slice(0, limit).map(item => (
                   <RequirementBoardCard
                     key={item.id}
                     requirement={item}
@@ -141,6 +149,7 @@ export function RequirementBoard({
                     checks={checks}
                     versionName={versionNamesById?.get(item.versionId)}
                     showDirection={!defaultDirection}
+                    readOnly={readOnly || released.has(item.versionId)}
                     dragging={draggingId === item.id}
                     onDragStart={(id, dt) => {
                       setDraggingId(id)
@@ -154,6 +163,10 @@ export function RequirementBoard({
                     onOpen={onOpen}
                   />
                 ))}
+                {cards.length > limit && (
+                  <Button type="button" variant="ghost" size="xs" className="w-full"
+                    onClick={() => setLimits({ ...limits, [col.id]: limit + 40 })}>再显示 {Math.min(40, cards.length - limit)} 条</Button>
+                )}
                 {addingLane === col.id && (
                   <form className="space-y-1.5 rounded-lg border border-border bg-surface p-2"
                     onSubmit={e => { e.preventDefault(); void submitQuickAdd(col.id) }}>

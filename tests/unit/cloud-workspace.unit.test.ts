@@ -111,6 +111,8 @@ describe('Web project CRUD, stale view reset, and release check guard', () => {
       assignee: '',
       labels: [],
       sortOrder: 1,
+      squadId: 0,
+      workflowId: 0,
       background: '',
       implementation: '',
       scope: '',
@@ -139,13 +141,7 @@ describe('Web project CRUD, stale view reset, and release check guard', () => {
 describe('Cloud repository error propagation & delivery sync', () => {
   it('propagates errors in reorderCloudVersions and maps duplicate version names', async () => {
     supabaseState.client = {
-      from() {
-        return {
-          update: () => ({ eq: () => ({ eq: async () => ({ error: new Error('network down') }) }) }),
-          select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: [{ sort_order: 2 }] }) }) }) }),
-          insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: '23505', message: 'dup' } }) }) }),
-        }
-      },
+      rpc: vi.fn().mockResolvedValueOnce({error:new Error('network down')}).mockResolvedValueOnce({error:{code:'23505'}}),
     }
     await expect(reorderCloudVersions(1, [{ id: 10, state: 'open' }])).rejects.toThrow('network down')
     await expect(saveCloudVersion(1, {
@@ -153,53 +149,9 @@ describe('Cloud repository error propagation & delivery sync', () => {
     })).rejects.toThrow('版本名称已存在')
   })
 
-  it('deduplicates deliveries, upserts cleanly, deletes stale rows, and persists assignee_actor_id', async () => {
-    const insertedReq: unknown[] = []
-    const upsertedDeliveries: unknown[] = []
-    const deletedDeliveryIds: number[][] = []
-    supabaseState.client = {
-      rpc: async () => ({ data: 'RM-9', error: null }),
-      from(table: string) {
-        if (table === 'requirements') {
-          return {
-            insert(payload: unknown) {
-              insertedReq.push(payload)
-              return { select: () => ({ single: async () => ({ data: { id: 55 }, error: null }) }) }
-            },
-          }
-        }
-        return {
-          async upsert(rows: unknown[]) {
-            upsertedDeliveries.push(rows)
-            return { error: null }
-          },
-          select() {
-            return {
-              eq: () => ({
-                eq: async () => ({
-                  data: [
-                    { id: 1, project_id: 7, group_name: 'frontend' },
-                    { id: 2, project_id: 99, group_name: 'backend' },
-                  ],
-                  error: null,
-                }),
-              }),
-            }
-          },
-          delete() {
-            return {
-              eq: () => ({
-                in: async (_col: string, ids: number[]) => {
-                  deletedDeliveryIds.push(ids)
-                  return { error: null }
-                },
-              }),
-            }
-          },
-        }
-      },
-    }
-
+  it('sends unique deliveries and a stable assignee in one transactional command', async () => {
+    const rpc = vi.fn().mockResolvedValue({data:55,error:null})
+    supabaseState.client = {rpc}
     const reqId = await saveCloudRequirement(1, {
       id: 0,
       versionId: 3,
@@ -211,6 +163,8 @@ describe('Cloud repository error propagation & delivery sync', () => {
       priority: 'high',
       assignee: '编码 Bot',
       labels: [],
+      squadId: 0,
+      workflowId: 0,
       background: '',
       implementation: '',
       scope: '',
@@ -223,8 +177,11 @@ describe('Cloud repository error propagation & delivery sync', () => {
     }, 102)
 
     expect(reqId).toBe(55)
-    expect((insertedReq[0] as Record<string, unknown>).assignee_actor_id).toBe(102)
-    expect(upsertedDeliveries[0]).toHaveLength(1)
-    expect(deletedDeliveryIds[0]).toEqual([2])
+    expect(rpc).toHaveBeenCalledTimes(1)
+    const [name,args] = rpc.mock.calls[0]
+    expect(name).toBe('workspace_command')
+    expect(args.p_cmd.input.assigneeActorId).toBe(102)
+    expect(args.p_cmd.input.projects).toHaveLength(1)
+    expect(args.p_cmd.input.projects[0]).not.toHaveProperty('path')
   })
 })

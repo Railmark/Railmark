@@ -121,14 +121,14 @@ export function WorkflowInspectorBody({
                   key={edge.id}
                   type="button"
                   onClick={() => onSelectNode?.(source.id)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border"
+                  className="group flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border hover:bg-[var(--surface-row-hover)]"
                 >
                   <span className="min-w-0 truncate text-foreground/90">
                     上游：{source.data.title}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
                     {edge.label ? String(edge.label) : '进入'}
-                    <ArrowRight aria-hidden="true" className="size-3" />
+                    <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
                   </span>
                 </button>
               )
@@ -141,14 +141,14 @@ export function WorkflowInspectorBody({
                   key={edge.id}
                   type="button"
                   onClick={() => onSelectNode?.(target.id)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border"
+                  className="group flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border hover:bg-[var(--surface-row-hover)]"
                 >
                   <span className="min-w-0 truncate text-foreground/90">
                     下游：{target.data.title}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
                     {edge.label ? String(edge.label) : '通过'}
-                    <ArrowRight aria-hidden="true" className="size-3" />
+                    <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
                   </span>
                 </button>
               )

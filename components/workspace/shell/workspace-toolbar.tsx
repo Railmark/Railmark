@@ -1,23 +1,22 @@
 'use client'
 
-import { Bot, ChevronRight, Globe, Search } from 'lucide-react'
+import { ChevronRight, Search, Settings } from 'lucide-react'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
-import { useIsDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Button, buttonVariants } from '../../ui/button'
 import { Kbd } from '../../ui/kbd'
 import { SidebarTrigger } from '../../ui/sidebar'
 import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
-import { AppearancePicker } from './appearance-picker'
 import styles from './shell.module.scss'
-import { aiSettingsRoute, aiSettingsTriggerId, browserSettingsRoute, browserSettingsTriggerId } from './use-ai-settings-route'
+import { settingsRoute, settingsTriggerId } from './use-ai-settings-route'
 
 export function WorkspaceToolbar({
-  area, context, details, onHome, onContext, onSearch, loaded, onActionError,
-  aiSettingsOpen, onAISettings, browserSettingsOpen, onBrowserSettings,
+  messages, area, context, details, onHome, onContext, onSearch, loaded,
+  settingsOpen, onSettings,
 }: {
+  messages?: ReactNode
   area?: string
   context?: string
   details: boolean
@@ -25,13 +24,9 @@ export function WorkspaceToolbar({
   onContext?: () => void
   onSearch: () => void
   loaded: boolean
-  onActionError: (message: string) => void
-  aiSettingsOpen: boolean
-  onAISettings: () => void
-  browserSettingsOpen: boolean
-  onBrowserSettings: () => void
+  settingsOpen: boolean
+  onSettings: () => void
 }) {
-  const isDesktop = useIsDesktopRuntime()
   const { isMobile, state } = useSidebar()
   const expandByKey = useRef(false)
   const showSidebarTrigger = isMobile || state === 'collapsed'
@@ -61,7 +56,7 @@ export function WorkspaceToolbar({
         )}
         {!area && <span className="font-semibold select-none">Railmark</span>}
         {area && (
-          <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs}`} separator={<ChevronRight aria-hidden="true" />}>
+          <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
             <Breadcrumbs.Item id="area" onPress={context ? onHome : undefined}>{area}</Breadcrumbs.Item>
             {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
             {details && <Breadcrumbs.Item id="detail">需求详情</Breadcrumbs.Item>}
@@ -76,24 +71,21 @@ export function WorkspaceToolbar({
           <span className="hidden sm:inline">搜索或命令</span>
           <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
         </Button>
-        {isDesktop && (
-          <SettingsLink id={browserSettingsTriggerId} href={browserSettingsRoute} label="网页读取" open={browserSettingsOpen}
-            onOpen={onBrowserSettings}><Globe aria-hidden="true" /></SettingsLink>
-        )}
-        <SettingsLink id={aiSettingsTriggerId} href={aiSettingsRoute} label="AI 设置" open={aiSettingsOpen}
-          onOpen={onAISettings}><Bot aria-hidden="true" /></SettingsLink>
-        <AppearancePicker loaded={loaded} onError={onActionError} />
+        {messages}
+        <SettingsLink id={settingsTriggerId} href={settingsRoute} label="工作区设置 (⌘,)" open={settingsOpen} onToggle={onSettings}>
+          <Settings aria-hidden="true" />
+        </SettingsLink>
       </div>
     </header>
   )
 }
 
-function SettingsLink({ id, href, label, open, onOpen, children }: {
+function SettingsLink({ id, href, label, open, onToggle, children }: {
   id: string
   href: string
   label: string
   open: boolean
-  onOpen: () => void
+  onToggle: () => void
   children: ReactNode
 }) {
   return (
@@ -103,7 +95,7 @@ function SettingsLink({ id, href, label, open, onOpen, children }: {
           className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })} onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
-            onOpen()
+            onToggle()
           }}>{children}</a>
       </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>

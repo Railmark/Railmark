@@ -1,7 +1,7 @@
 'use client'
 
 import { Disclosure } from '@heroui/react/disclosure'
-import { ArrowRight, Check, ChevronDown, FolderGit2, Plus, Search } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, FolderGit2, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { normalizeDirectionName } from '../../../lib/business-lines'
@@ -136,13 +136,13 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {targetVersionId > 0 && (
-            <Button type="button" size="xs" variant="outline" onClick={() => openVersion(targetVersionId)}>
+            <Button type="button" size="sm" variant="outline" onClick={() => openVersion(targetVersionId)}>
               <span>查看版本看板</span>
               <ArrowRight aria-hidden="true" className="size-3" />
             </Button>
           )}
           {projects.length > 0 && (
-            <Button type="button" size="xs" variant="default"
+            <Button type="button" size="sm" variant="default"
               onClick={onImport} disabled={importing} isPending={importing}>
               <Plus aria-hidden="true" className="size-3.5" />
               {importing ? '导入中…' : localGit ? '导入目录' : '新建项目'}
@@ -184,10 +184,17 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
                 按目录分组
               </Toggle>
             )}
-            <InputGroup variant="secondary" className="w-56 sm:w-64">
-              <InputGroupInput aria-label="搜索项目" className="min-w-0" placeholder="搜索项目名、目录或校验命令"
+            <InputGroup variant="secondary" className="h-8! min-h-8! w-56 sm:w-64">
+              <InputGroupAddon><Search aria-hidden="true" className="size-3.5 text-muted" /></InputGroupAddon>
+              <InputGroupInput aria-label="搜索项目" className="h-8! min-w-0 py-0! text-xs" placeholder="搜索项目名、目录或校验命令"
                 value={query} onChange={event => setQuery(event.target.value)} />
-              <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
+              {query && (
+                <InputGroupAddon align="inline-end">
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label="清空项目搜索" onClick={() => setQuery('')}>
+                    <X aria-hidden="true" className="size-3" />
+                  </Button>
+                </InputGroupAddon>
+              )}
             </InputGroup>
           </div>
         </div>
@@ -196,7 +203,7 @@ export function ProjectLibrary({ projects, requirements, onOpen, onImport, impor
       <ErrorLine message={groupingError} />
 
       {filtered.length ? (
-        <div className="space-y-3">
+        <div className="@container max-w-[96rem] space-y-3">
           {folders.map(folder => (
             <ProjectFolder key={folder.parent} parent={folder.parent} query={query.trim().toLowerCase()} count={folder.projects.length}>
               <div className="overflow-hidden rounded-xl border border-border bg-surface">

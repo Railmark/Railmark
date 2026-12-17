@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import type { GitFilePatch } from '../../../lib/mygo-tracker'
-import { Tracker } from '../../../lib/mygo-tracker'
+import { GitOps, type GitFilePatch } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
@@ -30,7 +29,7 @@ export function GitFileDiff({ directoryId, hash, index, path }: {
   useEffect(() => {
     let active = true
     setError('')
-    Tracker.gitFilePatch(directoryId, hash, index).then(result => {
+    GitOps.gitFilePatch(directoryId, hash, index).then(result => {
       if (active) setData(result)
     }).catch(error => {
       if (active) setError(readableError(error))

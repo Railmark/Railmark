@@ -1,11 +1,13 @@
 import type { GROUPS } from './constants'
-import type { Delivery, GitSnapshot } from './mygo'
+import type { Delivery } from './mygo'
+import type { GitSnapshot } from './mygo-git'
 
 export type Group = typeof GROUPS[number]['id']
 export type TeamView = 'team-squads' | 'team-members' | 'team-bots' | 'team-workflow'
 export type View = 'dashboard' | 'direction' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
 
 export interface GitRequest {
+  projectId?:number
   directoryId: number
   name: string
   path: string

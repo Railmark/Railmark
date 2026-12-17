@@ -1,0 +1,42 @@
+.frame {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.window {
+  overflow: auto;
+  max-block-size: max(14rem, var(--matrix-room, calc(100dvh - 14rem)));
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  scrollbar-width: thin;
+  scroll-padding: 2.25rem 0 2rem 9rem;
+
+  &[data-detail='true'] {
+    max-block-size: max(13rem, calc(var(--matrix-room) - 13rem));
+  }
+}
+
+.more {
+  display: none;
+  text-align: end;
+  padding: 0.25rem 0.5rem 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.window[data-overflow] + .more { display: block; }
+.window:not([data-more-rows]) + .more { visibility: hidden; }
+
+@container (max-width: 34rem) {
+  .window, .window[data-detail='true'] {
+    overflow: visible;
+    max-block-size: none;
+    scroll-padding: 0;
+  }
+  .window[data-overflow] + .more { display: none; }
+  .inline {
+    padding: .25rem .5rem;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+}

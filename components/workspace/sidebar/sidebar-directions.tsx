@@ -7,6 +7,7 @@ import {
   useBusinessLines,
   type BusinessLineSummary,
 } from '../../../lib/business-lines'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement } from '../../../lib/mygo'
 import {
   SidebarGroup,
@@ -35,6 +36,7 @@ export function SidebarDirections({
 }) {
   const { setOpenMobile } = useSidebar()
   const catalog = useBusinessLines(state => state.catalog)
+  const canManage = useTeamStore(state => state.teams.find(team => team.id === state.activeTeamId)?.role !== 'member')
   const { lines, unassignedCount } = deriveBusinessLines(requirements, catalog)
 
   function openLine(name: string): void {
@@ -45,20 +47,20 @@ export function SidebarDirections({
   return (
     <SidebarGroup className="py-1.5">
       <SidebarGroupLabel className="font-medium">业务线</SidebarGroupLabel>
-      <SidebarGroupAction title="新建业务线" aria-label="新建业务线" onClick={() => {
+      {canManage && <SidebarGroupAction title="新建业务线" aria-label="新建业务线" onClick={() => {
         setOpenMobile(false)
         onNewDirection()
       }}>
         <Plus />
-      </SidebarGroupAction>
+      </SidebarGroupAction>}
       <SidebarGroupContent>
-        {lines.length > 0 ? (
+        {lines.length > 0 || unassignedCount > 0 ? (
           <SidebarMenu className="gap-0.5">
             {lines.map((line: BusinessLineSummary) => {
               const active = directionActive && activeDirection === line.name
               const metric = line.open > 0 ? line.open : line.total
               return (
-                <SidebarMenuItem key={line.name}>
+                <SidebarMenuItem key={line.id ?? line.name}>
                   <SidebarMenuButton
                     isActive={active}
                     tooltip={`${line.name} · ${line.open} 进行中 / 共 ${line.total}`}
@@ -67,6 +69,7 @@ export function SidebarDirections({
                   >
                     <DirectionDot direction={line.name} toneId={line.tone} />
                     <span className="min-w-0 flex-1 truncate">{line.name}</span>
+                    {line.archivedAt && <span className="shrink-0 text-[11px] text-muted">已归档</span>}
                     {line.pinned && <Pin aria-hidden="true" className="size-2.5 shrink-0 text-muted opacity-70" />}
                     {metric > 0 && (
                       <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">{metric}</span>
@@ -90,7 +93,7 @@ export function SidebarDirections({
               </SidebarMenuItem>
             )}
           </SidebarMenu>
-        ) : (
+        ) : canManage ? (
           <button
             type="button"
             onClick={() => {
@@ -102,7 +105,7 @@ export function SidebarDirections({
             <Compass aria-hidden="true" className="size-3.5 shrink-0" />
             <span className="truncate">新建业务线归拢跨版本需求</span>
           </button>
-        )}
+        ) : <span className="px-2 text-xs text-muted">暂无业务线</span>}
       </SidebarGroupContent>
     </SidebarGroup>
   )

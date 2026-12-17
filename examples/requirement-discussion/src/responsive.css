@@ -1,0 +1,250 @@
+.device-line {
+  width: min(390px, 100%);
+  display: flex;
+  padding: 10px 0;
+  align-items: center;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.device-line button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--hot);
+}
+@media (min-width: 641px) {
+  .phone-mode {
+    padding: 0 0 16px;
+  }
+  .phone-mode .device {
+    width: 390px;
+    max-height: min(844px, calc(100dvh - 65px));
+    border-radius: 20px;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 16px 50px #10192820;
+    overflow: hidden;
+  }
+  body:has(.phone-mode) .sheet {
+    max-width: 374px;
+    max-height: min(780px, calc(100dvh - 64px));
+  }
+}
+@container preview (max-width:1110px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .brand,
+  .left {
+    display: none;
+  }
+  .work > .toolbar {
+    grid-column: 1/-1;
+    padding-inline: 14px;
+  }
+  .open-queue {
+    display: grid;
+  }
+}
+@container preview (max-width:810px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px minmax(0, 1fr);
+    --pad: 16px;
+  }
+  .right,
+  .device-button,
+  .crumb svg,
+  .crumb b,
+  .role span:not(.face, .avatar__fallback) {
+    display: none;
+  }
+  .open-props {
+    display: grid;
+  }
+  .tools,
+  .toolbar,
+  .role {
+    gap: 2px;
+  }
+  .role {
+    padding: 4px;
+  }
+  .work > .toolbar {
+    padding-inline: 10px;
+  }
+  .demo {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .sticky-head {
+    padding-block: 6px 10px;
+  }
+  .device {
+    box-shadow: none;
+  }
+  .crumb span {
+    font-weight: 550;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .icon {
+    min-height: 35px;
+    min-width: 32px;
+  }
+  .rm-preview-note {
+    top: 6px;
+    width: max-content;
+  }
+}
+@container preview (max-width:520px) {
+  .eyebrow,
+  .state,
+  .pager span {
+    font-size: 12px;
+  }
+  .headline {
+    margin-top: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .headline h1 {
+    font-size: 19px;
+  }
+  .jump {
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px;
+  }
+  .jump > span {
+    padding: 0 4px;
+  }
+  main {
+    padding-block: 12px;
+  }
+  .section-toggle {
+    min-height: 30px;
+  }
+  .step small {
+    font-size: 11px;
+  }
+  .step strong {
+    font-size: 12px;
+  }
+  .steps {
+    margin-block: 6px 12px;
+  }
+  .decision {
+    padding: 12px 13px;
+  }
+  .answer {
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .decision-heading .push {
+    margin-left: 0;
+  }
+  .decision-heading strong {
+    width: 100%;
+  }
+  .brief {
+    padding-block: 11px;
+  }
+  .talk {
+    padding-top: 12px;
+  }
+  .msg-actions button,
+  .filters > button,
+  .mark-read,
+  .talk-head .text-link {
+    min-height: 36px;
+  }
+  .filters {
+    gap: 16px;
+  }
+  .conversation {
+    padding: 10px 0 6px;
+  }
+  .message {
+    gap: 7px;
+    padding: 3px 0;
+  }
+  .message .face {
+    width: 27px;
+    height: 27px;
+  }
+  .nested {
+    margin-left: 26px;
+  }
+  .nested:before {
+    left: -15px;
+    width: 10px;
+  }
+  .message .meta {
+    gap: 5px;
+  }
+  .compose-wrap {
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom));
+  }
+  .compose-box {
+    padding: 8px 9px 5px;
+  }
+  .compose-box .input-line textarea,
+  .field textarea,
+  .field input {
+    font-size: 16px;
+  }
+  .compose-actions {
+    margin-top: 1px;
+  }
+  .compose-box[data-empty='true']:not(:focus-within) {
+    display: flex;
+    align-items: center;
+  }
+  .compose-box[data-empty='true']:not(:focus-within) .input-line {
+    flex: 1;
+    min-width: 0;
+  }
+  .compose-box[data-empty='true']:not(:focus-within) .compose-actions :is(.primary-send, small) {
+    display: none;
+  }
+  .compose-box[data-empty='true']:not(:focus-within) .compose-actions {
+    margin-left: auto;
+  }
+  .compose-box[data-empty='true']:not(:focus-within) textarea {
+    padding-top: 2px;
+  }
+  .device-line {
+    font-size: 13px;
+  }
+  .shortcut {
+    display: none;
+  }
+  .compose-actions .button.primary-send {
+    margin-left: auto;
+    min-height: 44px;
+  }
+  .compose-actions .icon {
+    min-height: 44px;
+    min-width: 40px;
+  }
+  .mention-list button {
+    height: 44px;
+  }
+  .next .button,
+  .actions .button {
+    min-height: 44px;
+  }
+  .next button:not(.button) {
+    min-height: 40px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .actions .button {
+    padding-inline: 8px;
+  }
+  .tools .theme {
+    display: none;
+  }
+}

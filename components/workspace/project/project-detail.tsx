@@ -4,10 +4,12 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useGitChecks } from '../../../lib/git-checks'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { hasBoundLocalGit, isCloudWorkspaceActive, isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../../ui/item'
@@ -17,6 +19,7 @@ import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { SectionHeader } from '../shared/section-header'
 import { Status } from '../shared/status'
+import { CloudLocalBindCard } from './cloud-local-bind-card'
 import { ProjectConventionsCard } from './project-conventions-card'
 import { RemoveProjectDialog } from './remove-project-dialog'
 import type { RemoveTarget } from './remove-project-dialog'
@@ -41,6 +44,8 @@ export function ProjectDetail(props: ProjectDetailProps) {
     req => req.versionId)
   const totalLinked = [...associations.values()].reduce((sum, list) => sum + list.length, 0)
   const localGit = isLocalGitAvailable()
+  const activeBranch=useGitChecks(s=>s.checks[project.directories[0]?.id]?.status.branch)
+  const cloudBridgeAvailable = isDesktopRuntime() && isCloudWorkspaceActive()
   const [removing, setRemoving] = useState<RemoveTarget>()
   const opener = useRef<HTMLElement | null>(null)
 
@@ -77,7 +82,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         <SectionHeader
           id="project-directories"
           title={localGit ? '本地目录' : '仓库绑定'}
-          meta={<span className="text-xs font-normal tabular-nums text-muted">{project.directories.length}</span>}
+          meta={localGit && <span className="text-xs font-normal tabular-nums text-muted">{project.directories.length}</span>}
           actions={localGit ? (
             <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground"
               onClick={onAddDirectory} disabled={importing} isPending={importing}>
@@ -86,12 +91,13 @@ export function ProjectDetail(props: ProjectDetailProps) {
             </Button>
           ) : undefined}
         />
-        <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
+        {(!cloudBridgeAvailable || !!project.gitBinding?.match) && <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
           <ItemGroup className="gap-0 divide-y divide-border">
             {project.directories.map(dir => {
               const active = activeDirectoryId === dir.id
+              const canInspect = hasBoundLocalGit([dir])
               return (
-                <div role="listitem" key={dir.id}>
+                <div role="listitem" key={dir.id || dir.path}>
                   <Item size="sm" className="flex-nowrap items-center gap-3 rounded-none border-0 px-3.5 py-3">
                     <ItemMedia className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-default/60 text-muted">
                       <FolderGit2 aria-hidden="true" className="size-4" />
@@ -100,7 +106,9 @@ export function ProjectDetail(props: ProjectDetailProps) {
                       <ItemTitle className="block select-text font-medium text-foreground [overflow-wrap:anywhere]">
                         {dir.path}
                       </ItemTitle>
-                      {dir.remote && (
+                      {cloudBridgeAvailable && project.gitBinding?.match &&
+                        <ItemDescription className="text-xs text-muted wrap-anywhere">当前分支 · {(activeBranch??project.gitBinding.match.branch)||'未检出'}</ItemDescription>}
+                      {dir.remote && dir.path!==dir.remote && !cloudBridgeAvailable && (
                         <ItemDescription className="flex items-start gap-1.5 select-text font-mono text-xs leading-5 text-muted [overflow-wrap:anywhere]">
                           <Globe aria-hidden="true" className="mt-1 size-3 shrink-0" />
                           <span className="min-w-0">{dir.remote}</span>
@@ -108,7 +116,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                       )}
                     </ItemContent>
                     <ItemActions className="shrink-0 items-center gap-1.5">
-                      {localGit ? (
+                      {canInspect ? (
                         <Button
                           type="button"
                           size="sm"
@@ -120,14 +128,14 @@ export function ProjectDetail(props: ProjectDetailProps) {
                               document.getElementById('git-panel-title')?.focus({ preventScroll: true })
                             } else {
                               event.currentTarget.focus({ preventScroll: true })
-                              onGit({ directoryId: dir.id, name: project.name, path: dir.path })
+                              onGit({ projectId:project.id, directoryId: dir.id, name: project.name, path: dir.path })
                             }
                           }}>
                           <GitBranch aria-hidden="true" />
                           {active ? 'Git 面板' : '查看 Git'}
                         </Button>
                       ) : (
-                        <Chip size="sm" variant="secondary"><Chip.Label>云端仓库</Chip.Label></Chip>
+                        <Chip size="sm" variant="secondary"><Chip.Label>未连接本机</Chip.Label></Chip>
                       )}
                       {localGit && project.directories.length > 1 && (
                         <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted hover:text-danger"
@@ -141,7 +149,8 @@ export function ProjectDetail(props: ProjectDetailProps) {
               )
             })}
           </ItemGroup>
-        </Card>
+        </Card>}
+        {cloudBridgeAvailable && <CloudLocalBindCard project={project} />}
       </section>
 
         <section aria-labelledby="project-requirements" className="min-w-0 space-y-2.5">
@@ -179,7 +188,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                               </div>
                               <Description className="block font-mono wrap-anywhere" title={branches}>
                                 <span className="sr-only">{requirementStateLabel(req.state)}，</span>
-                                {branches}
+                                需求分支 · {branches}
                               </Description>
                             </div>
                             <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">

@@ -1,0 +1,186 @@
+@container preview (max-width:370px) {
+  .work {
+    --pad: 12px;
+  }
+  .headline h1 {
+    font-size: 17px;
+  }
+  .jump svg {
+    display: none;
+  }
+  .jump {
+    padding: 4px;
+  }
+  .step strong {
+    font-size: 11px;
+  }
+  .mention-list button {
+    gap: 4px;
+  }
+  .mention-list button span.push {
+    font-size: 11px;
+  }
+  .input-line {
+    gap: 5px;
+  }
+  .compose-box {
+    padding-inline: 6px;
+  }
+  .crumb span {
+    max-width: 88px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 640px) {
+  .sheet .field :is(input, textarea),
+  .queue-filter input,
+  .sheet input {
+    font-size: 16px;
+  }
+  .sheet .modal__footer .button,
+  .options button {
+    min-height: 44px;
+  }
+  .rm-preview-note {
+    top: 6px;
+    width: max-content;
+  }
+  .device-line {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .rm-preview-note {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-height: 780px) {
+  .work .sticky-head {
+    padding-block: 5px 8px;
+  }
+  .work main {
+    padding-top: 9px;
+  }
+  .work .headline {
+    margin-top: 0;
+  }
+  .work .steps {
+    margin: 4px 0 8px;
+  }
+  .work .step {
+    gap: 0;
+  }
+  .work .step > span {
+    margin-bottom: 2px;
+  }
+  .work .brief {
+    padding: 9px 0;
+  }
+  .work .decision {
+    padding-block: 9px;
+  }
+  .work .talk {
+    padding-top: 8px;
+  }
+  .work .filters {
+    margin-top: 0;
+  }
+  .work .conversation {
+    padding-top: 8px;
+  }
+  .work .filters button {
+    padding-block: 5px;
+  }
+  .work .compose-wrap {
+    padding-block: 5px 8px;
+  }
+}
+@media (max-width: 450px) {
+  .recipient .face {
+    display: none;
+  }
+  .recipient {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+body:has(.phone-mode) .recipient .face {
+  display: none;
+}
+
+.who-short {
+  display: none;
+}
+@container preview (min-width:811px) {
+  .device-button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+}
+@container preview (max-width:810px) {
+  .who-short {
+    display: inline;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .role .who-wide {
+    display: none;
+  }
+  .work .role {
+    gap: 4px;
+  }
+}
+@container preview (max-width:368px) {
+  .work .tools .demo {
+    display: none;
+  }
+  .work .eyebrow .pager > span {
+    display: none;
+  }
+  .work .headline {
+    gap: 3px;
+  }
+  .work .input-line .face {
+    display: none;
+  }
+  .work .compose-box {
+    padding-inline: 9px;
+  }
+  .work .jump {
+    gap: 3px;
+  }
+  .work .jump > span {
+    font-size: 11px;
+  }
+  .work .decision-heading strong {
+    font-size: 13px;
+  }
+  .work .back-ref {
+    font-size: 11px;
+  }
+}
+.back-ref {
+  min-height: 30px;
+  gap: 3px;
+  font-size: 12px;
+}
+body:has(.phone-mode) .rm-preview-note {
+  top: 8px;
+}
+.sheet .quote,
+.sheet p,
+.sheet .context-line {
+  overflow-wrap: anywhere;
+}
+.decision .answer span {
+  white-space: pre-wrap;
+}

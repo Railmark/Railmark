@@ -1,5 +1,6 @@
 'use client'
 
+import { sharedRemote } from './git-remote'
 import type { LogEntry } from '../mygo'
 import type { ProjectSettingsInput } from '../mygo-tracker'
 import { getSupabase } from './supabase-client'
@@ -17,7 +18,7 @@ export async function createCloudProject(teamId: number, input: CreateCloudProje
   const { data, error } = await sb.from('projects').insert({
     team_id: teamId,
     name: input.name.trim(),
-    canonical_remote: (input.remote ?? '').trim(),
+    canonical_remote: sharedRemote(input.remote),
     default_group: input.defaultGroup ?? '',
     default_base_branch: input.defaultBaseBranch ?? '',
     branch_prefix: input.branchPrefix ?? '',
@@ -53,9 +54,9 @@ export async function removeCloudProject(teamId: number, id: number): Promise<vo
   if (error) throw error
 }
 
-export async function loadCloudLogs(requirementId: number): Promise<LogEntry[]> {
+export async function loadCloudLogs(teamId:number, requirementId: number): Promise<LogEntry[]> {
   const { data, error } = await getSupabase().from('requirement_logs')
-    .select('*').eq('requirement_id', requirementId).order('id', { ascending: false })
+    .select('*').eq('team_id',teamId).eq('requirement_id', requirementId).order('id', { ascending: false })
   if (error) throw error
   return (data ?? []).map(mapCloudLog)
 }

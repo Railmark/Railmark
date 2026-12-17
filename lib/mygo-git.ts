@@ -4,15 +4,124 @@ import { call, event } from "mygo-runtime";
 
 // ---- Types ----
 
-export interface GitBatchFetchResult {
+export interface DeliveryGit {
+  requirementId: number;
   directoryId: number;
+  group: string;
+  unmergedCount: number;
+  unmergedBase: string;
+  issue: string;
   fetchedAt: string;
-  error: string;
+}
+
+export interface Directory {
+  id: number;
+  projectId: number;
+  path: string;
+  remote: string;
+}
+
+export interface GitBinding {
+  projectId: number;
+  directoryId: number;
+  identity: string;
+}
+
+export interface GitBranch {
+  ref: string;
+  name: string;
+  remote: boolean;
+}
+
+export interface GitChange {
+  kind: string;
+  ref: string;
+  name: string;
+  force: boolean;
+}
+
+export interface GitChangedFile {
+  path: string;
+  oldPath: string;
+  status: string;
+}
+
+export interface GitCommit {
+  hash: string;
+  fullHash: string;
+  date: string;
+  author: string;
+  subject: string;
+  body: string;
+  parents: string;
+}
+
+export interface GitCommitFiles {
+  parent: string;
+  files: GitChangedFile[];
+}
+
+export interface GitComparison {
+  base: string;
+  baseLabel: string;
+  commits: GitCommit[];
+  more: boolean;
+  issue: string;
+}
+
+export interface GitConflictCheck {
+  clean: boolean;
+  baseRef: string;
+  targetRef: string;
+  conflictingFiles: string[];
+  issue: string;
 }
 
 export interface GitFilePatch {
   patch: string;
   issue: string;
+}
+
+export interface GitHistory {
+  head: string;
+  commits: GitCommit[];
+  more: boolean;
+  comparison?: GitComparison;
+}
+
+export interface GitReview {
+  token: string;
+  snapshot: GitSnapshot;
+}
+
+export interface GitSnapshot {
+  directoryId: number;
+  checkedAt: string;
+  issue: string;
+  branch: string;
+  head: string;
+  upstream: string;
+  pushTarget: string;
+  trackingKnown: boolean;
+  ahead: number;
+  behind: number;
+  staged: number;
+  unstaged: number;
+  untracked: number;
+  conflicted: number;
+  inProgressOp: string;
+  stashCount: number;
+  remote: string;
+  baseIssue: string;
+  commits: GitCommit[];
+  moreCommits: boolean;
+  historyIssue: string;
+  releaseCommits: GitCommit[];
+  releaseBase: string;
+  moreRelease: boolean;
+  branches: GitBranch[];
+  branchesIssue: string;
+  fetchError: string;
 }
 
 export interface GitStashEntry {
@@ -29,30 +138,64 @@ export interface GitWorktreeFile {
   untracked: boolean;
 }
 
+export interface Repository {
+  directory: Directory;
+  projectName: string;
+  branch: string;
+  identity: string;
+  issue: string;
+}
+
 // ---- Services ----
 
 /** GitOps 承载工作区改动预览、Stash、操作中止、分支生命周期与版本批量拉取接口，生成 lib/mygo-git.ts。 */
 export const GitOps = {
-  abortGitOperation(directoryID: number, op: string): Promise<void> {
-    return call("GitOps.AbortGitOperation", directoryID, op);
+  /**
+   * Every mutating MyGo call consumes a single reviewed state. The mutex also
+   * covers other worktrees of the same repository (shared refs and stash).
+   */
+  applyGit(token: string, c: GitChange): Promise<string> {
+    return call("GitOps.ApplyGit", token, c);
   },
-  checkoutRemoteBranch(directoryID: number, remoteRef: string): Promise<void> {
-    return call("GitOps.CheckoutRemoteBranch", directoryID, remoteRef);
+  checkConflict(token: string, branch: string): Promise<GitConflictCheck> {
+    return call("GitOps.CheckConflict", token, branch);
   },
-  deleteLocalBranch(directoryID: number, branch: string, force: boolean): Promise<void> {
-    return call("GitOps.DeleteLocalBranch", directoryID, branch, force);
+  checkDelivery(scope: string, projectID: number, dirID: number, path: string, branch: string, base: string): Promise<DeliveryGit> {
+    return call("GitOps.CheckDelivery", scope, projectID, dirID, path, branch, base);
   },
-  fetchVersionGit(versionID: number): Promise<GitBatchFetchResult[]> {
-    return call("GitOps.FetchVersionGit", versionID);
+  /**
+   * A workspace switch or a changed binding revokes previously displayed actions.
+   * No absolute paths or local IDs are sent to the team database.
+   */
+  configureGit(scope: string, space: number, cloud: boolean, bindings: GitBinding[]): Promise<void> {
+    return call("GitOps.ConfigureGit", scope, space, cloud, bindings);
+  },
+  gitCommitFiles(directoryID: number, hash: string): Promise<GitCommitFiles> {
+    return call("GitOps.GitCommitFiles", directoryID, hash);
+  },
+  gitFilePatch(directoryID: number, hash: string, index: number): Promise<GitFilePatch> {
+    return call("GitOps.GitFilePatch", directoryID, hash, index);
+  },
+  gitHistory(directoryID: number, ref: string, base: string): Promise<GitHistory> {
+    return call("GitOps.GitHistory", directoryID, ref, base);
+  },
+  gitHistoryPage(directoryID: number, head: string, exclude: string, offset: number): Promise<GitHistory> {
+    return call("GitOps.GitHistoryPage", directoryID, head, exclude, offset);
+  },
+  gitOverview(versionID: number): Promise<GitSnapshot[]> {
+    return call("GitOps.GitOverview", versionID);
+  },
+  inspectGit(scope: string, projectID: number, directoryID: number, path: string): Promise<GitSnapshot> {
+    return call("GitOps.InspectGit", scope, projectID, directoryID, path);
   },
   listStashes(directoryID: number): Promise<GitStashEntry[]> {
     return call("GitOps.ListStashes", directoryID);
   },
-  stashPop(directoryID: number, ref: string): Promise<void> {
-    return call("GitOps.StashPop", directoryID, ref);
+  localRepositories(): Promise<Repository[]> {
+    return call("GitOps.LocalRepositories");
   },
-  stashPush(directoryID: number, message: string, includeUntracked: boolean): Promise<void> {
-    return call("GitOps.StashPush", directoryID, message, includeUntracked);
+  reviewGit(scope: string, projectID: number, dirID: number, path: string, base: string): Promise<GitReview> {
+    return call("GitOps.ReviewGit", scope, projectID, dirID, path, base);
   },
   worktreeFilePatch(directoryID: number, filePath: string, untracked: boolean, staged: boolean): Promise<GitFilePatch> {
     return call("GitOps.WorktreeFilePatch", directoryID, filePath, untracked, staged);

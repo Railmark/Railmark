@@ -6,7 +6,8 @@ import type { Requirement } from './mygo'
 import { topLevelRequirements } from './workspace-data'
 
 export const UNASSIGNED_DIRECTION = '__unassigned__'
-const BUSINESS_LINES_STORAGE_KEY = 'railmark.business-lines.v1'
+import { scopeKey } from './cloud/scope'
+const storageKey = () => 'railmark.business-lines.v2:' + scopeKey()
 
 export type BusinessLineToneId =
   | 'indigo'
@@ -98,13 +99,16 @@ export const BUSINESS_LINE_TONE_LIST = Object.values(BUSINESS_LINE_TONES)
 const TONE_KEYS = Object.keys(BUSINESS_LINE_TONES) as BusinessLineToneId[]
 
 export interface BusinessLineCatalogItem {
+  id?: number
+  archivedAt?: string
+  ownerId?: number
   name: string
   tone?: BusinessLineToneId
   description?: string
   pinned?: boolean
 }
 
-export interface BusinessLineSummary {
+export interface BusinessLineSummary extends BusinessLineCatalogItem {
   name: string
   tone: BusinessLineToneId
   description: string
@@ -131,10 +135,10 @@ export function hashDirectionTone(name: string): BusinessLineToneId {
   return TONE_KEYS[Math.abs(hash) % TONE_KEYS.length]
 }
 
-function readStoredCatalog(): BusinessLineCatalogItem[] {
+export function readStoredCatalog(): BusinessLineCatalogItem[] {
   if (typeof window === 'undefined') return []
   try {
-    const raw = window.localStorage.getItem(BUSINESS_LINES_STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKey())
     if (!raw) return []
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
@@ -142,7 +146,7 @@ function readStoredCatalog(): BusinessLineCatalogItem[] {
       .filter((item): item is BusinessLineCatalogItem =>
         Boolean(item && typeof item === 'object' && typeof (item as BusinessLineCatalogItem).name === 'string'))
       .map(item => ({
-        name: normalizeDirectionName(item.name),
+        id: item.id, name: normalizeDirectionName(item.name),
         tone: item.tone && item.tone in BUSINESS_LINE_TONES ? item.tone : undefined,
         description: typeof item.description === 'string' ? item.description.trim() : '',
         pinned: Boolean(item.pinned),
@@ -156,7 +160,7 @@ function readStoredCatalog(): BusinessLineCatalogItem[] {
 function writeStoredCatalog(catalog: BusinessLineCatalogItem[]): void {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(BUSINESS_LINES_STORAGE_KEY, JSON.stringify(catalog))
+    window.localStorage.setItem(storageKey(), JSON.stringify(catalog))
   } catch {
     // Ignore storage quota errors in restricted webviews.
   }
@@ -183,7 +187,7 @@ export const useBusinessLines = create<BusinessLineStore>((set, get) => ({
       const targetKey = prevClean || clean
       const existing = state.catalog.find(item => item.name === targetKey) ?? state.catalog.find(item => item.name === clean)
       const nextItem: BusinessLineCatalogItem = {
-        name: clean,
+        ...existing, name: clean,
         tone: tone ?? existing?.tone ?? hashDirectionTone(clean),
         description: description !== undefined ? description.trim() : (existing?.description ?? ''),
         pinned: pinned !== undefined ? pinned : (existing?.pinned ?? false),
@@ -251,7 +255,7 @@ export function deriveBusinessLines(
     .map(([name, stats]) => {
       const meta = catalogByName.get(name)
       return {
-        name,
+        ...meta, name,
         tone: meta?.tone ?? hashDirectionTone(name),
         description: meta?.description ?? '',
         pinned: Boolean(meta?.pinned),

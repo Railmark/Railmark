@@ -2,21 +2,30 @@
 import { Description } from '@heroui/react/description'
 import { Modal } from '@heroui/react/modal'
 import { X } from 'lucide-react'
+import { Children, createContext, isValidElement, useContext } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 
-export function Dialog({ open, defaultOpen, ...props }: Omit<ComponentProps<typeof Modal>, 'isOpen'> & {
+const StandaloneDialogCtx = createContext<{ open?: boolean, defaultOpen?: boolean, onOpenChange?: (isOpen: boolean) => void } | null>(null)
+
+export function Dialog({ open, defaultOpen, onOpenChange, children, ...props }: Omit<ComponentProps<typeof Modal>, 'isOpen'> & {
   open?: boolean, defaultOpen?: boolean,
 }) {
-  return <Modal isOpen={open} defaultOpen={defaultOpen} {...props} />
+  const hasTrigger = Children.toArray(children).some(c => isValidElement(c) && c.type === DialogTrigger)
+  if (hasTrigger) {
+    return <Modal isOpen={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} {...props}>{children}</Modal>
+  }
+  return <StandaloneDialogCtx.Provider value={{ open, defaultOpen, onOpenChange }}>{children}</StandaloneDialogCtx.Provider>
 }
 export function DialogTrigger({ children }: { children: ReactNode, asChild?: boolean }) { return children }
 export function DialogContent({ children, className, showCloseButton = true, onOpenAutoFocus, onCloseAutoFocus,
   onInteractOutside, onEscapeKeyDown, size, scroll, ...props }: Omit<ComponentProps<'div'>, 'role'> & OverlayEvents & {
     role?: 'dialog' | 'alertdialog', showCloseButton?: boolean,
   } & Pick<ComponentProps<typeof Modal.Container>, 'size' | 'scroll'>) {
-  return <Modal.Backdrop isDismissable={!onInteractOutside}>
+  const standalone = useContext(StandaloneDialogCtx)
+  return <Modal.Backdrop isDismissable={!onInteractOutside}
+    {...(standalone ? { isOpen: standalone.open, defaultOpen: standalone.defaultOpen, onOpenChange: standalone.onOpenChange } : {})}>
     <Modal.Container size={size} scroll={scroll}>
       <DialogSurface className={className} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>
         <div className="contents" onKeyDownCapture={event => {

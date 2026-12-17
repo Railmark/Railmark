@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestDeleteVersionRemovesOnlyItsRequirements(t *testing.T) {
+func TestDeleteVersionProtectsItsRequirements(t *testing.T) {
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "railmark.sqlite3")
 	store, err := Open(path)
@@ -14,7 +14,7 @@ func TestDeleteVersionRemovesOnlyItsRequirements(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = store.Close() })
 
-	remove, err := store.SaveVersion(ctx, Version{Name: "20261116", State: "released"})
+	remove, err := store.SaveVersion(ctx, Version{Name: "20261116", State: "open"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,38 +55,27 @@ func TestDeleteVersionRemovesOnlyItsRequirements(t *testing.T) {
 		t.Fatalf("failed deletion modified the workspace: %+v (%v)", before, err)
 	}
 
-	after, err := store.DeleteVersion(ctx, remove, "20261116", 1)
-	if err != nil {
-		t.Fatal(err)
+	if _, err = store.DeleteVersion(ctx, remove, "20261116", 1); err == nil {
+		t.Fatal("deleted nonempty version")
 	}
-	if len(after.Versions) != 1 || after.Versions[0].ID != keep || after.LastVersionID != 0 ||
-		len(after.Requirements) != 1 || after.Requirements[0].ID != keptRequirement {
-		t.Fatalf("unexpected workspace after deletion: %+v", after)
+	after, err := store.Workspace(ctx)
+	if err != nil || len(after.Requirements) != 2 || len(after.Versions) != 2 || keptRequirement == 0 {
+		t.Fatal(after, err)
 	}
-	if len(after.Projects) != 1 || len(after.Projects[0].Directories) != 1 || after.Projects[0].Directories[0].ID != dir.ID ||
-		len(after.Requirements[0].Projects[0].Conflicts) != 0 {
-		t.Fatalf("project directory or conflict state is incorrect: %+v", after)
-	}
-
 	reopened, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer reopened.Close()
 	logs, err := reopened.Logs(ctx, removedRequirement)
-	if err != nil || len(logs) != 0 {
-		t.Fatalf("deleted requirement still has logs: %+v (%v)", logs, err)
+	if err != nil || len(logs) < 2 {
+		t.Fatalf("lost old logs: %+v (%v)", logs, err)
 	}
 	var deliveries int
-	if err := reopened.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM deliveries WHERE requirement_id=?", removedRequirement).Scan(&deliveries); err != nil || deliveries != 0 {
-		t.Fatalf("deleted requirement still has deliveries: %d (%v)", deliveries, err)
+	if err := reopened.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM deliveries WHERE requirement_id=?", removedRequirement).Scan(&deliveries); err != nil || deliveries != 1 {
+		t.Fatalf("lost deliveries: %d (%v)", deliveries, err)
 	}
-	if err := reopened.SelectVersion(ctx, remove); err == nil {
-		t.Fatal("selected a deleted version")
-	}
-	if _, err := reopened.DeleteVersion(ctx, remove, "20261116", 1); err == nil {
-		t.Fatal("deleted the same version twice")
-	}
+
 }
 
 func TestDeleteEmptyVersionKeepsSelection(t *testing.T) {

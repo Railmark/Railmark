@@ -4,19 +4,32 @@ import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { isDesktopRuntime } from '../../lib/cloud/runtime'
+import { Desk } from '../../lib/mygo'
 import {
   APPEARANCE_STORAGE_KEY,
   THEME_COLLECTION_STORAGE_KEY,
   applyThemeToDocument,
+  normalizeAppearanceMode,
   readStoredThemePair,
   readThemePreference,
+  saveThemePreference,
 } from '../../lib/themes'
 
 // Native macOS appearance changes update prefers-color-scheme in WKWebView;
-// Web runtime derives both polarity (data-theme) and active collection theme (data-palette) from local preference.
+// Desktop startup also pulls Desk.appearance() so saved appearance mode stays in sync without a topbar picker.
 export function ThemeSync({ children }: { children?: ReactNode }) {
   useEffect(() => {
+    // WKWebView can suspend its animation clock before the first paint of a hidden window.
+    const native = isDesktopRuntime()
+    const syncVisibility = () => {
+      document.documentElement.toggleAttribute('data-native-hidden', document.visibilityState === 'hidden')
+    }
+    if (native) {
+      syncVisibility()
+      document.addEventListener('visibilitychange', syncVisibility)
+    }
     const media = window.matchMedia('(prefers-color-scheme: dark)')
+    let ignore = false
     const sync = () => {
       if (isDesktopRuntime()) {
         const pair = readStoredThemePair()
@@ -34,9 +47,25 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
       }
     }
     sync()
+    if (isDesktopRuntime()) {
+      void Desk.appearance().then(value => {
+        if (ignore) return
+        const next = {
+          mode: normalizeAppearanceMode(value),
+          ...readStoredThemePair(),
+        }
+        saveThemePreference(next)
+        applyThemeToDocument(next, media.matches)
+      }).catch(() => {})
+    }
     media.addEventListener('change', sync)
     window.addEventListener('storage', handleStorage)
     return () => {
+      ignore = true
+      if (native) {
+        document.removeEventListener('visibilitychange', syncVisibility)
+        document.documentElement.removeAttribute('data-native-hidden')
+      }
       media.removeEventListener('change', sync)
       window.removeEventListener('storage', handleStorage)
     }

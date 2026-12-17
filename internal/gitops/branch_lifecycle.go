@@ -66,7 +66,7 @@ func CheckoutRemoteBranch(ctx context.Context, dir model.Directory, locker *Lock
 	out, err := Command(ctxOp, dir.Path,
 		"-c", "core.hooksPath=/dev/null",
 		"-c", "submodule.propagateBranches=false",
-		"switch", "--no-recurse-submodules", "--track", "-c", localName, remoteRef,
+		"switch", "--no-overwrite-ignore", "--no-recurse-submodules", "--track", "-c", localName, remoteRef,
 	).CombinedOutput()
 	if err == nil {
 		return nil

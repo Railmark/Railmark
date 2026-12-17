@@ -13,7 +13,10 @@ export function Tooltip({ delayDuration, disableHoverableContent, ...props }: Co
 export function TooltipTrigger({ asChild, children, ...props }: ComponentProps<'div'> & { asChild?: boolean }) {
   if (asChild) {
     if (isValidElement(children) && typeof children.type === 'string') {
-      return <Pressable>{children as ComponentProps<typeof Pressable>['children']}</Pressable>
+      const role = (children.props as { role?: string }).role
+      if (children.type === 'button' || children.type === 'a' || role === 'button') {
+        return <Pressable>{children as ComponentProps<typeof Pressable>['children']}</Pressable>
+      }
     }
     return <Focusable>{children as ComponentProps<typeof Focusable>['children']}</Focusable>
   }

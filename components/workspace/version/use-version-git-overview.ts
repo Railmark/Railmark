@@ -1,36 +1,51 @@
+import { fetchDirectories } from '../../../lib/git-operations'
+import { generation } from '../../../lib/cloud/scope'
 import { useEffect, useState } from 'react'
-import { loadDeliveryGit, recordBatchFetch } from '../../../lib/delivery-git'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
+import { loadDeliveryGit, recordBatchFetch, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
-import { Desk } from '../../../lib/mygo'
 import type { Requirement } from '../../../lib/mygo'
 import { GitOps } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { isCloudWorkspaceActive, isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { gitScope } from '../../../lib/cloud/local-git-bridge'
 
 export function useVersionGitOverview(versionId: number, requirements: Requirement[]) {
   const checks = useGitChecks(state => state.checks)
-  const directories = new Set(requirements.flatMap(item => item.projects.map(project => project.directoryId)))
+  const directories = new Set(
+    requirements.flatMap(item => item.projects.map(project => project.directoryId)).filter(id => id > 0),
+  )
   const directoryKey = [...directories].sort((a, b) => a - b).join(',')
-  const deliveryKey = requirements.flatMap(item => item.projects.map(project =>
-    `${item.id}:${project.directoryId}:${project.group}:${project.branch}:${project.baseBranch}`)).join('|')
+  const deliveryKey = requirements.flatMap(item => item.projects.filter(project => project.directoryId > 0).map(project =>
+    `${item.id}:${project.directoryId}:${project.projectId}:${project.path}:${project.group}:${project.branch}:${project.baseBranch}`)).join('|')
   const [revision, setRevision] = useState(0)
   const [acknowledged, setAcknowledged] = useState(0)
   const [fetchingRemote, setFetchingRemote] = useState(false)
   const [fetchRemoteError, setFetchRemoteError] = useState('')
   const [result, setResult] = useState<{ directoryKey: string, revision: number, error?: string }>()
-  const localGit = isLocalGitAvailable()
-  const checking = localGit && !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
+  const pureLocal = isLocalGitAvailable()
+  const desktopCloudBridge = isDesktopRuntime() && isCloudWorkspaceActive() && directories.size > 0
+  const canInspectGit = pureLocal || desktopCloudBridge
+  const checking = canInspectGit && !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
   const inspectionError = checking || !directoryKey ? '' : result?.error
   const hasPrevious = [...directories].some(id => checks[id])
   const recentlyChecked = !!directoryKey && !checking && !inspectionError && revision > acknowledged
 
   useEffect(() => {
-    if (!directoryKey || !isLocalGitAvailable()) return
+    if (!directoryKey || (!isLocalGitAvailable() && !(isDesktopRuntime() && isCloudWorkspaceActive()))) return
     const order = beginGitCheck()
     let active = true
-    Promise.all([Desk.gitOverview(versionId).then(values => {
-      if (active) publishGitChecks(order, values)
-    }), loadDeliveryGit(versionId)]).then(() => {
+    const links = new Map(requirements.flatMap(r=>r.projects).filter(d=>d.directoryId>0).map(d=>[d.directoryId,d]))
+    const run = isLocalGitAvailable()
+      ? Promise.all([GitOps.gitOverview(versionId).then(values => {
+        if (active) publishGitChecks(order, values)
+      }), loadDeliveryGit(versionId)])
+      : Promise.all([...links.values()].map(link => {
+          return GitOps.inspectGit(gitScope(),link.projectId,link.directoryId,link.path)
+        })).then(values => {
+        if (active) publishGitChecks(order, values)
+      })
+    run.then(() => {
       if (active) setResult({ directoryKey, revision })
     }).catch(error => {
       if (active) setResult({ directoryKey, revision, error: readableError(error) })
@@ -45,14 +60,16 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   }, [recentlyChecked, revision])
 
   async function fetchRemote(): Promise<void> {
-    if (!directoryKey || fetchingRemote || !isLocalGitAvailable()) return
+    if (!directoryKey || fetchingRemote || (!isLocalGitAvailable() && !(isDesktopRuntime() && isCloudWorkspaceActive()))) return
     setFetchingRemote(true)
     setFetchRemoteError('')
+    const token=generation()
     try {
-      const results = await GitOps.fetchVersionGit(versionId)
+      const results=await fetchDirectories(requirements)
+      if(token!==generation())return
       recordBatchFetch(results)
-      const failed = results.filter(item => item.error)
-      if (failed.length) setFetchRemoteError(`${failed.length} 个目录同步远端失败（仍按本地已有记录核对）`)
+      const failed=results.filter(item=>item.error)
+      if(failed.length)setFetchRemoteError(failed.length+' 个目录同步失败，'+failed[0].error)
       setRevision(current => current + 1)
     } catch (err) {
       setFetchRemoteError(readableError(err))

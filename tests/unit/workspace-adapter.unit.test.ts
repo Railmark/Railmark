@@ -81,6 +81,8 @@ describe('WorkspaceAdapter (web fallback mode)', () => {
       priority: 'high',
       assignee: '张三',
       labels: ['cloud'],
+      squadId: 0,
+      workflowId: 0,
       background: '',
       implementation: '',
       scope: '',
@@ -98,7 +100,11 @@ describe('WorkspaceAdapter (web fallback mode)', () => {
     expect(logs).toHaveLength(1)
     expect(logs[0]?.text).toBe('完成云端原型联调')
 
-    ws = await WorkspaceAdapter.deleteVersion(ws.versions[0]!, 2)
+    await expect(WorkspaceAdapter.deleteVersion(ws.versions[0]!, 2)).rejects.toThrow('非空')
+    await expect(WorkspaceAdapter.deleteRequirement(rId,1,0)).rejects.toThrow('子任务')
+    await WorkspaceAdapter.deleteRequirement(ws.requirements[1].id,0,0)
+    await WorkspaceAdapter.deleteRequirement(rId, 1, 0)
+    ws = await WorkspaceAdapter.deleteVersion(ws.versions[0]!, 0)
     expect(ws.versions).toHaveLength(0)
     expect(ws.requirements).toHaveLength(0)
   })
@@ -115,4 +121,27 @@ describe('invite-session helpers', () => {
     clearPendingInvite()
     expect(capturePendingInviteFromUrl()).toBe('')
   })
+})
+
+it('keeps the original workspace in team one and starts team two empty', async () => {
+  const { localMap } = installWebGlobals()
+  localMap.set('railmark.web_workspace.v1', JSON.stringify({ versions: [{ id: 7, name: 'V1' }] }))
+  useTeamStore.setState({ activeTeamId: 2 })
+  expect((await WorkspaceAdapter.loadWorkspace()).versions).toEqual([])
+  useTeamStore.setState({ activeTeamId: 1 })
+  expect((await WorkspaceAdapter.loadWorkspace()).versions[0].name).toBe('V1')
+})
+
+it('reads a pre-fix SQLite planning payload without losing populated or empty collections', async () => {
+  const { Desk } = await import('../../lib/mygo')
+  const { vi } = await import('vitest')
+  const { desktopRead } = await import('../../lib/planning/desktop')
+  vi.spyOn(Desk, 'selectSpace').mockResolvedValue()
+  vi.spyOn(Desk, 'readPlanning').mockResolvedValue(JSON.stringify({
+    requirements:[{id:1,businessLineId:12}],versions:[],projects:[],
+    planning:{revision:9,lines:JSON.stringify([{id:12,name:'支付'}]),goals:'[]',assignments:'[]',handoffs:'[]',profiles:'{}'},
+  }))
+  const result = await desktopRead()
+  expect(result.requirements[0].direction).toBe('支付')
+  expect(result.planning).toMatchObject({revision:9,lines:[{id:12,name:'支付'}],goals:[],assignments:[],handoffs:[]})
 })

@@ -69,12 +69,13 @@ export function DirectionBadge({
   if (!clean && !showEmpty) return null
 
   const label = clean || '未归属业务线'
-  const style: CSSProperties | undefined = clean
-    ? {
-        backgroundColor: active ? tone.dot : tone.bg,
-        color: active ? 'var(--accent-foreground)' : tone.fg,
-        borderColor: active ? tone.dot : tone.border,
-      }
+  const style = clean
+    ? ({
+        '--dir-dot': tone.dot,
+        '--dir-bg': active ? tone.dot : tone.bg,
+        '--dir-fg': active ? 'var(--accent-foreground)' : tone.fg,
+        '--dir-border': active ? tone.dot : tone.border,
+      } as CSSProperties)
     : undefined
 
   const content = (
@@ -94,9 +95,14 @@ export function DirectionBadge({
   )
 
   const baseClass = cn(
-    'inline-flex h-5 max-w-full min-w-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-none transition-[background-color,border-color,color,opacity] duration-150',
-    !clean && 'border-dashed border-border bg-transparent text-muted',
-    onClick && 'cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+    'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-none transition-[background-color,border-color,color,filter] duration-150',
+    onClick ? 'h-6 cursor-pointer' : 'h-5',
+    clean
+      ? 'border-[var(--dir-border)] bg-[var(--dir-bg)] text-[var(--dir-fg)]'
+      : 'border-dashed border-border bg-transparent text-muted',
+    onClick && clean && !active && 'hover:bg-[color-mix(in_oklab,var(--dir-dot)_18%,transparent)] hover:border-[color-mix(in_oklab,var(--dir-dot)_44%,transparent)]',
+    onClick && clean && active && 'hover:brightness-108',
+    onClick && !clean && 'hover:bg-default/55 hover:text-foreground',
     className,
   )
 
@@ -145,7 +151,7 @@ export function DirectionDots({
           <DirectionDot key={item.name} direction={item.name} className="size-1.5 ring-1 ring-surface" />
         ))}
       </span>
-      {extra > 0 && <span className="font-mono text-[10px] tabular-nums text-muted">+{extra}</span>}
+      {extra > 0 && <span className="font-mono text-[11px] tabular-nums text-muted">+{extra}</span>}
     </span>
   )
 }

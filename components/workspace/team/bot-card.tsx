@@ -22,6 +22,7 @@ export function BotCard({
   botSquads,
   botWorkflows,
   isAdmin,
+  toggling = false,
   removing,
   onToggle,
   onEdit,
@@ -34,6 +35,7 @@ export function BotCard({
   botSquads: TeamSquad[]
   botWorkflows: TeamWorkflow[]
   isAdmin: boolean
+  toggling?: boolean
   removing: boolean
   onToggle: (botId: number, enabled: boolean) => void
   onEdit: (trigger: HTMLElement | null, bot: TeamActor) => void
@@ -97,6 +99,7 @@ export function BotCard({
             <Switch
               size="sm"
               isSelected={bot.enabled}
+              isDisabled={toggling || removing}
               aria-label={`切换 ${bot.displayName} 启用状态`}
               onChange={enabled => onToggle(bot.id, enabled)}
             >

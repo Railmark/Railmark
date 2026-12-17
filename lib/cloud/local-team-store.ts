@@ -5,6 +5,7 @@ import type { SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamSqu
 import { BOT_ROLE_PRESETS, buildStarterBots, buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
 
 const STORAGE_KEY = 'railmark.teams.v1'
+const SELECTION_KEY = 'railmark.local-team.v1'
 
 export interface LocalTeamSnapshot {
   nextId: number
@@ -16,7 +17,7 @@ export interface LocalTeamSnapshot {
   workflows: TeamWorkflow[]
 }
 
-function writeLocal(snap: LocalTeamSnapshot): LocalTeamSnapshot {
+export function writeLocal(snap: LocalTeamSnapshot): LocalTeamSnapshot {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snap))
   }
@@ -84,8 +85,15 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
   })
 }
 
-export function selectLocalTeam(teamId: number): LocalTeamSnapshot {
-  return writeLocal({ ...loadLocalTeamSnapshot(), activeTeamId: teamId })
+// The roster is shared; only this browsing context owns the active selection.
+// The legacy activeTeamId is a first-load fallback, never a mutation result.
+export function selectLocalTeam(teamId?: number, snap = loadLocalTeamSnapshot()) {
+  const session = typeof window === 'undefined' ? undefined : window.sessionStorage
+  const remembered = Number(session?.getItem(SELECTION_KEY))
+  const preferred = teamId ?? (remembered || snap.activeTeamId)
+  const state = sliceLocalSnapshot(snap, preferred)
+  session?.setItem(SELECTION_KEY, String(state.activeTeamId))
+  return state
 }
 
 export function createLocalTeam(name: string, prefix: string): { snap: LocalTeamSnapshot, teamId: number } {
@@ -102,7 +110,7 @@ export function createLocalTeam(name: string, prefix: string): { snap: LocalTeam
   const starterSquad = buildStarterSquad(teamId, teamActors, [starterWorkflow], nextId())
   const next = writeLocal({
     nextId: seq + 1,
-    activeTeamId: teamId,
+    activeTeamId: snap.activeTeamId,
     teams: [...snap.teams, { id: teamId, name, issuePrefix: prefix, role: 'owner', source: 'local' }],
     actors: [...snap.actors, ...teamActors],
     squads: [...snap.squads, starterSquad],
@@ -116,6 +124,7 @@ export function addLocalMember(teamId: number, displayName: string, email: strin
   const snap = loadLocalTeamSnapshot()
   const actorId = Math.max(snap.nextId, ...snap.actors.map(a => a.id + 1), ...snap.squads.map(s => s.id + 1))
   const targetSet = new Set(targetSquadIds)
+  if (targetSquadIds.some(id => !snap.squads.some(s => s.teamId===teamId && s.id===id))) throw new Error('小队不存在')
   return writeLocal({
     ...snap,
     nextId: actorId + 1,
@@ -188,7 +197,9 @@ export function saveLocalSquad(input: SaveSquadInput): { snap: LocalTeamSnapshot
   const cleanName = input.name.trim()
   const issuePrefix = sanitizeIssuePrefix(input.issuePrefix)
   const actorIds = [...new Set(input.actorIds)]
+  if (actorIds.some(id => !snap.actors.some(a => a.teamId === input.teamId && a.id === id))) throw new Error('成员不属于该空间')
   if (input.id) {
+    if (!snap.squads.some(s => s.id === input.id && s.teamId === input.teamId)) throw new Error('小队不属于该空间')
     let updated: TeamSquad | undefined
     const squads = snap.squads.map(s => {
       if (s.id !== input.id) return s
@@ -221,8 +232,8 @@ export function removeLocalSquad(squadId: number): LocalTeamSnapshot {
   return writeLocal({ ...snap, squads: snap.squads.filter(s => s.id !== squadId) })
 }
 
-export function sliceLocalSnapshot(snap: LocalTeamSnapshot) {
-  const active = snap.teams.some(t => t.id === snap.activeTeamId) ? snap.activeTeamId : snap.teams[0].id
+export function sliceLocalSnapshot(snap: LocalTeamSnapshot, teamId: number) {
+  const active = snap.teams.some(t => t.id === teamId) ? teamId : snap.teams[0].id
   return {
     initialized: true,
     teams: snap.teams,

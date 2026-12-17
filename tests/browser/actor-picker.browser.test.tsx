@@ -30,10 +30,10 @@ describe('ActorPicker (browser)', () => {
     await expect.element(page.getByRole('menuitemradio', { name: /停用 Bot/ })).not.toBeInTheDocument()
 
     await page.getByRole('menuitemradio', { name: /编码 Bot/ }).click()
-    expect(onChange).toHaveBeenCalledWith('编码 Bot')
+    expect(onChange).toHaveBeenCalledWith('编码 Bot', 3)
 
     await page.getByRole('button', { name: '负责人：张三' }).click()
     await page.getByRole('menuitemradio', { name: /取消指派/ }).click()
-    expect(onChange).toHaveBeenCalledWith('')
+    expect(onChange).toHaveBeenCalledWith('', 0)
   })
 })

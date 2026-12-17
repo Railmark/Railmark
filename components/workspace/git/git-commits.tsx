@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { GitCommit, GitHistory } from '../../../lib/mygo'
-import { Desk } from '../../../lib/mygo'
+import { GitOps, type GitCommit, type GitHistory } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
@@ -47,7 +46,7 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
     setLoading(true)
     setPageError('')
     try {
-      const page = await Desk.gitHistoryPage(directoryId, head, exclude, items.length)
+      const page = await GitOps.gitHistoryPage(directoryId, head, exclude, items.length)
       if (document.activeElement === pageTrigger.current && page.commits.length) focusIndex.current = items.length
       setOlder({ ...page, commits: [...(older?.commits ?? []), ...page.commits] })
     } catch (error) {

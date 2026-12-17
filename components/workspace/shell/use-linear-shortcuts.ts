@@ -12,22 +12,33 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function useLinearShortcuts({
   enabled,
+  settingsEnabled = false,
   view,
   versionId,
   onSearch,
+  onSettings,
   onCreateRequirement,
 }: {
   enabled: boolean
+  settingsEnabled?: boolean
   view: View
   versionId: number
   onSearch: () => void
+  onSettings?: () => void
   onCreateRequirement: () => void
 }): void {
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled && !settingsEnabled) return
     function onKeyDown(event: KeyboardEvent): void {
       if (event.defaultPrevented || event.isComposing || event.repeat) return
       const key = event.key.toLowerCase()
+      if ((event.metaKey || event.ctrlKey) && event.key === ',' && onSettings && settingsEnabled) {
+        if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
+        event.preventDefault()
+        onSettings()
+        return
+      }
+      if (!enabled) return
       if ((event.metaKey || event.ctrlKey) && key === 'k') {
         if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
         event.preventDefault()
@@ -35,7 +46,7 @@ export function useLinearShortcuts({
         return
       }
       if (event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return
-      if (key === 'c' && versionId > 0) {
+      if (key === 'c') {
         event.preventDefault()
         onCreateRequirement()
         return
@@ -49,5 +60,5 @@ export function useLinearShortcuts({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [enabled, view, versionId, onSearch, onCreateRequirement])
+  }, [enabled, settingsEnabled, view, versionId, onSearch, onSettings, onCreateRequirement])
 }

@@ -15,17 +15,21 @@ import { RequirementStatusPicker } from '../shared/inline-status'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { PriorityPicker } from '../shared/priority-picker'
 import { SectionHeader } from '../shared/section-header'
+import { StateGlyph } from '../shared/status'
 import { SubIssueProgress } from '../shared/subissue-progress'
 import { useAsyncAction } from '../shared/use-async-action'
 import styles from './requirement-detail.module.scss'
 
-export function SubIssueList({ parentId, subIssues, onOpen }: {
+export function SubIssueList({ parentId, squadId, subIssues, onOpen, readOnly }: {
   parentId: number
+  squadId?: number
+  readOnly?: boolean
   subIssues: Requirement[]
   onOpen: (requirement: Requirement) => void
 }) {
   const quickCreate = useWorkspace(state => state.quickCreateSubIssue)
-  const updateMeta = useWorkspace(state => state.updateRequirementMeta)
+  const saveEdit = useWorkspace(state => state.saveRequirementEdit)
+  const [owner, setOwner] = useState({ name: '', actorId: 0 })
   const [title, setTitle] = useState('')
   const { busy, error, run } = useAsyncAction()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -34,9 +38,10 @@ export function SubIssueList({ parentId, subIssues, onOpen }: {
     event.preventDefault()
     const clean = title.trim()
     if (!clean || busy) return
-    const ok = await run(() => quickCreate(parentId, clean, 'none', ''))
+    const ok = await run(() => quickCreate(parentId, clean, 'none', owner.name, owner.actorId))
     if (ok) {
       setTitle('')
+      setOwner({ name: '', actorId: 0 })
       inputRef.current?.focus({ preventScroll: true })
     }
   }
@@ -54,35 +59,36 @@ export function SubIssueList({ parentId, subIssues, onOpen }: {
           {subIssues.map(child => (
             <li key={child.id} className={cn(styles.subissueItem, 'flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm')}>
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                <RequirementStatusPicker requirement={child} compact />
+                {readOnly ? <StateGlyph state={child.state} /> : <RequirementStatusPicker requirement={child} compact />}
                 <IssueKeyBadge issueKey={child.key} />
                 <button type="button"
-                  className={cn('min-w-0 flex-1 truncate text-start hover:underline focus-visible:outline-ring',
+                  className={cn('min-w-0 flex-1 text-start wrap-anywhere hover:underline focus-visible:outline-ring',
                     child.state === 'done' && 'line-through text-muted')}
                   onClick={() => onOpen(child)}>
                   {child.title}
                 </button>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <ActorPicker compact value={child.assignee ?? ''}
-                  onChange={next => void run(() => updateMeta(child.id, {
-                    priority: child.priority || 'none',
-                    assignee: next,
-                    labels: child.labels ?? [],
-                  }))} />
-                <PriorityPicker requirement={child} compact />
+                {child.plannedDate && <time dateTime={child.plannedDate} className="me-1 text-xs text-muted tabular-nums">{child.plannedDate.slice(5)}</time>}
+                <ActorPicker compact disabled={busy || readOnly} actorId={child.assigneeActorId} value={child.assignee ?? ''} squadId={child.squadId ?? 0}
+                  onChange={(next, assigneeActorId) => void run(async () => {
+                    await saveEdit(child.id, { assigneeActorId, assignee:next, revision:child.revision })
+                  })} />
+                {!readOnly && <PriorityPicker requirement={child} compact />}
               </div>
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={event => void submit(event)} className="flex items-center gap-2">
-        <Input ref={inputRef} aria-label="快速添加子任务" placeholder="输入子任务标题，回车快速添加…"
-          value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="flex-1" />
+      {!readOnly && <form aria-label="新建子任务" onSubmit={event => void submit(event)} className="flex flex-wrap items-center gap-2">
+        <Input ref={inputRef} aria-label="快速添加子任务" placeholder="输入子任务标题…"
+          value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="min-w-32 flex-1" />
+        <ActorPicker compact disabled={busy} value={owner.name} actorId={owner.actorId} squadId={squadId}
+          onChange={(name, actorId) => setOwner({ name, actorId })} />
         <Button type="submit" size="sm" variant="outline" className="rounded-lg" disabled={busy || !title.trim()}>
           {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加
         </Button>
-      </form>
+      </form>}
       <ErrorLine message={error} />
     </section>
   )

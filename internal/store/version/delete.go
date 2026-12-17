@@ -30,12 +30,13 @@ func Delete(ctx context.Context, db *sql.DB, id int64, name string, requirementC
 		return model.Workspace{}, errors.New("关联需求数量已变化，请核对后重新确认")
 	}
 
-	// Requirements and their dependent records are removed before the version for existing databases.
-	if _, err := tx.ExecContext(ctx, "DELETE FROM requirements WHERE version_id=? AND parent_id IS NOT NULL", id); err != nil {
-		return model.Workspace{}, err
+	if count > 0 {
+		return model.Workspace{}, errors.New("非空版本不能删除，请先移走需求")
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM requirements WHERE version_id=?", id); err != nil {
-		return model.Workspace{}, err
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM versions WHERE id=? AND state='open'
+ AND NOT EXISTS(SELECT 1 FROM version_assignments WHERE version_id=versions.id)
+ AND NOT EXISTS(SELECT 1 FROM business_line_versions WHERE version_id=versions.id)`, id).Scan(&count); err != nil || count != 1 {
+		return model.Workspace{}, errors.New("请先重新打开版本并移除计划与安排")
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM versions WHERE id=?", id); err != nil {
 		return model.Workspace{}, err

@@ -1,4 +1,4 @@
-import type { GitCommitFiles } from '../../../lib/mygo-tracker'
+import type { GitCommitFiles } from '../../../lib/mygo-git'
 import { cn } from '../../../lib/utils'
 import { Chip } from '@heroui/react/chip'
 import { Button } from '../../ui/button'

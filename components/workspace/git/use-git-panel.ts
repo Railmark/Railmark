@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { applyGit, reviewGit, type Review } from '../../../lib/git-operations'
+import { generation } from '../../../lib/cloud/scope'
 import { recordFetch, refreshCachedDeliveryGit, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
 import { Desk } from '../../../lib/mygo'
-import type { GitBranch as Branch, GitHistory, GitSnapshot } from '../../../lib/mygo'
-import { GitOps } from '../../../lib/mygo-git'
+import { GitOps, type GitBranch as Branch, type GitHistory, type GitSnapshot } from '../../../lib/mygo-git'
 import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../../lib/workspace-data'
@@ -16,19 +17,20 @@ import { gitCommitGroups, resolveMergeTarget, resolveUpstreamBranch } from './gi
 
 export function useGitPanel(request: GitRequest, onClose: () => void) {
   const { directoryId, delivery, resume } = request
+  const projectId=request.projectId??delivery?.projectId
   const projectDefaultBase = useWorkspace(state =>
-    state.data?.projects.find(project => project.directories.some(dir => dir.id === directoryId))?.defaultBaseBranch ?? '')
+    state.data?.projects.find(project => (projectId===undefined||project.id===projectId) && project.directories.some(dir => dir.id === directoryId))?.defaultBaseBranch ?? '')
   const base = delivery?.baseBranch || projectDefaultBase
   const [refresh, setRefresh] = useState(0)
-  const [fetchAt, setFetchAt] = useState(-1)
+  const [fetching,setFetching]=useState(false)
   const fetchError = useDeliveryGit(state => state.fetchErrors[directoryId])
-  const [data, setData] = useState<{ refresh: number, snapshot?: GitSnapshot, error?: string }>()
+  const [data, setData] = useState<{ refresh: number, snapshot?: GitSnapshot, review?:Review, error?: string }>()
   const [chosenRef, selectBranch] = useState(resume?.branchRef)
   const [branchData, setBranchData] = useState<{ ref: string, refresh: number, history?: GitHistory, error?: string }>()
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState<GitBranchAction['kind']>()
-  const [merge, setMerge] = useState<{ source: Branch, target: string }>()
+  const [merge, setMerge] = useState<{ source: Branch, target: string, review?:Review }>()
   const [deleteBranch, setDeleteBranch] = useState<Branch>()
   const heading = useRef<HTMLHeadingElement>(null)
   const historyViewport = useRef<HTMLDivElement>(null)
@@ -40,8 +42,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const latest = useGitChecks(state => state.checks[directoryId])
   const status = latest?.status ?? snapshot
   const checking = data?.refresh !== refresh
-  const fetching = checking && fetchAt === refresh
-  const operationsDisabled = checking || Boolean(pending || data?.error)
+  const operationsDisabled = checking || fetching || !data?.review || Boolean(pending || data?.error)
   const bound = localBranchName(delivery?.branch ?? '')
   const boundBranch = bound ? snapshot?.branches.find(item => !item.remote && item.name === bound) : undefined
   const boundRef = boundBranch?.ref
@@ -82,18 +83,17 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     let ignore = false
     const order = beginGitCheck()
     requested.current = order
-    const fetch = fetchAt === refresh
-    void (fetch ? Desk.refreshGit(directoryId, base) : Desk.inspectGit(directoryId, base)).then(value => {
-      if (fetch) recordFetch(directoryId, value.issue ? '' : value.fetchError)
+    void reviewGit({directoryId,projectId,path:request.path},base).then(review => {
+      const value=review.snapshot
       if (!ignore) {
         publishGitChecks(order, [value])
-        setData({ refresh, snapshot: value })
+        setData({ refresh, snapshot: value, review })
       }
     }).catch(error => {
-      if (!ignore) setData(current => ({ refresh, snapshot: current?.snapshot, error: readableError(error) }))
+      if (!ignore) setData({ refresh, error: readableError(error) })
     })
     return () => { ignore = true }
-  }, [directoryId, base, refresh, fetchAt])
+  }, [directoryId, projectId, request.path, base, refresh])
 
   useEffect(() => {
     if (latest && latest.order > requested.current && !checking) setRefresh(value => value + 1)
@@ -103,7 +103,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   useEffect(() => {
     if (!ref || checking) return
     let ignore = false
-    Desk.gitHistory(directoryId, ref, base).then(value => {
+    GitOps.gitHistory(directoryId, ref, base).then(value => {
       if (!ignore) setBranchData({ ref, refresh, history: value })
     }).catch(error => {
       if (!ignore) setBranchData({ ref, refresh, error: readableError(error) })
@@ -139,8 +139,13 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   function refreshGit(): void {
     setActionError('')
     setNotice('')
-    setFetchAt(refresh + 1)
-    setRefresh(refresh + 1)
+    if (!data?.review || data.error) {setRefresh(n=>n+1); return}
+    const token=generation()
+    setFetching(true)
+    void applyGit(data.review,'fetch').then(message=>{
+      if(token===generation()) recordFetch(directoryId,message)
+    }).catch(error=>{if(token===generation())setActionError(readableError(error))})
+      .finally(()=>{setFetching(false); setRefresh(n=>n+1)})
   }
 
   function copyBranch(value: string): void {
@@ -157,17 +162,14 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     selectBranch(targetRef)
   }
 
-  async function runBranchAction(action: GitBranchAction, target: string, upstream = ''): Promise<void> {
+  async function runBranchAction(action: GitBranchAction, target: string, upstream = '', confirmed=data?.review): Promise<void> {
     const source = action.kind === 'pull' ? undefined : action.branch
     setPending(action.kind)
     setActionError('')
     setNotice('')
     try {
-      if (action.kind === 'checkout-remote' && source) {
-        await GitOps.checkoutRemoteBranch(directoryId, source.ref)
-      } else {
-        await Desk.operateGitBranch(directoryId, action.kind, source?.ref ?? '', target, upstream)
-      }
+      if (target!==snapshot?.branch) throw new Error('目标分支已变化，请重新核对')
+      await applyGit(confirmed,action.kind,source?.ref)
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
       refreshCachedDeliveryGit()
@@ -176,16 +178,13 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     } finally {
       setPending(undefined)
       setRefresh(value => value + 1)
-      if (!heading.current) {
-        const order = beginGitCheck()
-        void Desk.inspectGit(directoryId, base).then(value => publishGitChecks(order, [value])).catch(() => {})
-      }
+
     }
   }
 
   function requestBranchAction(action: GitBranchAction): void {
     if (!snapshot || operationsDisabled) return
-    if (action.kind === 'merge') setMerge({ source: action.branch, target: snapshot.branch })
+    if (action.kind === 'merge') setMerge({ source: action.branch, target: snapshot.branch, review:data?.review })
     else if (action.kind === 'delete') setDeleteBranch(action.branch)
     else void runBranchAction(action, snapshot.branch, snapshot.upstream)
   }
@@ -195,7 +194,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       : fetchError || (snapshot ? displayDate(snapshot.checkedAt, 'time') : ''))
 
   return {
-    base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
+    review:data?.review, base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
     currentRef, selectedRef, mergeTarget, upstreamBranch, branch, branchLabel, groups, issues, notices,
     actionError, setActionError, dataError: data?.error, setNotice, pending, merge, setMerge, deleteBranch, setDeleteBranch,
     heading, historyViewport, footerStatus, refreshKey: refresh,

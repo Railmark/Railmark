@@ -3,28 +3,82 @@
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
 import { Check, User, UserMinus } from 'lucide-react'
-import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
+import type { TeamActor } from '../../../lib/cloud/types'
 import { useTeamStore } from '../../../lib/cloud/team-store'
+import { BOT_ENGINE_LABELS } from '../../../lib/cloud/workflow-templates'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { BotEngineIcon } from '../team/bot-engine-avatar'
 import { actorInitials } from '../team/squad-actor-picker'
 
+function ActorItem({ actor }: { actor: TeamActor }) {
+  const isBot = actor.kind === 'bot'
+  return (
+    <Dropdown.Item key={`actor:${actor.id}`} id={`actor:${actor.id}`} textValue={actor.displayName}>
+      {isBot ? (
+        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <BotEngineIcon engine={actor.botEngine} className="size-3.5 shrink-0" />
+            <span className="truncate">{actor.displayName}</span>
+          </span>
+          {actor.botEngine && (
+            <span className="shrink-0 font-mono text-[10px] text-muted">
+              {BOT_ENGINE_LABELS[actor.botEngine]}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
+              actor.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
+            )}
+          >
+            {actorInitials(actor.displayName)}
+          </span>
+          <span className="truncate">{actor.displayName}</span>
+          <span className="text-xs text-muted">#{actor.id} {actor.jobs?.join(" · ")}</span>
+          {!actor.userId && <span className="shrink-0 text-[10px] text-muted">占位</span>}
+        </span>
+      )}
+      <Dropdown.ItemIndicator>
+        {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
+      </Dropdown.ItemIndicator>
+    </Dropdown.Item>
+  )
+}
+
 export function ActorPicker({
   value,
+  actorId, humansOnly,
+  squadId = 0,
   disabled = false,
   compact = false,
   onChange,
 }: {
+  actorId?: number
+  humansOnly?: boolean
   value: string
+  squadId?: number
   disabled?: boolean
   compact?: boolean
-  onChange: (name: string) => void
+  onChange: (name: string, id: number) => void
 }) {
-  const actors = useTeamStore(state => state.actors)
-  const humans = actors.filter(a => a.kind === 'human')
-  const bots = actors.filter(a => a.kind === 'bot' && a.enabled)
-  const matched = actors.find(a => a.displayName === value)
+  const all = useTeamStore(state => state.actors)
+  const actors = all.filter(a => a.enabled && (!humansOnly || a.kind === 'human'))
+  const squads = useTeamStore(state => state.squads)
+  const activeSquad = squadId > 0 ? squads.find(s => s.id === squadId) : undefined
+  const squadActorSet = new Set(activeSquad?.actorIds ?? [])
+  const squadActors = activeSquad
+    ? actors.filter(a => squadActorSet.has(a.id) && (a.kind === 'human' || a.enabled))
+    : []
+  const squadVisibleSet = new Set(squadActors.map(a => a.id))
+  const humans = actors.filter(a => a.kind === 'human' && !squadVisibleSet.has(a.id))
+  const bots = actors.filter(a => a.kind === 'bot' && a.enabled && !squadVisibleSet.has(a.id))
+  const same = all.filter(a => a.displayName === value)
+  const matched = actorId ? all.find(a => a.id === actorId) : same.length === 1 ? same[0] : undefined
   const isBot = matched?.kind === 'bot'
 
   return (
@@ -55,7 +109,7 @@ export function ActorPicker({
         ) : (
           <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
         )}
-        <span className="truncate">{value || '未指定'}</span>
+        <span className="truncate">{matched?.displayName || value || '未指定'}{matched && same.length > 1 ? ' #' + matched.id : ''}</span>
       </Button>
       <Dropdown.Popover placement={compact ? 'bottom end' : 'bottom start'}>
         <Dropdown.Menu
@@ -65,61 +119,31 @@ export function ActorPicker({
           onAction={key => {
             const next = String(key)
             if (next === '__clear__') {
-              onChange('')
+              onChange('', 0)
               return
             }
             if (next.startsWith('actor:')) {
               const targetId = Number(next.slice(6))
               const chosen = actors.find(a => a.id === targetId)
-              if (chosen) onChange(chosen.displayName)
+              if (chosen) onChange(chosen.displayName, chosen.id)
             }
           }}>
+          {squadActors.length > 0 && activeSquad && (
+            <Dropdown.Section>
+              <Header>{activeSquad.name} · 小队成员</Header>
+              {squadActors.map(actor => <ActorItem key={actor.id} actor={actor} />)}
+            </Dropdown.Section>
+          )}
           {humans.length > 0 && (
             <Dropdown.Section>
-              <Header>团队成员</Header>
-              {humans.map(actor => (
-                <Dropdown.Item key={`actor:${actor.id}`} id={`actor:${actor.id}`} textValue={actor.displayName}>
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
-                        actor.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
-                      )}
-                    >
-                      {actorInitials(actor.displayName)}
-                    </span>
-                    <span className="truncate">{actor.displayName}</span>
-                    {!actor.userId && <span className="shrink-0 text-[10px] text-muted">占位</span>}
-                  </span>
-                  <Dropdown.ItemIndicator>
-                    {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
-                  </Dropdown.ItemIndicator>
-                </Dropdown.Item>
-              ))}
+              <Header>{squadActors.length > 0 ? '其他团队成员' : '团队成员'}</Header>
+              {humans.map(actor => <ActorItem key={actor.id} actor={actor} />)}
             </Dropdown.Section>
           )}
           {bots.length > 0 && (
             <Dropdown.Section>
-              <Header>Bot 机器</Header>
-              {bots.map(bot => (
-                <Dropdown.Item key={`actor:${bot.id}`} id={`actor:${bot.id}`} textValue={bot.displayName}>
-                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <BotEngineIcon engine={bot.botEngine} className="size-3.5 shrink-0" />
-                      <span className="truncate">{bot.displayName}</span>
-                    </span>
-                    {bot.botEngine && (
-                      <span className="shrink-0 font-mono text-[10px] text-muted">
-                        {BOT_ENGINE_LABELS[bot.botEngine]}
-                      </span>
-                    )}
-                  </span>
-                  <Dropdown.ItemIndicator>
-                    {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
-                  </Dropdown.ItemIndicator>
-                </Dropdown.Item>
-              ))}
+              <Header>{squadActors.length > 0 ? '其他 Bot 机器' : 'Bot 机器'}</Header>
+              {bots.map(bot => <ActorItem key={bot.id} actor={bot} />)}
             </Dropdown.Section>
           )}
           {value && (

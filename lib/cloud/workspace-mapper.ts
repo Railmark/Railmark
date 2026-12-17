@@ -1,5 +1,8 @@
+import { displayRemote } from './git-remote'
 import type { Delivery, LogEntry, Project, Requirement, Version, Workspace } from '../mygo'
+import type { CloudLocalBinding, Resolution } from './git-resolution'
 
+import { scopeKey } from './scope'
 const WEB_PREFS_KEY = 'railmark.web_prefs.v1'
 
 export interface WebWorkspacePrefs {
@@ -17,7 +20,7 @@ const DEFAULT_PREFS: WebWorkspacePrefs = {
 export function readWebPrefs(): WebWorkspacePrefs {
   if (typeof window === 'undefined') return DEFAULT_PREFS
   try {
-    const raw = window.localStorage.getItem(WEB_PREFS_KEY)
+    const raw = window.localStorage.getItem(WEB_PREFS_KEY + scopeKey())
     if (!raw) return DEFAULT_PREFS
     const parsed = JSON.parse(raw) as Partial<WebWorkspacePrefs>
     return {
@@ -33,7 +36,7 @@ export function readWebPrefs(): WebWorkspacePrefs {
 export function updateWebPrefs(patch: Partial<WebWorkspacePrefs>): void {
   if (typeof window === 'undefined') return
   const next = { ...readWebPrefs(), ...patch }
-  window.localStorage.setItem(WEB_PREFS_KEY, JSON.stringify(next))
+  window.localStorage.setItem(WEB_PREFS_KEY + scopeKey(), JSON.stringify(next))
 }
 
 export function mapCloudVersion(row: Record<string, unknown>): Version {
@@ -41,6 +44,8 @@ export function mapCloudVersion(row: Record<string, unknown>): Version {
     id: Number(row.id),
     name: String(row.name ?? ''),
     state: String(row.state ?? 'open'),
+    ownerId: Number(row.owner_id ?? 0),
+    revision: Number(row.revision ?? 0),
     startDate: String(row.start_date ?? ''),
     releaseDate: String(row.release_date ?? ''),
     description: String(row.description ?? ''),
@@ -50,22 +55,23 @@ export function mapCloudVersion(row: Record<string, unknown>): Version {
   }
 }
 
-export function mapCloudProject(row: Record<string, unknown>): Project {
+export function mapCloudProject(row: Record<string, unknown>, binding?: CloudLocalBinding, resolution?:Resolution): Project {
   const id = Number(row.id)
-  const remote = String(row.canonical_remote ?? '')
+  const remote = displayRemote(String(row.canonical_remote ?? ''))
   return {
     id,
     name: String(row.name ?? ''),
     sortOrder: Number(row.sort_order ?? 0),
+    canonicalRemote:remote,gitBinding:resolution,
     defaultGroup: String(row.default_group ?? ''),
     defaultBaseBranch: String(row.default_base_branch ?? ''),
     branchPrefix: String(row.branch_prefix ?? ''),
     verifyCommand: String(row.verify_command ?? ''),
     directories: [{
-      id,
+      id: binding ? binding.directory.id : 0,
       projectId: id,
-      path: remote || '云端仓库',
-      remote,
+      path: binding ? binding.directory.path : (remote || '云端仓库'),
+      remote: binding?.directory.remote || remote,
     }],
   }
 }
@@ -76,12 +82,13 @@ export function mapCloudDelivery(
 ): Delivery {
   const projectId = Number(row.project_id)
   const project = projectById.get(projectId)
-  const remote = project?.directories[0]?.remote ?? ''
+  const dir = project?.directories[0]
   return {
-    directoryId: projectId,
+    directoryId: dir?.id ?? 0,
+    bindingState: project?.gitBinding?.state,
     projectId,
     projectName: project?.name ?? `项目 #${projectId}`,
-    path: remote || '云端仓库',
+    path: dir?.path || '云端仓库',
     group: String(row.group_name ?? 'frontend'),
     state: String(row.state ?? 'todo'),
     branch: String(row.branch ?? ''),
@@ -99,7 +106,13 @@ export function mapCloudRequirement(
   const rawLabels = Array.isArray(row.labels) ? row.labels.map(String) : []
   return {
     id: Number(row.id),
-    versionId: Number(row.version_id),
+    versionId: Number(row.version_id ?? 0),
+    businessLineId: Number(row.business_line_id ?? 0),
+    assigneeActorId: Number(row.assignee_actor_id ?? 0),
+    productActorId: Number(row.product_actor_id ?? 0),
+    engineerId: Number(row.engineer_id ?? 0),
+    plannedDate: String(row.planned_date ?? ''),
+    revision: Number(row.revision ?? 0),
     key: String(row.issue_key || `RM-${row.id}`),
     parentId: row.parent_id ? Number(row.parent_id) : 0,
     title: String(row.title ?? ''),
@@ -110,6 +123,8 @@ export function mapCloudRequirement(
     assignee: String(row.assignee ?? ''),
     labels: rawLabels,
     sortOrder: Number(row.sort_order ?? 0),
+    squadId: row.squad_id ? Number(row.squad_id) : 0,
+    workflowId: row.workflow_id ? Number(row.workflow_id) : 0,
     background: String(row.background ?? ''),
     implementation: String(row.implementation ?? ''),
     scope: String(row.scope ?? ''),
@@ -121,9 +136,11 @@ export function mapCloudRequirement(
   }
 }
 
+declare module '../mygo' { interface LogEntry { actorId?: number } }
 export function mapCloudLog(row: Record<string, unknown>): LogEntry {
   return {
     id: Number(row.id),
+    ...(row.actor_id ? {actorId:Number(row.actor_id)} : {}),
     kind: String(row.kind ?? 'note'),
     text: String(row.text ?? ''),
     createdAt: String(row.created_at ?? ''),

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Button } from '../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
 
-export function DiscardChangesDialog({ onKeep, onDiscard }: { onKeep: () => void, onDiscard: () => void }) {
+export function DiscardChangesDialog({ onKeep, onDiscard, description }: { onKeep: () => void, onDiscard: () => void, description?: string }) {
   const opener = useRef<HTMLElement>(null)
   const discarded = useRef(false)
 
@@ -21,7 +21,7 @@ export function DiscardChangesDialog({ onKeep, onDiscard }: { onKeep: () => void
         className="sm:max-w-sm">
         <DialogHeader className="text-left">
           <DialogTitle>放弃未保存的修改？</DialogTitle>
-          <DialogDescription>关闭后，本次表单修改会丢失。</DialogDescription>
+          <DialogDescription>{description ?? '关闭后，本次表单修改会丢失。'}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row justify-end">
           <Button type="button" variant="outline" onClick={onKeep}>继续编辑</Button>

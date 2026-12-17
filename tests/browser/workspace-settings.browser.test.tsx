@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { SidebarProvider } from '../../components/ui/sidebar-provider'
+import { useWorkspaceSettingsRoute } from '../../components/workspace/shell/use-ai-settings-route'
+import { WorkspaceSettingsPage } from '../../components/workspace/shell/workspace-settings-page'
+import { WorkspaceToolbar } from '../../components/workspace/shell/workspace-toolbar'
+
+function UnifiedSettingsHarness() {
+  const route = useWorkspaceSettingsRoute()
+  return (
+    <SidebarProvider>
+      <div className="w-full min-w-0 p-4">
+        <WorkspaceToolbar
+          area="版本工作台"
+          context={route.open ? '工作区设置' : undefined}
+          details={false}
+          onHome={() => route.close(false)}
+          onSearch={vi.fn()}
+          loaded
+          settingsOpen={route.open}
+          onSettings={route.toggle}
+        />
+        {route.open ? (
+          <WorkspaceSettingsPage
+            section={route.section}
+            onSection={route.openSection}
+            onBack={() => route.close()}
+            onError={vi.fn()}
+          />
+        ) : (
+          <p>工作区内容视图</p>
+        )}
+      </div>
+    </SidebarProvider>
+  )
+}
+
+describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  })
+
+  test('opens unified settings from single gear link, switches tabs/theme, and closes on Escape', async () => {
+    await page.viewport(1280, 800)
+    await render(<UnifiedSettingsHarness />)
+
+    const gearBtn = page.getByRole('link', { name: '工作区设置 (⌘,)' })
+    await expect.element(gearBtn).toBeVisible()
+    await expect.element(page.getByRole('link', { name: 'AI 设置' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('link', { name: '网页读取' })).not.toBeInTheDocument()
+
+    await gearBtn.click()
+    await expect.element(page.getByRole('heading', { name: '工作区设置' })).toBeVisible()
+
+    const lightCard = page.getByRole('radio', { name: /GitHub 亮色/ })
+    await lightCard.click()
+    expect(document.documentElement.dataset.theme).toBe('light')
+
+    const darkCard = page.getByRole('radio', { name: /Linear 暗色/ })
+    await darkCard.click()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+
+    await page.getByRole('navigation', { name: '设置导航' }).getByRole('button', { name: 'AI 引擎与模型' }).click()
+    await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
+    expect(window.location.hash).toBe('#/settings/ai')
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByText('工作区内容视图')).toBeVisible()
+  })
+})

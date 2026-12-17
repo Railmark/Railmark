@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import {
   deriveBusinessLines,
@@ -8,21 +8,27 @@ import {
   UNASSIGNED_DIRECTION,
   useBusinessLines,
 } from '../../../lib/business-lines'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement, Workspace } from '../../../lib/mygo'
 import type { TeamView } from '../../../lib/types'
+import { cn } from '../../../lib/utils'
 import { dashboardVersions, isVersionSortMode } from '../../../lib/version-order'
 import { topLevelRequirements } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
-import { Separator } from '../../ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
-import { DirectionBadge } from '../shared/direction-badge'
+import { DirectionDot } from '../shared/direction-badge'
+import { DashboardBusinessDirectory, type DashboardHealthFilter } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
+import { DashboardGroupedStream } from './dashboard-grouped-stream'
+import { DashboardVersions } from './dashboard-versions'
 import styles from './dashboard.module.scss'
-import { DashboardVersions, type DashboardVersionFilter } from './dashboard-versions'
+
+type DashboardStreamMode = 'timeline' | 'grouped'
 
 interface DashboardProps {
   data: Workspace
   onCreate: () => void
+  onCreateDirection?: () => void
   onVersion: (id: number) => void
   onDirection?: (direction: string) => void
   onRequirement?: (requirement: Requirement) => void
@@ -33,12 +39,14 @@ interface DashboardProps {
 }
 
 export function Dashboard({
-  data, onCreate, onVersion, onDirection, onRequirement, onProjects, onProject, onPickProject, onTeamSection,
+  data, onCreate, onCreateDirection, onVersion, onDirection, onRequirement, onProjects, onProject, onPickProject, onTeamSection,
 }: DashboardProps) {
   const { versions, requirements, projects } = data
   const catalog = useBusinessLines(state => state.catalog)
-  const [filter, setFilter] = useState<DashboardVersionFilter>('all')
+  const canManage = useTeamStore(state => state.teams.find(team => team.id === state.activeTeamId)?.role !== 'member')
+  const [healthFilter, setHealthFilter] = useState<DashboardHealthFilter>('all')
   const [selectedDirection, setSelectedDirection] = useState<string>('all')
+  const [streamMode, setStreamMode] = useState<DashboardStreamMode>('timeline')
 
   const topReqs = topLevelRequirements(requirements)
   const { lines: businessLines, unassignedCount } = deriveBusinessLines(requirements, catalog)
@@ -60,138 +68,145 @@ export function Dashboard({
   const sortedVersions = dashboardVersions(versions, isVersionSortMode(data.versionSortMode) ? data.versionSortMode : 'custom')
   const directionVersions = activeDirection === 'all' ? sortedVersions : sortedVersions.filter(v => scopedVersionIds.has(v.id))
   const openVersions = directionVersions.filter(version => version.state === 'open')
-  const openIds = new Set(openVersions.map(version => version.id))
+  const releasedVersions = directionVersions.filter(version => version.state === 'released')
   const attentionVersions = openVersions.filter(version => version.health === 'at_risk' || version.health === 'off_track')
-  const pendingCount = topLevelRequirements(scopedRequirements).filter(
-    item => openIds.has(item.versionId) && item.state !== 'done' && item.state !== 'canceled',
-  ).length
 
-  const filteredVersions = filter === 'open'
+  const filteredVersions = healthFilter === 'open'
     ? openVersions
-    : filter === 'attention'
+    : healthFilter === 'attention'
       ? attentionVersions
-      : directionVersions
+      : healthFilter === 'released'
+        ? releasedVersions
+        : directionVersions
+
+  const activeDirectionLabel = activeDirection === 'all'
+    ? '全部业务'
+    : activeDirection === UNASSIGNED_DIRECTION ? '未归属业务线' : activeDirection
+  const headingTitle = `${activeDirectionLabel} · 关联版本推进`
+  const hintText = sortedVersions.length === 0
+    ? '先建立业务线或创建首个迭代版本'
+    : activeDirection === 'all'
+      ? `展示全部 ${businessLines.length} 条业务线的推进版本`
+      : `已聚焦「${activeDirectionLabel}」关联版本与本地仓库`
+
+  function resetAllFilters(): void {
+    setHealthFilter('all')
+    setSelectedDirection('all')
+  }
+
+  const streamTabs = sortedVersions.length > 0 ? (
+    <Tabs
+      aria-label="交付视图切换"
+      value={streamMode}
+      onValueChange={next => setStreamMode(next as DashboardStreamMode)}
+    >
+      <TabsList>
+        <TabsTrigger value="timeline">按版本时间线</TabsTrigger>
+        <TabsTrigger value="grouped">按业务分组</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  ) : undefined
 
   return (
-    <section className="@container rm-enter grid min-w-0 gap-5">
-      <h1 tabIndex={-1} className="sr-only">版本工作台</h1>
+    <section className={styles.workbenchOuter}>
+      <div className={cn('@container rm-enter', styles.workbenchInner)}>
+        <header className={styles.topActionBar}>
+          <div className={styles.topBarTitleRow}>
+            <div className="flex min-w-0 items-center gap-2">
+              {activeDirection === 'all' ? (
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+              ) : (
+                <DirectionDot direction={activeDirection} />
+              )}
+              <h1 tabIndex={-1} className="truncate text-[15.5px] font-semibold tracking-tight text-foreground outline-none">
+                {headingTitle}
+              </h1>
+            </div>
 
-      <div className={styles.pulseBar}>
-        <dl aria-label="工作区概况" className="order-1 flex min-w-0 flex-1 flex-nowrap items-center gap-x-2 @min-[42rem]:flex-initial @min-[42rem]:gap-x-2.5">
-          <div className={styles.pulseStat}>
-            <dd className="text-base font-semibold tabular-nums text-foreground">{openVersions.length}</dd>
-            <dt className="text-xs text-muted whitespace-nowrap">进行中<span className="hidden sm:inline">版本</span></dt>
+            <span className="hidden text-xs text-muted @min-[52rem]:inline">{hintText}</span>
           </div>
-          <Separator orientation="vertical" isDecorative className="h-3.5 shrink-0" />
-          <div className={styles.pulseStat}>
-            <dd className="text-base font-semibold tabular-nums text-foreground">{pendingCount}</dd>
-            <dt className="text-xs text-muted whitespace-nowrap">未完成<span className="hidden sm:inline">需求</span></dt>
-          </div>
-          <Separator orientation="vertical" isDecorative className="h-3.5 shrink-0" />
-          <div className={styles.pulseStat}>
-            <dd className="text-base font-semibold tabular-nums text-foreground">{projects.length}</dd>
-            <dt className="text-xs text-muted whitespace-nowrap"><span className="hidden sm:inline">本地</span>项目</dt>
-          </div>
-        </dl>
 
-        {sortedVersions.length > 0 && (
-          <div className="order-3 min-w-0 basis-full @min-[42rem]:order-2 @min-[42rem]:me-auto @min-[42rem]:basis-auto">
-            <Tabs
-              aria-label="版本状态筛选"
-              value={filter}
-              onValueChange={next => setFilter(next as DashboardVersionFilter)}
-            >
-              <TabsList>
-                <TabsTrigger value="all">全部 ({directionVersions.length})</TabsTrigger>
-                <TabsTrigger value="open">进行中 ({openVersions.length})</TabsTrigger>
-                <TabsTrigger value="attention">需关注 ({attentionVersions.length})</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        )}
-
-        {sortedVersions.length > 0 && (
-          <Button type="button" size="sm" className="order-2 h-7 shrink-0 px-2.5 text-xs @min-[42rem]:order-3 sm:h-8 sm:px-3" onClick={onCreate}>
-            <Plus aria-hidden="true" />新建版本
-          </Button>
-        )}
-      </div>
-
-      {businessLines.length > 0 && (
-        <div role="group" aria-label="按业务线筛选" className="-mt-2 flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            size="xs"
-            variant={activeDirection === 'all' ? 'secondary' : 'outline'}
-            aria-pressed={activeDirection === 'all'}
-            className="h-6 rounded-full px-2.5 text-[11px]"
-            onClick={() => setSelectedDirection('all')}
-          >
-            全部业务线
-          </Button>
-          {businessLines.map(line => (
-            <DirectionBadge
-              key={line.name}
-              direction={line.name}
-              toneId={line.tone}
-              count={line.open > 0 ? line.open : line.total}
-              active={activeDirection === line.name}
-              className="h-6"
-              onClick={() => setSelectedDirection(prev => prev === line.name ? 'all' : line.name)}
-            />
-          ))}
-          {unassignedCount > 0 && (
-            <DirectionBadge
-              direction={UNASSIGNED_DIRECTION}
-              showEmpty
-              count={unassignedCount}
-              active={activeDirection === UNASSIGNED_DIRECTION}
-              className="h-6"
-              onClick={() => setSelectedDirection(prev => prev === UNASSIGNED_DIRECTION ? 'all' : UNASSIGNED_DIRECTION)}
-            />
-          )}
-          {activeDirection !== 'all' && onDirection && (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              className="ms-auto h-6 px-2 text-[11px] text-muted hover:text-foreground"
-              onClick={() => onDirection(activeDirection)}
-            >
-              打开业务线工作台 →
+          <div className={styles.topBarActions}>
+            {activeDirection !== 'all' && onDirection && (
+              <Button type="button" size="sm" variant="outline" onClick={() => onDirection(activeDirection)}>
+                <span>进入业务看板</span>
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Button>
+            )}
+            {canManage && onCreateDirection && (
+              <Button type="button" size="sm" variant="outline" onClick={onCreateDirection}>
+                <Plus aria-hidden="true" />新建业务线
+              </Button>
+            )}
+            <Button type="button" size="sm" onClick={onCreate}>
+              <Plus aria-hidden="true" />新建版本
             </Button>
-          )}
-        </div>
-      )}
+          </div>
+        </header>
 
-      <div className={styles.splitGrid}>
-        <DashboardVersions
-          versions={filteredVersions}
-          allVersionCount={sortedVersions.length}
-          projectCount={projects.length}
-          filter={filter}
-          activeDirection={activeDirection}
-          requirements={scopedRequirements}
-          onVersion={onVersion}
-          onDirection={onDirection}
-          onRequirement={onRequirement}
-          onCreate={onCreate}
-          onProjects={onProjects}
-          onPickProject={onPickProject}
-          onResetFilter={() => {
-            setFilter('all')
-            setSelectedDirection('all')
-          }}
-        />
-        <DashboardContextRail
-          projects={projects}
-          versions={sortedVersions}
-          requirements={requirements}
-          onProjects={onProjects}
-          onProject={onProject}
-          onPickProject={onPickProject}
-          onTeamSection={onTeamSection}
-        />
+        <div className={styles.mainGrid}>
+          <DashboardBusinessDirectory
+            lines={businessLines}
+            unassignedCount={unassignedCount}
+            totalReqCount={topReqs.length}
+            openVersionCount={openVersions.length}
+            scopedVersionCount={directionVersions.length}
+            attentionCount={attentionVersions.length}
+            releasedCount={releasedVersions.length}
+            activeDirection={activeDirection}
+            healthFilter={healthFilter}
+            onSelectDirection={setSelectedDirection}
+            onSelectHealth={setHealthFilter}
+            onCreateDirection={onCreateDirection}
+          />
+
+          <div className="min-w-0">
+            {streamMode === 'grouped' && sortedVersions.length > 0 ? (
+              <DashboardGroupedStream
+                versions={filteredVersions}
+                requirements={scopedRequirements}
+                businessLines={businessLines}
+                activeDirection={activeDirection}
+                streamTabs={streamTabs}
+                onVersion={onVersion}
+                onDirection={onDirection}
+                onRequirement={onRequirement}
+                onSwitchTimeline={() => setStreamMode('timeline')}
+                onResetFilter={resetAllFilters}
+              />
+            ) : (
+              <DashboardVersions
+                versions={filteredVersions}
+                allVersionCount={sortedVersions.length}
+                projectCount={projects.length}
+                healthFilter={healthFilter}
+                activeDirection={activeDirection}
+                requirements={scopedRequirements}
+                streamTabs={streamTabs}
+                onVersion={onVersion}
+                onDirection={onDirection}
+                onRequirement={onRequirement}
+                onCreate={onCreate}
+                onProjects={onProjects}
+                onPickProject={onPickProject}
+                onResetFilter={resetAllFilters}
+              />
+            )}
+          </div>
+
+          <DashboardContextRail
+            projects={projects}
+            versions={sortedVersions}
+            summaryVersions={directionVersions}
+            requirements={requirements}
+            activeDirection={activeDirection}
+            onProjects={onProjects}
+            onProject={onProject}
+            onVersion={onVersion}
+            onPickProject={onPickProject}
+            onTeamSection={onTeamSection}
+          />
+        </div>
       </div>
     </section>
   )

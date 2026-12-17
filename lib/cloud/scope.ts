@@ -1,0 +1,18 @@
+import { isDesktopRuntime } from './runtime'
+import { useTeamStore } from './team-store'
+
+export function scopeKey(state = useTeamStore.getState()) {
+  const team = state.teams.find((item) => item.id === state.activeTeamId)
+  return team?.source === 'cloud'
+    ? [process.env.NEXT_PUBLIC_SUPABASE_URL, state.user?.id, state.activeTeamId].join(':')
+    : [isDesktopRuntime() ? 'desktop' : 'web', state.activeTeamId].join(':')
+}
+
+let epoch = 0
+useTeamStore.subscribe((next, prev) => {
+  if (scopeKey(next) !== scopeKey(prev) || next.user?.id !== prev.user?.id) epoch++
+})
+export const generation = () => epoch
+export function ensureCurrent(token: number) {
+  if (epoch !== token) throw new Error('工作区已切换，已取消旧操作')
+}

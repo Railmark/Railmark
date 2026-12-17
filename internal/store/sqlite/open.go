@@ -38,6 +38,14 @@ func Open(path string) (*sql.DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("迁移需求表：%w", err)
 	}
+	if err := migrateDualSyncConstraints(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("升级双端枚举约束：%w", err)
+	}
+	if err := allowUnscheduled(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("初始化本地数据库：%w", err)
@@ -58,6 +66,11 @@ func Open(path string) (*sql.DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("升级需求表：%w", err)
 	}
+	if err := migrateRequirementDualSyncColumns(tx); err != nil {
+		tx.Rollback()
+		db.Close()
+		return nil, fmt.Errorf("升级需求协同字段：%w", err)
+	}
 	if err := migrateVersionSchema(tx); err != nil {
 		tx.Rollback()
 		db.Close()
@@ -72,6 +85,11 @@ func Open(path string) (*sql.DB, error) {
 		tx.Rollback()
 		db.Close()
 		return nil, fmt.Errorf("升级项目表：%w", err)
+	}
+	if err := migratePlanning(tx); err != nil {
+		tx.Rollback()
+		db.Close()
+		return nil, fmt.Errorf("迁移规划：%w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		db.Close()

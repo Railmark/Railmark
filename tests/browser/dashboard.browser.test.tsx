@@ -57,6 +57,8 @@ function makeReq(partial: Partial<Requirement> & { id: number, versionId: number
     assignee: '',
     labels: [],
     sortOrder: partial.id,
+    squadId: 0,
+    workflowId: 0,
     background: '',
     implementation: '',
     scope: '',
@@ -69,13 +71,13 @@ function makeReq(partial: Partial<Requirement> & { id: number, versionId: number
   }
 }
 
-describe('Dashboard Direction A & Timeline (browser)', () => {
+describe('Dashboard Business -> Version Workbench (browser)', () => {
   beforeEach(async () => {
     useTeamStore.setState({ initialized: false })
     await useTeamStore.getState().bootstrap()
   })
 
-  it('renders Pulse bar, filters HeroUI Pro timeline, toggles inline preview, and dispatches rail actions', async () => {
+  it('renders 3-column workbench, switches timeline/grouped modes, filters health, and dispatches rail actions', async () => {
     const projects = [makeProject(1, 'Railmark'), makeProject(2, 'Bridge')]
     const versions = [
       makeVersion({ id: 201, name: 'v2.3 · 稳定版', state: 'open', releaseDate: '2026-12-18' }),
@@ -83,10 +85,10 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
       makeVersion({ id: 203, name: 'v2.2 · 已归档', state: 'released', releaseDate: '2026-12-10' }),
     ]
     const requirements = [
-      makeReq({ id: 1, versionId: 202, title: '重构版本时间线', state: 'in_progress', priority: 'high', projects: [makeDelivery(1, 'Railmark')] }),
-      makeReq({ id: 2, versionId: 202, title: '同步状态筛选统计', state: 'todo', priority: 'medium' }),
-      makeReq({ id: 3, versionId: 202, title: '补全单元测试', state: 'done', priority: 'low' }),
-      makeReq({ id: 4, versionId: 201, title: '清理旧版阴影 token', state: 'todo', priority: 'medium' }),
+      makeReq({ id: 1, versionId: 202, title: '重构版本时间线', direction: '前端体验', state: 'in_progress', priority: 'high', projects: [makeDelivery(1, 'Railmark')] }),
+      makeReq({ id: 2, versionId: 202, title: '同步状态筛选统计', direction: '后端平台', state: 'todo', priority: 'medium' }),
+      makeReq({ id: 3, versionId: 202, title: '补全单元测试', direction: '前端体验', state: 'done', priority: 'low' }),
+      makeReq({ id: 4, versionId: 201, title: '清理旧版阴影 token', direction: '前端体验', state: 'todo', priority: 'medium' }),
     ]
     const data: Workspace = {
       versions,
@@ -98,17 +100,19 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
     }
 
     const onCreate = vi.fn()
+    const onCreateDirection = vi.fn()
     const onVersion = vi.fn()
     const onRequirement = vi.fn()
     const onProjects = vi.fn()
     const onProject = vi.fn()
     const onTeamSection = vi.fn()
 
-    await page.viewport(1280, 800)
+    await page.viewport(1440, 900)
     await render(
       <Dashboard
         data={data}
         onCreate={onCreate}
+        onCreateDirection={onCreateDirection}
         onVersion={onVersion}
         onRequirement={onRequirement}
         onProjects={onProjects}
@@ -116,6 +120,10 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
         onTeamSection={onTeamSection}
       />,
     )
+
+    await expect.element(page.getByText('业务线目录')).toBeVisible()
+    await expect.element(page.getByText('版本健康概览')).toBeVisible()
+    await expect.element(page.getByText('近期发布与风险摘要')).toBeVisible()
 
     const timeline = document.querySelector('ol[aria-label="版本进度时间线"]')
     expect(timeline?.querySelectorAll(':scope > li').length).toBe(3)
@@ -132,13 +140,18 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
     await page.getByRole('button', { name: /重构版本时间线/ }).click()
     expect(onRequirement).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
 
-    await page.getByRole('tab', { name: /需关注 \(1\)/ }).click()
+    const healthList = page.getByRole('listbox', { name: '按版本健康筛选' })
+    await healthList.getByRole('option', { name: /需关注风险/ }).click()
     expect(timeline?.querySelectorAll(':scope > li').length).toBe(1)
 
-    await page.getByRole('tab', { name: /全部 \(3\)/ }).click()
+    await healthList.getByRole('option', { name: /需关注风险/ }).click()
     expect(timeline?.querySelectorAll(':scope > li').length).toBe(3)
 
-    await page.getByRole('button', { name: 'v2.4 · 编排工作台' }).click()
+    await page.getByRole('tab', { name: '按业务分组' }).click()
+    await expect.element(page.getByText(/按业务分组交付/)).toBeVisible()
+    await page.getByRole('tab', { name: '按版本时间线' }).click()
+
+    await page.getByRole('button', { name: 'v2.4 · 编排工作台' }).first().click()
     expect(onVersion).toHaveBeenCalledWith(202)
 
     await page.getByRole('option', { name: /Railmark/ }).click()
@@ -146,13 +159,16 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
 
     await page.getByRole('button', { name: /标准研发三段流/ }).click()
     expect(onTeamSection).toHaveBeenCalledWith('team-workflow')
+
+    await page.getByRole('button', { name: '新建业务线' }).click()
+    expect(onCreateDirection).toHaveBeenCalled()
   })
 
-  it('renders 2-step onboarding timeline when no versions exist', async () => {
+  it('renders clean empty states across all 3 columns when workspace has zero versions and projects', async () => {
     const data: Workspace = {
       versions: [],
       requirements: [],
-      projects: [makeProject(1, 'Railmark')],
+      projects: [],
       lastVersionId: 0,
       projectGrouping: false,
       versionSortMode: 'custom',
@@ -170,7 +186,9 @@ describe('Dashboard Direction A & Timeline (browser)', () => {
 
     const guide = document.querySelector('ol[aria-label="版本启航时间线"]')
     expect(guide?.querySelectorAll(':scope > li').length).toBe(2)
-    await expect.element(page.getByText('2. 本地项目已就绪')).toBeVisible()
+    await expect.element(page.getByText('暂未建立业务线')).toBeVisible()
+    await expect.element(page.getByText('暂无本地项目')).toBeVisible()
+    await expect.element(page.getByText('当前无风险预警或历史归档版本。')).toBeVisible()
     await page.getByRole('button', { name: '新建版本' }).last().click()
     expect(onCreate).toHaveBeenCalled()
   })
