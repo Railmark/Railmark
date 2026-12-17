@@ -6,6 +6,7 @@ SetCompressor /SOLID lzma
 !include "x64.nsh"
 !include "WinVer.nsh"
 !include "WordFunc.nsh"
+!include "Win/COM.nsh"
 
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\app.railmark.desktop"
 Name "Railmark"
@@ -50,8 +51,40 @@ Function .onInit
 FunctionEnd
 
 Function DesktopShortcut
+  IfFileExists "$DESKTOP\Railmark.lnk" done
+  ClearErrors
   CreateShortcut "$DESKTOP\Railmark.lnk" "$INSTDIR\Railmark.exe"
+  IfErrors failed
+  WriteRegDWORD HKCU "${KEY}" "DesktopShortcut" 1
+  IfErrors failed done
+  failed:
+  MessageBox MB_ICONEXCLAMATION|MB_OK "$(CloseFirst)" /SD IDOK
+  done:
 FunctionEnd
+
+!macro RemoveOurShortcut LINK FLAG
+  ReadRegDWORD $4 HKCU "${KEY}" "${FLAG}"
+  ${If} $4 == 1
+  ${AndIf} ${FileExists} "${LINK}"
+    !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r5 ""
+    ${If} $5 P<> 0
+      StrCpy $6 0
+      ${IUnknown::QueryInterface} $5 '("${IID_IPersistFile}",.r6)'
+      ${If} $6 P<> 0
+        ${IPersistFile::Load} $6 '("${LINK}",0).r7'
+        ${If} $7 = 0
+          ${IShellLink::GetPath} $5 '(.r8,${NSIS_MAX_STRLEN},0,4).r7'
+          ${If} $7 = 0
+          ${AndIf} $8 == "$INSTDIR\Railmark.exe"
+            Delete "${LINK}"
+          ${EndIf}
+        ${EndIf}
+        ${IUnknown::Release} $6 ""
+      ${EndIf}
+      ${IUnknown::Release} $5 ""
+    ${EndIf}
+  ${EndIf}
+!macroend
 
 Section
   ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
@@ -66,6 +99,8 @@ Section
   ${EndIf}
   IfFileExists "$INSTDIR\Railmark.new" conflict
   IfFileExists "$INSTDIR\Railmark.previous" conflict
+  IfFileExists "$INSTDIR\Uninstall.previous" conflict
+  StrCpy $9 0
   ClearErrors
   SetOutPath "$INSTDIR"
   IfErrors busy
@@ -81,11 +116,19 @@ Section
   replace:
   Rename "$INSTDIR\Railmark.new" "$INSTDIR\Railmark.exe"
   IfErrors rollback
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  IfFileExists "$INSTDIR\Uninstall.exe" 0 write
+  Rename "$INSTDIR\Uninstall.exe" "$INSTDIR\Uninstall.previous"
   IfErrors rollbackNew
+  write:
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  IfErrors rollbackUninstaller
+  IfFileExists "$SMPROGRAMS\Railmark.lnk" register
   CreateShortCut "$SMPROGRAMS\Railmark.lnk" "$INSTDIR\Railmark.exe"
+  IfErrors rollbackUninstaller
+  StrCpy $9 1
+  WriteRegDWORD HKCU "${KEY}" "MenuShortcut" 1
+  register:
   WriteRegStr HKCU "${KEY}" "DisplayName" "Railmark"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "Publisher" "${PUBLISHER}"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Railmark.exe"
@@ -93,9 +136,22 @@ Section
   WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   WriteRegDWORD HKCU "${KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
-  IfErrors rollbackNew
+  IfErrors rollbackUninstaller
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
+  IfErrors rollbackUninstaller
+  Delete "$INSTDIR\Uninstall.previous"
   Delete "$INSTDIR\Railmark.previous"
   Goto done
+  rollbackUninstaller:
+  ${If} $9 == 1
+    Delete "$SMPROGRAMS\Railmark.lnk"
+    DeleteRegValue HKCU "${KEY}" "MenuShortcut"
+  ${EndIf}
+  ${If} $0 == ""
+    DeleteRegKey HKCU "${KEY}"
+  ${EndIf}
+  Delete "$INSTDIR\Uninstall.exe"
+  Rename "$INSTDIR\Uninstall.previous" "$INSTDIR\Uninstall.exe"
   rollbackNew:
   Delete "$INSTDIR\Railmark.exe"
   rollback:
@@ -118,8 +174,8 @@ Section "Uninstall"
   ClearErrors
   Delete "$INSTDIR\Railmark.exe"
   IfErrors busy
-  Delete "$SMPROGRAMS\Railmark.lnk"
-  Delete "$DESKTOP\Railmark.lnk"
+  !insertmacro RemoveOurShortcut "$SMPROGRAMS\Railmark.lnk" "MenuShortcut"
+  !insertmacro RemoveOurShortcut "$DESKTOP\Railmark.lnk" "DesktopShortcut"
   DeleteRegKey HKCU "${KEY}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -18,6 +19,24 @@ const run = (file, args, cwd = dir, options = {}) => execFileSync(file, args, {
 const hash = name => createHash('sha256').update(readFileSync(join(dir, name))).digest('hex')
 const sums = () => files.map(name => hash(name) + '  ' + name + '\n').join('')
 const tool = process.env.RAILMARK_SIGN_TOOL
+
+function provenance() {
+  const data = JSON.parse(run('go', ['version', '-m', '-json', app]))
+  const flags = Object.fromEntries(data.Settings.map(({ Key, Value }) => [Key, Value]))
+  const commit = flags['vcs.revision']
+  assert.match(commit, /^[0-9a-f]{40}$/)
+  const expected = process.env.GITHUB_SHA || (process.argv[2] !== '--verify' && run('git', ['rev-parse', 'HEAD']).trim())
+  if (expected) assert.equal(commit, expected, 'Rebuild for this checkout')
+  assert.equal(flags.GOOS, 'windows')
+  assert.equal(flags.GOARCH, 'amd64')
+  assert.equal(flags.CGO_ENABLED, '0')
+  const mygo = data.Deps.find(x => x.Path === 'github.com/egoist/mygo').Version
+  return { commit, modified: flags['vcs.modified'] === 'true', go: data.GoVersion, mygo }
+}
+
+function artifacts() {
+  return files.slice(0, 3).map(name => ({ name, bytes: statSync(join(dir, name)).size, sha256: hash(name) }))
+}
 
 function sign(name) {
   if (!tool) return
@@ -41,18 +60,15 @@ function pack() {
     const nsis = windows && ['ProgramFiles(x86)', 'ProgramFiles']
       .map(key => process.env[key] && join(process.env[key], 'NSIS', 'makensis.exe')).find(p => p && existsSync(p))
     const flag = windows ? '/' : '-'
-    run(nsis || 'makensis', ['V3', 'WX', 'DVERSION=' + version, 'DPUBLISHER=' + publisher]
-      .map(v => flag + v).concat('installer.nsi'), temp, { stdio: 'inherit' })
+    run(nsis || 'makensis', ['V3', 'WX', 'INPUTCHARSET', 'UTF8', 'DVERSION=' + version, 'DPUBLISHER=' + publisher]
+      .map(v => v === 'UTF8' ? v : flag + v).concat('installer.nsi'), temp, { stdio: 'inherit' })
     copyFileSync(join(temp, 'Railmark-setup.exe'), join(dir, setup))
     sign(setup)
     run('tar', ['-a', '-cf', archive, app])
     const metadata = {
       product: 'Railmark', version, publisher, arch: 'x64', platform: 'windows',
       signature: tool ? 'verified-app-and-setup' : 'unsigned',
-      commit: run('git', ['rev-parse', 'HEAD']).trim(),
-      builtAt: new Date().toISOString(), go: run('go', ['version']).trim(),
-      mygo: run('go', ['list', '-m', 'github.com/egoist/mygo'], process.cwd()).trim(),
-      artifacts: [app, setup, archive].map(name => ({ name, bytes: statSync(join(dir, name)).size, sha256: hash(name) })),
+      ...provenance(), builtAt: new Date().toISOString(), artifacts: artifacts(),
     }
     writeFileSync(join(dir, meta), JSON.stringify(metadata, null, 2) + '\n')
     writeFileSync(join(dir, 'SHA256SUMS.txt'), sums())
@@ -64,7 +80,9 @@ function pack() {
 function verify() {
   if (readFileSync(join(dir, 'SHA256SUMS.txt'), 'utf8') !== sums()) throw Error('Invalid SHA-256 manifest')
   const info = JSON.parse(readFileSync(join(dir, meta)))
-  if (info.version !== version || info.arch !== 'x64' || info.publisher !== publisher) throw Error('Invalid build metadata')
+  for (const [key, value] of Object.entries(provenance())) assert.equal(info[key], value, key)
+  assert.deepEqual(info.artifacts, artifacts())
+  if (info.platform !== 'windows' || info.product !== 'Railmark' || info.version !== version || info.arch !== 'x64' || info.publisher !== publisher) throw Error('Invalid build metadata')
   appIcon(join(dir, app), version, publisher)
   const installer = readFileSync(join(dir, setup))
   if (installer.readUInt16LE() !== 0x5a4d || !installer.includes('NullsoftInst') ||
