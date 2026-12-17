@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
-	"syscall"
 
 	"railmark/internal/gitops"
 )
@@ -33,12 +31,11 @@ func identify(ctx context.Context, repo Repository, registration string) Reposit
 	hash := sha256.New()
 	fmt.Fprintln(hash, registration, d.ProjectID)
 	for _, p := range parts {
-		stat, err := os.Stat(p)
+		id, err := physicalID(p)
 		if err != nil {
 			return repo
 		}
-		sys := stat.Sys().(*syscall.Stat_t)
-		fmt.Fprintf(hash, "%s\x00%d:%d\n", p, sys.Dev, sys.Ino)
+		fmt.Fprintf(hash, "%s\x00%s\n", p, id)
 	}
 	repo.Directory.Remote = gitops.RemoteURL(ctx, d.Path)
 	fmt.Fprint(hash, repo.Directory.Remote)
