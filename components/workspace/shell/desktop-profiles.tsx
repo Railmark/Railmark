@@ -1,0 +1,90 @@
+'use client'
+
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Desk } from '../../../lib/mygo'
+import { profileKey, legacyRosterKey, startProfile, type ProfileList } from '../../../lib/cloud/desktop-profile'
+import { initialLocalTeam } from '../../../lib/cloud/local-team-store'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
+import { readableError } from '../../../lib/utils'
+import { Button } from '../../ui/button'
+import { Card } from '../../ui/card'
+
+export function DesktopProfiles({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  const [list, setList] = useState<ProfileList>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const started = useRef(false)
+
+  async function choose(action: 'create' | 'open' | 'recover', key = '') {
+    setBusy(true)
+    setError('')
+    try {
+      const input = action === 'create' ? JSON.stringify(initialLocalTeam())
+        : action === 'recover' ? localStorage.getItem(legacyRosterKey) ?? '' : key
+      await startProfile(action, input)
+      setReady(true)
+    } catch (e) {
+      setError(readableError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    if (!isDesktopRuntime()) {
+      setReady(true)
+      return
+    }
+    void Desk.profiles().then(async raw => {
+      const saved: ProfileList = JSON.parse(raw)
+      const selected = saved.running || localStorage.getItem(profileKey)
+      setList(saved)
+      if (selected && saved.choices.some(item => item.profile === selected)) await choose('open', selected)
+      else if (!selected && !saved.choices.length && !saved.legacy && !localStorage.getItem(legacyRosterKey))
+        await choose('create')
+    }).catch(e => setError(readableError(e)))
+  }, [])
+
+  if (ready) return children
+  return (
+    <main className="grid h-dvh overflow-y-auto bg-background p-4">
+      <Card className="m-auto w-full max-w-md gap-4 p-5">
+        <h1 className="text-base font-semibold">{list || error ? '选择本地资料' : '正在打开 Railmark…'}</h1>
+        {error && <p role="alert" className="wrap-anywhere text-danger">{error}</p>}
+        {list && <>
+          <p className="text-sm text-muted">请选择要打开的资料。新建空白资料会使用独立的工作区，已保存的需求和评论会留在原库中。</p>
+          {list.choices.map(item => (
+            <Button key={item.profile} variant="outline" className="h-auto min-h-10 flex-col items-start gap-1 py-2 text-left"
+              disabled={busy} onClick={() => void choose('open', item.profile)}>
+              <span className="max-w-full whitespace-normal wrap-anywhere">{item.names}</span>
+              <span className="text-xs text-muted">{item.created.slice(0, 16).replace('T', ' ')} · {item.profile.slice(0, 8)}</span>
+            </Button>
+          ))}
+          {list.legacy && <>
+            <p className="text-sm">检测到旧版数据库。恢复会复制原库，以库内成员为准。缺少名册时，团队将按原编号显示。</p>
+            <Button disabled={busy} onClick={() => void choose('recover')}>恢复旧版工作区</Button>
+          </>}
+          <Button variant="outline" disabled={busy} onClick={() => void choose('create')}>新建空白资料</Button>
+        </>}
+        {error && <Button variant="ghost" onClick={() => location.reload()}>重新检查</Button>}
+      </Card>
+    </main>
+  )
+}
+
+export function ProfileSwitch() {
+  const [requested, setRequested] = useState(false)
+  if (!isDesktopRuntime()) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="outline" size="sm" disabled={requested} onClick={() => {
+        localStorage.removeItem(profileKey)
+        setRequested(true)
+      }}>下次启动时选择本地资料</Button>
+      {requested && <span role="status">请保存工作并完全退出，再打开 Railmark。</span>}
+    </div>
+  )
+}

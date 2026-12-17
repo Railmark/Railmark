@@ -4,6 +4,7 @@ import '@fontsource-variable/geist'
 import '@fontsource/ibm-plex-mono/400.css'
 import './globals.css'
 import '../styles/workspace.scss'
+import { DesktopProfiles } from '../components/workspace/shell/desktop-profiles'
 import { ThemeSync } from '../components/ui/theme-sync'
 import { DEFAULT_DARK_THEME_ID, DEFAULT_LIGHT_THEME_ID, getThemesByPolarity } from '../lib/themes'
 
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
-      <body><ThemeSync>{children}</ThemeSync></body>
+      <body><DesktopProfiles><ThemeSync>{children}</ThemeSync></DesktopProfiles></body>
     </html>
   )
 }

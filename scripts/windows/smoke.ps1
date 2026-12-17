@@ -35,7 +35,12 @@ Confirm-Install
 Set-Content (Join-Path $dest 'keep.txt') 'unrelated file'
 node scripts/windows/webview-smoke.mjs $exe
 if ($LASTEXITCODE) { throw 'WebView2 smoke failed' }
-$db = Join-Path $env:RAILMARK_LOCAL 'Railmark\Data\railmark.sqlite3'
+$data = Join-Path $env:RAILMARK_LOCAL 'Railmark\Data'
+$catalog = Join-Path $data 'railmark-catalog.sqlite3'
+if (!(Test-Path $catalog)) { throw 'Desktop catalog missing' }
+$files = @(Get-ChildItem $data -Filter '????????-????-????-????-????????????.sqlite3')
+if ($files.Count -ne 1) { throw 'Expected one registered workspace' }
+$db = $files[0].FullName
 $hash = (Get-FileHash $db).Hash
 $lock = [IO.File]::OpenRead((Join-Path $dest 'Uninstall.exe'))
 try {
@@ -57,6 +62,7 @@ Invoke-Installer (Join-Path $dest 'Uninstall.exe') '/S'
 for ($i=0; $i -lt 100 -and (Test-Path $registry); $i++) { Start-Sleep -Milliseconds 200 }
 if ((Test-Path $registry) -or (Test-Path $shortcut) -or (Test-Path $exe) -or
     !(Test-Path (Join-Path $dest 'keep.txt')) -or (Get-FileHash $db).Hash -ne $hash) { throw 'Unsafe uninstall' }
+if (!(Test-Path $catalog)) { throw 'Uninstaller removed profile registry' }
 if ((Get-FileHash $desktop).Hash -ne $desktopHash) { throw 'Pre-existing desktop shortcut changed' }
 Remove-Item -LiteralPath $desktop
 Write-Output 'Install, repeat install, upgrade registration, reopen and uninstall passed'

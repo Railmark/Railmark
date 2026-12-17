@@ -1,8 +1,9 @@
 'use client'
+import { commitLocal } from './desktop-profile'
 import { create } from 'zustand'
 import { readableError } from '../utils'
 import {
-  addLocalMember, createInviteToken, createLocalInvite, createLocalTeam, createLocalWorkflow,
+  addLocalMember, loadLocalTeamSnapshot, createInviteToken, createLocalInvite, createLocalTeam, createLocalWorkflow,
   removeLocalActor, removeLocalSquad, saveLocalBot, saveLocalSquad,
   saveLocalWorkflow, selectLocalTeam, sliceLocalSnapshot, toggleLocalBot,
   toggleLocalSquadActor, updateLocalMemberRole,
@@ -13,35 +14,14 @@ import {
   acceptCloudInvite, addCloudPlaceholderMember, createCloudInvite, createCloudTeam, loadCloudTeamDetails,
   loadCloudTeams, removeCloudActor, saveCloudBot, saveCloudWorkflow, toggleCloudBot, updateCloudMemberRole,
 } from './team-repository'
-import type { CloudUser, SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamRole, TeamSquad, TeamWorkflow } from './types'
+import type { TeamInvite, TeamRole } from './types'
 import { buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
-interface TeamStoreState {
-  initialized: boolean
-  cloudConfigured: boolean
-  user: CloudUser | null
-  teams: Team[]
-  activeTeamId: number
-  actors: TeamActor[]
-  squads: TeamSquad[]
-  workflows: TeamWorkflow[]
-  invites: TeamInvite[]
-  busy: boolean
-  error: string
-  bootstrap: () => Promise<void>
-  selectTeam: (teamId: number) => Promise<void>
-  createTeam: (name: string, prefix: string) => Promise<number | undefined>
-  addPlaceholderMember: (name: string, email?: string, targetSquadIds?: number[]) => Promise<void>
-  updateMemberRole: (actorId: number, role: 'admin' | 'member') => Promise<void>
-  createInvite: (role: 'admin' | 'member', targetActorId?: number, targetSquadIds?: number[]) => Promise<TeamInvite>
-  acceptInviteToken: (token: string, displayName?: string) => Promise<number>
-  saveBot: (input: SaveBotInput) => Promise<void>
-  toggleBot: (actorId: number, enabled: boolean) => Promise<void>
-  removeActor: (actorId: number) => Promise<void>
-  saveSquad: (input: SaveSquadInput) => Promise<number>
-  toggleSquadActor: (squadId: number, actorId: number) => Promise<void>
-  removeSquad: (squadId: number) => Promise<void>
-  saveWorkflow: (workflow: TeamWorkflow) => Promise<void>
-  createWorkflow: (name: string, description: string) => Promise<TeamWorkflow>
+import type { TeamStoreState } from './team-state'
+async function publishLocal(snap: Parameters<typeof commitLocal>[0], set: (state: Partial<TeamStoreState>) => void,
+  get: () => TeamStoreState) {
+  const epoch = selection
+  const saved = snap.profile ? await commitLocal(snap) : snap
+  if (epoch === selection) set(sliceLocalSnapshot(saved, get().activeTeamId))
 }
 function canLeaveWorkspace() {
   return typeof document === 'undefined' || !document.querySelector('[data-workspace-dirty="true"]')
@@ -103,7 +83,9 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     if (!team || !canLeaveWorkspace()) return
     const id = ++selection
     if (team.source === 'local') {
-      set(selectLocalTeam(teamId))
+      const snap = loadLocalTeamSnapshot()
+      const saved = snap.profile ? await commitLocal({ ...snap, activeTeamId: teamId }) : snap
+      if (id === selection) set(selectLocalTeam(teamId, saved))
       return
     }
     set({ activeTeamId: teamId, initialized:false, busy: true, error: '', actors: [], squads: [], invites: [], workflows: [] })
@@ -132,7 +114,8 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       return teamId
     }
     const { snap, teamId } = createLocalTeam(cleanName, cleanPrefix)
-    set(selectLocalTeam(teamId, snap))
+    const saved = snap.profile ? await commitLocal({ ...snap, activeTeamId: teamId }) : snap
+    if (selection === token) set(selectLocalTeam(teamId, saved))
     return teamId
   },
   async addPlaceholderMember(name, email = '', targetSquadIds = []) {
@@ -147,7 +130,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(addLocalMember(activeTeamId, clean, email.trim(), targetSquadIds), get().activeTeamId))
+    await publishLocal(addLocalMember(activeTeamId, clean, email.trim(), targetSquadIds), set, get)
   },
   async updateMemberRole(actorId, role) {
     const { activeTeamId, teams, actors } = get()
@@ -162,7 +145,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(updateLocalMemberRole(actorId, role), get().activeTeamId))
+    await publishLocal(updateLocalMemberRole(actorId, role), set, get)
   },
   async createInvite(role, targetActorId, targetSquadIds = []) {
     const { activeTeamId, teams } = get()
@@ -177,7 +160,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       return { id, teamId: activeTeamId, token, role, targetActorId, targetSquadIds, expiresAt }
     }
     const { snap, invite } = createLocalInvite(activeTeamId, token, role, expiresAt, targetActorId, targetSquadIds)
-    set(sliceLocalSnapshot(snap, get().activeTeamId))
+    await publishLocal(snap, set, get)
     return invite
   },
   async acceptInviteToken(token, displayName = '') {
@@ -197,7 +180,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === input.teamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(saveLocalBot(input), get().activeTeamId))
+    await publishLocal(saveLocalBot(input), set, get)
   },
   async toggleBot(actorId, enabled) {
     const { activeTeamId, teams } = get()
@@ -209,7 +192,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(toggleLocalBot(actorId, enabled), get().activeTeamId))
+    await publishLocal(toggleLocalBot(actorId, enabled), set, get)
   },
   async removeActor(actorId) {
     const { activeTeamId, teams, actors } = get()
@@ -223,7 +206,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(removeLocalActor(actorId), get().activeTeamId))
+    await publishLocal(removeLocalActor(actorId), set, get)
   },
   async saveSquad(input) {
     if (input.teamId !== get().activeTeamId) throw new Error('当前空间已变化，请重新打开小队')
@@ -237,7 +220,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       return id
     }
     const { snap, squad } = saveLocalSquad(input)
-    set(sliceLocalSnapshot(snap, get().activeTeamId))
+    await publishLocal(snap, set, get)
     return squad.id
   },
   async toggleSquadActor(squadId, actorId) {
@@ -253,7 +236,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(toggleLocalSquadActor(squadId, actorId), get().activeTeamId))
+    await publishLocal(toggleLocalSquadActor(squadId, actorId), set, get)
   },
   async removeSquad(squadId) {
     const { activeTeamId, teams } = get()
@@ -265,7 +248,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    set(sliceLocalSnapshot(removeLocalSquad(squadId), get().activeTeamId))
+    await publishLocal(removeLocalSquad(squadId), set, get)
   },
   async saveWorkflow(workflow) {
     const team = get().teams.find(t => t.id === workflow.teamId)
@@ -276,7 +259,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       if (epoch===selection && workflow.teamId===get().activeTeamId) set({ ...details, workflows: details.workflows.map(w => w.id === saved.id ? saved : w) })
       return
     }
-    set(sliceLocalSnapshot(saveLocalWorkflow(workflow), get().activeTeamId))
+    await publishLocal(saveLocalWorkflow(workflow), set, get)
   },
   async createWorkflow(name, description) {
     const { activeTeamId, teams, actors } = get()
@@ -291,7 +274,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       return saved
     }
     const { snap, workflow } = createLocalWorkflow(activeTeamId, clean, description.trim())
-    set(sliceLocalSnapshot(snap, get().activeTeamId))
+    await publishLocal(snap, set, get)
     return workflow
   },
 }))

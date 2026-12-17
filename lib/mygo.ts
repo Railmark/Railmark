@@ -188,8 +188,11 @@ export const Desk = {
   pinVersion(id: number, pinned: boolean): Promise<Workspace> {
     return call("Desk.PinVersion", id, pinned);
   },
-  readPlanning(teamID: number, roster: string): Promise<string> {
-    return call("Desk.ReadPlanning", teamID, roster);
+  profiles(): Promise<string> {
+    return call("Desk.Profiles");
+  },
+  readPlanning(teamID: number, key: string): Promise<string> {
+    return call("Desk.ReadPlanning", teamID, key);
   },
   renameProject(id: number, name: string): Promise<void> {
     return call("Desk.RenameProject", id, name);
@@ -197,14 +200,17 @@ export const Desk = {
   reorderVersions(placements: VersionPlacement[]): Promise<Workspace> {
     return call("Desk.ReorderVersions", placements);
   },
+  saveProfile(snapshot: string): Promise<string> {
+    return call("Desk.SaveProfile", snapshot);
+  },
   saveRequirement(input: SaveRequirementInput): Promise<number> {
     return call("Desk.SaveRequirement", input);
   },
   saveVersion(input: Version): Promise<number> {
     return call("Desk.SaveVersion", input);
   },
-  selectSpace(id: number): Promise<void> {
-    return call("Desk.SelectSpace", id);
+  selectSpace(id: number, key: string): Promise<void> {
+    return call("Desk.SelectSpace", id, key);
   },
   selectVersion(id: number): Promise<void> {
     return call("Desk.SelectVersion", id);
@@ -217,6 +223,13 @@ export const Desk = {
   },
   setVersionSortMode(mode: string): Promise<void> {
     return call("Desk.SetVersionSortMode", mode);
+  },
+  /**
+   * One profile per desktop process. A page reload can only reattach to that
+   * profile. Switching to a different directory requires a clean process restart.
+   */
+  startProfile(action: string, input: string): Promise<string> {
+    return call("Desk.StartProfile", action, input);
   },
   updateDeliveryField(id: number, directoryID: number, group: string, field: string, value: string): Promise<Workspace> {
     return call("Desk.UpdateDeliveryField", id, directoryID, group, field, value);

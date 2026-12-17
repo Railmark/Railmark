@@ -1,14 +1,16 @@
 'use client'
 
+import { desktopProfile, legacyRosterKey as STORAGE_KEY } from './desktop-profile'
 import { isMyGo } from 'mygo-runtime'
 import { normalizeBotConfig } from './bot-skills-catalog'
 import type { SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamSquad, TeamWorkflow } from './types'
 import { BOT_ROLE_PRESETS, buildStarterBots, buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
 
-const STORAGE_KEY = 'railmark.teams.v1'
 const SELECTION_KEY = 'railmark.local-team.v1'
 
 export interface LocalTeamSnapshot {
+  profile?: string
+  revision?: number
   nextId: number
   activeTeamId: number
   teams: Team[]
@@ -19,7 +21,7 @@ export interface LocalTeamSnapshot {
 }
 
 export function writeLocal(snap: LocalTeamSnapshot): LocalTeamSnapshot {
-  if (typeof window !== 'undefined') {
+  if (!desktopProfile() && typeof window !== 'undefined') {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snap))
   }
   return snap
@@ -38,6 +40,8 @@ function buildStarterSquad(teamId: number, actors: TeamActor[], workflows: TeamW
 }
 
 export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
+  const desktop = desktopProfile()
+  if (desktop) return desktop
   if (typeof window !== 'undefined') {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
@@ -59,6 +63,10 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
       }
     }
   }
+  return writeLocal(initialLocalTeam())
+}
+
+export function initialLocalTeam(): LocalTeamSnapshot {
   let seq = 100
   const nextId = () => ++seq
   const teamId = 1
@@ -75,7 +83,7 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
   const actors = [owner, ...bots]
   const workflows = [buildStarterWorkflow(teamId, bots, nextId())]
   const squads = [buildStarterSquad(teamId, actors, workflows, nextId())]
-  return writeLocal({
+  return {
     nextId: seq + 1,
     activeTeamId: teamId,
     teams: [{ id: teamId, name: '个人研发空间', issuePrefix: 'RM', role: 'owner', source: 'local' }],
@@ -83,19 +91,20 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
     squads,
     invites: [],
     workflows,
-  })
+  }
 }
 
 // The roster is shared; only this browsing context owns the active selection.
 // The legacy activeTeamId is a first-load fallback, never a mutation result.
 export function selectLocalTeam(teamId?: number, snap = loadLocalTeamSnapshot()) {
+  const selection = snap.profile ? SELECTION_KEY + ':' + snap.profile : SELECTION_KEY
   const session = typeof window === 'undefined' ? undefined : window.sessionStorage
   const desktop = session && isMyGo() ? window.localStorage : undefined
-  const remembered = Number(session?.getItem(SELECTION_KEY) ?? desktop?.getItem(SELECTION_KEY))
-  const preferred = teamId ?? (remembered || snap.activeTeamId)
+  const remembered = Number(session?.getItem(selection) ?? desktop?.getItem(selection))
+  const preferred = teamId ?? (snap.profile ? snap.activeTeamId : remembered || snap.activeTeamId)
   const state = sliceLocalSnapshot(snap, preferred)
-  session?.setItem(SELECTION_KEY, String(state.activeTeamId))
-  desktop?.setItem(SELECTION_KEY, String(state.activeTeamId))
+  session?.setItem(selection, String(state.activeTeamId))
+  desktop?.setItem(selection, String(state.activeTeamId))
   return state
 }
 
@@ -103,7 +112,9 @@ export function createLocalTeam(name: string, prefix: string): { snap: LocalTeam
   const snap = loadLocalTeamSnapshot()
   let seq = snap.nextId
   const nextId = () => ++seq
-  const teamId = nextId()
+  // Numeric UI handles stay JS-safe. Only the separately registered UUID opens a database.
+  const teamId = isMyGo() ? Number.parseInt(crypto.randomUUID().replaceAll('-', '').slice(0, 13), 16) : nextId()
+  if (teamId < 2 || snap.teams.some(t => t.id === teamId)) throw new Error('工作区编号冲突，请重试')
   const bots = buildStarterBots(teamId, nextId)
   const owner: TeamActor = {
     id: nextId(), teamId, kind: 'human', userId: 'local-owner', displayName: '我（管理员）', role: 'owner', enabled: true,
