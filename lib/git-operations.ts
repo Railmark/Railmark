@@ -1,4 +1,4 @@
-import { gitScope, confirmCloudTarget, listLocalDirectoriesForBinding } from './cloud/local-git-bridge'
+import { expireCatalog, gitScope, confirmCloudTarget, listLocalDirectoriesForBinding } from './cloud/local-git-bridge'
 import { buildDirectoryIndex, matchesDirectory } from './cloud/git-resolution'
 import { ensureCurrent, generation } from './cloud/scope'
 import { isDesktopRuntime } from './cloud/runtime'
@@ -61,7 +61,7 @@ export async function applyGit(
     ensureCurrent(review.generation)
   }
   const change: GitChange = { kind, ref, name, force }
-  const result = await GitOps.applyGit(review.token, change)
+  const result = await GitOps.applyGit(review.token, change).finally(expireCatalog)
   ensureCurrent(review.generation)
   return result
 }

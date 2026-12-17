@@ -84,6 +84,10 @@ export function gitScope() {
   return scopeKey() + '@' + generation()
 }
 
+export function expireCatalog() {
+  catalog = undefined
+}
+
 function invalidateCatalog() {
   catalog = undefined
   epoch++
@@ -160,7 +164,7 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
   valid()
   let rows: LocalDirectoryOption[]
   try {
-    rows = await listLocalDirectoriesForBinding(fresh)
+    rows = projects.length ? await listLocalDirectoriesForBinding(fresh) : []
   } catch {
     valid()
     await configure(1, true, [])

@@ -70,6 +70,12 @@ it('keeps a selection scoped to account and team and rejects changed checkouts b
   const gone = await load()
   expect(gone.items[0].gitBinding?.state).toBe('stale')
   expect(gone.deliveries[0].directoryId).toBe(0)
+  const moved = { ...entries[1], identity: 'reimported', directory: { ...entries[1].directory, path: '/renamed' } }
+  vi.mocked(GitOps.localRepositories).mockResolvedValue([entries[0], moved])
+  expect((await load()).items[0].gitBinding?.state).toBe('stale')
+  await changeBinding(gone.items[0], moved)
+  expect((await load()).deliveries[0].path).toBe('/renamed')
+  vi.mocked(GitOps.localRepositories).mockResolvedValue([entries[0]])
   await changeBinding(gone.items[0], 'off')
   expect((await load()).items[0].gitBinding?.state).toBe('off')
   team.setState({ activeTeamId: 2 })
