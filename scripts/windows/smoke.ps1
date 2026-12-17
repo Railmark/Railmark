@@ -6,6 +6,10 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RAILMARK_RUNNER -ne 'github-hosted')
 $registry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\app.railmark.desktop'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Railmark.lnk'
 if ((Test-Path $registry) -or (Test-Path $shortcut)) { throw 'Existing Railmark installation' }
+$desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Railmark.lnk'
+if (Test-Path $desktop) { throw 'Existing desktop shortcut' }
+Set-Content $desktop 'pre-existing shortcut fixture'
+$desktopHash = (Get-FileHash $desktop).Hash
 $root = Join-Path $env:RUNNER_TEMP ("Railmark 测试 " + [guid]::NewGuid())
 $dest = Join-Path $root '应用 程序'
 $env:LOCALAPPDATA = Join-Path $root 'Local'
@@ -33,6 +37,12 @@ node scripts/windows/webview-smoke.mjs $exe
 if ($LASTEXITCODE) { throw 'WebView2 smoke failed' }
 $db = Join-Path $env:LOCALAPPDATA 'Railmark\Data\railmark.sqlite3'
 $hash = (Get-FileHash $db).Hash
+$lock = [IO.File]::OpenRead((Join-Path $dest 'Uninstall.exe'))
+try {
+  $attempt = Start-Process $setup -ArgumentList '/S' -PassThru
+  if (!$attempt.WaitForExit(90000) -or $attempt.ExitCode -ne 2) { throw 'Expected rollback on locked uninstaller' }
+} finally { $lock.Dispose() }
+Confirm-Install
 Invoke-Installer $setup '/S'
 Confirm-Install
 # Exercise the upgrade branch with an older registration, not a legacy binary.
@@ -47,4 +57,6 @@ Invoke-Installer (Join-Path $dest 'Uninstall.exe') '/S'
 for ($i=0; $i -lt 100 -and (Test-Path $registry); $i++) { Start-Sleep -Milliseconds 200 }
 if ((Test-Path $registry) -or (Test-Path $shortcut) -or (Test-Path $exe) -or
     !(Test-Path (Join-Path $dest 'keep.txt')) -or (Get-FileHash $db).Hash -ne $hash) { throw 'Unsafe uninstall' }
+if ((Get-FileHash $desktop).Hash -ne $desktopHash) { throw 'Pre-existing desktop shortcut changed' }
+Remove-Item -LiteralPath $desktop
 Write-Output 'Install, repeat install, upgrade registration, reopen and uninstall passed'
