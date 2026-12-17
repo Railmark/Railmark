@@ -3,6 +3,7 @@ package document
 import (
 	"os"
 	"path/filepath"
+	"railmark/internal/testcli"
 	"strings"
 	"testing"
 )
@@ -59,12 +60,12 @@ printf '%s\n' "$@" > '` + argsFile + `'
 cat > '` + promptFile + `'
 printf '%s' '{"type":"result","subtype":"success","is_error":false,"structured_output":{"ok":true,"title":"云效需求","markdown":"需求正文","reason":""}}'
 `
-	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(claude), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "claude"), []byte(claude)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 	// 隔离 HOME，避免找到真实的 ~/.local/bin/ego-browser。
-	t.Setenv("HOME", t.TempDir())
+	testcli.Home(t, t.TempDir())
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	link := "https://tctech-cn-shanghai.devops.aliyuncs.com/projex/project/abc/req/123"
 	doc, err := ReadDocument(t.Context(), "claude", link, nil)
@@ -92,12 +93,12 @@ printf '%s' '{"type":"result","subtype":"success","is_error":false,"structured_o
 func TestReadDocumentReportsCLIFailureForOtherLinks(t *testing.T) {
 	bin := t.TempDir()
 	claude := "#!/bin/sh\ncat >/dev/null\nprintf '%s' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"structured_output\":{\"ok\":false,\"title\":\"\",\"markdown\":\"\",\"reason\":\"页面需要登录\"}}'\n"
-	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(claude), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "claude"), []byte(claude)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 	// 隔离 HOME，避免找到真实的 ~/.local/bin/ego-browser。
-	t.Setenv("HOME", t.TempDir())
+	testcli.Home(t, t.TempDir())
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	_, err := ReadDocument(t.Context(), "claude", "https://example.org/req/1", nil)
 	if err == nil || !strings.Contains(err.Error(), "页面需要登录") || !strings.Contains(err.Error(), "粘贴正文") ||
@@ -119,12 +120,12 @@ while [ "$#" -gt 0 ]; do
 done
 printf '%s' '{"ok":true,"title":"云效需求","markdown":"需求正文","reason":""}' > "$out"
 `
-	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(codex), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "codex"), []byte(codex)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
 	// 隔离 HOME，避免找到真实的 ~/.local/bin/ego-browser。
-	t.Setenv("HOME", t.TempDir())
+	testcli.Home(t, t.TempDir())
 	doc, err := ReadDocument(t.Context(), "codex", "https://example.org/req/1", nil)
 	if err != nil || doc.Markdown != "需求正文" || doc.Via != "codex" {
 		t.Fatalf("document = %+v, %v", doc, err)

@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"railmark/internal/testcli"
 	"strings"
 	"testing"
 
@@ -23,17 +24,17 @@ func fakeEgo(t *testing.T, result string, exitCode string, stderr string) (bin, 
 [ "$#" -eq 1 ] && [ "$1" = nodejs ] || exit 9
 script=$(cat)
 printf '%s\n---\n' "$script" >> '` + scriptLog + `'
-out=$(printf '%s\n' "$script" | sed -n 's/^const RESULT = "\(.*\)";$/\1/p')
+out=$(printf '%s\n' "$script" | sed -n 's/^const RESULT = "\(.*\)";$/\1/p' | sed 's|\\\\|/|g')
 printf '%s' '` + stderr + `' >&2
 if [ -n "$out" ] && [ -n '` + result + `' ]; then printf '%s' '` + result + `' > "$out"; fi
 exit ` + exitCode + `
 `
 
-	if err := os.WriteFile(filepath.Join(bin, "ego-browser"), []byte(body), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "ego-browser"), []byte(body)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	t.Setenv("HOME", t.TempDir())
+	testcli.Home(t, t.TempDir())
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	return bin, scriptLog
 }
@@ -43,7 +44,7 @@ func fakeClaude(t *testing.T, bin, structured string) (marker string) {
 	t.Helper()
 	marker = filepath.Join(t.TempDir(), "claude-called")
 	body := "#!/bin/sh\ncat >/dev/null\ntouch '" + marker + "'\nprintf '%s' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"structured_output\":" + structured + "}'\n"
-	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(body), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "claude"), []byte(body)); err != nil {
 		t.Fatal(err)
 	}
 	return marker
