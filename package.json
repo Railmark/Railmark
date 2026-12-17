@@ -10,6 +10,8 @@
     "dev": "go tool mygo dev",
     "dev:web": "next dev --hostname 127.0.0.1 --port 3419",
     "build": "go tool mygo build -platform darwin/arm64",
+    "build:mac": "npm run build",
+    "build:windows": "node scripts/windows/build.mjs",
     "build:web": "next build",
     "generate": "go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts",
     "test": "vitest run",
