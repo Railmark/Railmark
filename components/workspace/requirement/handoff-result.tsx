@@ -20,6 +20,8 @@ export function InvalidAnswer({ item, archived = false }: { item: Question, arch
   )
 }
 
+import { Sources } from '../discussion/sources'
+
 export function QuestionContext({ item, before }: { item: Question, before?: Question }) {
   return (
     <>
@@ -46,12 +48,14 @@ export function HandoffResult({ round, previous, signature, stale }: {
       {stale && !historical && <p className="text-xs text-muted">变更前的结论，仅供核对</p>}
       <ol aria-label={historical ? '历史签署结论' : stale ? '上一稿结论' : '产品确认结论'} className="space-y-4">
         {round.questions.map((item, i) => (
-          <li key={item.id} className="flex items-start gap-2.5">
+          <li data-question={item.id} tabIndex={-1} key={item.id} className="flex items-start gap-2.5">
             {stale ? <span className="text-muted">{i + 1}.</span>
               : <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />}
             <div className="min-w-0 space-y-1">
               <p className="text-muted">{item.question}</p>
               <p className="text-sm leading-relaxed font-medium whitespace-pre-wrap @min-[28rem]:text-[0.9375rem]">{item.answer || '选答项，未填写'}</p>
+              {item.sources && <p className="text-xs text-muted">适用范围　{item.impact}</p>}
+              <Sources item={item} />
               {item.answerAt && item.answer && (item.answerActorId !== signature?.actorId || item.answerAt !== signature?.createdAt) && (
                 <p className="text-xs text-muted">{item.answerActorName} #{item.answerActorId} ·
                   <time className="ms-1" dateTime={item.answerAt}>{displayDate(item.answerAt, 'time')}</time>

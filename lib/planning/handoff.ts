@@ -46,7 +46,7 @@ export function closeCanceled(data: Board) {
 
 export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>) {
   const r = data.requirements.find((i) => i.id === cmd.requirementId)
-  check(r && r.state !== 'canceled', '需求已取消或不存在')
+  check(r && !r.parentId && r.state !== 'canceled', '需求已取消或不存在')
   if (r.versionId) open(data, r.versionId)
   const { handoffs } = data.planning
   const prior = latestHandoff(handoffs, r.id)
@@ -83,6 +83,8 @@ export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>)
   if (submit) {
     check(!prev || prev.status === 'returned' || prev.snapshot !== snapshot, '已有进行中的确认')
     check(!prev || (prev.engineerId === engineerId && prev.productActorId === productActorId), '请先转交确认')
+    const lines = r.acceptance.split('\n').map(line=>line.trim())
+    check(cmd.questions?.every(q=>!q.clause || lines.includes(q.clause)), '请重新核对关联验收条款')
     event.revision++
     event.summary = cmd.summary?.trim() ?? ''
     event.questions = revise(cmd.questions ?? [], handoffs, prev, prev?.snapshot !== snapshot)

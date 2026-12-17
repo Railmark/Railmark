@@ -1,5 +1,12 @@
 import { ArrowUp, MessagesSquare } from 'lucide-react'
-import { refreshInbox } from '../../../lib/discussion/inbox'
+import { useContext, useState } from 'react'
+import type { Requirement } from '../../../lib/mygo'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { handoffSnapshot } from '../../../lib/planning/handoff'
+import { SourceNavigation } from './sources'
+import { QuoteDialog } from './quote-dialog'
+import { refreshInbox, goToSource } from '../../../lib/discussion/inbox'
 import { Button } from '../../ui/button'
 import { Composer } from './composer'
 import { locate, type Thread } from './use-discussion'
@@ -12,9 +19,30 @@ export function Jump({thread}:{thread:Thread}) {
   </Button>
 }
 
-export function Discussion({thread,frozen}:{thread:Thread;frozen:boolean}) {
+export function Discussion({thread,frozen,root}:{thread:Thread;frozen:boolean;root:Requirement}) {
+  const [quoting,quote]=useState('')
+  const data=useWorkspace(s=>s.data)
+  const {teams,user,actors,activeTeamId:t}=useTeamStore()
+  const open=useContext(SourceNavigation)
+  const cloud=teams.some(team=>team.id===t&&team.source==='cloud')
+  const me=actors.find(a=>user && a.teamId===t && a.enabled && a.kind==='human' && a.userId===user.id)?.id
+  const engineer=root.engineerId||root.assigneeActorId
+  const allowed=!frozen && !!data?.planning && (!cloud||!!me&&me===engineer)
+  const history=data?.planning?.handoffs.filter(h=>h.requirementId===root.id)??[]
+  const snapshot=history.length?handoffSnapshot(root,data!.requirements):''
+  const links=new Map<string,Map<string,{label:string;revision:number}>>()
+  for(const event of history) for(const q of event.questions) for(const source of q.sources??[]) {
+    if(source.requirementId!==thread.id) continue
+    const group=links.get(source.commentId)??new Map()
+    const signed=q.answerState==='confirmed' && !!q.answer
+    const historical=event.revision!==history.at(-1)?.revision || event.snapshot!==snapshot || event.status==='canceled'
+    const label=signed ? historical?'查看历史结论':'查看正式结论' : '查看关联问题'
+    group.set(q.id,{label,revision:event.revision})
+    links.set(source.commentId,group)
+  }
   const {rows,error,retry} = thread
   const byId = new Map(rows.map(row=>[row.id,row]))
+  const source=byId.get(quoting)
   const groups = new Map<string, typeof rows>()
   for(const row of rows) {
     const key=row.rootId || row.id
@@ -51,9 +79,19 @@ export function Discussion({thread,frozen}:{thread:Thread;frozen:boolean}) {
           回复 {parent.authorName} · {parent.body.slice(0,90)}
         </button>}
         <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{row.body}</p>
+        <div className="flex flex-wrap gap-x-4">
         {!frozen && <button type="button" className={styles.link} onClick={()=>thread.respond(row.id)}>回复</button>}
+        {[...(links.get(row.id)??[])].map(([questionId,link])=><button type="button" key={questionId} className={styles.link}
+          onClick={()=>{goToSource({questionId,requirementId:root.id,revision:link.revision});open(root)}}>
+          {link.label} · 第 {link.revision} 版
+        </button>)}
+        {allowed && <button type="button" className={styles.link} onClick={()=>quote(row.id)}>
+          {links.has(row.id)?'另提问题':'转为待确认事项'}
+        </button>}
+        </div>
       </div>
     </article>})}
+    {allowed && source && <QuoteDialog source={source} root={root} rows={rows} open={open} onClose={()=>quote('')}/>}
     {frozen ? <p className="py-3 text-xs text-muted">讨论已冻结，仍可查看历史评论。</p> : <Composer key={thread.reply} thread={thread}/>}
   </section>
 }

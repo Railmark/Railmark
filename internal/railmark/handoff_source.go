@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 )
 
 const liveSource = `select json_object('title',p.title,'implementation',p.implementation,'scope',p.scope,'acceptance',p.acceptance,
@@ -56,6 +57,9 @@ func validateHandoffs(ctx context.Context, tx *sql.Tx, body string) error {
 				return err
 			}
 		} else if err != sql.ErrNoRows {
+			return err
+		}
+		if err = validateCommentSources(ctx, tx, e, prev); err != nil {
 			return err
 		}
 		active := prev.Revision > 0 && prev.Status != "continued" && prev.Status != "canceled"
@@ -121,6 +125,58 @@ func validateRecipients(ctx context.Context, tx *sql.Tx, body string) error {
 	}
 	if bad {
 		return errors.New("交接成员已失效，请先转交")
+	}
+	return nil
+}
+
+func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous planningEvent) error {
+	for _, q := range event.Questions {
+		for _, old := range previous.Questions {
+			if old["id"] == q["id"] && (!reflect.DeepEqual(q["sources"], old["sources"]) || (event.Action != "submit" && !reflect.DeepEqual(old["clause"], q["clause"]))) {
+				return errors.New("原评论引用不能更换或移除")
+			}
+		}
+		if clause, ok := q["clause"].(string); ok && event.Action == "submit" {
+			var source struct{ Acceptance string }
+			if err := json.Unmarshal([]byte(event.Snapshot), &source); err != nil {
+				return err
+			}
+			matched := false
+			for _, line := range strings.Split(source.Acceptance, "\n") {
+				if strings.TrimSpace(line) == clause {
+					matched = true
+				}
+			}
+			if !matched {
+				return errors.New("验收引用已变化")
+			}
+		}
+		refs, exists := q["sources"]
+		if !exists {
+			continue
+		}
+		sources, ok := refs.([]any)
+		if !ok || len(sources) == 0 || q["impact"] == "" || q["impact"] == nil {
+			return errors.New("请核对原评论和适用范围")
+		}
+		if event.Action != "submit" {
+			continue
+		}
+		raw, err := json.Marshal(sources)
+		if err != nil {
+			return err
+		}
+		var count int
+		err = tx.QueryRowContext(ctx, `select count(distinct c.id) from json_each(?) j
+   join requirement_comments c on c.id=j.value->>'commentId' and c.requirement_id=j.value->>'requirementId'
+   join requirements r on r.id=c.requirement_id where coalesce(r.parent_id,r.id)=? and r.state<>'canceled'`,
+			string(raw), event.RequirementID).Scan(&count)
+		if err != nil {
+			return err
+		}
+		if count != len(sources) {
+			return errors.New("评论已失效或不属于该主需求")
+		}
 	}
 	return nil
 }

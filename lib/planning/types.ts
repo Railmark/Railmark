@@ -29,7 +29,14 @@ export interface Assignment {
   revision: number
 }
 
+export interface CommentSource {
+  requirementId: number
+  commentId: string
+}
+
 export interface Question {
+  clause?: string
+  sources?: CommentSource[]
   id: string
   revision: number
   answerState?: 'draft' | 'confirmed' | 'invalid' | 'empty'

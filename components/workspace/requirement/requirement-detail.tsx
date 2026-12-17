@@ -4,6 +4,7 @@ import { FileText, FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { scopeKey } from '../../../lib/cloud/scope'
+import { SourceNavigation } from '../discussion/sources'
 import { Jump, Discussion } from '../discussion/discussion'
 import { useDiscussion } from '../discussion/use-discussion'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -111,6 +112,7 @@ function DetailBody({
 
   return (
     <>
+      <SourceNavigation value={onOpenRequirement}>
       <DetailLayout queue={queue} onOpen={onOpenRequirement} aside={close => (
         <div className="min-w-0 space-y-3">
           <RequirementProperties requirement={requirement} version={version} editing={!!editing}
@@ -161,7 +163,7 @@ function DetailBody({
             </CardContent>
           </Card>
           <Separator isDecorative />
-          <Discussion thread={thread} frozen={released || requirement.state === 'canceled' || parent?.state === 'canceled'} />
+          <Discussion root={parent??requirement} thread={thread} frozen={released || requirement.state === 'canceled' || parent?.state === 'canceled'} />
           <Separator isDecorative />
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
@@ -196,6 +198,7 @@ function DetailBody({
           </Card>
         </div>}
       </DetailLayout>
+      </SourceNavigation>
       {!released && summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
       {!released && automating && <RequirementAutomation requirement={requirement} onClose={() => setAutomating(false)} />}
       {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => {
