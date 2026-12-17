@@ -95,6 +95,10 @@ export async function checkRelease(versionId: number, requirements: Requirement[
           continue
         }
       }
+      if (!link.branch?.trim()) {
+        add('unchecked', '需求未绑定开发分支')
+        continue
+      }
       const base = link.baseBranch || project?.defaultBaseBranch || ''
       try {
         if (!checked.has(id)) checked.set(id, GitOps.inspectGit(gitScope(), projectId, id, path))
@@ -122,6 +126,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
         if (!s.branch || !s.head) risks.push('未检出有效分支')
         if (link.branch && s.branch !== localBranchName(link.branch))
           risks.push('当前 ' + s.branch + '，需求绑定 ' + link.branch)
+        if (s.upstream && !s.trackingKnown) risks.push('无法核实上游分支 ' + s.upstream)
         if (s.ahead || s.behind) risks.push('本地与上游进度不同')
         if (delivery.unmergedCount) {
           facts.unmerged++

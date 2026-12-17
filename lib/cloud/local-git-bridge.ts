@@ -13,7 +13,7 @@ import {
   type LocalDirectoryOption,
   type Resolution,
 } from './git-resolution'
-import { normalizeGitRemote } from './git-remote'
+import { gitBindingKey } from './git-remote'
 import { isDesktopRuntime } from './runtime'
 import { ensureCurrent, generation, scopeKey } from './scope'
 import { useTeamStore } from './team-store'
@@ -71,8 +71,8 @@ export function clearManualCloudBinding(teamId: number, id: number) {
 }
 
 export function matchLocalDirectory(remote: string, dirs: Directory[], manual = 0): CloudLocalBinding | null {
-  const key = normalizeGitRemote(remote)
-  const matches = dirs.filter((d) => (manual > 0 ? d.id === manual : !!key && normalizeGitRemote(d.remote) === key))
+  const key = gitBindingKey(remote)
+  const matches = dirs.filter((d) => (manual > 0 ? d.id === manual : !!key && gitBindingKey(d.remote) === key))
   return matches.length === 1 ? { directory: matches[0], source: manual > 0 ? 'manual' : 'remote' } : null
 }
 
