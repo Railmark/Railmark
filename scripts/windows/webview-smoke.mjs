@@ -1,5 +1,6 @@
 import { spawn, execFileSync } from 'node:child_process'
 import { createServer } from 'node:net'
+import { resolve } from 'node:path'
 import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
@@ -45,9 +46,17 @@ try {
   }
   await button(title).click()
   await page.locator('#comment-input').waitFor()
-  const second = spawn(exe, [], { env })
+  const current = await page.evaluate(() => window.mygo.windowId)
+  await page.evaluate(() => { void window.mygo.window.minimize() })
+  await page.waitForFunction(() => !window.mygo.windowActive, null, { polling: 100 })
+  // Start the portable binary against the installed app's data, without a usable temp socket.
+  const missing = resolve(process.env.RAILMARK_LOCAL, '不存在', 'temp')
+  const second = spawn(resolve('dist/windows/x64/Railmark.exe'), [], { env: { ...env, TEMP: missing, TMP: missing } })
   const [code] = await once(second, 'exit', { signal: AbortSignal.timeout(10000) })
   assert.equal(code, 0)
+  await page.waitForFunction(id => window.mygo.windowId === id && window.mygo.windowActive &&
+    document.visibilityState === 'visible', current, { polling: 100 })
+  await page.locator('#comment-input').waitFor()
   await browser.close()
   execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     'if (!(Get-Process -Id ' + app.pid + ').CloseMainWindow()) {exit 1}'])

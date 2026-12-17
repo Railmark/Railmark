@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"railmark/internal/automation"
+	"railmark/internal/instance"
 )
 
 func main() {
@@ -32,40 +33,58 @@ func main() {
 	if generate == "." || generate == "mygo-git.ts" {
 		mygo.Bind(&GitOps{desk: service})
 	}
-	var win *mygo.Window
-	if windowsDesktop {
-		if !mygo.App.RequestSingleInstanceLock() {
+	var lock *instance.Lock
+	var lockErr error
+	if windowsDesktop && os.Getenv("MYGO_GENERATE") == "" {
+		service.spaces.dir, lockErr = desktopData()
+		if lockErr == nil {
+			lock, lockErr = instance.Acquire(service.spaces.dir)
+		}
+		if lockErr == nil && lock == nil {
 			return
 		}
-		mygo.App.OnSecondInstance(func([]string, string) {
-			if win != nil && !win.IsDestroyed() {
-				showMainWindow(win)
-				win.Focus()
-			}
-		})
+		if lock != nil {
+			defer func() {
+				if err := lock.Close(); err != nil {
+					log.Print(err)
+				}
+			}()
+		}
 	}
 	mygo.App.WhenReady(func() {
 		if windowsDesktop {
+			if lockErr != nil || lock == nil {
+				startupFailure(fmt.Sprintf("无法独占本地资料，请检查目录权限或正在运行的实例。%v", lockErr))
+				return
+			}
 			if issue := webViewIssue("windows", mygo.WebViewAvailable()); issue != "" {
 				startupFailure(issue)
 				return
 			}
 		}
-		data, err := desktopData()
-		if err == nil {
+		if !windowsDesktop {
+			data, err := desktopData()
+			if err != nil {
+				startupFailure(fmt.Sprintf("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", err))
+				return
+			}
 			service.spaces.dir = data
 		}
-		if err != nil {
-			startupFailure(fmt.Sprintf("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", err))
-			return
-		}
 		mygo.App.OnQuit(func() { service.spaces.close() })
-		win = createDesktopWindow()
+		win := createDesktopWindow()
 		if win == nil {
 			return
 		}
 		if windowsDesktop {
 			watchFirstLoad(win)
+			lock.Listen(func() {
+				mygo.RunOnMain(func() {
+					if !win.IsDestroyed() {
+						showMainWindow(win)
+						win.Focus()
+					}
+				})
+			})
 		}
 		setupTray(win, service)
 	})
