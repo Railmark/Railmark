@@ -47,3 +47,48 @@ it('rejects a desktop read that arrives after the team changes', async () => {
   expect(useTeamStore.getState().actors).toEqual(old.actors)
   useTeamStore.setState(old)
 })
+
+it('retains departures, identity and squad removal across later roster edits', async () => {
+  const { useTeamStore } = await import('../../lib/cloud/team-store')
+  const { syncRoster } = await import('../../lib/planning/roster')
+  const { startProfile } = await import('../../lib/cloud/desktop-profile')
+  const snap = initialLocalTeam()
+  snap.teams[0].spaceKey = crypto.randomUUID()
+  const profile = crypto.randomUUID()
+  vi.spyOn(Desk, 'startProfile').mockResolvedValue(JSON.stringify({ ...snap, profile, revision: 1 }))
+  vi.spyOn(Desk, 'saveProfile').mockImplementation(async raw => {
+    const data = JSON.parse(raw)
+    return JSON.stringify({ ...data, revision: data.revision + 1 })
+  })
+  await startProfile('open', profile)
+  await useTeamStore.getState().bootstrap()
+  const member = snap.actors[0].id
+  syncRoster({ [member]: { displayName: '旧成员', enabled: false } })
+  await useTeamStore.getState().addPlaceholderMember('小陈')
+  expect(useTeamStore.getState().actors.find(a => a.id === member)).toMatchObject({ displayName: '旧成员', enabled: false })
+  expect(useTeamStore.getState().squads[0].actorIds).not.toContain(member)
+})
+
+it('serializes rapid selections against the latest saved revision with no storage quota', async () => {
+  const { startProfile } = await import('../../lib/cloud/desktop-profile')
+  const { useTeamStore } = await import('../../lib/cloud/team-store')
+  const snap = initialLocalTeam()
+  const profile = crypto.randomUUID()
+  snap.teams[0].spaceKey = crypto.randomUUID()
+  for (const id of [108, 201]) snap.teams.push({ ...snap.teams[0], id, name: String(id), spaceKey: crypto.randomUUID() })
+  vi.spyOn(Desk, 'startProfile').mockResolvedValue(JSON.stringify({ ...snap, profile, revision: 1 }))
+  const writes: number[] = []
+  vi.spyOn(Desk, 'saveProfile').mockImplementation(async raw => {
+    const data = JSON.parse(raw)
+    if (data.revision !== writes.length + 1) throw Error('old revision')
+    writes.push(data.activeTeamId)
+    return JSON.stringify({ ...data, revision: data.revision + 1 })
+  })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError') })
+  await startProfile('open', profile)
+  await useTeamStore.getState().bootstrap()
+  const { selectTeam } = useTeamStore.getState()
+  await Promise.all([selectTeam(108), selectTeam(201)])
+  expect(writes.at(-1)).toBe(201)
+  expect(useTeamStore.getState().activeTeamId).toBe(201)
+})

@@ -1,3 +1,4 @@
+import { rememberProfiles } from '../cloud/desktop-profile'
 import { useTeamStore } from '../cloud/team-store'
 import type { TeamActor } from '../cloud/types'
 import type { Command } from './types'
@@ -18,6 +19,7 @@ export function rosterPatch(profiles: Profiles, cmd: Command) {
 export function syncRoster(profiles?: Profiles) {
   if (!profiles || !Object.keys(profiles).length) return
   const { activeTeamId, actors, squads, invites } = useTeamStore.getState()
+  rememberProfiles(activeTeamId, profiles)
   const update = (actor: TeamActor) => (actor.teamId === activeTeamId ? { ...actor, ...profiles[actor.id] } : actor)
   const keep = (id: number) => profiles[id]?.enabled !== false
   const clean = (s: (typeof squads)[number]) => (s.teamId === activeTeamId ? { ...s, actorIds: s.actorIds.filter(keep) } : s)

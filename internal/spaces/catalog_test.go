@@ -195,3 +195,34 @@ func TestReplacedDatabaseAndDuplicateSquads(t *testing.T) {
 		t.Fatal("database identity ignored")
 	}
 }
+
+func TestRepairMissingOrBrokenCatalogEntry(t *testing.T) {
+	dir := t.TempDir()
+	p, err := Create(dir, sample("小林"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Rename(filepath.Join(dir, "railmark-catalog.sqlite3"), filepath.Join(dir, "old.catalog")); err != nil {
+		t.Fatal(err)
+	}
+	for attempt := 0; attempt < 2; attempt++ {
+		choices, _, err := List(dir)
+		if err != nil || len(choices) != 1 || !choices[0].Recoverable || choices[0].Profile != p.Profile {
+			t.Fatal(choices, err)
+		}
+		recovered, err := Repair(dir, p.Profile)
+		if err != nil || recovered.Key(108) != p.Key(108) {
+			t.Fatal(err)
+		}
+		if attempt == 0 {
+			db, err := catalog(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = db.Exec("UPDATE profiles SET snapshot='{'"); err != nil {
+				t.Fatal(err)
+			}
+			db.Close()
+		}
+	}
+}

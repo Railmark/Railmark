@@ -43,45 +43,6 @@ func legacyFiles(dir string) (map[int64]string, error) {
 	return files, nil
 }
 
-func List(dir string) ([]Choice, bool, error) {
-	db, err := catalog(dir)
-	if err != nil {
-		return nil, false, err
-	}
-	defer db.Close()
-	rows, err := db.Query("SELECT id,created,snapshot,coalesce(legacy,0) FROM profiles ORDER BY created")
-	if err != nil {
-		return nil, false, err
-	}
-	defer rows.Close()
-	choices := []Choice{}
-	var imported bool
-	for rows.Next() {
-		var c Choice
-		var snapshot string
-		var s Snapshot
-		var legacy bool
-		if err := rows.Scan(&c.Profile, &c.Created, &snapshot, &legacy); err != nil {
-			return nil, false, err
-		}
-		if json.Unmarshal([]byte(snapshot), &s) != nil {
-			return nil, false, mismatch
-		}
-		names := []string{}
-		for _, t := range s.Teams {
-			names = append(names, t.Name)
-		}
-		c.Names = strings.Join(names, "、")
-		choices = append(choices, c)
-		imported = imported || legacy
-	}
-	if err := rows.Err(); err != nil {
-		return nil, false, err
-	}
-	files, err := legacyFiles(dir)
-	return choices, !imported && len(files) > 0, err
-}
-
 func original(path string) (*sql.DB, error) {
 	p := filepath.ToSlash(path)
 	if !strings.HasPrefix(p, "/") {
@@ -102,13 +63,16 @@ func original(path string) (*sql.DB, error) {
 }
 
 // Recovery never passes a browser roster to an old database. Read SQLite's
-// own rows, including disabled members. A cache match may restore UI metadata.
+// own rows, including disabled members.
 func history(path string, id int64, s *Snapshot) error {
 	db, err := original(path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
+	if err := reserveHistory(db, s); err != nil {
+		return err
+	}
 	for _, v := range []struct {
 		name string
 		out  *[]raw
@@ -175,53 +139,10 @@ func Recover(dir, cache string) (Snapshot, error) {
 			return Snapshot{}, err
 		}
 	}
-	var hint Snapshot
-	if json.Unmarshal([]byte(cache), &hint) == nil {
-		hint.Profile = s.Profile
-		if validate(hint, nil) == nil && sameRoster(s, hint) {
-			s.Teams = hint.Teams
-			s.Invites, s.Workflows = hint.Invites, hint.Workflows
-			s.Next = max(hint.Next, s.Next)
-			s.Active = hint.Active
-		}
+	// Never attribute a legacy database to a browser team by matching
+	// numbers, display names, or starter rosters. Only restore the selected tab.
+	if active, err := strconv.ParseInt(cache, 10, 64); err == nil && files[active] != "" {
+		s.Active = active
 	}
 	return persist(dir, s, nil, files)
-}
-
-func sameRoster(a, b Snapshot) bool {
-	if len(a.Teams) != len(b.Teams) {
-		return false
-	}
-	for _, t := range a.Teams {
-		match := false
-		for _, x := range b.Teams {
-			if t.ID == x.ID && x.SpaceKey == "" {
-				match = true
-			}
-		}
-		if !match {
-			return false
-		}
-	}
-	for i, list := range [][]raw{a.Actors, a.Squads} {
-		other := [][]raw{b.Actors, b.Squads}[i]
-		if len(list) != len(other) {
-			return false
-		}
-		if i == 0 && len(list) == 0 {
-			return false
-		}
-		m, _ := entities(other)
-		for _, v := range list {
-			var e entity
-			if json.Unmarshal(v, &e) != nil {
-				return false
-			}
-			x := m[e.ID]
-			if e.TeamID != x.TeamID || e.UserID != x.UserID || e.Kind != x.Kind || e.DisplayName != x.DisplayName {
-				return false
-			}
-		}
-	}
-	return true
 }
