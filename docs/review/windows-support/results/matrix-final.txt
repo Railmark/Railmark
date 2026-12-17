@@ -1,0 +1,22 @@
+npm notice run railmark@0.1.2 test:windows
+npm notice run node tests/browser/discussion-e2e.mjs --windows
+Reviewing 1366x768-100
+Reviewing 1920x1080-100
+Reviewing 1920x1080-125
+Reviewing 1920x1080-150
+Reviewing 2560x1440-125
+Reviewing 2560x1440-150
+Reviewing 3840x2160-175
+Reviewing 3840x2160-200
+Reviewing 1440x900-css
+Reviewing 1280x720-css
+Reviewing 1024x768-css
+Reviewing 900x650-css
+Reviewing 840x590-css
+Reviewing 390x844-css
+Reviewing 320x700-css
+Viewport passed 1440 900
+Viewport passed 1280 720
+Viewport passed 390 844
+Viewport passed 320 700
+Draft, mention, reply, two citations, draft answer, return, revise, confirm, continue, two-way links and concurrent tabs passed

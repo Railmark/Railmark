@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-Railmark 是面向 macOS 的**本地版本、需求与 Git 工作台**（Go + MyGo + SQLite），并配套**可选的云端团队与多 Bot 控制面**（Next.js 静态导出 + Vercel + Supabase）。产品聚焦版本排期、需求交付、本地 Git 分支核对与本地 CLI Bot 编排——刻意不做聊天室与 Wiki。
+Railmark 是面向 macOS 的**本地版本、需求与 Git 工作台**，提供 Windows x64 候选构建（Go + MyGo + SQLite），并配套**可选的云端团队与多 Bot 控制面**（Next.js 静态导出 + Vercel + Supabase）。产品聚焦版本排期、需求交付、本地 Git 分支核对与本地 CLI Bot 编排——刻意不做聊天室与 Wiki。
 
 ---
 
@@ -30,10 +30,10 @@ Railmark 是面向 macOS 的**本地版本、需求与 Git 工作台**（Go + My
 - **需登录的网页链接**（如云效需求）：优先通过沙箱外的 **Ego Lite**（`ego-browser`）读取——每次新开临时任务空间等待页面渲染后提取正文并自动关闭，直接复用你在 Ego Lite 中的登录态，无需配置令牌；若页面要求登录，会直接提示先在 Ego Lite 中登录而不再转交 CLI。
 - **公开网页兜底**：当 Ego Lite 未安装或未能读取时，再交给 **AI 设置** 中选定的 CLI 读取公开网页（Codex 加载 `~/.codex/config.toml` 中的 MCP 服务器并开启联网搜索、不开放 shell；Claude Code 加载用户配置与 MCP，仅开放内置 `WebFetch` 与 `WebSearch`）。两种方式都失败时会分别给出错误原因，也可改用 **粘贴正文**。
 - **启动与环境诊断**：顶部 **网页读取** 设置页会展示 Ego Lite 就绪状态、安装指引与「重新检测」；**AI 设置** 会自动检测本机 CLI（默认使用已登录的 [Codex CLI](https://learn.chatgpt.com/docs/non-interactive-mode)，[Claude Code](https://code.claude.com/docs/en/settings) 沿用用户配置与 `ANTHROPIC_*` 网关；从 Finder 启动时也会检测 Homebrew、`~/.local/bin` 与 ChatGPT.app 自带的 Codex）。
-- **独立副本 CLI 代码自动化**：需求保存后，从详情页打开 **CLI 自动化**，选择已绑定本地开发分支的关联项目即可在独立副本中执行修改；结果页展示基准提交与变更文件，并支持在 Finder 中打开副本核查，测试、提交与推送均由你核查后自主执行。
+- **独立副本 CLI 代码自动化**：需求保存后，从详情页打开 **CLI 自动化**，选择已绑定本地开发分支的关联项目即可在独立副本中执行修改；结果页展示基准提交与变更文件，并支持在系统文件管理器中打开副本核查，测试、提交与推送均由你核查后自主执行。
 
 ### 5. 三种运行模式
-- **macOS 桌面端（本地模式）**：原生 MyGo 桌面外壳，数据存储在本地 SQLite，提供完整的本地 Git 与 CLI 自动化能力。
+- **桌面端（本地模式）**：原生 MyGo 桌面外壳，数据存储在本地 SQLite，提供完整的本地 Git 与 CLI 自动化能力。
 - **云端团队模式（Supabase）**：通过 Supabase Auth、Postgres 与 RLS 同步团队、小团队、成员、Bot、编排流、版本、项目、需求与日志。
 - **Web 预览模式（Vercel / 浏览器）**：纯静态 Next.js 导出产物，未登录时使用浏览器 `localStorage` 本地存储兜底运行，登录后可无缝切换至云端团队。
 
@@ -52,7 +52,8 @@ Railmark 是面向 macOS 的**本地版本、需求与 Git 工作台**（Go + My
 
 ### 环境要求
 - **Web 模式**：Node.js `>= 22`、npm
-- **macOS 桌面端**：macOS（Apple Silicon / Darwin）、Go `>= 1.27.3`、Node.js `>= 22`、本机 `git`
+- **macOS 桌面端**：macOS（Apple Silicon / Darwin）、Go `>= 1.27.3`、Node.js `>= 22.6`、本机 `git`
+- **Windows x64 候选版**：目标为 Windows 10/11，需要 WebView2 Runtime，本地 Git 操作需要 Git for Windows。正式验收待完成，详见 [Windows 构建与安装](docs/windows.md)和[验证矩阵](docs/review/windows-support/compatibility-matrix.md)。
 
 ### Web 本地开发（浏览器 / 云端模式）
 
@@ -64,7 +65,7 @@ npm run dev:web
 
 启动后访问 `http://127.0.0.1:3419`。不配置 `.env.local` 时会自动降级为浏览器本地存储模式运行。
 
-### macOS 桌面端开发（完整本地 Git 与 CLI 能力）
+### 桌面端开发（完整本地 Git 与 CLI 能力）
 
 ```sh
 npm ci
@@ -76,10 +77,15 @@ npm run dev
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `npm run dev` | 启动 macOS MyGo 桌面端开发模式 |
+| `npm run dev` | 启动 MyGo 桌面端开发模式 |
 | `npm run dev:web` | 在 `127.0.0.1:3419` 启动 Next.js 开发服务 |
 | `npm run generate` | 重新生成 MyGo TypeScript 绑定文件（`lib/mygo*.ts`） |
 | `npm run build` | 打包 Apple Silicon macOS DMG 安装镜像（`build/darwin-arm64/`） |
+| `npm run build:mac` | 沿用现有 macOS 构建入口 |
+| `npm run build:windows` | 构建静态资源和 x64 桌面程序 |
+| `npm run package:windows` | 在 `dist/windows/x64/` 生成应用、NSIS 安装包、ZIP、元数据和 SHA-256 |
+| `npm run verify:windows` | 复核程序内嵌提交、PE 资源、压缩包和摘要 |
+| `npm run test:windows` | 在无云静态导出上运行 Chromium 布局与交互回归 |
 | `npm run build:web` | 导出前端静态产物到 `out/` |
 | `npm run check:source` | 检查全部源码文件是否满足 `<= 300` 行限制 |
 | `npm run typecheck` | 执行 `tsc --noEmit` 类型检查 |
@@ -133,6 +139,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
 
 ## 打包与 CI
 
+- **本地打包 Windows**　在安装 NSIS 后依次执行 `npm ci`、`npm run generate`、`npm run package:windows`。核对可信来源的摘要后，以当前用户运行安装程序。覆盖前请退出 Railmark，卸载默认保留数据。
 - **本地打包 macOS 安装包**：
   ```sh
   npm run build
@@ -140,7 +147,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
   Apple Silicon 安装镜像生成在 `build/darwin-arm64/`。打开 DMG 后将 `Railmark.app` 拖入「应用程序」即可。
 - **GitHub Actions（`.github/workflows/ci.yml`）**：
   - 每次 `push` 和 `pull_request` 会在 `ubuntu-latest` 上运行 `npm run ci` 与 `npm run build:web`（本地 `npm run ci` 不包含前端构建，不会覆盖本机 `out/`）。
-  - 在仓库 **Actions → CI → Run workflow** 手动触发 `workflow_dispatch`，即可在 `macos-15` 上构建并下载 `railmark-darwin-arm64` DMG 产物。
+  - Windows 同步执行原生检查。手动打开 **Actions → CI → Run workflow**，选择 `windows-x64`（默认）、`macos-arm64` 或 `both`。成功后在该次运行下载相应的 `railmark-windows-x64-unsigned` 或 `railmark-darwin-arm64` 附件。工作流不发布 Release。
 
 ---
 

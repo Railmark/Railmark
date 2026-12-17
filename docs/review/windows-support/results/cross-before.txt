@@ -1,0 +1,5 @@
+# railmark/internal/automation/cli
+internal/automation/cli/command.go:109:41: unknown field Setpgid in struct literal of type syscall.SysProcAttr
+internal/automation/cli/command.go:111:21: undefined: syscall.Kill
+# railmark/internal/railmark
+internal/railmark/git_catalog.go:40:31: undefined: syscall.Stat_t

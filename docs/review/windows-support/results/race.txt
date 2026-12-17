@@ -1,0 +1,3 @@
+ok  	railmark	9.027s
+ok  	railmark/internal/railmark	6.695s
+ok  	railmark/internal/gitops	2.409s

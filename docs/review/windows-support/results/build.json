@@ -1,0 +1,30 @@
+{
+  "product": "Railmark",
+  "version": "0.1.2",
+  "publisher": "Wipclub",
+  "arch": "x64",
+  "platform": "windows",
+  "signature": "unsigned",
+  "commit": "c2915901763a93a87fae3c18a97c4cde14ff23c0",
+  "modified": true,
+  "go": "go1.27.3",
+  "mygo": "v0.9.1",
+  "builtAt": "2026-12-17T08:24:59.957Z",
+  "artifacts": [
+    {
+      "name": "Railmark.exe",
+      "bytes": 38322176,
+      "sha256": "7d68df6c5fdb40b678e02c8c2393db01dd7530da48df07cb2813657a8cd3e09a"
+    },
+    {
+      "name": "Railmark-0.1.2-windows-x64-setup.exe",
+      "bytes": 9738574,
+      "sha256": "7a8e8b910bd471ba9c792d67a06e46954a77fa9818b9209835300d9be2848549"
+    },
+    {
+      "name": "Railmark-0.1.2-windows-x64.zip",
+      "bytes": 12943529,
+      "sha256": "9e75be93b0c3d75ac90f011b1e7d0648d550defb6284de811f968a6657e5e64a"
+    }
+  ]
+}

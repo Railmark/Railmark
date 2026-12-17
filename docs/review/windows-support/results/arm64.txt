@@ -1,0 +1,15 @@
+
+  MyGo!!!!! v0.9.1  build
+
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  3.6s
+  ○ Compiling windows/arm64
+  ✓ Compiled windows/arm64  15.3s
+  • Copied 3 resources next to the executable
+
+  ✓ Built Railmark 0.1.2 in 19.2s
+
+    build/windows-arm64/
+      Railmark.exe    34.2 MB
+
+build/windows-arm64/Railmark.exe: PE32+ executable (GUI) Aarch64, for MS Windows

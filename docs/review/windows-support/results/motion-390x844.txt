@@ -1,0 +1,34 @@
+动效检查 · local static export · 390x844
+首屏：4 个动画，出场共 160ms；循环动画 0 个
+滚动：触发 0 个动画（淡入类 0 处）
+体检：找到弹层触发器 7 个（实际打开 2 个）、标签页 0 组、折叠面板 0 个、首屏按钮 5 个
+  · 打开导航菜单 → div.drawer__backdrop.drawer__backdrop--opaque：进场 250ms，离场 200ms
+  · 工作区设置 (⌘,) → div.tabs__indicator：进场 脚本驱动约 1200ms，离场 未能关闭
+  可选验收草稿：motion-plan.draft.json
+
+! 用了 transition: all，会把颜色、尺寸、布局一起过渡，容易卡顿和误触发；只写真正会变的属性
+    · .list-box-item__indicator [data-slot="list-box-item-indicator--checkmark"]
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--checkmark"])
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--dot"])
+    · .slider .slider__thumb::after
+    · .checkbox [data-slot="checkbox-default-indicator--checkmark"]
+! 大块容器或 iframe 在直接过渡 width/height/top/left，会逐帧重排或露白边；改用 transform、opacity 或 clip-path
+    · .error-message：height
+    · .field-error：height
+    · .accordion__panel：height
+    · .disclosure__content：height
+    · .tabs__indicator：width、height
+    · .color-area__thumb：width、height
+    · 另有 4 处
+! 这些弹层的进出场由脚本逐帧驱动，不进浏览器动画接口；请直接打开逐帧图确认手感与减少动态效果
+    · 工作区设置 (⌘,)（div.tabs__indicator）：进场约 1200ms，离场约 0ms
+! 这些菜单或气泡离触发它的按钮太远，看不出是谁打开的
+    · 工作区设置 (⌘,)（div.tabs__indicator）：相距 247px
+! 这些弹层按 Esc 关不掉
+    · 工作区设置 (⌘,)（div.tabs__indicator）
+! 首屏这些按钮按下时没有任何变化
+    · 新建业务线
+    · 新建版本
+    · 新建业务线
+    · 新建版本
+    · 去项目库导入

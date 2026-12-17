@@ -1,0 +1,48 @@
+npm notice run railmark@0.1.2 build:mac
+npm notice run npm run build
+npm notice run railmark@0.1.2 build
+npm notice run go tool mygo build -platform darwin/arm64
+
+  MyGo!!!!! v0.9.1  build
+
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  1.4s
+  ○ Building the frontend
+  web │ npm notice run railmark@0.1.2 build:web
+  web │ npm notice run next build
+  web │ ▲ Next.js 16.4.6 (Turbopack)
+  web │ ✓ Running next.config.ts took 12ms
+  web │
+  web │   Creating an optimized production build ...
+  web │ ✓ Compiled successfully in 246ms
+  web │   Running TypeScript ...
+  web │   Finished TypeScript in 1471ms ...
+  web │   Collecting page data using 5 workers ...
+  web │   Generating static pages using 5 workers (0/4) ...
+  web │   Generating static pages using 5 workers (1/4)
+  web │   Generating static pages using 5 workers (2/4)
+  web │   Generating static pages using 5 workers (3/4)
+  web │ ✓ Generating static pages using 5 workers (4/4) in 337ms
+  web │   Finalizing page optimization ...
+  web │
+  web │ Route (app)
+  web │ ┌ ○ /
+  web │ ├ ○ /_not-found
+  web │ └ ○ /icon.svg
+  web │
+  web │
+  web │ ○  (Static)  prerendered as static content
+  web │
+  ✓ Built the frontend  2.6s
+  ○ Compiling darwin/arm64
+  ✓ Compiled darwin/arm64  3.5s
+  ○ Signing Railmark.app
+  ✓ Signed Railmark.app  37ms
+  ○ Creating railmark-0.1.2-arm64.dmg
+  ✓ Created railmark-0.1.2-arm64.dmg  5.1s
+
+  ✓ Built Railmark 0.1.2 in 13.2s
+
+    build/darwin-arm64/
+      Railmark.app                36.1 MB
+      railmark-0.1.2-arm64.dmg    10.3 MB
