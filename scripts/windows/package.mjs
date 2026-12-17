@@ -8,8 +8,9 @@ import { appIcon } from './resources.mjs'
 const { version, author: publisher } = JSON.parse(readFileSync('package.json', 'utf8'))
 if (!/^\d+\.\d+\.\d+$/.test(version) || version.split('.').some(v => +v > 65535)) throw Error('Expected numeric PE version')
 const windows = process.platform === 'win32'
-const dir = resolve('dist/windows/x64')
-const prefix = 'Railmark-' + version + '-windows-x64'
+const testOnly = process.argv.includes('--test-only')
+const dir = resolve('dist/windows', testOnly ? 'test-x64' : 'x64')
+const prefix = 'Railmark-' + version + '-windows-x64' + (testOnly ? '-test' : '')
 const setup = prefix + '-setup.exe', archive = prefix + '.zip'
 const app = 'Railmark.exe', meta = 'build.json'
 const files = [app, setup, archive, meta]
@@ -18,7 +19,7 @@ const run = (file, args, cwd = dir, options = {}) => execFileSync(file, args, {
 })
 const hash = name => createHash('sha256').update(readFileSync(join(dir, name))).digest('hex')
 const sums = () => files.map(name => hash(name) + '  ' + name + '\n').join('')
-const tool = process.env.RAILMARK_SIGN_TOOL
+const tool = testOnly ? undefined : process.env.RAILMARK_SIGN_TOOL
 
 function provenance() {
   const data = JSON.parse(run('go', ['version', '-m', '-json', app]))
@@ -67,6 +68,7 @@ function pack() {
     run('tar', ['-a', '-cf', archive, app])
     const metadata = {
       product: 'Railmark', version, publisher, arch: 'x64', platform: 'windows',
+      channel: testOnly ? 'isolated-test' : tool ? 'signed-candidate' : 'unsigned-candidate',
       signature: tool ? 'verified-app-and-setup' : 'unsigned',
       ...provenance(), builtAt: new Date().toISOString(), artifacts: artifacts(),
     }
@@ -82,6 +84,7 @@ function verify() {
   const info = JSON.parse(readFileSync(join(dir, meta)))
   for (const [key, value] of Object.entries(provenance())) assert.equal(info[key], value, key)
   assert.deepEqual(info.artifacts, artifacts())
+  assert.equal(info.channel, testOnly ? 'isolated-test' : info.signature === 'unsigned' ? 'unsigned-candidate' : 'signed-candidate')
   if (info.platform !== 'windows' || info.product !== 'Railmark' || info.version !== version || info.arch !== 'x64' || info.publisher !== publisher) throw Error('Invalid build metadata')
   appIcon(join(dir, app), version, publisher)
   const installer = readFileSync(join(dir, setup))
