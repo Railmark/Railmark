@@ -22,11 +22,26 @@ type Scanner interface {
 }
 
 func Open(path string) (*sql.DB, error) {
+	return OpenRegistered(path, "", 0)
+}
+
+func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
+	if key != "" {
+		var match int
+		err = db.QueryRow("SELECT count(*) FROM desktop_space WHERE space_key=? AND team_id=?", key, id).Scan(&match)
+		if err != nil || match != 1 {
+			db.Close()
+			if err != nil {
+				return nil, fmt.Errorf("无法校验工作区身份：%w", err)
+			}
+			return nil, fmt.Errorf("数据库与工作区登记身份不符")
+		}
+	}
 
 	for _, pragma := range []string{"PRAGMA busy_timeout = 4000", "PRAGMA journal_mode = WAL"} {
 		if _, err := db.Exec(pragma); err != nil {

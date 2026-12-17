@@ -1,6 +1,7 @@
 'use client'
 
-import { Desk, type Directory, type Project } from '../mygo'
+import { openDesktopSpace } from './desktop-profile'
+import type { Directory, Project } from '../mygo'
 import { GitOps, type GitBinding } from '../mygo-git'
 import { resetDeliveryGit } from '../delivery-git'
 import {
@@ -160,7 +161,7 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
       throw new Error('工作区或仓库绑定已更新，请重试')
   }
   valid()
-  await Desk.selectSpace(1)
+  await openDesktopSpace(1, valid)
   valid()
   let rows: LocalDirectoryOption[]
   try {

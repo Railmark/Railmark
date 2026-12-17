@@ -1,3 +1,4 @@
+import { openDesktopSpace } from '../cloud/desktop-profile'
 import { configureLocal } from '../cloud/local-git-bridge'
 import { Desk, type SaveRequirementInput, type Workspace } from '../mygo'
 import { useTeamStore } from '../cloud/team-store'
@@ -10,12 +11,12 @@ import type { Command, Goal, Planning } from './types'
 type Local = Workspace & { planning: Planning & { profiles: Profiles } }
 export async function desktopRead() {
   const token = generation()
-  const { activeTeamId: id, actors, squads } = useTeamStore.getState()
-  await Desk.selectSpace(id)
+  const { activeTeamId: id } = useTeamStore.getState()
+  const key = await openDesktopSpace(id, () => ensureCurrent(token))
   ensureCurrent(token)
   await configureLocal(id)
   ensureCurrent(token)
-  const raw: Local = JSON.parse(await Desk.readPlanning(id, JSON.stringify({ actors, squads })))
+  const raw: Local = JSON.parse(await Desk.readPlanning(id, key))
   ensureCurrent(token)
   // An older desktop process may still be serving JSON aggregates as strings.
   const planning = raw.planning

@@ -3,19 +3,19 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
-	"path/filepath"
 	"sync"
 
 	"railmark/internal/railmark"
+	"railmark/internal/spaces"
 )
 
 type localSpaces struct {
-	mu     sync.Mutex
-	dir    string
-	stores map[int64]*railmark.Store
-	active int64
+	mu      sync.Mutex
+	dir     string
+	stores  map[int64]*railmark.Store
+	active  int64
+	profile spaces.Snapshot
 }
 
 func (s *localSpaces) close() {
@@ -28,6 +28,7 @@ func (s *localSpaces) close() {
 	}
 	s.stores = nil
 	s.active = 0
+	s.profile = spaces.Snapshot{}
 }
 
 func (d *Desk) current() *railmark.Store {
@@ -37,22 +38,21 @@ func (d *Desk) current() *railmark.Store {
 	return s.stores[s.active]
 }
 
-func (d *Desk) SelectSpace(id int64) error {
+func (d *Desk) SelectSpace(id int64, key string) error {
 	s := &d.spaces
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if id < 1 {
-		return errors.New("无效的本地空间")
+	return s.selectLocked(id, key)
+}
+func (s *localSpaces) selectLocked(id int64, key string) error {
+	if key == "" || s.profile.Key(id) != key {
+		return errors.New("工作区身份不匹配，已阻止切换")
 	}
 	if s.stores == nil {
 		s.stores = map[int64]*railmark.Store{}
 	}
 	if s.stores[id] == nil {
-		name := "railmark.sqlite3"
-		if id != 1 {
-			name = fmt.Sprintf("railmark-team-%d.sqlite3", id)
-		}
-		store, err := railmark.Open(filepath.Join(s.dir, name))
+		store, err := spaces.Open(s.dir, s.profile, id, key)
 		if err != nil {
 			return err
 		}
@@ -72,12 +72,18 @@ func (d *Desk) space(id int64) (*railmark.Store, error) {
 	return s.stores[id], nil
 }
 
-func (d *Desk) ReadPlanning(ctx context.Context, teamID int64, roster string) (string, error) {
-	store, err := d.space(teamID)
+func (d *Desk) ReadPlanning(ctx context.Context, teamID int64, key string) (string, error) {
+	s := &d.spaces
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.active != teamID || key == "" || s.profile.Key(teamID) != key || s.stores[teamID] == nil {
+		return "", errors.New("本地空间已切换")
+	}
+	roster, err := s.profile.Roster(teamID)
 	if err != nil {
 		return "", err
 	}
-	return store.ReadPlanning(ctx, roster)
+	return s.stores[teamID].ReadPlanning(ctx, roster)
 }
 func (d *Desk) CommitPlanning(ctx context.Context, teamID int64, body string) error {
 	store, err := d.space(teamID)

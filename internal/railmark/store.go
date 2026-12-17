@@ -16,7 +16,11 @@ type Store struct {
 }
 
 func Open(path string) (*Store, error) {
-	db, err := sqlite.Open(path)
+	return OpenRegistered(path, "", 0)
+}
+
+func OpenRegistered(path, key string, id int64) (*Store, error) {
+	db, err := sqlite.OpenRegistered(path, key, id)
 	if err != nil {
 		return nil, err
 	}

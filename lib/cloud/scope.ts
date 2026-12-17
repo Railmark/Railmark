@@ -5,7 +5,7 @@ export function scopeKey(state = useTeamStore.getState()) {
   const team = state.teams.find((item) => item.id === state.activeTeamId)
   return team?.source === 'cloud'
     ? [process.env.NEXT_PUBLIC_SUPABASE_URL, state.user?.id, state.activeTeamId].join(':')
-    : [isDesktopRuntime() ? 'desktop' : 'web', state.activeTeamId].join(':')
+    : team?.spaceKey ? 'desktop:' + team.spaceKey : [isDesktopRuntime() ? 'desktop' : 'web', state.activeTeamId].join(':')
 }
 
 let epoch = 0

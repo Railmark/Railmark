@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"os"
@@ -55,16 +54,10 @@ func main() {
 		data, err := desktopData()
 		if err == nil {
 			service.spaces.dir = data
-			err = service.SelectSpace(1)
 		}
 		if err != nil {
 			startupFailure(fmt.Sprintf("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", err))
 			return
-		}
-		if mode, err := service.current().Appearance(context.Background()); err == nil {
-			mygo.Theme.SetSource(mygo.ThemeSource(mode))
-		} else {
-			log.Printf("读取外观偏好：%v", err)
 		}
 		mygo.App.OnQuit(func() { service.spaces.close() })
 		win = createDesktopWindow()

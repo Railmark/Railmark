@@ -1,5 +1,6 @@
 'use client'
 
+import { ProfileSwitch } from './desktop-profiles'
 import { Chip } from '@heroui/react/chip'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -200,6 +201,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
           )
         })}
       </div>
+      <ProfileSwitch />
     </section>
   )
 }

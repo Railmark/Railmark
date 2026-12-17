@@ -14,7 +14,9 @@ func TestReopenDesktopData(t *testing.T) {
 	}
 	d := &Desk{}
 	d.spaces.dir = dir
-	if err := d.SelectSpace(9); err != nil {
+	startTestDesk(t, d, 9)
+	profile := d.spaces.profile
+	if err := d.SelectSpace(9, d.spaces.profile.Key(9)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := d.SaveRequirement(t.Context(), railmark.SaveRequirementInput{Title: "数据持久化", State: "todo"}); err != nil {
@@ -24,7 +26,7 @@ func TestReopenDesktopData(t *testing.T) {
 	if d.current() != nil {
 		t.Fatal("closed store still active")
 	}
-	file := filepath.Join(dir, "railmark-team-9.sqlite3")
+	file := filepath.Join(dir, profile.Key(9)+".sqlite3")
 	if err := os.Rename(file, file+".bak"); err != nil {
 		t.Fatal(err)
 	}
@@ -32,8 +34,11 @@ func TestReopenDesktopData(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer d.spaces.close()
+	if _, err := d.StartProfile("open", profile.Profile); err != nil {
+		t.Fatal(err)
+	}
 	for _, id := range []int64{1, 9} {
-		if err := d.SelectSpace(id); err != nil {
+		if err := d.SelectSpace(id, d.spaces.profile.Key(id)); err != nil {
 			t.Fatal(err)
 		}
 		ws, err := d.Workspace(t.Context())

@@ -15,7 +15,8 @@ func TestGitGuard(t *testing.T) {
 	root := t.TempDir()
 	d := &Desk{}
 	d.spaces.dir = root
-	if err := d.SelectSpace(1); err != nil {
+	startTestDesk(t, d)
+	if err := d.SelectSpace(1, d.spaces.profile.Key(1)); err != nil {
 		t.Fatal(err)
 	}
 	defer d.spaces.close()
