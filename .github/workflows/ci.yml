@@ -33,7 +33,8 @@ jobs:
       - run: npm ci
       - name: 安装浏览器测试所需的 Chromium
         run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run ci
+      - name: Run checks including audit:windows-git
+        run: npm run ci
       - run: npm run build:web
 
   package-macos:
@@ -51,6 +52,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+      - run: npm run audit:windows-git
       - run: npm run build
       - uses: actions/upload-artifact@v7
         with:
@@ -94,7 +96,8 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - run: npm run generate
       - run: git diff --exit-code -- lib/mygo*.ts
-      - run: npm run ci
+      - name: Run checks including audit:windows-git
+        run: npm run ci
       - name: Compile Windows desktop on push and PR
         if: github.event_name != 'workflow_dispatch'
         run: go build ./...
@@ -130,7 +133,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: railmark-windows-x64-unsigned
+          name: railmark-windows-x64-unsigned-candidate
           path: |
             dist/windows/x64/Railmark.exe
             dist/windows/x64/Railmark-*-windows-x64-setup.exe
