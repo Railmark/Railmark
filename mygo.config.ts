@@ -5,7 +5,7 @@ export default {
   "slug": "railmark",
   "identifier": "app.railmark.desktop",
   "version": pkg.version,
-  "publisher": "Wipclub",
+  "publisher": pkg.author,
   "devUrl": "http://127.0.0.1:3419",
   "devCommand": "npm run dev:web",
   "buildCommand": "npm run build:web",

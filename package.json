@@ -1,6 +1,7 @@
 {
   "name": "railmark",
   "version": "0.1.2",
+  "author": "Wipclub",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +13,8 @@
     "build": "go tool mygo build -platform darwin/arm64",
     "build:mac": "npm run build",
     "build:windows": "node scripts/windows/build.mjs",
+    "package:windows": "npm run build:windows && node scripts/windows/package.mjs",
+    "verify:windows": "node scripts/windows/package.mjs --verify",
     "build:web": "next build",
     "generate": "go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts",
     "test": "vitest run",
