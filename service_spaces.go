@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"path/filepath"
 	"sync"
 
@@ -21,8 +22,12 @@ func (s *localSpaces) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, db := range s.stores {
-		_ = db.Close()
+		if err := db.Close(); err != nil {
+			log.Printf("关闭本地数据库：%v", err)
+		}
 	}
+	s.stores = nil
+	s.active = 0
 }
 
 func (d *Desk) current() *railmark.Store {

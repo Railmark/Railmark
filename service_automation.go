@@ -21,7 +21,7 @@ func (d *Automation) Capabilities() automation.Capabilities {
 }
 
 func directConfigPath() (string, error) {
-	dir, err := mygo.App.Path(mygo.PathUserData)
+	dir, err := desktopData()
 	if err != nil {
 		return "", errors.New("无法读取 Railmark 数据目录")
 	}
@@ -117,7 +117,7 @@ func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID
 	if err != nil {
 		return automation.RunResult{}, err
 	}
-	dir, err := mygo.App.Path(mygo.PathUserData)
+	dir, err := desktopData()
 	if err != nil {
 		return automation.RunResult{}, errors.New("无法读取 Railmark 数据目录")
 	}
@@ -127,7 +127,7 @@ func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID
 }
 
 func (d *Automation) OpenAutomationDirectory(name string) error {
-	dir, err := mygo.App.Path(mygo.PathUserData)
+	dir, err := desktopData()
 	if err != nil {
 		return err
 	}

@@ -1,5 +1,6 @@
 'use client'
 
+import { isMyGo } from 'mygo-runtime'
 import { normalizeBotConfig } from './bot-skills-catalog'
 import type { SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamSquad, TeamWorkflow } from './types'
 import { BOT_ROLE_PRESETS, buildStarterBots, buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
@@ -89,10 +90,12 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
 // The legacy activeTeamId is a first-load fallback, never a mutation result.
 export function selectLocalTeam(teamId?: number, snap = loadLocalTeamSnapshot()) {
   const session = typeof window === 'undefined' ? undefined : window.sessionStorage
-  const remembered = Number(session?.getItem(SELECTION_KEY))
+  const desktop = session && isMyGo() ? window.localStorage : undefined
+  const remembered = Number(session?.getItem(SELECTION_KEY) ?? desktop?.getItem(SELECTION_KEY))
   const preferred = teamId ?? (remembered || snap.activeTeamId)
   const state = sliceLocalSnapshot(snap, preferred)
   session?.setItem(SELECTION_KEY, String(state.activeTeamId))
+  desktop?.setItem(SELECTION_KEY, String(state.activeTeamId))
   return state
 }
 

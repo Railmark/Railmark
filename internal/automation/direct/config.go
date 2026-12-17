@@ -111,7 +111,7 @@ func WriteConfig(configPath string, cfg ConfigFile) error {
 	}
 	tmpPath := tmp.Name()
 	cleanup := func() { _ = os.Remove(tmpPath) }
-	if err := tmp.Chmod(0600); err != nil {
+	if err := protectConfig(tmp); err != nil {
 		_ = tmp.Close()
 		cleanup()
 		return errors.New("无法设置配置文件权限")
