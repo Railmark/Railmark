@@ -1,3 +1,4 @@
+import { displayRemote } from './git-remote'
 import { localRows } from '../discussion/types'
 import { syncRoster, type Profiles } from '../planning/roster'
 import { onWebReopen } from '../planning/handoff-ownership'
@@ -41,6 +42,13 @@ export function readWebSnapshot(): WebWorkspaceSnapshot {
     ? window.localStorage.getItem(WEB_WORKSPACE_KEY) : null)
   if (!raw) return structuredClone(DEFAULT_SNAPSHOT)
   const parsed = JSON.parse(raw) as Partial<WebWorkspaceSnapshot>
+  // Legacy web snapshots used the raw URL for both the label and the delivery path.
+  const safe=(path:string)=>path.includes('://')||path.includes('@') ? displayRemote(path)||'云端仓库' : path
+  for(const p of parsed.projects??[])for(const dir of p.directories??[]){
+    dir.remote=displayRemote(dir.remote||'')
+    dir.path=safe(dir.path||'')
+  }
+  for(const r of parsed.requirements??[])for(const link of r.projects??[])link.path=safe(link.path||'')
   return { ...structuredClone(DEFAULT_SNAPSHOT), ...parsed }
 }
 

@@ -31,6 +31,7 @@ try {
     console.log(file, 'OK')
   }
   await db.exec(sql('tests/postgres/acceptance.sql'))
+  await db.exec(sql('tests/postgres/git-remote.sql'))
   console.log('Planning, roles, handoff and isolation passed')
 } catch (error) {
   console.error(error.message, error.detail, error.position, error.where)

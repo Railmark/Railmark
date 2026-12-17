@@ -10,7 +10,10 @@ import (
 
 func TestGitCatalogWorktrees(t *testing.T) {
 	ctx := t.Context()
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	work := filepath.Join(root, "first")
 	second := filepath.Join(root, "second")
 	remote := filepath.Join(root, "origin.git")
@@ -63,6 +66,20 @@ func TestGitCatalogWorktrees(t *testing.T) {
 	}
 	run("-C", work, "remote", "set-url", "origin", "https://me:secret@host.example:8443/Org/Repo?token=secret")
 	now := catalog()
+	if now[2].Identity == rows[1].Identity || now[2].Directory.Path != second+"-moved" {
+		t.Fatalf("reimport mismatch %q vs %q sameIdentity=%v", now[2].Directory.Path, second+"-moved", now[2].Identity == rows[1].Identity)
+	}
+	// Re-importing the same path can recycle the last SQLite rowid.
+	removed := now[2]
+	if err = s.RemoveDirectory(ctx, removed.Directory.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.ImportProject(ctx, removed.Directory.Path, 0, "Cloud"); err != nil {
+		t.Fatal(err)
+	}
+	if catalog()[2].Identity == removed.Identity {
+		t.Fatal("same-path reimport reused identity")
+	}
 	if now[0].Identity == rows[0].Identity || strings.Contains(now[0].Directory.Remote, "secret") || !strings.Contains(now[0].Directory.Remote, ":8443/Org/Repo") {
 		t.Fatal("remote change or redaction failed")
 	}
