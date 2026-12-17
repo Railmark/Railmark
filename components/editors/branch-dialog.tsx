@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { GitBranch } from '../../lib/mygo-tracker'
-import { Tracker } from '../../lib/mygo-tracker'
+import { reviewGit,applyGit,type Review } from '../../lib/git-operations'
 import { readableError } from '../../lib/utils'
 import { localBranchName } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
@@ -20,6 +20,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   const id = useId()
   const { directoryId, path, baseBranch } = link
   const creating = mode === 'create'
+  const [review,setReview]=useState<Review>()
   const [branches, setBranches] = useState<GitBranch[]>()
   const [error, setError] = useState('')
   const [startRef, setStartRef] = useState('')
@@ -31,8 +32,12 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
   useEffect(() => {
     let active = true
     setError('')
-    Tracker.gitBranches(directoryId, path).then(items => {
+    setReview(undefined)
+    setBranches(undefined)
+    reviewGit({directoryId,projectId:link.projectId,path},baseBranch).then(value=>{
+      const items=value.snapshot.branches
       if (!active) return
+      setReview(value)
       setBranches(items)
       const matches = baseBranch ? items.filter(branch => branch.ref === baseBranch || branch.name === baseBranch) : []
       if (matches.length === 1) setStartRef(matches[0].ref)
@@ -55,11 +60,13 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
     setBusy(true)
     setError('')
     try {
-      await Tracker.createGitBranch(directoryId, path, branchName, start.ref)
+      await applyGit(review,'create',start.ref,branchName)
       onSelect(branchName)
       onClose()
     } catch (error) {
       setError(readableError(error))
+      setReview(undefined)
+      setBranches(undefined)
     } finally {
       pending.current = false
       setBusy(false)

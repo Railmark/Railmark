@@ -1,8 +1,9 @@
 import { Checkbox } from '@heroui/react/checkbox'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import { GitOps, type GitBranch } from '../../../lib/mygo-git'
-import { Tracker } from '../../../lib/mygo-tracker'
+import type { GitBranch } from '../../../lib/mygo-git'
+import { applyGit } from '../../../lib/git-operations'
+import { useReview } from './review-context'
 import { readableError } from '../../../lib/utils'
 import { localBranchName } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
@@ -31,6 +32,8 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
     return branches[0]?.ref ?? ''
   })
   const [checkoutAfter, setCheckoutAfter] = useState(!hasDirtyWorktree)
+  const initial=useReview()
+  const [review]=useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const trimmed = localBranchName(name)
@@ -42,10 +45,7 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
     setBusy(true)
     setError('')
     try {
-      await Tracker.createGitBranch(directoryId, '', trimmed, startRef)
-      if (checkoutAfter) {
-        await GitOps.operateGitBranch(directoryId, 'checkout', `refs/heads/${trimmed}`, currentBranch, '')
-      }
+      await applyGit(review,checkoutAfter?'create-at':'create',startRef,trimmed)
       onCreated(trimmed, checkoutAfter)
     } catch (problem) {
       setError(readableError(problem))
@@ -106,6 +106,8 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
   onClose: () => void
   onDeleted: (name: string) => void
 }) {
+  const initial=useReview()
+  const [review]=useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [needsForce, setNeedsForce] = useState(false)
@@ -115,7 +117,7 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
     setBusy(true)
     setError('')
     try {
-      await GitOps.deleteLocalBranch(directoryId, branch.name, force)
+      await applyGit(review,'delete',branch.name,'',force)
       onDeleted(branch.name)
     } catch (problem) {
       const msg = readableError(problem)

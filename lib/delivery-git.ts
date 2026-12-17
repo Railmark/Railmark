@@ -3,7 +3,8 @@
 import { resetChecks } from './git-checks'
 import { create } from 'zustand'
 import type { Delivery } from './mygo'
-import type { GitBatchFetchResult } from './mygo-git'
+import { isLocalGitAvailable } from './workspace-adapter'
+type GitBatchFetchResult = {directoryId:number;error:string}
 import { Tracker } from './mygo-tracker'
 import { readableError } from './utils'
 import type { DeliveryGit } from './mygo-tracker'
@@ -22,6 +23,7 @@ const latest = new Map<number, number>()
 let order = 0
 
 export async function loadDeliveryGit(versionId: number): Promise<DeliveryGit[]> {
+  if (!isLocalGitAvailable()) return []
   const current = ++order
   latest.set(versionId, current)
   try {

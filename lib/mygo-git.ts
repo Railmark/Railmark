@@ -4,16 +4,40 @@ import { call, event } from "mygo-runtime";
 
 // ---- Types ----
 
-export interface GitBatchFetchResult {
+export interface DeliveryGit {
+  requirementId: number;
   directoryId: number;
+  group: string;
+  unmergedCount: number;
+  unmergedBase: string;
+  issue: string;
   fetchedAt: string;
-  error: string;
+}
+
+export interface Directory {
+  id: number;
+  projectId: number;
+  path: string;
+  remote: string;
+}
+
+export interface GitBinding {
+  projectId: number;
+  directoryId: number;
+  identity: string;
 }
 
 export interface GitBranch {
   ref: string;
   name: string;
   remote: boolean;
+}
+
+export interface GitChange {
+  kind: string;
+  ref: string;
+  name: string;
+  force: boolean;
 }
 
 export interface GitChangedFile {
@@ -45,6 +69,14 @@ export interface GitComparison {
   issue: string;
 }
 
+export interface GitConflictCheck {
+  clean: boolean;
+  baseRef: string;
+  targetRef: string;
+  conflictingFiles: string[];
+  issue: string;
+}
+
 export interface GitFilePatch {
   patch: string;
   issue: string;
@@ -55,6 +87,11 @@ export interface GitHistory {
   commits: GitCommit[];
   more: boolean;
   comparison?: GitComparison;
+}
+
+export interface GitReview {
+  token: string;
+  snapshot: GitSnapshot;
 }
 
 export interface GitSnapshot {
@@ -101,21 +138,37 @@ export interface GitWorktreeFile {
   untracked: boolean;
 }
 
+export interface Repository {
+  directory: Directory;
+  projectName: string;
+  branch: string;
+  identity: string;
+  issue: string;
+}
+
 // ---- Services ----
 
 /** GitOps 承载工作区改动预览、Stash、操作中止、分支生命周期与版本批量拉取接口，生成 lib/mygo-git.ts。 */
 export const GitOps = {
-  abortGitOperation(directoryID: number, op: string): Promise<void> {
-    return call("GitOps.AbortGitOperation", directoryID, op);
+  /**
+   * Every mutating MyGo call consumes a single reviewed state. The mutex also
+   * covers other worktrees of the same repository (shared refs and stash).
+   */
+  applyGit(token: string, c: GitChange): Promise<string> {
+    return call("GitOps.ApplyGit", token, c);
   },
-  checkoutRemoteBranch(directoryID: number, remoteRef: string): Promise<void> {
-    return call("GitOps.CheckoutRemoteBranch", directoryID, remoteRef);
+  checkConflict(token: string, branch: string): Promise<GitConflictCheck> {
+    return call("GitOps.CheckConflict", token, branch);
   },
-  deleteLocalBranch(directoryID: number, branch: string, force: boolean): Promise<void> {
-    return call("GitOps.DeleteLocalBranch", directoryID, branch, force);
+  checkDelivery(scope: string, projectID: number, dirID: number, path: string, branch: string, base: string): Promise<DeliveryGit> {
+    return call("GitOps.CheckDelivery", scope, projectID, dirID, path, branch, base);
   },
-  fetchVersionGit(versionID: number): Promise<GitBatchFetchResult[]> {
-    return call("GitOps.FetchVersionGit", versionID);
+  /**
+   * A workspace switch or a changed binding revokes previously displayed actions.
+   * No absolute paths or local IDs are sent to the team database.
+   */
+  configureGit(scope: string, space: number, cloud: boolean, bindings: GitBinding[]): Promise<void> {
+    return call("GitOps.ConfigureGit", scope, space, cloud, bindings);
   },
   gitCommitFiles(directoryID: number, hash: string): Promise<GitCommitFiles> {
     return call("GitOps.GitCommitFiles", directoryID, hash);
@@ -132,23 +185,17 @@ export const GitOps = {
   gitOverview(versionID: number): Promise<GitSnapshot[]> {
     return call("GitOps.GitOverview", versionID);
   },
-  inspectGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
-    return call("GitOps.InspectGit", directoryID, baseBranch);
+  inspectGit(scope: string, projectID: number, directoryID: number, path: string): Promise<GitSnapshot> {
+    return call("GitOps.InspectGit", scope, projectID, directoryID, path);
   },
   listStashes(directoryID: number): Promise<GitStashEntry[]> {
     return call("GitOps.ListStashes", directoryID);
   },
-  operateGitBranch(directoryID: number, action: string, ref: string, branch: string, upstream: string): Promise<void> {
-    return call("GitOps.OperateGitBranch", directoryID, action, ref, branch, upstream);
+  localRepositories(): Promise<Repository[]> {
+    return call("GitOps.LocalRepositories");
   },
-  refreshGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
-    return call("GitOps.RefreshGit", directoryID, baseBranch);
-  },
-  stashPop(directoryID: number, ref: string): Promise<void> {
-    return call("GitOps.StashPop", directoryID, ref);
-  },
-  stashPush(directoryID: number, message: string, includeUntracked: boolean): Promise<void> {
-    return call("GitOps.StashPush", directoryID, message, includeUntracked);
+  reviewGit(scope: string, projectID: number, dirID: number, path: string, base: string): Promise<GitReview> {
+    return call("GitOps.ReviewGit", scope, projectID, dirID, path, base);
   },
   worktreeFilePatch(directoryID: number, filePath: string, untracked: boolean, staged: boolean): Promise<GitFilePatch> {
     return call("GitOps.WorktreeFilePatch", directoryID, filePath, untracked, staged);

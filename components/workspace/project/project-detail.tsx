@@ -80,7 +80,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
         <SectionHeader
           id="project-directories"
           title={localGit ? '本地目录' : '仓库绑定'}
-          meta={<span className="text-xs font-normal tabular-nums text-muted">{project.directories.length}</span>}
+          meta={localGit && <span className="text-xs font-normal tabular-nums text-muted">{project.directories.length}</span>}
           actions={localGit ? (
             <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground"
               onClick={onAddDirectory} disabled={importing} isPending={importing}>
@@ -89,7 +89,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
             </Button>
           ) : undefined}
         />
-        <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
+        {(!cloudBridgeAvailable || !!project.gitBinding?.match) && <Card variant="default" className="gap-0 overflow-hidden rounded-xl border border-border p-0 shadow-none">
           <ItemGroup className="gap-0 divide-y divide-border">
             {project.directories.map(dir => {
               const active = activeDirectoryId === dir.id
@@ -104,7 +104,9 @@ export function ProjectDetail(props: ProjectDetailProps) {
                       <ItemTitle className="block select-text font-medium text-foreground [overflow-wrap:anywhere]">
                         {dir.path}
                       </ItemTitle>
-                      {dir.remote && (
+                      {cloudBridgeAvailable && project.gitBinding?.match &&
+                        <ItemDescription className="text-xs text-muted wrap-anywhere">当前分支 · {project.gitBinding.match.branch||'未检出'}</ItemDescription>}
+                      {dir.remote && dir.path!==dir.remote && !cloudBridgeAvailable && (
                         <ItemDescription className="flex items-start gap-1.5 select-text font-mono text-xs leading-5 text-muted [overflow-wrap:anywhere]">
                           <Globe aria-hidden="true" className="mt-1 size-3 shrink-0" />
                           <span className="min-w-0">{dir.remote}</span>
@@ -124,14 +126,14 @@ export function ProjectDetail(props: ProjectDetailProps) {
                               document.getElementById('git-panel-title')?.focus({ preventScroll: true })
                             } else {
                               event.currentTarget.focus({ preventScroll: true })
-                              onGit({ directoryId: dir.id, name: project.name, path: dir.path })
+                              onGit({ projectId:project.id, directoryId: dir.id, name: project.name, path: dir.path })
                             }
                           }}>
                           <GitBranch aria-hidden="true" />
                           {active ? 'Git 面板' : '查看 Git'}
                         </Button>
                       ) : (
-                        <Chip size="sm" variant="secondary"><Chip.Label>云端仓库</Chip.Label></Chip>
+                        <Chip size="sm" variant="secondary"><Chip.Label>未连接本机</Chip.Label></Chip>
                       )}
                       {localGit && project.directories.length > 1 && (
                         <ProjectIconAction label="移除目录" tooltipSide="left" className="text-muted hover:text-danger"
@@ -145,7 +147,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
               )
             })}
           </ItemGroup>
-        </Card>
+        </Card>}
         {cloudBridgeAvailable && <CloudLocalBindCard project={project} />}
       </section>
 
@@ -184,7 +186,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                               </div>
                               <Description className="block font-mono wrap-anywhere" title={branches}>
                                 <span className="sr-only">{requirementStateLabel(req.state)}，</span>
-                                {branches}
+                                需求分支 · {branches}
                               </Description>
                             </div>
                             <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">

@@ -1,3 +1,5 @@
+import { useReview } from './review-context'
+import { applyGit } from '../../../lib/git-operations'
 import { ArchiveRestore, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GitOps, type GitStashEntry } from '../../../lib/mygo-git'
@@ -16,6 +18,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
   onError: (message: string) => void
   onMutated: () => void
 }) {
+  const review=useReview()
   const [open, setOpen] = useState(false)
   const [entries, setEntries] = useState<GitStashEntry[]>()
   const [loadError, setLoadError] = useState('')
@@ -38,7 +41,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
     setPopping(entry.ref)
     onError('')
     try {
-      await GitOps.stashPop(directoryId, entry.ref)
+      await applyGit(review,'pop',entry.ref)
       setOpen(false)
       onSuccess(`已恢复暂存 ${entry.ref}`)
       onMutated()

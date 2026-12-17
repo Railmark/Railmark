@@ -53,22 +53,6 @@ func (t *Tracker) GitBranches(ctx context.Context, directoryID int64, path strin
 	return t.desk.current().GitBranches(ctx, directoryID, path)
 }
 
-func (t *Tracker) CreateGitBranch(ctx context.Context, directoryID int64, path, name, startRef string) error {
-	return t.desk.current().CreateGitBranch(ctx, directoryID, path, name, startRef)
-}
-
-func (t *Tracker) CreateAndCheckoutBranch(ctx context.Context, directoryID int64, branch, baseBranch string) error {
-	return t.desk.current().CreateAndCheckoutBranch(ctx, directoryID, branch, baseBranch)
-}
-
-func (t *Tracker) PushGitBranch(ctx context.Context, directoryID int64, branch, pushTarget string) error {
-	return t.desk.current().PushGitBranch(ctx, directoryID, branch, pushTarget)
-}
-
-func (t *Tracker) CheckMergeConflict(ctx context.Context, directoryID int64, branch, baseBranch string) (railmark.GitConflictCheck, error) {
-	return t.desk.current().CheckMergeConflict(ctx, directoryID, branch, baseBranch)
-}
-
 func (t *Tracker) BuildRequirementSummary(ctx context.Context, requirementID int64) (railmark.GitDeliverySummary, error) {
 	return t.desk.current().BuildRequirementSummary(ctx, requirementID)
 }

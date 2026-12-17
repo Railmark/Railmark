@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordBatchFetch } from '../../../lib/delivery-git'
-import { GitOps } from '../../../lib/mygo-git'
+import { fetchDirectories } from '../../../lib/git-operations'
 import { checkRelease, fetchedAtLabel } from '../../../lib/release-check'
 import type { ReleaseFacts } from '../../../lib/release-check'
 import { readableError } from '../../../lib/utils'
@@ -66,7 +66,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
     setFetching(true)
     setFetchError('')
     try {
-      const results = await GitOps.fetchVersionGit(versionId)
+      const results = await fetchDirectories(reqs)
       recordBatchFetch(results)
       const failed = results.filter(item => item.error)
       if (failed.length) setFetchError(`${failed.length} 个目录拉取失败，仍按已有记录核对`)

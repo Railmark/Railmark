@@ -88,7 +88,7 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
             <aside id="git-panel" aria-label="Git 面板" inert={closing}
               className={`${styles.gitDock} rm-enter-panel`}>
               <GitPanelContent
-                key={`${displayed.requirementId ?? ''}:${displayed.directoryId}:${displayed.delivery?.group ?? ''}:${displayed.delivery?.baseBranch ?? ''}:${displayed.delivery?.branch ?? ''}`}
+                key={`${displayed.projectId??displayed.delivery?.projectId}:${displayed.path}:${displayed.requirementId ?? ''}:${displayed.directoryId}:${displayed.delivery?.group ?? ''}:${displayed.delivery?.baseBranch ?? ''}:${displayed.delivery?.branch ?? ''}`}
                 request={displayed}
                 maximized={maximized}
                 onMaximize={() => setMaximized(value => !value)}

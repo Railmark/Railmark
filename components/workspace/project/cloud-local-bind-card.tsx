@@ -1,96 +1,166 @@
 'use client'
 
-import { Chip } from '@heroui/react/chip'
-import { Link2, Unlink } from 'lucide-react'
+import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  clearManualCloudBinding, getManualCloudBinding, listLocalDirectoriesForBinding,
-  setManualCloudBinding, type LocalDirectoryOption,
+  changeBinding,
+  listLocalDirectoriesForBinding,
+  type LocalDirectoryOption,
 } from '../../../lib/cloud/local-git-bridge'
-import { useTeamStore } from '../../../lib/cloud/team-store'
+import { normalizeGitRemote } from '../../../lib/cloud/git-remote'
+import { bindingLabels } from '../../../lib/cloud/git-resolution'
+import { generation } from '../../../lib/cloud/scope'
 import type { Project } from '../../../lib/mygo'
+import { readableError } from '../../../lib/utils'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
-import { OptionSelect } from '../../ui/option-select'
+import { ErrorLine } from '../../ui/form-parts'
 
+type Choice = LocalDirectoryOption | 'off' | 'auto'
 export function CloudLocalBindCard({ project }: { project: Project }) {
-  const activeTeamId = useTeamStore(state => state.activeTeamId)
-  const reload = useWorkspace(state => state.reload)
+  const reload = useWorkspace((s) => s.reload)
   const [options, setOptions] = useState<LocalDirectoryOption[]>([])
-  const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  const currentDir = project.directories[0]
-  const boundId = currentDir?.id ?? 0
-  const manualId = getManualCloudBinding(activeTeamId, project.id)
-
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  const [other, setOther] = useState('')
+  const info = project.gitBinding
+  const state = info?.state ?? 'unmatched'
+  const prev = info?.previous
+  const target = normalizeGitRemote(project.canonicalRemote ?? '')
+  const same = (row: LocalDirectoryOption) => !!target && normalizeGitRemote(row.directory.remote) === target
+  const matching = options.filter(same)
+  const others = options.filter((r) => !same(r))
   useEffect(() => {
     let active = true
-    void listLocalDirectoriesForBinding().then(list => {
-      if (active) {
-        setOptions(list)
-        setLoaded(true)
-      }
-    })
-    return () => { active = false }
-  }, [])
-
-  async function applyBinding(directoryId: number): Promise<void> {
+    setOther('')
+    listLocalDirectoriesForBinding()
+      .then((rows) => {
+        if (active) {
+          setOptions(rows)
+          setLoaded(true)
+        }
+      })
+      .catch((e) => {
+        if (active) setError(readableError(e))
+      })
+    return () => {
+      active = false
+    }
+  }, [project])
+  async function update(choice?: Choice) {
     if (busy) return
+    const token = generation()
     setBusy(true)
+    setError('')
     try {
-      if (directoryId > 0) setManualCloudBinding(activeTeamId, project.id, directoryId)
-      else clearManualCloudBinding(activeTeamId, project.id)
-      await reload()
+      if (choice) await changeBinding(project, choice)
+      else await listLocalDirectoriesForBinding(true)
+      if (token === generation()) await reload()
+    } catch (e) {
+      if (token === generation()) setError(readableError(e))
     } finally {
       setBusy(false)
     }
   }
-
-  return (
-    <Card variant="secondary" className="gap-2.5 rounded-xl border border-border px-3.5 py-3 shadow-none">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-xs">
-          <Link2 aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-          <span className="font-medium text-foreground">桌面本机仓库桥接</span>
-          <Chip size="sm" variant="soft" color={boundId > 0 ? 'success' : 'default'}>
-            <Chip.Label className="text-[11px]">
-              {boundId > 0 ? (manualId > 0 ? '手动指定目录' : 'Remote 自动匹配') : '未匹配本机目录'}
-            </Chip.Label>
-          </Chip>
+  function candidate(row: LocalDirectoryOption) {
+    const { directory: d, branch, projectName, identity, issue } = row
+    const selected = !!identity && identity === info?.match?.identity
+    const confirm = !!target && !same(row)
+    return (
+      <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-2">
+        <div className="min-w-0 flex-1 basis-48 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <FolderGit2 aria-hidden className="size-4 shrink-0 text-muted" />
+            <strong className="font-medium">{projectName}</strong>
+            <span className="inline-flex min-w-0 items-center gap-1 font-mono text-muted">
+              <GitBranch aria-hidden className="size-3 shrink-0" />
+              {branch || '未检出分支'}
+            </span>
+          </div>
+          <p className="select-text font-mono text-xs">{d.path}</p>
+          {(issue || d.remote !== project.canonicalRemote) && (
+            <p className="select-text font-mono text-xs text-muted">{issue || d.remote || '未配置 origin'}</p>
+          )}
         </div>
-        {manualId > 0 && (
-          <Button type="button" size="xs" variant="ghost" disabled={busy}
-            className="text-muted hover:text-foreground" onClick={() => void applyBinding(0)}>
-            <Unlink aria-hidden="true" className="size-3" />
+        {selected && state === 'manual' ? (
+          <span className="text-xs text-success-soft-foreground">当前目录</span>
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busy || !!issue || !identity}
+            aria-label={'绑定 ' + d.path}
+            onClick={() => (confirm ? setOther(identity) : void update(row))}
+          >
+            <Link2 />
+            {selected ? '固定此目录' : '绑定此目录'}
+          </Button>
+        )}
+        {other === identity && !!identity && (
+          <div className="basis-full space-y-2">
+            <p className="text-warning-soft-foreground">远端与团队项目不同。绑定后，Git 操作将作用于此目录。</p>
+            <Button size="sm" disabled={busy} onClick={() => void update(row)}>
+              确认使用此目录
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setOther('')}>
+              取消
+            </Button>
+          </div>
+        )}
+      </li>
+    )
+  }
+  return (
+    <Card className="min-w-0 gap-2 rounded-xl border border-border p-3.5 text-xs wrap-anywhere shadow-none">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold">本机仓库</h3>
+        <span role="status" className={state === 'stale' ? 'text-danger' : info?.match ? 'text-success' : 'text-muted'}>
+          {bindingLabels[state]}
+        </span>
+        <Button type="button" className="ms-auto" variant="ghost" size="xs" disabled={busy} onClick={() => void update()}>
+          <RefreshCw />
+          重新检查
+        </Button>
+      </div>
+      {state === 'stale' && prev?.mode === 'manual' && (
+        <div className="space-y-1 rounded-lg bg-danger-soft p-2 text-danger-soft-foreground">
+          <p>原目录 {prev.path || '#' + prev.id}</p>
+          {prev.remote && prev.remote !== project.canonicalRemote && <p className="font-mono">{prev.remote}</p>}
+          <p>目录或仓库身份已变化。重新选择前，Git 写操作已停用。</p>
+        </div>
+      )}
+      {state === 'ambiguous' && <p>以下目录指向同一远端。请选择要操作的副本。</p>}
+      {state === 'off' && <p>已停止自动匹配。团队项目和本机文件均保留。</p>}
+      {state === 'unmatched' && <p>未找到匹配的仓库。可从个人空间导入，或选择已有目录。</p>}
+      {project.canonicalRemote && <p className="select-text text-muted">团队远端　{project.canonicalRemote}</p>}
+      <ErrorLine message={error || info?.issue || ''} />
+      {matching.length > 0 && (
+        <ul className="max-h-80 divide-y divide-separator overflow-y-auto">{matching.map(candidate)}</ul>
+      )}
+      {others.length > 0 && (
+        <details open={!matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
+          <summary className="cursor-pointer py-1 text-muted">其他本机目录 · {others.length}</summary>
+          <ul className="max-h-72 divide-y divide-separator overflow-y-auto">{others.map(candidate)}</ul>
+        </details>
+      )}
+      {loaded && !options.length && <p className="text-muted">个人空间尚未导入仓库。</p>}
+      <div className="flex flex-wrap items-center gap-2 border-t border-separator pt-2">
+        {state !== 'off' && (
+          <Button size="xs" variant="ghost" disabled={busy} onClick={() => void update('off')}>
+            <Unlink />
+            不绑定本机目录
+          </Button>
+        )}
+        {['off', 'manual', 'stale'].includes(state) && (
+          <Button size="xs" variant="outline" disabled={busy} onClick={() => void update('auto')}>
             恢复自动匹配
           </Button>
         )}
+        <span className="text-muted">仅对当前账号、团队和设备生效</span>
       </div>
-
-      {loaded && options.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <OptionSelect
-            label="选择本机已导入目录"
-            className="min-w-52 flex-1 [&_.select__trigger]:h-8 [&_.select__trigger]:min-h-8 [&_.select__trigger]:text-xs"
-            value={String(boundId)}
-            disabled={busy}
-            onChange={value => void applyBinding(Number(value))}
-            options={[
-              { value: '0', label: '不绑定本机目录（仅云端展示）' },
-              ...options.map(opt => ({
-                value: String(opt.directory.id),
-                label: `${opt.projectName} · ${opt.directory.path}`,
-              })),
-            ]}
-          />
-        </div>
-      ) : loaded ? (
-        <p className="text-xs text-muted">
-          尚未在本机工作台导入本地 Git 目录，切换回「个人研发空间」导入后即可在此按 Remote 自动或手动桥接。
-        </p>
-      ) : null}
     </Card>
   )
 }

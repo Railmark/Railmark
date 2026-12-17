@@ -39,7 +39,13 @@ func CreateAndCheckoutBranch(ctx context.Context, dir model.Directory, locker *L
 	startRef := "HEAD"
 	baseBranch = strings.TrimSpace(baseBranch)
 	if baseBranch != "" {
-		_, resolved := ResolveTargetBranch(ctx, dir.Path, baseBranch)
+		resolved := baseBranch
+		if !BranchRefExists(ctx, dir.Path, baseBranch) {
+			if strings.HasPrefix(baseBranch, "refs/") {
+				return errors.New("选定的起点分支已失效")
+			}
+			_, resolved = ResolveTargetBranch(ctx, dir.Path, baseBranch)
+		}
 		if resolved == "" {
 			return errors.New("本地和 origin 都找不到目标合入分支 " + baseBranch)
 		}
@@ -53,7 +59,7 @@ func CreateAndCheckoutBranch(ctx context.Context, dir model.Directory, locker *L
 	out, err := Command(ctxOp, dir.Path,
 		"-c", "core.hooksPath=/dev/null",
 		"-c", "submodule.propagateBranches=false",
-		"switch", "--no-guess", "--no-recurse-submodules", "--no-track", "-c", branch, startRef,
+		"switch", "--no-overwrite-ignore", "--no-guess", "--no-recurse-submodules", "--no-track", "-c", branch, startRef,
 	).CombinedOutput()
 	if err == nil {
 		return nil
