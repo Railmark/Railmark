@@ -1,0 +1,107 @@
+//go:build desktopintegration
+
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"testing"
+	"time"
+
+	"railmark/internal/railmark"
+)
+
+// Loopback serves only the offline static export. The simulated WebView
+// transport is a private pipe to this test process, never an HTTP API.
+func TestDesktopProfileFlow(t *testing.T) {
+	server := httptest.NewServer(http.FileServer(http.Dir("out")))
+	defer server.Close()
+	d := &Desk{}
+	d.spaces.dir = t.TempDir()
+	defer d.spaces.close()
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "tests/browser/desktop-bridge.mjs", server.URL)
+	cmd.Stderr = os.Stderr
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	scanner := bufio.NewScanner(out)
+	scanner.Buffer(nil, 4<<20)
+	for scanner.Scan() {
+		var req struct {
+			ID     int
+			Method string
+			Args   []json.RawMessage
+		}
+		if err = json.Unmarshal(scanner.Bytes(), &req); err != nil {
+			t.Fatal(err)
+		}
+		value, problem := invokeTest(ctx, d, req.Method, req.Args)
+		var message string
+		if problem != nil {
+			message = problem.Error()
+		}
+		if err = json.NewEncoder(in).Encode(map[string]any{"id": req.ID, "value": value, "error": message}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if err = cmd.Wait(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func invokeTest(ctx context.Context, d *Desk, method string, args []json.RawMessage) (any, error) {
+	str := func(i int) string { var s string; _ = json.Unmarshal(args[i], &s); return s }
+	id := func(i int) int64 { var v int64; _ = json.Unmarshal(args[i], &v); return v }
+	switch method {
+	case "restart":
+		d.spaces.close()
+		return nil, nil
+	case "Desk.Profiles":
+		return d.Profiles()
+	case "Desk.StartProfile":
+		return d.StartProfile(str(0), str(1))
+	case "Desk.SaveProfile":
+		return d.SaveProfile(str(0))
+	case "Desk.SelectSpace":
+		return nil, d.SelectSpace(id(0), str(1))
+	case "Desk.ReadPlanning":
+		return d.ReadPlanning(ctx, id(0), str(1))
+	case "Desk.SaveRequirement":
+		var r railmark.SaveRequirementInput
+		if err := json.Unmarshal(args[0], &r); err != nil {
+			return nil, err
+		}
+		return d.SaveRequirement(ctx, r)
+	case "Desk.Discussion":
+		return d.Discussion(ctx, id(0), id(1), str(2))
+	case "Desk.Logs":
+		return d.Logs(ctx, id(0))
+	case "Desk.Appearance":
+		return "system", nil
+	case "GitOps.ConfigureGit":
+		return nil, nil
+	case "Automation.Capabilities":
+		return map[string]any{"providers": []any{}}, nil
+	}
+	return nil, errors.New("test bridge: unexpected " + method)
+}

@@ -125,6 +125,9 @@ jobs:
       - name: Check static Windows layouts and keyboard navigation
         if: github.event_name == 'workflow_dispatch'
         run: npm run test:windows
+      - name: Exercise profile recovery against temporary SQLite
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:desktop-profile
       - name: Install, open WebView2, upgrade and uninstall
         if: github.event_name == 'workflow_dispatch'
         env:
