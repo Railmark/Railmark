@@ -1,5 +1,5 @@
 import type { Directory, Project } from '../mygo'
-import { normalizeGitRemote } from './git-remote'
+import { gitBindingKey } from './git-remote'
 
 export interface LocalDirectoryOption {
   projectName: string
@@ -38,10 +38,10 @@ export const bindingLabels: Record<BindingState, string> = {
 
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {
   const { id, path, remote } = entry.directory
-  return { mode: 'manual', id, path, remote, identity: entry.identity, target: normalizeGitRemote(target) }
+  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) }
 }
 
-export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = normalizeGitRemote) {
+export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = gitBindingKey) {
   const memo = new Map<string, string>()
   const key = (s: string) => {
     if (!memo.has(s)) memo.set(s, parse(s))

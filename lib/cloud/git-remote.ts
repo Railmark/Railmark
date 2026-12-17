@@ -2,7 +2,7 @@
 function parseRemote(value: string) {
   const raw = value.trim()
   if (!raw || /[\s\\\x00-\x1f]/.test(raw) || /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(raw)) return
-  const scp = !raw.includes('://') && raw.match(/^(?:([^@:/]+)@)?(\[[\da-f:]+\]|[^@:/?#]+):\/?([^/?#][^?#]*)/i)
+  const scp = !raw.includes('://') && raw.match(/^(?:([^@:/]+)@)?(\[[\da-f:]+\]|[^@:/?#]+):(\/?[^/?#][^?#]*)/i)
   try {
     if (scp && (scp[2].length === 1 || scp[3].includes('@') || /^(?:https?|ssh|file)$/i.test(scp[2]))) return
     const url = new URL(scp ? 'ssh://' + scp[2] + '/' + scp[3] : raw)
@@ -17,14 +17,21 @@ function parseRemote(value: string) {
     if (!path || path === '/') return
     const display = scp ? (git ? 'git@' : '') + host + ':' + url.pathname.slice(1) : url.href
     // Only GitHub explicitly treats owner and repository case as interchangeable.
-    const key = (url.port ? url.protocol + '//' : '') + host + (host === 'github.com' ? path.toLowerCase() : path)
-    return { key, display }
+    const absolute = scp && scp[3].startsWith('/')
+    const key = (absolute ? 'scp-root:' : '') + (url.port ? url.protocol + '//' : '') + host + (host === 'github.com' ? path.toLowerCase() : path)
+    // A self-hosted SSH URL uses an absolute path. Keep the historical
+    // transport-normalized key for display utilities, but never auto-bind it
+    // to a login-relative SCP path.
+    const binding = !scp && url.protocol === 'ssh:' && !url.port && host !== 'github.com'
+      ? 'scp-root:' + host + '/' + path : key
+    return { key, display, binding }
   } catch {
     return
   }
 }
 
 export const normalizeGitRemote = (value: string) => parseRemote(value)?.key ?? ''
+export const gitBindingKey = (value: string) => parseRemote(value)?.binding ?? ''
 export const displayRemote = (value: string) => parseRemote(value)?.display ?? ''
 
 export function sharedRemote(value = '') {
