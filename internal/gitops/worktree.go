@@ -77,7 +77,7 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 		args = append(args, "--cached")
 	}
 	args = append(args, "--unified=3", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--")
-	args = append(args, exactPathspec(clean)...)
+	args = append(args, exactPathspec(clean))
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
 		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil

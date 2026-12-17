@@ -1,6 +1,7 @@
 package gitops
 
 import (
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -143,7 +144,8 @@ func TestReadGitCommitDiff(t *testing.T) {
 		t.Fatal("accepted an invalid file index")
 	}
 	shallow := filepath.Join(dir, "shallow")
-	run("-c", "protocol.file.allow=always", "clone", "-q", "--depth=1", "file://"+dir, shallow)
+	source := &url.URL{Scheme: "file", Path: "/" + strings.TrimLeft(filepath.ToSlash(dir), "/")}
+	run("-c", "protocol.file.allow=always", "clone", "-q", "--depth=1", source.String(), shallow)
 	if _, err := ReadCommitFiles(ctx, model.Directory{Path: shallow}, run("rev-parse", "HEAD")); err == nil ||
 		!strings.Contains(err.Error(), "缺少父提交") {
 		t.Fatalf("should report the unavailable parent in a shallow clone: %v", err)

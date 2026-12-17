@@ -1,23 +1,15 @@
 package cli
 
 import (
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"railmark/internal/platform"
 )
 
 // Batch files require shell interpretation. Only advertise native tools.
 func FindCLI(name, home string) string {
-	if filepath.Base(name) != name {
-		return ""
-	}
-	name += ".exe"
-	for _, exe := range []string{name, filepath.Join(home, ".local", "bin", name), filepath.Join(home, ".dws", "bin", name)} {
-		if p, err := exec.LookPath(exe); err == nil && filepath.IsAbs(p) {
-			return p
-		}
-	}
-	return ""
+	return platform.Executable(name, filepath.Join(home, ".local", "bin"), filepath.Join(home, ".dws", "bin"))
 }
 
 func extraPaths(home string) []string { return []string{filepath.Join(home, ".local", "bin")} }

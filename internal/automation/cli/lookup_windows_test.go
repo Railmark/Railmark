@@ -12,13 +12,13 @@ func TestFindWindowsCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("Path", dir)
-	for _, ext := range []string{".cmd", ".exe"} {
+	for _, ext := range []string{".cmd", ".exe.cmd", ".exe"} {
 		file := filepath.Join(dir, "codex"+ext)
 		if err := os.WriteFile(file, nil, 0600); err != nil {
 			t.Fatal(err)
 		}
 		found := FindCLI("codex", t.TempDir())
-		if ext == ".cmd" && found != "" || ext == ".exe" && found != file {
+		if ext != ".exe" && found != "" || ext == ".exe" && found != file {
 			t.Fatal(found)
 		}
 	}
