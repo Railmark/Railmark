@@ -40,6 +40,7 @@ export function DirectionEditorDialog({
   onClose: () => void
   onSaved: (name: string) => void
 }) {
+  const [closing, setClosing] = useState(false)
   const squads = useTeamStore(state => state.squads)
   const upsertLine = useBusinessLines(state => state.upsertLine)
   const data = useWorkspace(state => state.data)
@@ -76,7 +77,7 @@ export function DirectionEditorDialog({
   }
 
   async function save(changeArchive = false): Promise<void> {
-    if (busy) return
+    if (busy || closing) return
     const clean = normalize(name)
     if (!clean) return setError('请填写业务线名称')
     if (existingNames.some(item => item !== initialName && normalize(item).toLowerCase() === clean.toLowerCase())) return setError('该业务线名称已存在')
@@ -107,8 +108,8 @@ export function DirectionEditorDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) { setConfirmArchive(false); onClose() } }}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open && !closing} onOpenChange={next => { if (!next && !busy) setClosing(true) }}>
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={() => { if (closing) onClose() }}>
         <DialogHeader>
           <DialogTitle>{editing ? '编辑业务线' : '新建业务线'}</DialogTitle>
           <DialogDescription>
@@ -262,7 +263,7 @@ export function DirectionEditorDialog({
                   </Button>
                 )}
                 <div className="ms-auto flex items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setClosing(true)}>
                     取消
                   </Button>
                   <Button type="submit" size="sm" isPending={busy} disabled={busy || !name.trim()}>

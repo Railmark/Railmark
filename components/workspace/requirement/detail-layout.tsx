@@ -1,5 +1,7 @@
 'use client'
 
+import { generation } from '../../../lib/cloud/scope'
+import { FollowCitation } from '../discussion/sources'
 import { PanelLeft, PanelRight } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -8,19 +10,31 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../../ui/sheet'
 import { DetailNavigation, RequirementQueue, type useDetailQueue } from './requirement-queue'
 import styles from './requirement-detail.module.scss'
 
+type CloseSheet = (after?: () => void) => void
+
 function DetailSheet({ side, title, children }: {
   side: 'left' | 'right'
   title: string
-  children: (close: () => void) => ReactNode
+  children: (close: CloseSheet) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const pending = useRef<(() => void) | undefined>(undefined)
+  const close: CloseSheet = after => {
+    const token = generation()
+    pending.current = after && (() => { if (token === generation()) after() })
+    setOpen(false)
+  }
   const Icon = side === 'left' ? PanelLeft : PanelRight
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <Button type="button" variant="ghost" size="icon-sm" aria-label={'打开' + title}><Icon /></Button>
-      <SheetContent side={side} className="flex min-h-0 w-[min(23rem,95vw)] flex-col">
+      <SheetContent onCloseAutoFocus={() => {
+        const action = pending.current
+        pending.current = undefined
+        if (action) requestAnimationFrame(action)
+      }} side={side} className="flex min-h-0 w-[min(23rem,95vw)] flex-col">
         <SheetHeader><SheetTitle>{title}</SheetTitle></SheetHeader>
-        <div className="min-h-0 overflow-y-auto px-4 pb-5">{children(() => setOpen(false))}</div>
+        <div className="min-h-0 overflow-y-auto px-4 pb-5"><FollowCitation value={close}>{children(close)}</FollowCitation></div>
       </SheetContent>
     </Sheet>
   )
@@ -29,7 +43,7 @@ function DetailSheet({ side, title, children }: {
 export function DetailLayout({ queue, onOpen, aside, children }: {
   queue: ReturnType<typeof useDetailQueue>
   onOpen: (item: Requirement) => void
-  aside: (close: () => void) => ReactNode
+  aside: (close: CloseSheet) => ReactNode
   children: (navigation: ReactNode) => ReactNode
 }) {
   const container = useRef<HTMLElement>(null)
@@ -50,7 +64,8 @@ export function DetailLayout({ queue, onOpen, aside, children }: {
     return () => observer.disconnect()
   }, [])
   const pinned = columns === 3 && queue.available
-  const list = (close?: () => void) => <RequirementQueue queue={queue} onOpen={item => { close?.(); onOpen(item) }} />
+  const list = (close?: CloseSheet) => <RequirementQueue queue={queue}
+    onOpen={item => close ? close(() => onOpen(item)) : onOpen(item)} />
   const navigation = <DetailNavigation queue={queue} onOpen={onOpen}
     showQueue={!pinned && queue.available && <DetailSheet side="left" title="需求队列">{list}</DetailSheet>}
     showProperties={columns === 1 && <DetailSheet side="right" title="属性和交接记录">{aside}</DetailSheet>} />
