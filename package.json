@@ -15,6 +15,8 @@
     "build:windows": "node scripts/windows/build.mjs",
     "package:windows": "npm run build:windows && node scripts/windows/package.mjs",
     "verify:windows": "node scripts/windows/package.mjs --verify",
+    "test:windows": "node tests/browser/discussion-e2e.mjs --windows",
+    "audit:windows-git": "vitest run --config tests/windows/vitest.config.ts",
     "build:web": "next build",
     "generate": "go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts",
     "test": "vitest run",

@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { extname, resolve } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import { once } from 'node:events'
 const types = {
   '.js': 'application/javascript',
@@ -18,7 +18,7 @@ await mkdir(evidence, { recursive: true })
 const server = createServer(async (req, res) => {
   const p = new URL(req.url, 'http://localhost').pathname
   const file = resolve(root, '.' + (p === '/' ? '/index.html' : p))
-  if (!file.startsWith(root + '/')) {
+  if (!file.startsWith(root + sep)) {
     res.writeHead(403).end()
     return
   }
@@ -32,7 +32,7 @@ const server = createServer(async (req, res) => {
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ channel: process.platform === 'darwin' ? 'chrome' : undefined, headless: true })
 try {
   const context = await browser.newContext({ viewport: { width: 1380, height: 890 }, locale: 'zh-CN' })
   await context.route('**/*', (route) =>
