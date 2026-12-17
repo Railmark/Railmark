@@ -34,7 +34,7 @@ func main() {
 		mygo.Bind(&GitOps{desk: service})
 	}
 	mygo.App.WhenReady(func() {
-		data, err := mygo.App.Path(mygo.PathUserData)
+		data, err := desktopData()
 		if err == nil {
 			service.spaces.dir = data
 			err = service.SelectSpace(1)

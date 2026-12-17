@@ -32,10 +32,7 @@ func TestSaveLoadResolveAndMaskKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected config file written: %v", err)
 	}
-	info, err := os.Stat(cfgPath)
-	if err != nil || info.Mode().Perm() != 0600 {
-		t.Fatalf("expected 0600 file perms, got %v err=%v", info.Mode().Perm(), err)
-	}
+	checkPrivacy(t, cfgPath)
 	if !strings.Contains(string(raw), "sk-openai-secret-9876") {
 		t.Fatal("expected api key persisted in config file")
 	}
