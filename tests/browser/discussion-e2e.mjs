@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { extname, resolve } from 'node:path'
+import { extname, resolve, sep } from 'node:path'
 import { once } from 'node:events'
 const types = {
   '.js': 'application/javascript',
@@ -13,12 +13,13 @@ const types = {
   '.txt': 'text/plain',
 }
 const root = resolve('out')
-const evidence = resolve('docs/review/discussion')
+const windows = process.argv.includes('--windows')
+const evidence = resolve(windows ? '.vitest/windows-discussion' : 'docs/review/discussion')
 await mkdir(evidence, { recursive: true })
 const server = createServer(async (req, res) => {
   const p = new URL(req.url, 'http://localhost').pathname
   const file = resolve(root, '.' + (p === '/' ? '/index.html' : p))
-  if (!file.startsWith(root + '/')) {
+  if (!file.startsWith(root + sep)) {
     res.writeHead(403).end()
     return
   }
@@ -32,7 +33,10 @@ const server = createServer(async (req, res) => {
 server.listen(0, '127.0.0.1')
 await once(server, 'listening')
 const url = 'http://127.0.0.1:' + server.address().port
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({ channel: process.platform === 'darwin' ? 'chrome' : undefined, headless: true,
+  args: windows ? ['--disable-features=OverlayScrollbar'] : [],
+  ignoreDefaultArgs: windows ? ['--hide-scrollbars'] : [],
+})
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
   await context.route('**/*', (route) =>
@@ -144,6 +148,10 @@ try {
   await button(/引用评论 2/).click()
   await p.waitForFunction(() => document.activeElement?.tagName === 'ARTICLE')
   await open(p)
+  if (windows) {
+    await writeFile('.vitest/windows-state.json', JSON.stringify(await context.storageState()))
+    await (await import('./windows-layout.mjs')).review(browser, url, title)
+  }
   const viewports = [
     [1440, 900],
     [1280, 720],
@@ -207,7 +215,7 @@ try {
     'Draft, mention, reply, two citations, draft answer, return, revise, confirm, continue, two-way links and concurrent tabs passed',
   )
 } catch (e) {
-  console.error(e.message)
+  console.error(e.stack)
   for (const tab of browser.contexts()[0].pages()) {
     console.log((await tab.locator('body').innerText()).slice(-900))
     await tab.screenshot({ path: resolve('.vitest', 'discussion-failure.png') })
