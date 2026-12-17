@@ -1,3 +1,4 @@
+import { localRows } from '../discussion/types'
 import { syncRoster, type Profiles } from '../planning/roster'
 import { onWebReopen } from '../planning/handoff-ownership'
 import { adjust, validateVersion } from '../planning/lifecycle'
@@ -249,6 +250,7 @@ export function deleteWebRequirement(id: number,logs:number,deliveries:number,re
   for (const item of removed) {
     if (item.versionId) open(snap,item.versionId)
     check(!p.handoffs.some(h => h.requirementId === item.id), '有交接历史，请改为取消需求')
+    if (typeof window !== 'undefined') check(!localRows(id).length,'有评论记录，请改为取消需求')
     delete snap.logs[item.id]
   }
   p.revision++

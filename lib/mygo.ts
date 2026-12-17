@@ -167,6 +167,9 @@ export const Desk = {
   deleteVersion(id: number, name: string, requirementCount: number): Promise<Workspace> {
     return call("Desk.DeleteVersion", id, name, requirementCount);
   },
+  discussion(teamID: number, requirementID: number, message: string): Promise<string> {
+    return call("Desk.Discussion", teamID, requirementID, message);
+  },
   importProject(path: string, projectID: number, name: string): Promise<Directory> {
     return call("Desk.ImportProject", path, projectID, name);
   },

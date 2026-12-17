@@ -44,6 +44,8 @@ func migratePlanning(tx *sql.Tx) error {
  CHECK ((start_date='' AND end_date='' AND percent=0) OR (start_date<>'' AND start_date<=end_date AND percent BETWEEN 1 AND 100)));
  CREATE UNIQUE INDEX IF NOT EXISTS assignment_window ON version_assignments(version_id,actor_id,start_date);
  CREATE INDEX IF NOT EXISTS assignment_actor ON version_assignments(actor_id,start_date,end_date);
+ CREATE TABLE IF NOT EXISTS requirement_comments(seq INTEGER PRIMARY KEY,requirement_id INTEGER NOT NULL REFERENCES requirements(id),id TEXT NOT NULL,body TEXT NOT NULL,UNIQUE(requirement_id,id));
+ CREATE INDEX IF NOT EXISTS comment_order ON requirement_comments(requirement_id,seq);
  CREATE TABLE IF NOT EXISTS local_actors(id INTEGER PRIMARY KEY,body TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS local_squads(id INTEGER PRIMARY KEY,body TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS planning_events(id INTEGER PRIMARY KEY,requirement_id INTEGER REFERENCES requirements(id),body TEXT NOT NULL);

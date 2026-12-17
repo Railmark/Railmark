@@ -81,3 +81,11 @@ func (d *Desk) CommitPlanning(ctx context.Context, teamID int64, body string) er
 	}
 	return store.CommitPlanning(ctx, body)
 }
+
+func (d *Desk) Discussion(ctx context.Context, teamID, requirementID int64, message string) (string, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return "", err
+	}
+	return store.Discussion(ctx, requirementID, message)
+}

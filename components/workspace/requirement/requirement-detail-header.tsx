@@ -14,7 +14,7 @@ import styles from './requirement-detail.module.scss'
 import type { RequirementEditTarget } from './requirement-inline-form'
 
 export function RequirementDetailHeader({
-  navigation,
+  navigation, jump,
   requirement,
   parent,
   released,
@@ -28,6 +28,7 @@ export function RequirementDetailHeader({
   onAutomate,
 }: {
   navigation: ReactNode
+  jump?: ReactNode
   requirement: Requirement
   parent?: Requirement
   released: boolean
@@ -75,6 +76,7 @@ export function RequirementDetailHeader({
           </div>
         )}
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 id="requirement-detail-title" data-detail-heading tabIndex={-1}
         className="w-fit max-w-full text-xl @min-[30rem]:text-2xl leading-snug font-semibold tracking-tight wrap-anywhere outline-none">
         {editing || released ? requirement.title : (
@@ -86,6 +88,7 @@ export function RequirementDetailHeader({
           </button>
         )}
       </h1>
+      {jump}</div>
     </header>
   )
 }

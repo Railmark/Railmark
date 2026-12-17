@@ -1,5 +1,6 @@
 'use client'
 
+import { comments, postComment } from './discussion/repository'
 import { generation, ensureCurrent } from './cloud/scope'
 import { cloudPlan } from './cloud/workspace-loader'
 import { desktopRead, desktopPlan, desktopPatch, reloadDesktop } from './planning/desktop'
@@ -74,6 +75,7 @@ function resolveMode(): { mode: 'cloud', teamId: number } | { mode: 'desktop' } 
 }
 
 export const WorkspaceAdapter = {
+  comments, postComment,
   async plan(command: Command, expectedRevision: number, key: string = crypto.randomUUID()): Promise<Workspace> {
     const ctx = resolveMode()
     if (ctx.mode === 'desktop') return desktopPlan(command, expectedRevision, key)
