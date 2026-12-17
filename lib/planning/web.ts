@@ -1,0 +1,57 @@
+import { rosterPatch, syncRoster } from './roster'
+import { readWebSnapshot, writeWebSnapshot } from '../cloud/web-workspace-store'
+import { scopeKey, generation, ensureCurrent } from '../cloud/scope'
+import type { Command } from './types'
+import { onWebReopen } from './handoff-ownership'
+import { apply } from './apply'
+import { prepare } from './workspace'
+
+export async function locked<T>(run: () => T) {
+  const token = generation()
+  const locks = typeof window !== 'undefined' && window.navigator?.locks
+  if (!locks) return run()
+  return locks.request('railmark:' + scopeKey(), () => {
+    ensureCurrent(token)
+    return run()
+  })
+}
+
+export function webPlan(command: Command, expected: number, key: string) {
+  return locked(() => {
+    const data = prepare(readWebSnapshot())
+    const ops = (data.operations ??= [])
+    if (ops.includes(key)) return data
+    const prev = new Map(data.requirements.map((r) => [r.id, r.revision]))
+    const reopen = command.kind === 'version' || command.kind === 'order' ? onWebReopen(data) : undefined
+    apply(data, command, expected)
+    reopen?.()
+    rosterPatch((data.profiles ??= {}), command)
+    ops.push(key)
+    for (const r of data.requirements) {
+      if (r.revision === prev.get(r.id)) continue
+      const logs = (data.logs[r.id] ??= [])
+      logs.unshift({
+        id: data.nextId++,
+        kind: 'system',
+        text:
+          command.kind === 'handoff'
+            ? '本地记录 · ' +
+              data.planning.handoffs.at(-1)!.actorName +
+              ' · ' +
+              {
+                submit: '发给产品确认',
+                draft: '暂存结论',
+                confirm: '产品确认',
+                return: '退回补充',
+                continue: '研发继续',
+                transfer: '转交',
+              }[command.action]
+            : '调整需求规划',
+        createdAt: r.updatedAt,
+      })
+    }
+    writeWebSnapshot(data)
+    if (command.kind === 'profile' || command.kind === 'depart') syncRoster(data.profiles)
+    return prepare(data)
+  })
+}

@@ -10,18 +10,20 @@ import { SubIssueProgress } from './subissue-progress'
 export function RequirementMetaBadges({
   subIssues,
   labels,
-  assignee,
+  assignee, assigneeActorId,
   issueCount,
   compact = false,
 }: {
   subIssues: Requirement[]
   labels: string[]
   assignee?: string
+  assigneeActorId?: number
   issueCount: number
   compact?: boolean
 }) {
   const actors = useTeamStore(state => state.actors)
-  const matchedActor = assignee ? actors.find(a => a.displayName === assignee) : undefined
+  const matches = actors.filter(a => a.displayName === assignee)
+  const matchedActor = assigneeActorId ? actors.find(a => a.id === assigneeActorId) : matches.length === 1 ? matches[0] : undefined
   const isBot = matchedActor?.kind === 'bot'
 
   return (
@@ -48,7 +50,7 @@ export function RequirementMetaBadges({
           ) : (
             <User aria-hidden="true" className="size-3 shrink-0" />
           )}
-          <span className="truncate">{assignee}</span>
+          <span className="truncate">{assignee}{matchedActor && matches.length > 1 ? ' #' + matchedActor.id : !matchedActor ? ' · 待核对' : ''}</span>
         </span>
       )}
       {issueCount > 0 && (

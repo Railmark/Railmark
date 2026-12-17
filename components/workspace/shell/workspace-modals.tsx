@@ -1,6 +1,6 @@
 'use client'
 
-import { deriveBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
+import { deriveBusinessLines, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import type { Requirement, Workspace } from '../../../lib/mygo'
 import type { View } from '../../../lib/types'
 import { ProjectEditor, type ProjectEditorInput } from '../../editors/project-editor'
@@ -15,6 +15,7 @@ interface WorkspaceModalsProps {
   view: View
   versionId: number
   versionEditor?: number
+  preset?: { versionId?: number, squadId?: number }
   creatingRequirement: boolean
   initialDirection?: string
   directionEditor?: { open: boolean, editing?: BusinessLineSummary }
@@ -45,7 +46,8 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
     onOpenCreateRequirement, onSavedRequirement, onCloseProjectEditor, onSavedProject,
     onCloseSearch, onShowDirection, onShowRequirement, onShowProject, onShowDashboard, onShowProjects,
   } = props
-  const derivedDirections = data ? deriveBusinessLines(data.requirements, []).lines : []
+  const catalog = useBusinessLines(state => state.catalog)
+  const derivedDirections = data ? deriveBusinessLines(data.requirements, catalog).lines : []
 
   return (
     <>
@@ -58,7 +60,8 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
       )}
       {data && creatingRequirement && (
         <RequirementEditor
-          versionId={versionId || data.versions.find(v => v.state === 'open')?.id || data.versions[0]?.id || 0}
+          versionId={props.preset?.versionId ?? (view === 'version' && data.versions.some(v => v.id === versionId && v.state === 'open') ? versionId : 0)}
+          initialSquadId={props.preset?.squadId}
           versions={data.versions}
           projects={data.projects}
           requirements={data.requirements}
@@ -92,7 +95,7 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
           onRequirement={onShowRequirement}
           onDirection={onShowDirection}
           onProject={onShowProject}
-          onCreateRequirement={versionId ? onOpenCreateRequirement : undefined}
+          onCreateRequirement={onOpenCreateRequirement}
           onToggleBoard={view === 'version' && versionId ? () => {
             const store = useVersionLists.getState()
             const current = store.filters[versionId] ?? emptyVersionFilters

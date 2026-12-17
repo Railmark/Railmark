@@ -53,9 +53,9 @@ export async function removeCloudProject(teamId: number, id: number): Promise<vo
   if (error) throw error
 }
 
-export async function loadCloudLogs(requirementId: number): Promise<LogEntry[]> {
+export async function loadCloudLogs(teamId:number, requirementId: number): Promise<LogEntry[]> {
   const { data, error } = await getSupabase().from('requirement_logs')
-    .select('*').eq('requirement_id', requirementId).order('id', { ascending: false })
+    .select('*').eq('team_id',teamId).eq('requirement_id', requirementId).order('id', { ascending: false })
   if (error) throw error
   return (data ?? []).map(mapCloudLog)
 }

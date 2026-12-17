@@ -1,6 +1,6 @@
 import { ChevronRight, Copy, Download, Folder, GitBranch, GitBranchPlus, GitMerge, GitPullRequestArrow, History, Search, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { GitBranch as Branch, GitSnapshot } from '../../../lib/mygo'
+import type { GitBranch as Branch, GitSnapshot } from '../../../lib/mygo-git'
 import { cn } from '../../../lib/utils'
 import { matchesQuery } from '../../../lib/workspace-data'
 import { Badge } from '../../ui/badge'

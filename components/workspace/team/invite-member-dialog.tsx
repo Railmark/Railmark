@@ -30,7 +30,8 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
   restoreFocus?: () => void
   onClose: () => void
 }) {
-  const { squads, createInvite, addPlaceholderMember } = useTeamStore()
+  const { teams, activeTeamId, squads, createInvite, addPlaceholderMember } = useTeamStore()
+  const cloud = teams.find(team => team.id === activeTeamId)?.source === 'cloud'
   const [tab, setTab] = useState<'invite' | 'placeholder'>('invite')
   const [role, setRole] = useState<'admin' | 'member'>('member')
   const [name, setName] = useState('')
@@ -128,6 +129,24 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
     </div>
   )
 
+  const placeholderForm = (
+    <form onSubmit={e => void submitPlaceholder(e)} className="space-y-3.5">
+      <Field id="placeholder-name" label="成员姓名" required>
+        <Input id="placeholder-name" required placeholder="例如 张三" value={name} onChange={e => setName(e.target.value)} />
+      </Field>
+      <Field id="placeholder-email" label="邮箱" hint="选填" description="填写邮箱便于团队成员认领时快速识别对应账号。">
+        <Input id="placeholder-email" type="email" placeholder="zhangsan@company.com" value={email} onChange={e => setEmail(e.target.value)} />
+      </Field>
+      {squadSelector}
+      <DialogFooter className="px-0 pt-1">
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="submit" disabled={busy || !name.trim()}>
+          {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加占位成员
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+
   return (
     <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
       <DialogContent
@@ -140,11 +159,13 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
         }}
       >
         <DialogHeader>
-          <DialogTitle>邀请 / 添加成员</DialogTitle>
-          <DialogDescription>生成带目标小团队的邀请链接，或先建占位成员用于需求指派。</DialogDescription>
+          <DialogTitle>{cloud ? '邀请 / 添加成员' : '添加成员'}</DialogTitle>
+          <DialogDescription>
+            {cloud ? '生成带目标小团队的邀请链接，或先建占位成员用于需求指派。' : '占位成员仅在本地参与规划和分工，不会收到邀请。'}
+          </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
-          <Tabs value={tab} onValueChange={v => { setTab(v as 'invite' | 'placeholder'); setError('') }}>
+          {cloud ? <Tabs value={tab} onValueChange={v => { setTab(v as 'invite' | 'placeholder'); setError('') }}>
             <TabsList aria-label="成员加入方式" className="w-full">
               <TabsTrigger value="invite" className="flex-1"><Link2 aria-hidden="true" className="size-3.5" />邀请加入</TabsTrigger>
               <TabsTrigger value="placeholder" className="flex-1"><UserPlus aria-hidden="true" className="size-3.5" />添加占位成员</TabsTrigger>
@@ -182,23 +203,9 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
             </TabsContent>
 
             <TabsContent value="placeholder" className="rm-enter pt-3">
-              <form onSubmit={e => void submitPlaceholder(e)} className="space-y-3.5">
-                <Field id="placeholder-name" label="成员姓名" required>
-                  <Input id="placeholder-name" required placeholder="例如 张三" value={name} onChange={e => setName(e.target.value)} />
-                </Field>
-                <Field id="placeholder-email" label="邮箱" hint="选填" description="填写邮箱便于团队成员认领时快速识别对应账号。">
-                  <Input id="placeholder-email" type="email" placeholder="zhangsan@company.com" value={email} onChange={e => setEmail(e.target.value)} />
-                </Field>
-                {squadSelector}
-                <DialogFooter className="px-0 pt-1">
-                  <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-                  <Button type="submit" disabled={busy || !name.trim()}>
-                    {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加占位成员
-                  </Button>
-                </DialogFooter>
-              </form>
+              {placeholderForm}
             </TabsContent>
-          </Tabs>
+          </Tabs> : placeholderForm}
           <ErrorLine message={error} />
         </DialogBody>
       </DialogContent>

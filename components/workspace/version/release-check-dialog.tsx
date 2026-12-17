@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordBatchFetch } from '../../../lib/delivery-git'
 import { GitOps } from '../../../lib/mygo-git'
-import { checkRelease, fetchedAtLabel, needsReleaseConfirm } from '../../../lib/release-check'
+import { checkRelease, fetchedAtLabel } from '../../../lib/release-check'
 import type { ReleaseFacts } from '../../../lib/release-check'
 import { readableError } from '../../../lib/utils'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import { handoffTasks } from '../../../lib/planning/handoff-tasks'
+import { overloads } from '../../../lib/planning/capacity'
+import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
@@ -11,19 +15,30 @@ import { Spinner } from '../../ui/spinner'
 
 const slowCheck = 400
 
-// 发布前核对：只提醒不拦截。全部为 0 时直接 onDone(true)，不弹框；核对超过 400ms 才显示等待状态。
+// 发布允许显式接受风险，未结交接在重新打开版本前冻结。
 export function ReleaseCheckDialog({ versionId, name, onDone }: {
   versionId: number
   name: string
   onDone: (confirmed: boolean) => void
 }) {
+  const data = useWorkspace(s => s.data)
+  const actors = useTeamStore(s => s.actors)
+  const pending = data ? handoffTasks(data).filter(task => task.item.versionId === versionId && !task.frozen) : []
+  const owner = (id: number) => id
+    ? (actors.find(actor => actor.id === id)?.displayName ?? '待核对') + ' #' + id
+    : '管理员处理转交'
+  const reqs = data?.requirements.filter(r=>r.versionId===versionId && r.state!=='canceled') ?? []
+  const assignments = data?.planning?.assignments ?? []
+  const mine = assignments.filter(a=>a.versionId===versionId)
+  const conflicts = overloads(assignments,data?.versions ?? []).filter(c=>mine.some(a=>c.ids.includes(a.id)))
+  const unchecked = !isLocalGitAvailable() || !reqs.some(r=>r.projects.some(d=>d.directoryId>0))
   const [facts, setFacts] = useState<ReleaseFacts>()
   const [slow, setSlow] = useState(false)
   const [fetching, setFetching] = useState(false)
   const [fetchError, setFetchError] = useState('')
-  const done = useRef(onDone)
+
   const opener = useRef<HTMLElement | null>(null)
-  useEffect(() => { done.current = onDone })
+
 
   // 核对前 400ms 不渲染对话框，所以在首次渲染时记下打开它的元素。
   if (opener.current === null && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
@@ -38,8 +53,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
     void checkRelease(versionId, requirements).then(result => {
       window.clearTimeout(timer)
       if (!active) return
-      if (needsReleaseConfirm(result)) setFacts(result)
-      else done.current(true)
+      setFacts(result)
     })
     return () => {
       active = false
@@ -58,8 +72,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
       if (failed.length) setFetchError(`${failed.length} 个目录拉取失败，仍按已有记录核对`)
       const requirements = useWorkspace.getState().data?.requirements.filter(item => item.versionId === versionId) ?? []
       const next = await checkRelease(versionId, requirements)
-      if (needsReleaseConfirm(next)) setFacts(next)
-      else done.current(true)
+      setFacts(next)
     } catch (problem) {
       setFetchError(readableError(problem))
     } finally {
@@ -69,7 +82,11 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
 
   if (!facts && !slow) return null
   const rows = facts ? [
+    { label: '在途交接', value: pending.length, unit: '条' },
     { label: '未完成的需求', value: facts.unfinished, unit: '条' },
+    { label: '未指派', value: reqs.filter(r=>!r.assigneeActorId && r.state!=='done').length, unit: '条' },
+    { label: '投入超配', value: conflicts.length, unit: '段' },
+    { label: '未排时间', value: mine.filter(a=>!a.startDate).length, unit: '人' },
     { label: 'Git 异常项目', value: facts.gitIssues, unit: '个', git: true },
     { label: '未合并的项目', value: facts.unmerged, unit: '个', git: true },
     { label: '需求已完成但交付未完成', value: facts.doneButUndelivered, unit: '条' },
@@ -87,13 +104,13 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
         <DialogHeader className="min-w-0 text-left">
           <DialogTitle className="wrap-anywhere">发布版本「{name}」？</DialogTitle>
           <DialogDescription>
-            {facts ? '发布前核对到以下情况，确认后仍可发布。' : (
+            {facts ? (rows.length ? '发布前核对到以下情况，确认后仍可发布。' : '未发现尚未处理的规划事项。') : (
               <span role="status" className="flex items-center gap-2"><Spinner aria-hidden="true" />正在核对本地记录…</span>
             )}
           </DialogDescription>
         </DialogHeader>
         {facts && (
-          <div className="space-y-2.5 text-sm">
+          <div className="min-h-0 space-y-2.5 overflow-y-auto text-sm">
             <dl className="divide-y divide-border/70 rounded-xl border border-border/70">
               {rows.map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-3 px-3 py-1.5">
@@ -102,6 +119,17 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
                 </div>
               ))}
             </dl>
+            {!!pending.length && <section aria-label="在途交接明细" className="space-y-2">
+              <p className="text-warning-soft-foreground">发布后交接将冻结，重新打开版本后恢复待办。</p>
+              <ul className="space-y-2">
+                {pending.map(({item, label, ownerId}) => <li key={item.id} className="wrap-anywhere">
+                  <p>{item.key} · {item.title}</p>
+                  <p className="text-xs text-muted">{label} · {owner(ownerId)}</p>
+                </li>)}
+              </ul>
+            </section>}
+            {unchecked && <p className="text-xs text-muted">Git 未检查 · 无可用的本地仓库</p>}
+            {conflicts.map(c=><p key={c.actorId + c.startDate} className="text-xs text-warning">#{c.actorId} · {c.startDate} 至 {c.endDate} · {c.percent}%</p>)}
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">Git 核对失败，数字可能不全。{facts.gitError}</p>}
             {fetchError && <p role="alert" className="text-xs text-danger wrap-anywhere">{fetchError}</p>}
             {gitShown && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
@@ -116,7 +144,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
             </Button>
           )}
           <Button type="button" variant="outline" disabled={fetching} onClick={() => onDone(false)}>取消</Button>
-          <Button type="button" disabled={!facts || fetching} onClick={() => onDone(true)}>仍然发布</Button>
+          <Button type="button" disabled={!facts || fetching} onClick={() => onDone(true)}>{rows.length ? '仍然发布' : '确认发布'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

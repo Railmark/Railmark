@@ -19,6 +19,11 @@ type deliveryKey struct {
 }
 
 func saveDeliveries(ctx context.Context, tx *sql.Tx, id int64, links []model.ProjectLink, probes []gitops.ScannedDirectory, previous []model.Delivery) ([]model.Delivery, error) {
+	if len(links) == len(previous) && slices.EqualFunc(links, previous, func(a model.ProjectLink, b model.Delivery) bool {
+		return a.DirectoryID > 0 && a.DirectoryID == b.DirectoryID && a.Group == b.Group && a.State == b.State && a.Branch == b.Branch && a.BaseBranch == b.BaseBranch && a.PushTarget == b.PushTarget
+	}) {
+		return previous, nil
+	}
 	known := make(map[int64]bool)
 	for _, d := range previous {
 		known[d.DirectoryID] = true

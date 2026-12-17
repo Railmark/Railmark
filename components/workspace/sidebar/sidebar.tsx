@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { FolderGit2, LayoutDashboard, Plus } from 'lucide-react'
+import { ListTodo, FolderGit2, LayoutDashboard, Plus } from 'lucide-react'
 import type { Requirement, Version } from '../../../lib/mygo'
 import type { TeamView, View } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
@@ -97,6 +97,11 @@ export function Sidebar({
                   <SidebarMenuButton ref={dashboard} isActive={workspaceActive} tooltip="版本工作台" aria-current={view === 'dashboard' ? 'page' : undefined}
                     onClick={() => { setOpenMobile(false); onDashboard() }}>
                     <LayoutDashboard /><span>版本工作台</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton isActive={view === 'version' && !versionId} tooltip="需求池" onClick={() => openVersion(0)}>
+                    <ListTodo /><span>需求池</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

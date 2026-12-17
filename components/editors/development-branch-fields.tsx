@@ -1,5 +1,6 @@
 import { CircleCheck, GitBranch, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { hasBoundLocalGit } from '../../lib/workspace-adapter'
 import { localBranchName } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
 import { FieldDescription } from '../ui/field'
@@ -28,7 +29,7 @@ export function DevelopmentBranchFields({ id, label = '预期开发分支（选�
     <div className="min-w-0 space-y-1.5">
       <BranchNameField id={id} label={label} value={link.branch}
         onChange={branch => onChange({ ...link, branch })} placeholder="待绑定" />
-      <div className="flex flex-wrap gap-1">
+      {hasBoundLocalGit([link]) && <div className="flex flex-wrap gap-1">
         <Button type="button" size="xs" variant="outline" onClick={event => {
           trigger.current = event.currentTarget
           setMode('select')
@@ -37,7 +38,7 @@ export function DevelopmentBranchFields({ id, label = '预期开发分支（选�
           trigger.current = event.currentTarget
           setMode('create')
         }}><Plus />新建分支</Button>
-      </div>
+      </div>}
       <div role="status">
         {createdBranch && (
           <FieldDescription className="flex items-start gap-1.5 text-xs wrap-anywhere">

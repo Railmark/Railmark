@@ -40,17 +40,6 @@ export interface GitBranch {
   remote: boolean;
 }
 
-export interface GitChangedFile {
-  path: string;
-  oldPath: string;
-  status: string;
-}
-
-export interface GitCommitFiles {
-  parent: string;
-  files: GitChangedFile[];
-}
-
 export interface GitConflictCheck {
   clean: boolean;
   baseRef: string;
@@ -62,11 +51,6 @@ export interface GitConflictCheck {
 export interface GitDeliverySummary {
   title: string;
   markdown: string;
-}
-
-export interface GitFilePatch {
-  patch: string;
-  issue: string;
 }
 
 export interface ImportProjectInput {
@@ -116,6 +100,12 @@ export interface ProjectSettingsInput {
 }
 
 export interface Requirement {
+  businessLineId?: number;
+  assigneeActorId?: number;
+  engineerId?: number;
+  productActorId?: number;
+  plannedDate?: string;
+  revision?: number;
   id: number;
   versionId: number;
   key: string;
@@ -128,6 +118,8 @@ export interface Requirement {
   assignee: string;
   labels: string[];
   sortOrder: number;
+  squadId: number;
+  workflowId: number;
   background: string;
   implementation: string;
   scope: string;
@@ -142,6 +134,8 @@ export interface RequirementMetaInput {
   priority: string;
   assignee: string;
   labels: string[];
+  squadId: number;
+  workflowId: number;
 }
 
 export interface ScannedRepoPreview {
@@ -158,6 +152,8 @@ export interface ScannedRepoPreview {
 }
 
 export interface Version {
+  ownerId?: number;
+  revision?: number;
   id: number;
   name: string;
   state: string;
@@ -205,12 +201,6 @@ export const Tracker = {
   },
   gitBranches(directoryID: number, path: string): Promise<GitBranch[]> {
     return call("Tracker.GitBranches", directoryID, path);
-  },
-  gitCommitFiles(directoryID: number, hash: string): Promise<GitCommitFiles> {
-    return call("Tracker.GitCommitFiles", directoryID, hash);
-  },
-  gitFilePatch(directoryID: number, hash: string, index: number): Promise<GitFilePatch> {
-    return call("Tracker.GitFilePatch", directoryID, hash, index);
   },
   importProjectWithSettings(input: ImportProjectInput): Promise<Directory> {
     return call("Tracker.ImportProjectWithSettings", input);

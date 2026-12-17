@@ -36,7 +36,7 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 
 	if input.ParentID != 0 {
 		var pVersion, grandParent int64
-		err := tx.QueryRowContext(ctx, "SELECT version_id, COALESCE(parent_id, 0) FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent)
+		err := tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0),direction,coalesce(business_line_id,0) FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent, &input.Direction, &input.BusinessLineID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, errors.New("父需求已不存在")
 		}
@@ -49,7 +49,7 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		input.VersionID = pVersion
 	}
 
-	target, err := workspace.ScanVersion(tx.QueryRowContext(ctx, workspace.VersionSelect+" WHERE id=?", input.VersionID))
+	target, err := targetVersion(ctx, tx, input.VersionID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, errors.New("请选择有效的版本")
 	}
@@ -57,6 +57,9 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		return 0, err
 	}
 
+	if target.State == "released" {
+		return 0, errors.New("已发布版本请先重新打开")
+	}
 	var previous model.Requirement
 	if input.ID != 0 {
 		previous, err = workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", input.ID))
@@ -70,18 +73,27 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		if err != nil {
 			return 0, err
 		}
-		if previous.ParentID != 0 {
-			input.ParentID = previous.ParentID
+		if previous.ParentID != input.ParentID {
+			return 0, errors.New("不能更换父需求")
+		}
+		if old, err := targetVersion(ctx, tx, previous.VersionID); err != nil || old.State == "released" {
+			return 0, errors.New("原版本不可编辑")
 		}
 	}
 
+	if err := preparePlanning(ctx, tx, &input, previous); err != nil {
+		return 0, err
+	}
 	now := model.Stamp()
 	id, err := writeRequirement(ctx, tx, input, now)
 	if err != nil {
 		return 0, err
 	}
-	if input.ID != 0 && previous.ParentID == 0 && previous.VersionID != input.VersionID {
-		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET version_id=? WHERE parent_id=?", input.VersionID, id); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE requirements SET business_line_id=NULLIF(?,0),assignee_actor_id=NULLIF(?,0),engineer_id=NULLIF(?,0),product_actor_id=NULLIF(?,0),planned_date=NULLIF(?,'') WHERE id=?`, input.BusinessLineID, input.AssigneeActorID, input.EngineerID, input.ProductActorID, input.PlannedDate, id); err != nil {
+		return 0, err
+	}
+	if input.ID != 0 && previous.ParentID == 0 && (previous.VersionID != input.VersionID || previous.Direction != input.Direction) {
+		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET version_id=NULLIF(?,0),direction=?,business_line_id=(SELECT business_line_id FROM requirements WHERE id=?) WHERE parent_id=?", input.VersionID, input.Direction, id, id); err != nil {
 			return 0, err
 		}
 	}
@@ -91,7 +103,7 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 	}
 	message := "创建需求"
 	if previous.ID != 0 {
-		oldVersion, err := workspace.ScanVersion(tx.QueryRowContext(ctx, workspace.VersionSelect+" WHERE id=?", previous.VersionID))
+		oldVersion, err := targetVersion(ctx, tx, previous.VersionID)
 		if err != nil {
 			return 0, err
 		}
@@ -129,20 +141,20 @@ func writeRequirement(ctx context.Context, tx *sql.Tx, input model.SaveRequireme
 			parent = input.ParentID
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO requirements
-            (version_id,issue_key,parent_id,title,category,direction,state,priority,assignee,labels,background,implementation,scope,acceptance,source_url,updated_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            (version_id,issue_key,parent_id,title,category,direction,state,priority,assignee,labels,squad_id,workflow_id,background,implementation,scope,acceptance,source_url,updated_at)
+            VALUES (NULLIF(?,0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			input.VersionID, key, parent, input.Title, input.Category, input.Direction, input.State,
-			input.Priority, input.Assignee, labelsJSON, input.Background, input.Implementation,
+			input.Priority, input.Assignee, labelsJSON, input.SquadID, input.WorkflowID, input.Background, input.Implementation,
 			input.Scope, input.Acceptance, input.SourceURL, now)
 		if err != nil {
 			return 0, err
 		}
 		return res.LastInsertId()
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE requirements SET version_id=?, title=?, category=?, direction=?, state=?,
-        priority=?, assignee=?, labels=?, background=?, implementation=?, scope=?, acceptance=?, source_url=?, updated_at=? WHERE id=?`,
+	_, err := tx.ExecContext(ctx, `UPDATE requirements SET version_id=NULLIF(?,0), title=?, category=?, direction=?, state=?,
+        priority=?, assignee=?, labels=?, squad_id=?, workflow_id=?, background=?, implementation=?, scope=?, acceptance=?, source_url=?, updated_at=? WHERE id=?`,
 		input.VersionID, input.Title, input.Category, input.Direction, input.State,
-		input.Priority, input.Assignee, labelsJSON, input.Background, input.Implementation,
+		input.Priority, input.Assignee, labelsJSON, input.SquadID, input.WorkflowID, input.Background, input.Implementation,
 		input.Scope, input.Acceptance, input.SourceURL, now, input.ID)
 	return input.ID, err
 }
@@ -176,4 +188,11 @@ func AutomationTarget(ctx context.Context, db *sql.DB, id, directoryID int64, gr
 		return model.Requirement{}, model.Delivery{}, err
 	}
 	return req, delivery, nil
+}
+
+func targetVersion(ctx context.Context, tx *sql.Tx, id int64) (model.Version, error) {
+	if id == 0 {
+		return model.Version{Name: "待排期", State: "open"}, nil
+	}
+	return workspace.ScanVersion(tx.QueryRowContext(ctx, workspace.VersionSelect+" WHERE id=?", id))
 }

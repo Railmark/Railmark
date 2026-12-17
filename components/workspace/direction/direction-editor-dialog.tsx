@@ -1,6 +1,7 @@
 'use client'
 
-import { Check, Pin } from 'lucide-react'
+import { Switch } from '@heroui/react/switch'
+import { Archive, ArchiveRestore, Check, Pin } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import {
@@ -11,17 +12,20 @@ import {
   type BusinessLineSummary,
   type BusinessLineToneId,
 } from '../../../lib/business-lines'
-import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { useTeamStore } from '../../../lib/cloud/team-store'
+import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
+import { plan } from '../../../lib/planning/actions'
+import { normalize } from '../../../lib/planning/workspace'
 import { cn, readableError } from '../../../lib/utils'
-import { isCloudWorkspaceActive } from '../../../lib/workspace-adapter'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine, Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { Textarea } from '../../ui/textarea'
+import { ActorPicker } from '../shared/actor-picker'
+import { ReloadPlanning } from './reload-planning'
+import { LegacyDirectory } from './legacy-directory'
 
 export function DirectionEditorDialog({
   open,
@@ -39,7 +43,10 @@ export function DirectionEditorDialog({
   const squads = useTeamStore(state => state.squads)
   const upsertLine = useBusinessLines(state => state.upsertLine)
   const data = useWorkspace(state => state.data)
-  const saveRequirementEdit = useWorkspace(state => state.saveRequirementEdit)
+  const [revision, setRevision] = useState(data?.planning?.revision ?? 0)
+  const [ownerId, setOwnerId] = useState(editing?.ownerId ?? 0)
+  const owner = useTeamStore(state => state.actors.find(actor => actor.id === ownerId))
+  const latest = data?.planning?.lines.find(line => line.id === editing?.id)
 
   const initialName = editing?.name ?? ''
   const [name, setName] = useState(initialName)
@@ -47,10 +54,14 @@ export function DirectionEditorDialog({
   const [toneTouched, setToneTouched] = useState(Boolean(editing))
   const [description, setDescription] = useState(editing?.description ?? '')
   const [pinned, setPinned] = useState(Boolean(editing?.pinned))
+  const [confirmArchive, setConfirmArchive] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const existingSet = new Set(existingNames)
+  const fieldsChanged = normalize(name) !== initialName || description.trim() !== (editing?.description ?? '')
+    || (editing ? tone !== editing.tone : toneTouched) || ownerId !== (editing?.ownerId ?? 0)
+  const pinChanged = pinned !== Boolean(editing?.pinned)
+  const existingSet = new Set(existingNames.map(normalize))
   const quickSuggestions = [
     ...squads.map(s => normalizeDirectionName(s.name)),
     ...SUGGESTED_BUSINESS_LINES,
@@ -64,39 +75,24 @@ export function DirectionEditorDialog({
     }
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
+  async function save(changeArchive = false): Promise<void> {
     if (busy) return
-    const clean = normalizeDirectionName(name)
-    if (!clean) {
-      setError('请填写业务线名称')
-      return
+    const clean = normalize(name)
+    if (!clean) return setError('请填写业务线名称')
+    if (existingNames.some(item => item !== initialName && normalize(item).toLowerCase() === clean.toLowerCase())) return setError('该业务线名称已存在')
+    if (editing && !editing.id) return setError('历史关联待核对，请刷新后再编辑。')
+    const line = {
+      id: editing?.id ?? 0, name: clean, description: description.trim(), tone, ownerId,
+      archivedAt: changeArchive ? (editing?.archivedAt ? '' : new Date().toISOString()) : latest?.archivedAt ?? editing?.archivedAt ?? '',
     }
-    if (clean !== initialName && existingSet.has(clean)) {
-      setError('该业务线名称已存在')
-      return
-    }
+    const changed = changeArchive || !editing || fieldsChanged
     setBusy(true)
     setError('')
     try {
-      upsertLine({
-        name: clean,
-        previousName: initialName || undefined,
-        tone,
-        description,
-        pinned,
-      })
-      if (initialName && clean !== initialName) {
-        const affected = (data?.requirements ?? []).filter(
-          item => normalizeDirectionName(item.direction) === initialName,
-        )
-        const desktop = isDesktopRuntime() && !isCloudWorkspaceActive()
-        for (const req of affected) {
-          if (desktop && req.parentId === 0 && req.projects.length === 0) continue
-          await saveRequirementEdit(req.id, { direction: clean })
-        }
-      }
-      onSaved(clean)
+      if (changed) await plan({ kind: 'line', line }, revision)
+      const savedName = changed ? clean : latest?.name ?? clean
+      if (pinChanged) upsertLine({ name: savedName, pinned })
+      onSaved(savedName)
       onClose()
     } catch (problem) {
       setError(readableError(problem))
@@ -105,18 +101,23 @@ export function DirectionEditorDialog({
     }
   }
 
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    if (!confirmArchive) void save()
+  }
+
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
+    <Dialog open={open} onOpenChange={next => { if (!next && !busy) { setConfirmArchive(false); onClose() } }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{editing ? '编辑业务线' : '新建业务线'}</DialogTitle>
           <DialogDescription>
             {editing
-              ? '调整名称、识别色与置顶状态；修改名称会同步更新名下需求归属。'
-              : '用独立的业务方向归拢跨版本需求，避免仅按发版号切片时职责混杂。'}
+              ? '改名后，原有需求与版本计划仍归这条业务线。'
+              : '先建业务线，之后可以逐版登记目标、安排需求。'}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={event => void submit(event)} className="space-y-3">
+        <form onSubmit={submit} data-workspace-dirty={fieldsChanged || pinChanged} className="flex min-h-0 flex-col gap-3 pt-2">
           <DialogBody className="space-y-3.5">
             <Field id="direction-name" label="业务线名称" required>
               <Input
@@ -128,6 +129,13 @@ export function DirectionEditorDialog({
                 onChange={event => handleNameChange(event.target.value)}
               />
             </Field>
+
+            {!editing && <LegacyDirectory existing={existingSet} onFill={line => {
+              handleNameChange(line.name)
+              setDescription(line.description)
+              setTone(line.tone)
+              setToneTouched(true)
+            }} />}
 
             {!editing && quickSuggestions.length > 0 && (
               <div className="space-y-1.5">
@@ -167,7 +175,7 @@ export function DirectionEditorDialog({
                       style={{ backgroundColor: selected ? item.bg : undefined, borderColor: selected ? item.dot : undefined }}
                       className={cn(
                         'inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs transition-colors',
-                        'hover:bg-default/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                        'hover:bg-default/60',
                         selected ? 'font-medium text-foreground' : 'text-muted',
                       )}
                     >
@@ -178,6 +186,12 @@ export function DirectionEditorDialog({
                   )
                 })}
               </div>
+            </div>
+
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <span className="shrink-0 text-xs font-medium">业务线负责人</span>
+              <ActorPicker humansOnly actorId={ownerId} value={owner?.displayName ?? (ownerId ? '待核对' : '')}
+                disabled={busy} onChange={(_, id) => setOwnerId(id)} />
             </div>
 
             <Field id="direction-desc" label="职责说明" hint="选填">
@@ -196,26 +210,67 @@ export function DirectionEditorDialog({
                 <Pin aria-hidden="true" className="size-3.5 text-muted" />
                 <span>在侧栏与工作台置顶展示</span>
               </span>
-              <Button
-                type="button"
-                size="xs"
-                variant={pinned ? 'secondary' : 'outline'}
-                aria-pressed={pinned}
-                onClick={() => setPinned(prev => !prev)}
+              <Switch
+                size="sm"
+                isSelected={pinned}
+                isDisabled={busy}
+                aria-label="在侧栏与工作台置顶展示"
+                onChange={setPinned}
               >
-                {pinned ? '已置顶' : '置顶'}
-              </Button>
+                <Switch.Content>
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch.Content>
+              </Switch>
             </div>
 
             <ErrorLine message={error} />
+            {error && revision === data?.planning?.revision && <ReloadPlanning />}
+            {error && data?.planning && revision !== data.planning.revision && (
+              <div className="space-y-2 text-xs wrap-anywhere">
+                {latest && <p>当前业务线为「{latest.name}」，{latest.archivedAt ? '已归档' : '使用中'}，负责人 #{latest.ownerId || '未指定'}。{latest.description}</p>}
+                <Button type="button" variant="outline" size="xs" onClick={() => {
+                  setRevision(data.planning!.revision)
+                  setError('')
+                }}>保留草稿，按最新修订重试</Button>
+              </div>
+            )}
           </DialogBody>
-          <DialogFooter>
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
-              取消
-            </Button>
-            <Button type="submit" size="sm" isPending={busy} disabled={busy || !name.trim()}>
-              {editing ? '保存修改' : '创建业务线'}
-            </Button>
+          <DialogFooter className="flex-wrap items-center justify-between gap-2">
+            {editing && confirmArchive ? (
+              <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted">
+                  保留 {editing.total} 条需求和历史计划
+                </span>
+                <div className="ms-auto flex items-center gap-1.5">
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirmArchive(false)}>
+                    保留
+                  </Button>
+                  <Button type="button" size="sm" isPending={busy} disabled={busy} onClick={() => void save(true)}>
+                    确认归档
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {editing && (
+                  <Button type="button" variant="ghost" size="xs" disabled={busy}
+                    className="me-auto text-muted hover:text-foreground"
+                    onClick={() => editing.archivedAt ? void save(true) : setConfirmArchive(true)}>
+                    {editing.archivedAt ? <><ArchiveRestore />恢复业务线</> : <><Archive />归档业务线</>}
+                  </Button>
+                )}
+                <div className="ms-auto flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+                    取消
+                  </Button>
+                  <Button type="submit" size="sm" isPending={busy} disabled={busy || !name.trim()}>
+                    {editing ? '保存修改' : '创建业务线'}
+                  </Button>
+                </div>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

@@ -3,12 +3,12 @@ import type { FormEvent } from 'react'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { ProjectFieldset } from '../../editors/project-fieldset'
+import { RequirementConflict, RequirementSaveError } from '../../editors/requirement-conflict'
 import { RequirementContentFields } from '../../editors/requirement-extra-fields'
 import { RequirementFields } from '../../editors/requirement-fields'
-import type { useRequirementDraft } from '../../editors/use-requirement-draft'
+import type { RequirementFieldsDraft, useRequirementDraft } from '../../editors/use-requirement-draft'
 import { Button } from '../../ui/button'
 import { FieldSet } from '../../ui/field'
-import { ErrorLine } from '../../ui/form-parts'
 import { Spinner } from '../../ui/spinner'
 
 export type RequirementEditTarget = 'request-title' | 'request-background' | 'request-projects'
@@ -28,8 +28,22 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
   onCancel: () => void
   onSaved: () => void
 }) {
-  const { draft, links, initialState, update, setProjects, busy, dirty, error, save } = editor
+  const { draft, links, initial, update, setProjects, busy, dirty, error, save } = editor
   const commit = useWorkspace(state => state.saveRequirementEdit)
+  const current = requirements.find(item => item.id === draft.id)
+  const changes = Object.fromEntries(Object.entries(draft)
+    .filter(([key, value]) => value !== initial.draft[key as keyof RequirementFieldsDraft]))
+  const stale = current && current.revision !== initial.draft.revision
+  const newVersion = versions.find(item => item.id === draft.versionId)
+  const outside = draft.plannedDate && newVersion && ((newVersion.startDate && draft.plannedDate < newVersion.startDate)
+    || (newVersion.releaseDate && draft.plannedDate > newVersion.releaseDate))
+
+  function rebase() {
+    if (!current) return
+    editor.reset(current)
+    update(changes)
+    if (target === 'request-projects') setProjects(links)
+  }
 
   useLayoutEffect(() => {
     document.getElementById(target)?.focus()
@@ -37,20 +51,17 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!dirty || busy) return
-    const id = await save(input => {
-      const { title, category, versionId, state, direction, background, implementation, scope, acceptance, sourceUrl } = input
-      if (target === 'request-title') {
-        return commit(input.id, { title, category, versionId, direction, ...(state !== initialState && { state }) })
-      }
-      if (target === 'request-background') return commit(input.id, { background, implementation, scope, acceptance, sourceUrl })
-      return commit(input.id, { projects: input.projects })
-    })
+    if (!dirty || busy || stale) return
+    const id = await save(input => commit(input.id, {
+      ...changes,
+      revision: initial.draft.revision,
+      ...(target === 'request-projects' && { projects: input.projects }),
+    }))
     if (id) onSaved()
   }
 
   return (
-    <form aria-label={editLabels[target]} className="@container rm-enter space-y-4"
+    <form data-workspace-dirty={dirty} aria-label={editLabels[target]} className="@container rm-enter space-y-4"
       onSubmit={submit}
       onKeyDown={event => {
         if (event.key === 'Escape' && !busy && !event.defaultPrevented && !event.nativeEvent.isComposing
@@ -66,15 +77,28 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
       }}>
       <FieldSet disabled={busy} className="min-w-0">
         {target === 'request-title' && <RequirementFields draft={draft} versions={versions} requirements={requirements} onChange={update} />}
+        {target === 'request-title' && outside && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-warning">
+            计划日超出版本日期。保存可保留原日期，也可以改期。
+            <Button type="button" size="xs" variant="outline" onClick={() => update({ plannedDate: '' })}>清空计划日</Button>
+          </div>
+        )}
         {target === 'request-background' && <RequirementContentFields draft={draft} onChange={update} />}
         {target === 'request-projects' && (
           <ProjectFieldset projects={projects} requirements={requirements} links={links} onChange={setProjects} error={error} />
         )}
       </FieldSet>
-      <ErrorLine message={error} />
+      {stale && (
+        <div className="space-y-2 text-xs">
+          <p>需求已更新。请核对最新内容后再保存。</p>
+          <RequirementConflict before={initial.draft} links={initial.links} current={current} />
+          <Button type="button" size="xs" variant="outline" disabled={busy} onClick={rebase}>保留我的修改，合并最新内容</Button>
+        </div>
+      )}
+      {!stale && <RequirementSaveError message={error} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>取消</Button>
-        <Button type="submit" size="sm" disabled={busy || !dirty} aria-keyshortcuts="Meta+Enter Control+Enter">
+        <Button type="submit" size="sm" disabled={busy || !dirty || stale} aria-keyshortcuts="Meta+Enter Control+Enter">
           {busy && <Spinner aria-hidden="true" />}
           {busy ? '保存中…' : '保存需求'}
         </Button>

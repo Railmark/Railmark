@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { recordFetch, refreshCachedDeliveryGit, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
 import { Desk } from '../../../lib/mygo'
-import type { GitBranch as Branch, GitHistory, GitSnapshot } from '../../../lib/mygo'
-import { GitOps } from '../../../lib/mygo-git'
+import { GitOps, type GitBranch as Branch, type GitHistory, type GitSnapshot } from '../../../lib/mygo-git'
 import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../../lib/workspace-data'
@@ -83,7 +82,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     const order = beginGitCheck()
     requested.current = order
     const fetch = fetchAt === refresh
-    void (fetch ? Desk.refreshGit(directoryId, base) : Desk.inspectGit(directoryId, base)).then(value => {
+    void (fetch ? GitOps.refreshGit(directoryId, base) : GitOps.inspectGit(directoryId, base)).then(value => {
       if (fetch) recordFetch(directoryId, value.issue ? '' : value.fetchError)
       if (!ignore) {
         publishGitChecks(order, [value])
@@ -103,7 +102,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   useEffect(() => {
     if (!ref || checking) return
     let ignore = false
-    Desk.gitHistory(directoryId, ref, base).then(value => {
+    GitOps.gitHistory(directoryId, ref, base).then(value => {
       if (!ignore) setBranchData({ ref, refresh, history: value })
     }).catch(error => {
       if (!ignore) setBranchData({ ref, refresh, error: readableError(error) })
@@ -166,7 +165,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       if (action.kind === 'checkout-remote' && source) {
         await GitOps.checkoutRemoteBranch(directoryId, source.ref)
       } else {
-        await Desk.operateGitBranch(directoryId, action.kind, source?.ref ?? '', target, upstream)
+        await GitOps.operateGitBranch(directoryId, action.kind, source?.ref ?? '', target, upstream)
       }
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
@@ -178,7 +177,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       setRefresh(value => value + 1)
       if (!heading.current) {
         const order = beginGitCheck()
-        void Desk.inspectGit(directoryId, base).then(value => publishGitChecks(order, [value])).catch(() => {})
+        void GitOps.inspectGit(directoryId, base).then(value => publishGitChecks(order, [value])).catch(() => {})
       }
     }
   }

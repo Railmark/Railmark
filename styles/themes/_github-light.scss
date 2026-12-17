@@ -1,0 +1,124 @@
+/* GitHub 亮色基色（theme-id: github-light）：标准 GitHub Primer Light Default 变量阶梯，按 HeroUI v3 语义 Token 映射 */
+:root:not(.dark):not([data-theme='dark']):not([data-palette]),
+:root[data-palette='github-light'] {
+  color-scheme: light;
+
+  /* Base & Surface Hierarchy */
+  --background: #f6f8fa;
+  --background-secondary: #eff2f5;
+  --background-tertiary: #eaeef2;
+  --surface-sidebar: transparent;
+  --surface-canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-secondary: #f6f8fa;
+  --surface-tertiary: #eaeef2;
+  --surface-hover: #f3f4f6;
+  --surface-lane: #f6f8fa;
+  --surface-row-hover: rgba(129, 139, 152, 0.12);
+  --surface-card-hover: #f6f8fa;
+  --overlay: #ffffff;
+
+  /* Foreground & Muted Typography (GitHub Primer Light) */
+  --foreground: #1f2328;
+  --surface-foreground: var(--foreground);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --field-foreground: var(--foreground);
+  --muted: #59636e;
+  --field-placeholder: #6e7781;
+  --link: #0969da;
+
+  /* HeroUI Default / Segment Controls */
+  --default: #eff2f5;
+  --default-hover: #e6eaef;
+  --default-foreground: #1f2328;
+  --default-soft: rgba(129, 139, 152, 0.12);
+  --default-soft-hover: rgba(129, 139, 152, 0.18);
+  --default-soft-foreground: #424a53;
+  --segment: #ffffff;
+  --segment-foreground: #1f2328;
+
+  /* Accent: Standard GitHub Blue (#0969da) */
+  --accent: #0969da;
+  --accent-foreground: #ffffff;
+  --accent-hover: #0550ae;
+  --focus: #0969da;
+  --accent-soft: #ddf4ff;
+  --accent-soft-hover: #cbe9ff;
+  --accent-soft-foreground: #0969da;
+
+  /* Semantic Status (GitHub Primer Light) */
+  --success: #1a7f37;
+  --success-foreground: #ffffff;
+  --success-hover: #116329;
+  --success-soft: #dafbe1;
+  --success-soft-hover: #aceebb;
+  --success-soft-foreground: #116329;
+
+  --warning: #bf8700;
+  --warning-foreground: #ffffff;
+  --warning-hover: #9a6700;
+  --warning-soft: #fff8c5;
+  --warning-soft-hover: #fae17d;
+  --warning-soft-foreground: #7d4e00;
+
+  --danger: #cf222e;
+  --danger-foreground: #ffffff;
+  --danger-hover: #a40e26;
+  --danger-soft: #ffebe9;
+  --danger-soft-hover: #ffcecb;
+  --danger-soft-foreground: #a40e26;
+
+  /* GitHub Hairline Borders & Subtle Shadows */
+  --border: #d1d9e0;
+  --border-secondary: #dce3ea;
+  --border-tertiary: #afb8c1;
+  --border-hover: #afb8c1;
+  --border-subtle: #d8dee4;
+  --separator: #d8dee4;
+  --separator-secondary: #d1d9e0;
+  --separator-tertiary: #afb8c1;
+  --shell-border: #d1d9e0;
+  --sidebar-border: #d8dee4;
+  --backdrop: rgba(31, 35, 40, 0.32);
+  --canvas-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+  --surface-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+  --overlay-shadow:
+    0 0 0 1px #d1d9e0,
+    0 8px 24px rgba(140, 149, 159, 0.2);
+  --field-shadow: inset 0 1px 0 rgba(208, 215, 222, 0.2);
+
+  /* Input / Field Wells */
+  --field-well: #ffffff;
+  --field-well-hover: #f6f8fa;
+  --field-well-focus: #ffffff;
+  --field-background: var(--field-well);
+  --field-hover: var(--field-well-hover);
+  --field-focus: var(--field-well-focus);
+  --field-border-width: 1px;
+  --field-border: #d1d9e0;
+  --field-border-hover: #afb8c1;
+  --field-border-focus: #0969da;
+
+  /* GitHub Control Details */
+  .tabs__list-container {
+    box-shadow: inset 0 0 0 1px #d8dee4;
+  }
+
+  .button--outline {
+    --button-bg: #ffffff;
+    border-color: #d1d9e0;
+    box-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+  }
+
+  .button--primary {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 1px 0 rgba(31, 35, 40, 0.08);
+  }
+
+  .chip--default.chip--soft {
+    box-shadow: inset 0 0 0 1px rgba(209, 217, 224, 0.72);
+  }
+}

@@ -1,16 +1,15 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
+import { useCloudRealtime } from '../../../lib/cloud/use-cloud-realtime'
 import { Desk, type Project } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { resolveGitRequest } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
-import { AISettingsPage } from '../../automation/ai-settings-page'
 import { detectAutomation } from '../../automation/automation-settings-state'
-import { BrowserSettingsPage } from '../../automation/browser-settings-page'
 import type { ProjectEditorInput } from '../../editors/project-editor'
 import { ScrollArea } from '../../ui/scroll-area'
 import { SidebarInset } from '../../ui/sidebar'
@@ -19,35 +18,43 @@ import { Sidebar } from '../sidebar/sidebar'
 import { InviteClaimDialog } from '../team/invite-claim-dialog'
 import { SettingsIsland } from './settings-island'
 import styles from './shell.module.scss'
-import { useAISettingsRoute, useBrowserSettingsRoute } from './use-ai-settings-route'
+import { useWorkspaceSettingsRoute } from './use-ai-settings-route'
 import { useLinearShortcuts } from './use-linear-shortcuts'
 import { useTrayActions } from './use-tray-actions'
 import { useWorkspaceNavigation } from './use-workspace-navigation'
 import { WorkspaceContent } from './workspace-content'
 import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
+import { WorkspaceSettingsPage } from './workspace-settings-page'
 import { WorkspaceToolbar } from './workspace-toolbar'
 
+import { generation, scopeKey } from '../../../lib/cloud/scope'
+
 export function WorkspaceApp() {
+  const scope = useTeamStore(scopeKey)
+  const initialized = useTeamStore(state => state.initialized)
+  useEffect(() => { void useTeamStore.getState().bootstrap() }, [])
+  return <WorkspaceSession key={scope} ready={initialized} />
+}
+
+function WorkspaceSession({ ready }: { ready: boolean }) {
   const { data, error, view, activeDirection, versionId, requirementId, projectId,
     newRequirementId, git: gitRequest, setGit, reload } = useWorkspace()
+  const teamError = useTeamStore(s=>s.error)
   const catalog = useBusinessLines(state => state.catalog)
-  const teamInitialized = useTeamStore(s => s.initialized)
-  const activeTeamId = useTeamStore(s => s.activeTeamId)
-  const cloudUserId = useTeamStore(s => s.user?.id ?? '')
-  const activeTeamSource = useTeamStore(s => s.teams.find(t => t.id === s.activeTeamId)?.source ?? 'local')
-  const syncedTeamKey = useRef<string | undefined>(undefined)
+  useCloudRealtime()
+  const token = generation()
   const [versionEditor, editVersion] = useState<number>()
   const [creatingRequirement, setCreatingRequirement] = useState(false)
+  const [preset, setPreset] = useState<{ versionId?: number, squadId?: number }>({})
   const [requirementDirection, setRequirementDirection] = useState<string | undefined>()
   const [directionEditor, setDirectionEditor] = useState<{ open: boolean, editing?: BusinessLineSummary }>()
   const [projectEditor, editProject] = useState<ProjectEditorInput>()
   const [searching, setSearching] = useState(false)
   const [picking, setPicking] = useState(false)
   const [actionError, setActionError] = useState('')
-  const aiSettings = useAISettingsRoute()
-  const browserSettings = useBrowserSettingsRoute()
-  const settingsOpen = aiSettings.open || browserSettings.open
+  const settings = useWorkspaceSettingsRoute()
+  const settingsOpen = settings.open
   const git = useMemo(() => resolveGitRequest(data, gitRequest), [data, gitRequest])
   const version = data?.versions.find(item => item.id === versionId)
   const requirement = data?.requirements.find(item => item.id === requirementId)
@@ -61,32 +68,18 @@ export function WorkspaceApp() {
     useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data })
 
   useEffect(() => {
-    useBusinessLines.getState().hydrate()
-    void reload().catch(() => {})
-    void useTeamStore.getState().bootstrap()
-  }, [reload])
-
-  useEffect(() => {
-    if (!teamInitialized) return
-    const key = `${activeTeamSource}:${activeTeamId}:${cloudUserId}`
-    if (syncedTeamKey.current === undefined) {
-      syncedTeamKey.current = key
-      if (activeTeamSource === 'cloud') void reload().catch(() => {})
-      return
-    }
-    if (syncedTeamKey.current !== key) {
-      syncedTeamKey.current = key
-      void reload().catch(() => {})
-    }
-  }, [teamInitialized, activeTeamSource, activeTeamId, cloudUserId, reload])
+    if (ready) void reload().catch(() => {})
+  }, [ready, reload])
 
   useEffect(() => { void detectAutomation() }, [])
 
   useLinearShortcuts({
     enabled: !!data && !modalOpen && !settingsOpen && !searching,
+    settingsEnabled: !!data && !modalOpen && !searching,
     view,
     versionId,
     onSearch: () => setSearching(true),
+    onSettings: settings.toggle,
     onCreateRequirement: () => {
       setRequirementDirection(directionView && activeDirection !== UNASSIGNED_DIRECTION ? activeDirection : undefined)
       setCreatingRequirement(true)
@@ -100,13 +93,12 @@ export function WorkspaceApp() {
     } })
 
   function showWorkspace(action: () => void): void {
-    aiSettings.close(false)
-    browserSettings.close(false)
+    settings.close(false)
     action()
   }
 
   function reloadThen(navigate?: () => void): void {
-    void reload().then(() => navigate?.()).catch(() => {})
+    void reload().then(() => { if (token === generation()) navigate?.() }).catch(() => {})
   }
 
   async function pickProject(target?: Project): Promise<void> {
@@ -132,7 +124,8 @@ export function WorkspaceApp() {
     }
   }
 
-  function openCreateRequirement(dir?: string): void {
+  function openCreateRequirement(dir?: string, target?: number, squadId?: number): void {
+    setPreset({ versionId: target, squadId })
     setRequirementDirection(dir || undefined)
     setCreatingRequirement(true)
   }
@@ -149,7 +142,7 @@ export function WorkspaceApp() {
       ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
       : directionView
         ? (activeDirection === UNASSIGNED_DIRECTION ? '未归属业务线' : activeDirection)
-        : (view === 'dashboard' ? undefined : version?.name)
+        : (view === 'dashboard' ? undefined : version?.name ?? '需求池')
 
   return (
     <SidebarProvider className={styles.layout}>
@@ -172,23 +165,24 @@ export function WorkspaceApp() {
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
           <div className={styles.canvasIsland}>
             <WorkspaceToolbar
-              area={aiSettings.open ? 'AI 设置' : browserSettings.open ? '网页读取' : breadcrumb}
-              context={settingsOpen ? undefined : context}
+              area={breadcrumb}
+              context={settingsOpen ? '工作区设置' : context}
               details={!settingsOpen && view === 'requirement'}
-              onHome={teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard}
-              onContext={view === 'requirement' ? () => showVersion(versionId) : undefined}
+              onHome={settingsOpen ? () => settings.close(false) : (teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard)}
+              onContext={settingsOpen ? undefined : (view === 'requirement' ? () => showVersion(versionId) : undefined)}
               onSearch={() => setSearching(true)}
               loaded={!!data}
-              onActionError={setActionError}
-              aiSettingsOpen={aiSettings.open}
-              onAISettings={aiSettings.show}
-              browserSettingsOpen={browserSettings.open}
-              onBrowserSettings={browserSettings.show}
+              settingsOpen={settingsOpen}
+              onSettings={settings.toggle}
             />
             {settingsOpen && (
               <SettingsIsland error={actionError}>
-                {aiSettings.open ? <AISettingsPage onBack={() => aiSettings.close()} />
-                  : <BrowserSettingsPage onBack={() => browserSettings.close()} />}
+                <WorkspaceSettingsPage
+                  section={settings.section}
+                  onSection={settings.openSection}
+                  onBack={() => settings.close()}
+                  onError={setActionError}
+                />
               </SettingsIsland>
             )}
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
@@ -196,13 +190,14 @@ export function WorkspaceApp() {
               <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
-                  data={data} error={error} actionError={actionError} view={view} activeDirection={activeDirection}
+                  data={data} error={teamError || error} actionError={actionError} view={view} activeDirection={activeDirection}
                   version={version} versionId={versionId} requirement={requirement} project={project}
                   newRequirementId={newRequirementId} git={git} picking={picking}
                   detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
-                  onReload={() => reloadThen()} onChanged={() => reloadThen()}
+                  onReload={() => teamError ? void useTeamStore.getState().bootstrap() : reloadThen()} onChanged={() => reloadThen()}
                   onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
                   onCreateRequirement={openCreateRequirement}
+                  onCreateDirection={() => setDirectionEditor({ open: true })}
                   onEditDirection={openEditDirection}
                   onShowDirection={showDirection}
                   onShowVersion={showVersion} onShowRequirement={showRequirement}
@@ -219,18 +214,19 @@ export function WorkspaceApp() {
       </div>
       <WorkspaceModals
         data={data} view={view} versionId={versionId} versionEditor={versionEditor}
-        creatingRequirement={creatingRequirement} initialDirection={requirementDirection} directionEditor={directionEditor}
+        preset={preset} creatingRequirement={creatingRequirement} initialDirection={requirementDirection} directionEditor={directionEditor}
         projectEditor={projectEditor} searching={searching}
         onCloseVersionEditor={() => editVersion(undefined)}
         onSavedVersion={id => { editVersion(undefined); reloadThen(() => showVersion(id)) }}
-        onCloseRequirementEditor={() => { setCreatingRequirement(false); setRequirementDirection(undefined) }}
+        onCloseRequirementEditor={() => { setCreatingRequirement(false); setPreset({}); setRequirementDirection(undefined) }}
         onCloseDirectionEditor={() => setDirectionEditor(undefined)}
         onSavedDirection={name => { setDirectionEditor(undefined); showWorkspace(() => showDirection(name)) }}
-        onOpenBrowserSettings={() => { setCreatingRequirement(false); browserSettings.show() }}
+        onOpenBrowserSettings={() => { setCreatingRequirement(false); setPreset({}); settings.openSection('browser') }}
         onOpenCreateRequirement={() => openCreateRequirement()}
         onSavedRequirement={(id, targetVersion) => {
           const stayInDirection = view === 'direction'
           setCreatingRequirement(false)
+          setPreset({})
           setRequirementDirection(undefined)
           reloadThen(() => { if (!stayInDirection) showVersion(targetVersion, id) })
         }}

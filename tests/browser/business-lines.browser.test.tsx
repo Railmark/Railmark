@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Dashboard } from '../../components/workspace/dashboard/dashboard'
+import { DirectionEditorDialog } from '../../components/workspace/direction/direction-editor-dialog'
 import { DirectionView } from '../../components/workspace/direction/direction-view'
 import { RequirementProperties } from '../../components/workspace/requirement/requirement-properties'
 import { SidebarDirections } from '../../components/workspace/sidebar/sidebar-directions'
@@ -59,6 +60,8 @@ function makeReq(partial: Partial<Requirement> & { id: number, versionId: number
     parentId: 0,
     category: 'business',
     direction: '',
+    squadId: 0,
+    workflowId: 0,
     state: 'todo',
     priority: 'medium',
     assignee: '',
@@ -194,8 +197,8 @@ describe('Multi-business-line views and inline picker (browser)', () => {
       </div>,
     )
 
-    const dirGroup = page.getByRole('group', { name: '按业务线筛选' })
-    await dirGroup.getByRole('button', { name: /核心交易/ }).click()
+    const dirGroup = page.getByRole('listbox', { name: '按业务线筛选' })
+    await dirGroup.getByRole('option', { name: /核心交易/ }).click()
     await expect.element(page.getByText('统一购物车结算').first()).toBeVisible()
     await expect.element(page.getByRole('button', { name: 'v2.6.0 · 增长专项' })).not.toBeInTheDocument()
 
@@ -203,6 +206,41 @@ describe('Multi-business-line views and inline picker (browser)', () => {
     const input = page.getByPlaceholder('搜索或输入新业务线名称…')
     await input.fill('AI 与自动化')
     await userEvent.click(page.getByText('新建并归入「AI 与自动化」'))
-    expect(saveRequirementEdit).toHaveBeenCalledWith(101, { direction: 'AI 与自动化' })
+    expect(saveRequirementEdit).toHaveBeenCalledWith(101, { direction: 'AI 与自动化', businessLineId: 0 })
+  })
+
+  test('pins locally, archives with explicit confirmation and keeps existing links in place', async () => {
+    await page.viewport(1280, 800)
+    const onClose = vi.fn()
+    const plan = vi.fn().mockResolvedValue(undefined)
+    const line = { id: 5, name: '核心交易', tone: 'indigo' as const, description: '下单与履约', ownerId: 0, archivedAt: '' }
+    const saveRequirementEdit = vi.fn()
+    useWorkspace.setState({ plan, saveRequirementEdit, data: {
+      versions: [], requirements: [makeReq({ id: 12, versionId: 0, title: '退款', key: 'RM-12', direction: line.name })],
+      projects: [], lastVersionId: 0, projectGrouping: false, versionSortMode: 'custom',
+      planning: { revision: 8, lines: [line], goals: [], assignments: [], handoffs: [] },
+    } })
+
+    await render(
+      <DirectionEditorDialog
+        open
+        editing={{ ...line, pinned: false, total: 1, open: 1, done: 0, versionIds: [], projectIds: [] }}
+        existingNames={['核心交易']}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+    )
+
+    const pinSwitch = page.getByRole('switch', { name: '在侧栏与工作台置顶展示' })
+    await expect.element(pinSwitch).toBeVisible()
+    await pinSwitch.click({ force: true })
+
+    await page.getByRole('button', { name: '归档业务线' }).click()
+    await expect.element(page.getByText('保留 1 条需求和历史计划')).toBeVisible()
+    expect(plan).not.toHaveBeenCalled()
+    await page.getByRole('button', { name: '确认归档' }).click()
+    expect(plan).toHaveBeenCalledWith({ kind: 'line', line: { ...line, archivedAt: expect.any(String) } }, 8)
+    expect(saveRequirementEdit).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
   })
 })

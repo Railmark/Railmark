@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { TeamMembersPage } from '../../components/workspace/team/team-members-panel'
+import { useWorkspace } from '../../lib/workspace-store'
 import { useTeamStore } from '../../lib/cloud/team-store'
 
 describe('TeamMembersPage (browser)', () => {
@@ -9,47 +10,71 @@ describe('TeamMembersPage (browser)', () => {
     await page.viewport(1280, 820)
     useTeamStore.setState({ initialized: false })
     await useTeamStore.getState().bootstrap()
+    await useWorkspace.getState().reload()
     vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
   })
 
-  it('uses unified InviteMemberDialog for invites and placeholder members, toggles squads, and cleans up on delete', async () => {
+  it('offers only local placeholders without generating a cloud invitation', async () => {
+    await render(<div className="p-6"><TeamMembersPage /></div>)
+    await page.getByRole('button', { name: '添加成员' }).click()
+    await expect.element(page.getByRole('button', { name: '生成并复制邀请链接' })).not.toBeInTheDocument()
+    await expect.element(page.getByText(/仅在本地/)).toBeVisible()
+    await page.getByLabelText(/成员姓名/).fill('小林')
+    await page.getByRole('button', { name: '添加占位成员' }).click()
+    await expect.element(page.getByText('小林')).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '专属邀请' })).not.toBeInTheDocument()
+    expect(useTeamStore.getState().invites).toHaveLength(0)
+  })
+
+  it('keeps the invite and claim controls for cloud administrators', async () => {
+    const { teams, actors, activeTeamId } = useTeamStore.getState()
+    const createInvite = vi.fn(async () => ({
+      id: 1, teamId: activeTeamId, token: 'test', expiresAt: '2099-01-01', role: 'member' as const,
+    }))
+    useTeamStore.setState({
+      teams: teams.map(team => ({ ...team, source: 'cloud' })),
+      actors: [...actors, { kind: 'human', id: 999, displayName: '张三', enabled: true, teamId: activeTeamId }],
+    })
+    vi.spyOn(useTeamStore.getState(), 'createInvite').mockImplementation(createInvite)
+    await render(<TeamMembersPage />)
+    await page.getByRole('button', { name: '邀请 / 添加成员' }).click()
+    await page.getByText('核心交付小队').last().click()
+    await page.getByRole('button', { name: '生成并复制邀请链接' }).click()
+    await expect.element(page.getByText('邀请链接已就绪')).toBeVisible()
+    expect(createInvite).toHaveBeenCalledWith('member', undefined, [useTeamStore.getState().squads[0].id])
+    await userEvent.keyboard('{Escape}')
+    await page.getByRole('button', { name: '专属邀请' }).click()
+    expect(createInvite).toHaveBeenCalledWith('member', 999, [])
+  })
+
+  it('adds a local member, toggles squads and previews removal', async () => {
     await render(
       <div className="p-6">
         <TeamMembersPage />
       </div>,
     )
 
-    await expect.element(page.getByText('1 位成员 · 1 已绑定 · 0 待认领')).toBeVisible()
+    await expect.element(page.getByText('1 位成员 · 1 已绑定 · 0 本地占位')).toBeVisible()
 
-    await page.getByRole('button', { name: '邀请 / 添加成员' }).click()
-    await page.getByText('核心交付小队').last().click()
-    await page.getByRole('button', { name: '生成并复制邀请链接' }).click()
-    await expect.element(page.getByText('邀请链接已就绪')).toBeVisible()
-
-    await page.getByRole('tab', { name: '添加占位成员' }).click()
+    await page.getByRole('button', { name: '添加成员' }).click()
     await page.getByLabelText(/成员姓名/).fill('张三')
     await page.getByLabelText(/邮箱/).fill('zhangsan@example.com')
     await page.getByRole('button', { name: '添加占位成员' }).click()
 
     await expect.element(page.getByText('张三')).toBeVisible()
-    await expect.element(page.getByText('占位待认领')).toBeVisible()
-    await expect.element(page.getByText('2 位成员 · 1 已绑定 · 1 待认领')).toBeVisible()
+    await expect.element(page.getByText('本地占位', { exact: true })).toBeVisible()
+    await expect.element(page.getByText('2 位成员 · 1 已绑定 · 1 本地占位')).toBeVisible()
 
     await page.getByRole('button', { name: '调整 张三 所属小团队' }).click()
     await page.getByRole('listbox', { name: '张三 所属小团队' }).getByText('核心交付小队').click()
     await userEvent.keyboard('{Escape}')
     await expect.element(page.getByText('核心交付小队').nth(1)).toBeVisible()
 
-    await page.getByRole('button', { name: '专属邀请' }).click()
-    const invitesToggle = page.getByRole('button', { name: /有效邀请链接/ })
-    await invitesToggle.click()
-    await expect.element(page.getByText('认领占位：张三')).toBeVisible()
-
     const removeTrigger = page.getByRole('button', { name: '移除 张三' })
     await removeTrigger.click()
     const confirmDialog = page.getByRole('alertdialog', { name: '移除成员「张三」？' })
     await expect.element(confirmDialog).toBeVisible()
-    await expect.element(confirmDialog.getByText('专属认领邀请链接')).toBeVisible()
+    await expect.element(confirmDialog.getByText('小团队 · 核心交付小队')).toBeVisible()
     await confirmDialog.getByRole('button', { name: '取消' }).click()
     await expect.element(confirmDialog).not.toBeInTheDocument()
     await expect.element(removeTrigger).toHaveFocus()
@@ -58,7 +83,9 @@ describe('TeamMembersPage (browser)', () => {
     await removeTrigger.click()
     await page.getByRole('alertdialog', { name: '移除成员「张三」？' }).getByRole('button', { name: '确认移除' }).click()
     await expect.element(page.getByText('张三')).not.toBeInTheDocument()
-    await expect.element(page.getByText('认领占位：张三')).not.toBeInTheDocument()
+    const departed = useTeamStore.getState().actors.find(a => a.displayName === '张三')
+    expect(departed?.enabled).toBe(false)
+    expect(useTeamStore.getState().squads[0].actorIds).not.toContain(departed?.id)
   })
 
   it('restores focus after Escape closes InviteMemberDialog, shows conditional squad filter, and dismisses squad popover safely', async () => {
@@ -77,11 +104,11 @@ describe('TeamMembersPage (browser)', () => {
       </div>,
     )
 
-    const inviteTrigger = page.getByRole('button', { name: '邀请 / 添加成员' })
+    const inviteTrigger = page.getByRole('button', { name: '添加成员' })
     await inviteTrigger.click()
-    await expect.element(page.getByRole('dialog', { name: '邀请 / 添加成员' })).toBeVisible()
+    await expect.element(page.getByRole('dialog', { name: '添加成员' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
-    await expect.element(page.getByRole('dialog', { name: '邀请 / 添加成员' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('dialog', { name: '添加成员' })).not.toBeInTheDocument()
     await expect.element(inviteTrigger).toHaveFocus()
 
     const squadFilter = page.getByRole('button', { name: /全部小团队/ })

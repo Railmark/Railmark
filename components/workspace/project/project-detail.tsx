@@ -4,10 +4,11 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { hasBoundLocalGit, isCloudWorkspaceActive, isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '../../ui/item'
@@ -17,6 +18,7 @@ import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { SectionHeader } from '../shared/section-header'
 import { Status } from '../shared/status'
+import { CloudLocalBindCard } from './cloud-local-bind-card'
 import { ProjectConventionsCard } from './project-conventions-card'
 import { RemoveProjectDialog } from './remove-project-dialog'
 import type { RemoveTarget } from './remove-project-dialog'
@@ -41,6 +43,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
     req => req.versionId)
   const totalLinked = [...associations.values()].reduce((sum, list) => sum + list.length, 0)
   const localGit = isLocalGitAvailable()
+  const cloudBridgeAvailable = isDesktopRuntime() && isCloudWorkspaceActive()
   const [removing, setRemoving] = useState<RemoveTarget>()
   const opener = useRef<HTMLElement | null>(null)
 
@@ -90,8 +93,9 @@ export function ProjectDetail(props: ProjectDetailProps) {
           <ItemGroup className="gap-0 divide-y divide-border">
             {project.directories.map(dir => {
               const active = activeDirectoryId === dir.id
+              const canInspect = hasBoundLocalGit([dir])
               return (
-                <div role="listitem" key={dir.id}>
+                <div role="listitem" key={dir.id || dir.path}>
                   <Item size="sm" className="flex-nowrap items-center gap-3 rounded-none border-0 px-3.5 py-3">
                     <ItemMedia className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-default/60 text-muted">
                       <FolderGit2 aria-hidden="true" className="size-4" />
@@ -108,7 +112,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                       )}
                     </ItemContent>
                     <ItemActions className="shrink-0 items-center gap-1.5">
-                      {localGit ? (
+                      {canInspect ? (
                         <Button
                           type="button"
                           size="sm"
@@ -142,6 +146,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
             })}
           </ItemGroup>
         </Card>
+        {cloudBridgeAvailable && <CloudLocalBindCard project={project} />}
       </section>
 
         <section aria-labelledby="project-requirements" className="min-w-0 space-y-2.5">

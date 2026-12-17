@@ -10,9 +10,81 @@ export interface GitBatchFetchResult {
   error: string;
 }
 
+export interface GitBranch {
+  ref: string;
+  name: string;
+  remote: boolean;
+}
+
+export interface GitChangedFile {
+  path: string;
+  oldPath: string;
+  status: string;
+}
+
+export interface GitCommit {
+  hash: string;
+  fullHash: string;
+  date: string;
+  author: string;
+  subject: string;
+  body: string;
+  parents: string;
+}
+
+export interface GitCommitFiles {
+  parent: string;
+  files: GitChangedFile[];
+}
+
+export interface GitComparison {
+  base: string;
+  baseLabel: string;
+  commits: GitCommit[];
+  more: boolean;
+  issue: string;
+}
+
 export interface GitFilePatch {
   patch: string;
   issue: string;
+}
+
+export interface GitHistory {
+  head: string;
+  commits: GitCommit[];
+  more: boolean;
+  comparison?: GitComparison;
+}
+
+export interface GitSnapshot {
+  directoryId: number;
+  checkedAt: string;
+  issue: string;
+  branch: string;
+  head: string;
+  upstream: string;
+  pushTarget: string;
+  trackingKnown: boolean;
+  ahead: number;
+  behind: number;
+  staged: number;
+  unstaged: number;
+  untracked: number;
+  conflicted: number;
+  inProgressOp: string;
+  stashCount: number;
+  remote: string;
+  baseIssue: string;
+  commits: GitCommit[];
+  moreCommits: boolean;
+  historyIssue: string;
+  releaseCommits: GitCommit[];
+  releaseBase: string;
+  moreRelease: boolean;
+  branches: GitBranch[];
+  branchesIssue: string;
+  fetchError: string;
 }
 
 export interface GitStashEntry {
@@ -45,8 +117,32 @@ export const GitOps = {
   fetchVersionGit(versionID: number): Promise<GitBatchFetchResult[]> {
     return call("GitOps.FetchVersionGit", versionID);
   },
+  gitCommitFiles(directoryID: number, hash: string): Promise<GitCommitFiles> {
+    return call("GitOps.GitCommitFiles", directoryID, hash);
+  },
+  gitFilePatch(directoryID: number, hash: string, index: number): Promise<GitFilePatch> {
+    return call("GitOps.GitFilePatch", directoryID, hash, index);
+  },
+  gitHistory(directoryID: number, ref: string, base: string): Promise<GitHistory> {
+    return call("GitOps.GitHistory", directoryID, ref, base);
+  },
+  gitHistoryPage(directoryID: number, head: string, exclude: string, offset: number): Promise<GitHistory> {
+    return call("GitOps.GitHistoryPage", directoryID, head, exclude, offset);
+  },
+  gitOverview(versionID: number): Promise<GitSnapshot[]> {
+    return call("GitOps.GitOverview", versionID);
+  },
+  inspectGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
+    return call("GitOps.InspectGit", directoryID, baseBranch);
+  },
   listStashes(directoryID: number): Promise<GitStashEntry[]> {
     return call("GitOps.ListStashes", directoryID);
+  },
+  operateGitBranch(directoryID: number, action: string, ref: string, branch: string, upstream: string): Promise<void> {
+    return call("GitOps.OperateGitBranch", directoryID, action, ref, branch, upstream);
+  },
+  refreshGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
+    return call("GitOps.RefreshGit", directoryID, baseBranch);
   },
   stashPop(directoryID: number, ref: string): Promise<void> {
     return call("GitOps.StashPop", directoryID, ref);

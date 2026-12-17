@@ -1,0 +1,148 @@
+.timeline {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(4.6rem, 1fr);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 2px 4px;
+  margin-block-end: 0;
+  scroll-padding-inline: 2px;
+
+  li {
+    min-width: 0;
+    position: relative;
+    text-align: center;
+    padding: 2px 2px 16px;
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 22px;
+      left: calc(50% + 22px);
+      right: calc(-50% + 22px);
+      border-top: 1px solid var(--border-hover);
+      pointer-events: none;
+    }
+    &:nth-last-child(2):has(+ [data-signed='false'])::after { border-top-style: dashed; }
+    &[data-selected='true']::before {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      background: var(--surface);
+      border: solid var(--border);
+      border-width: 1px 0 0 1px;
+      transform: translate(-50%, 50%) rotate(45deg);
+    }
+    > button, > div {
+      display: grid;
+      justify-items: center;
+      width: 100%;
+      grid-template-columns: minmax(0, 1fr);
+      border-radius: var(--rm-radius-md);
+      padding-block: 5px;
+      gap: 3px;
+    }
+  }
+
+  strong { margin-top: 4px; font-size: var(--text-sm); font-weight: 600; }
+  small { max-width: 100%; font-size: var(--text-xs); color: var(--muted); }
+  time { font-variant-numeric: tabular-nums; }
+  li:last-child small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-selected='true'] strong { color: var(--accent-soft-foreground); }
+  button:hover .node, [data-selected='true'] .node {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  [data-signed='true'] {
+    strong, small { color: var(--success-soft-foreground); }
+    .node { color: var(--success-foreground); background: var(--success); border-color: transparent; }
+    &[data-selected='true'] .node { box-shadow: 0 0 0 4px var(--success-soft); }
+  }
+
+  @container (max-width: 28rem) {
+    grid-auto-columns: minmax(4.1rem, 1fr);
+    time { display: none; }
+  }
+}
+
+.node {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: box-shadow var(--dur-micro) var(--ease-workspace), color var(--dur-micro);
+}
+
+.card {
+  padding: clamp(1rem, 3cqi, 1.5rem);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  border-radius: var(--workspace-radius);
+  &[data-signed='true'] { border-color: color-mix(in oklab, var(--success) 26%, var(--border)); }
+}
+
+.heading {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--separator);
+  gap: 0.875rem;
+
+  @container (max-width: 28rem) {
+    > :last-child:not(:only-child) { flex: 1 0 100%; }
+    button { min-height: 2.25rem; }
+    button:last-child { flex: 1; }
+  }
+}
+
+.records {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+
+  li {
+    position: relative;
+    padding: 0.6rem 0 0.65rem 1.35rem;
+    &::before {
+      content: '';
+      position: absolute;
+      top: 1rem;
+      left: 2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border-hover);
+    }
+    &:first-child::before {
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    &:first-child:is([data-action='confirm'], [data-action='continue'])::before {
+      background: var(--success);
+      box-shadow: 0 0 0 4px var(--success-soft);
+    }
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset: calc(1rem + 11px) auto -0.75rem 5px;
+      width: 1px;
+      background: var(--border);
+    }
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--rm-radius-sm);
+    &::-webkit-details-marker { display: none; }
+    &:hover { color: var(--accent-soft-foreground); }
+    &:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  }
+  [open] summary svg { transform: rotate(90deg); }
+}

@@ -2,13 +2,18 @@
 
 import { create } from 'zustand'
 
-export type VersionViewMode = 'list' | 'board' | 'calendar'
-export type VersionGroupBy = 'state' | 'priority' | 'direction'
+export type VersionViewMode = 'list' | 'board' | 'calendar' | 'scope' | 'staffing'
+export type VersionGroupBy = 'state' | 'priority' | 'direction' | 'squad'
 
 export const emptyVersionFilters = {
   query: '',
+  targetVersionId: -1,
+  actorId: 0,
+  dateStatus: 'all',
+  waiting: false,
   projectId: 0,
   direction: 'all',
+  squadId: 0,
   state: 'all',
   priority: 'all',
   category: 'all',

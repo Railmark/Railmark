@@ -16,7 +16,7 @@ import { Separator } from '../ui/separator'
 import { PROVIDERS, providerIds, useAutomationConfiguration } from './automation-settings-state'
 import { DirectProvidersSection } from './direct-providers-section'
 
-export function AISettingsPage({ onBack }: { onBack: () => void }) {
+export function AISettingsPage({ onBack, embedded = false }: { onBack: () => void, embedded?: boolean }) {
   const settings = useAutomationConfiguration()
   const {
     capabilities, provider, directProviders, runners,
@@ -27,20 +27,26 @@ export function AISettingsPage({ onBack }: { onBack: () => void }) {
   const [feedback, setFeedback] = useState('')
 
   return (
-    <section aria-labelledby={aiSettingsHeadingId} className="@container rm-enter w-full space-y-5">
-      <header className="space-y-1.5 border-b border-separator pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 id={aiSettingsHeadingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
-            AI 设置
-          </h1>
-          <Button type="button" variant="ghost" size="xs" onClick={onBack} className="text-muted hover:text-foreground">
-            <ArrowLeft aria-hidden="true" />返回工作区
-          </Button>
-        </div>
-        <p className="text-xs text-muted">
-          官方 SDK / API 直连用于文档解析与轻量草拟；本地 Agent Runner 用于代码改动与多仓校验。
-        </p>
-      </header>
+    <section
+      aria-labelledby={embedded ? undefined : aiSettingsHeadingId}
+      aria-label={embedded ? 'AI 引擎与模型设置' : undefined}
+      className="@container rm-enter w-full space-y-5"
+    >
+      {!embedded && (
+        <header className="space-y-1.5 border-b border-separator pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 id={aiSettingsHeadingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
+              AI 设置
+            </h1>
+            <Button type="button" variant="ghost" size="xs" onClick={onBack} className="text-muted hover:text-foreground">
+              <ArrowLeft aria-hidden="true" />返回工作区
+            </Button>
+          </div>
+          <p className="text-xs text-muted">
+            官方 SDK / API 直连用于文档解析与轻量草拟；本地 Agent Runner 用于代码改动与多仓校验。
+          </p>
+        </header>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-6 @min-[82rem]:grid-cols-2">
         <DirectProvidersSection

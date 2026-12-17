@@ -61,7 +61,7 @@ export function DirectionControls({
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
   const activeExtras = [
-    viewMode === 'list' && state !== 'all' ? { id: 'state', label: requirementStateLabel(state), clear: () => onState('all') } : null,
+    state !== 'all' ? { id: 'state', label: requirementStateLabel(state), clear: () => onState('all') } : null,
     priority !== 'all' ? { id: 'priority', label: `优先级·${priorityLabel(priority)}`, clear: () => onPriority('all') } : null,
     category !== 'all' ? { id: 'category', label: requirementCategoryLabel(category), clear: () => onCategory('all') } : null,
   ].filter(Boolean) as Array<{ id: string, label: string, clear: () => void }>
@@ -70,7 +70,7 @@ export function DirectionControls({
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2.5">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <Tabs value={viewMode} onValueChange={v => onViewMode(v as VersionViewMode)}>
-          <TabsList aria-label="业务线视图切换">
+          <TabsList aria-label="业务线视图切换" className="p-0.5! [&_.tabs__tab]:h-7">
             <TabsTrigger value="list" aria-label="列表视图" className="gap-1">
               <List aria-hidden="true" className="size-3.5" />
               <span className="hidden sm:inline">列表</span>
@@ -88,7 +88,7 @@ export function DirectionControls({
 
         {viewMode === 'board' && (
           <Toggle size="sm" pressed={showAllBoardColumns} onPressedChange={onToggleAllBoardColumns}
-            className="h-7 gap-1 rounded-full px-2.5 text-xs">
+            className="h-8 gap-1 rounded-full px-3 text-xs">
             <span>全部状态列</span>
             {secondaryBoardCount > 0 && <span className="font-mono tabular-nums text-muted">({secondaryBoardCount})</span>}
           </Toggle>
@@ -97,11 +97,12 @@ export function DirectionControls({
         {versions.length > 0 && (
           <OptionSelect
             label="按版本筛选"
-            className="w-auto min-w-28 max-w-44"
+            className="w-auto min-w-28 max-w-44 [&_.select__trigger]:h-8 [&_.select__trigger]:min-h-8 [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
             value={versionFilter}
             onChange={onVersionFilter}
             options={[
               { value: 'all', label: '全部版本' },
+              { value: '0', label: '待排期' },
               { value: 'open', label: '仅进行中版本' },
               ...versions.map(v => ({ value: String(v.id), label: v.name })),
             ]}
@@ -111,7 +112,7 @@ export function DirectionControls({
         {projects.length > 0 && (
           <OptionSelect
             label="按项目筛选"
-            className="w-auto min-w-26 max-w-36"
+            className="w-auto min-w-26 max-w-36 [&_.select__trigger]:h-8 [&_.select__trigger]:min-h-8 [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
             value={String(projectId)}
             onChange={value => onProject(Number(value))}
             options={[
@@ -123,23 +124,21 @@ export function DirectionControls({
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button type="button" size="xs" variant={activeExtras.length ? 'secondary' : 'outline'}
-              aria-label="更多筛选与分组" className="h-7 gap-1 rounded-full px-2.5 text-xs">
+            <Button type="button" size="sm" variant={activeExtras.length ? 'secondary' : 'outline'}
+              aria-label="更多筛选与分组" className="h-8 gap-1 rounded-full px-3 text-xs">
               <SlidersHorizontal aria-hidden="true" className="size-3" />
               <span>筛选</span>
               {activeExtras.length > 0 && <span className="font-mono tabular-nums">({activeExtras.length})</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-64 space-y-2.5 rounded-xl p-3 [&_[data-slot=popover-dialog]]:p-0">
-            {viewMode === 'list' && (
-              <div className="space-y-1">
-                <span className="block px-0.5 text-[11px] font-medium text-muted">状态</span>
-                <OptionSelect label="按状态筛选" value={state} onChange={onState}
-                  options={[{ value: 'all', label: '全部状态' }, ...REQUIREMENT_STATES.map(item => ({
-                    value: item.id, label: item.label,
-                  }))]} />
-              </div>
-            )}
+            <div className="space-y-1">
+              <span className="block px-0.5 text-[11px] font-medium text-muted">状态</span>
+              <OptionSelect label="按状态筛选" value={state} onChange={onState}
+                options={[{ value: 'all', label: '全部状态' }, ...REQUIREMENT_STATES.map(item => ({
+                  value: item.id, label: item.label,
+                }))]} />
+            </div>
             <div className="space-y-1">
               <span className="block px-0.5 text-[11px] font-medium text-muted">优先级</span>
               <OptionSelect label="按优先级筛选" value={priority} onChange={onPriority}
@@ -181,7 +180,7 @@ export function DirectionControls({
         ))}
       </div>
 
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:flex-initial">
+      <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto">
         <InputGroup variant="secondary" className="h-8 min-w-0 flex-1 sm:w-48 sm:flex-initial">
           <InputGroupAddon><Search aria-hidden="true" className="size-3.5 text-muted" /></InputGroupAddon>
           <InputGroupInput ref={searchRef} aria-label="搜索业务线需求" className="min-w-0 text-xs" placeholder="搜索编号、需求或分支"

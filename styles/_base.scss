@@ -60,6 +60,7 @@
 
 :where(
   button,
+  a[href],
   [role='button'],
   [role='tab'],
   [data-slot='button'],
