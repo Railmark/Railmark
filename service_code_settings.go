@@ -8,10 +8,12 @@ import (
 	"runtime"
 
 	"railmark/internal/automation"
+	"railmark/internal/automation/mem0"
 	"railmark/internal/automation/workspace"
 )
 
 type codeSettings struct {
+	Mem0      mem0.Config
 	TokenSave struct {
 		Enabled bool
 		Binary  string
@@ -37,7 +39,11 @@ func loadCodeSettings(dir string) codeSettings {
 	return c
 }
 
-func (c codeSettings) configure(t *automation.Task) {
+func (c codeSettings) configure(t *automation.Task, memory mem0.Adapter) {
+	if c.Mem0.Enabled {
+		memory.Config = c.Mem0
+		t.Memory = memory
+	}
 	if c.TokenSave.Enabled {
 		t.Code = workspace.TokenSave{Repository: t.Directory, Binary: c.TokenSave.Binary}
 	}

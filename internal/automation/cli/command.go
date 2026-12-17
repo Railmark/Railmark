@@ -24,7 +24,7 @@ func CLIEnv(home string) []string {
 		}
 	}
 	paths = append(paths, extraPaths(home)...)
-	return WithEnv(os.Environ(), "PATH", strings.Join(paths, string(os.PathListSeparator)))
+	return WithEnv(platform.ChildEnv(), "PATH", strings.Join(paths, string(os.PathListSeparator)))
 }
 
 func WithEnv(env []string, key, value string) []string {

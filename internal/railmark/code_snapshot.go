@@ -219,3 +219,10 @@ func scopeAddition(before, after string) string {
 	}
 	return ""
 }
+
+func (s *Store) CodeTargetRetired(ctx context.Context, id int64) (bool, error) {
+	var retired bool
+	err := s.db.QueryRowContext(ctx, `select not exists(select 1 from requirements r join requirements p on p.id=coalesce(r.parent_id,r.id)
+ where r.id=? and r.state<>'canceled' and p.state<>'canceled')`, id).Scan(&retired)
+	return retired, err
+}
