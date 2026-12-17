@@ -113,17 +113,7 @@ func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID
 		return automation.RunResult{}, errors.New("已有 CLI 任务正在运行")
 	}
 	defer d.busy.Unlock()
-	requirement, delivery, err := d.desk.current().AutomationTarget(ctx, requirementID, directoryID, group, branch)
-	if err != nil {
-		return automation.RunResult{}, err
-	}
-	dir, err := desktopData()
-	if err != nil {
-		return automation.RunResult{}, errors.New("无法读取 Railmark 数据目录")
-	}
-	task := automation.Task{Title: requirement.Title, Background: requirement.Background, Scope: requirement.Scope,
-		Acceptance: requirement.Acceptance, Project: delivery.ProjectName, Directory: delivery.Path, Branch: delivery.Branch, Group: delivery.Group}
-	return automation.RunCode(ctx, provider, filepath.Join(dir, "automation"), task, func(value string) { _ = progress.Send(value) })
+	return d.runCode(ctx, requirementID, directoryID, group, branch, provider, func(value string) { _ = progress.Send(value) })
 }
 
 func (d *Automation) OpenAutomationDirectory(name string) error {
