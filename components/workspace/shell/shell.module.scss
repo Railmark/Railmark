@@ -54,10 +54,8 @@
     box-shadow: var(--canvas-shadow);
   }
 
-  @media (max-height: 25rem) {
-    [data-slot='scroll-area-viewport'] {
-      --scroll-shadow-size: 16px;
-    }
+  @media (max-height: 34rem) {
+    --workspace-scroll-fade: 6px;
   }
 }
 

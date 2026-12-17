@@ -64,11 +64,13 @@ export async function review(browser, url, title) {
         const columns = detail.dataset.queue === 'true' ? 3 : detail.dataset.properties === 'true' ? 2 : 1
         const overflow = [document.documentElement, detail, scroll, ...detail.querySelectorAll('aside')]
           .map(node => node.scrollWidth - node.clientWidth)
-        return { columns, vertical, visible, dpr: devicePixelRatio, overflow, gutter: scroll.offsetWidth - scroll.clientWidth }
+        const fade = parseFloat(getComputedStyle(scroll).getPropertyValue('--scroll-shadow-size'))
+        return { columns, vertical, fade, visible, dpr: devicePixelRatio, overflow, gutter: scroll.offsetWidth - scroll.clientWidth }
       })
       results.push({ name, width, height, colorScheme, ...info })
       assert.ok(info.visible && info.overflow.every(px => px <= 1), JSON.stringify(info))
       assert.equal(info.vertical, 0, 'Timeline has a spurious vertical scrollbar')
+      if (height <= 544) assert.ok(info.fade <= 8, 'scroll shadow obscures the answer')
       assert.equal(info.dpr, dpr)
       if (width <= 900) assert.equal(info.columns, 1)
       if (width >= 1440) assert.equal(info.columns, 3)
