@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { buildCompareUrl } from '../../../lib/git-remote-links'
 import { Desk, type Delivery } from '../../../lib/mygo'
 import { GitOps, type GitBranch } from '../../../lib/mygo-git'
-import { Tracker, type GitConflictCheck } from '../../../lib/mygo-tracker'
+import type { GitConflictCheck } from '../../../lib/mygo-git'
+import { useReview } from './review-context'
+import { applyGit } from '../../../lib/git-operations'
 import type { GitStatus } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
@@ -32,6 +34,7 @@ export function GitPanelExtraActions({
   onError: (message: string) => void
   onRefresh: () => void
 }) {
+  const review=useReview()
   const [busy, setBusy] = useState<'create' | 'push' | 'conflict' | 'stash'>()
   const [conflict, setConflict] = useState<GitConflictCheck>()
 
@@ -51,11 +54,12 @@ export function GitPanelExtraActions({
     onError('')
     setConflict(undefined)
     try {
-      await Tracker.createAndCheckoutBranch(directoryId, bound, base)
+      await applyGit(review,'create-switch','',bound)
       onSuccess(`已创建并切换到 ${bound}`)
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
+      onRefresh()
     } finally {
       setBusy(undefined)
     }
@@ -66,11 +70,12 @@ export function GitPanelExtraActions({
     setBusy('push')
     onError('')
     try {
-      await Tracker.pushGitBranch(directoryId, snapshot.branch, delivery?.pushTarget || '')
+      await applyGit(review,'push',delivery?.pushTarget)
       onSuccess(`已推送 ${snapshot.branch}`)
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
+      onRefresh()
     } finally {
       setBusy(undefined)
     }
@@ -81,10 +86,11 @@ export function GitPanelExtraActions({
     setBusy('conflict')
     onError('')
     try {
-      const result = await Tracker.checkMergeConflict(directoryId, bound || snapshot.branch, base)
+      const result = await GitOps.checkConflict(review?.token??'',bound || snapshot.branch)
       setConflict(result)
     } catch (problem) {
       onError(readableError(problem))
+      onRefresh()
     } finally {
       setBusy(undefined)
     }
@@ -95,11 +101,12 @@ export function GitPanelExtraActions({
     setBusy('stash')
     onError('')
     try {
-      await GitOps.stashPush(directoryId, '', true)
+      await applyGit(review,'stash')
       onSuccess('已暂存工作区改动')
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
+      onRefresh()
     } finally {
       setBusy(undefined)
     }
@@ -133,7 +140,7 @@ export function GitPanelExtraActions({
           <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
             onClick={() => void pushBranch()}>
             {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            推送到远端{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}
+            推送到 origin/{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}
           </Button>
         )}
         {canCheckConflict && (

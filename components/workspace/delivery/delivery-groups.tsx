@@ -1,5 +1,6 @@
 import { Table } from '@heroui/react/table'
 import { AlertTriangle, FolderGit2, GitBranch, GitCompareArrows, Info } from 'lucide-react'
+import { bindingLabels } from '../../../lib/cloud/git-resolution'
 import { GROUPS } from '../../../lib/constants'
 import { notGitRepository } from '../../../lib/delivery-git'
 import { useGitChecks } from '../../../lib/git-checks'
@@ -167,6 +168,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
           )}
         </div>
       </div>
+      {delivery.bindingState && <p className="text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
       <div className="ps-0.5">
         {editable ? (
           <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
@@ -214,6 +216,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
             </span>
           )}
         </div>
+        {delivery.bindingState && <p className="px-1 text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
         {meta.unresolvedPush && <p className="px-1 text-xs text-danger">推送目标待确认</p>}
         {meta.showPath && (
           <Tooltip delayDuration={300}>

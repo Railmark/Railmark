@@ -4,7 +4,8 @@ import { GitPullRequestArrow } from 'lucide-react'
 import { useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { Requirement } from '../../../lib/mygo'
-import { GitOps } from '../../../lib/mygo-git'
+import { applyGit } from '../../../lib/git-operations'
+import { GitReviewContext } from './review-context'
 import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
@@ -16,6 +17,7 @@ import { GitBranches } from './git-branches'
 import { GitColumnHandle } from './git-column-handle'
 import { GitConflictLinks } from './git-conflict-links'
 import { GitHistoryPane } from './git-history-pane'
+import { GitImpact } from './git-impact'
 import { GitMetadata } from './git-metadata'
 import { GitPanelExtraActions } from './git-panel-extra-actions'
 import { GitPanelFooter } from './git-panel-footer'
@@ -34,7 +36,7 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
   const [historyLayout, setHistoryLayout] = useState<Layout>()
   const [filesLayout, setFilesLayout] = useState<Layout>()
   const [creatingBranch, setCreatingBranch] = useState(false)
-  const [abortOp, setAbortOp] = useState<string>()
+  const [abortOp, setAbortOp] = useState<{op:string;review?:import('../../../lib/git-operations').Review}>()
   const [aborting, setAborting] = useState(false)
   const panel = useGitPanel(request, onClose)
   const currentStatus = panel.status ?? panel.snapshot
@@ -51,12 +53,13 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
     setAborting(true)
     panel.setActionError('')
     try {
-      await GitOps.abortGitOperation(directoryId, abortOp)
-      panel.setNotice(`已中止${gitInProgressLabels[abortOp] ?? abortOp}`)
+      await applyGit(abortOp.review,'abort',abortOp.op)
+      panel.setNotice(`已中止${gitInProgressLabels[abortOp.op] ?? abortOp.op}`)
       setAbortOp(undefined)
       panel.onMutated()
     } catch (error) {
       panel.setActionError(readableError(error))
+      panel.bumpRefresh()
       setAbortOp(undefined)
     } finally {
       setAborting(false)
@@ -64,6 +67,7 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
   }
 
   return (
+    <GitReviewContext value={panel.review}>
     <div className="flex h-full min-h-0 flex-col"
       onKeyDown={event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
@@ -72,7 +76,12 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
         panel.close()
       }}>
       {(panel.actionError || panel.dataError) && (
-        <div className="px-3 pt-2"><ErrorLine message={panel.actionError || panel.dataError || ''} /></div>
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
+          <ErrorLine message={panel.actionError || panel.dataError || ''} />
+          <Button size="xs" variant="outline" disabled={panel.loading} onClick={()=>{
+             panel.setActionError('');panel.bumpRefresh()
+          }}>重新核对本地状态</Button>
+        </div>
       )}
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden">
         {panel.snapshot && !panel.snapshot.issue ? (
@@ -93,6 +102,7 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
                 historyLayout={historyLayout} onHistoryLayoutChange={setHistoryLayout}
                 filesLayout={filesLayout} onFilesLayoutChange={setFilesLayout}
                 header={<>
+                  <GitImpact request={request} branch={panel.snapshot.branch}/>
                   <GitMetadata request={request} snapshot={panel.snapshot} status={panel.status ?? panel.snapshot}
                     mergeTarget={panel.mergeTarget && {
                       label: panel.mergeTarget.name,
@@ -113,7 +123,7 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
                     <GitAlerts issues={panel.issues} notices={panel.notices}>
                       {currentStatus?.inProgressOp && (
                         <Button type="button" size="xs" variant="destructive" disabled={panel.operationsDisabled}
-                          onClick={() => setAbortOp(currentStatus.inProgressOp)}>
+                          onClick={() => setAbortOp({op:currentStatus.inProgressOp,review:panel.review})}>
                           中止{gitInProgressLabels[currentStatus.inProgressOp] ?? currentStatus.inProgressOp}
                         </Button>
                       )}
@@ -157,20 +167,20 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
         status={panel.footerStatus} loading={panel.loading} busy={Boolean(panel.pending)}
         onRefresh={panel.refreshGit} onDirectory={panel.openDirectory} onClose={panel.close}
         maximized={maximized} onMaximize={onMaximize}
-        onProject={delivery && (() => onProject(delivery.projectId, panel.resumeRequest('git-view-project')))} />
+        onProject={(delivery?.projectId||request.projectId) ? (() => onProject((delivery?.projectId??request.projectId)!,  panel.resumeRequest('git-view-project'))):undefined} />
       {panel.merge && (
         <ConfirmGitMerge source={panel.merge.source} target={panel.merge.target} onClose={() => panel.setMerge(undefined)}
           onConfirm={() => {
             const currentMerge = panel.merge!
             panel.setMerge(undefined)
-            void panel.runBranchAction({ kind: 'merge', branch: currentMerge.source }, currentMerge.target)
+            void panel.runBranchAction({ kind: 'merge', branch: currentMerge.source }, currentMerge.target,'',currentMerge.review)
           }} />
       )}
       {creatingBranch && panel.snapshot && (
         <CreateBranchDialog directoryId={directoryId} branches={panel.snapshot.branches}
           currentBranch={panel.snapshot.branch} defaultStartRef={panel.mergeTarget?.ref ?? ''}
           hasDirtyWorktree={Boolean((currentStatus?.staged ?? 0) + (currentStatus?.unstaged ?? 0) > 0)}
-          onClose={() => setCreatingBranch(false)}
+          onClose={() => {setCreatingBranch(false);panel.bumpRefresh()}}
           onCreated={(name, switched) => {
             setCreatingBranch(false)
             panel.setNotice(switched ? `已创建并切换到 ${name}` : `已创建分支 ${name}`)
@@ -179,7 +189,7 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
       )}
       {panel.deleteBranch && (
         <DeleteBranchDialog directoryId={directoryId} branch={panel.deleteBranch}
-          onClose={() => panel.setDeleteBranch(undefined)}
+          onClose={() => {panel.setDeleteBranch(undefined);panel.bumpRefresh()}}
           onDeleted={name => {
             if (panel.selectedRef === panel.deleteBranch?.ref) panel.showBranch('')
             panel.setDeleteBranch(undefined)
@@ -188,9 +198,9 @@ export function GitPanelContent({ request, maximized, onMaximize, onClose, onPro
           }} />
       )}
       {abortOp && (
-        <ConfirmAbortGit op={abortOp} busy={aborting} onClose={() => setAbortOp(undefined)}
+        <ConfirmAbortGit op={abortOp.op} busy={aborting} onClose={() => setAbortOp(undefined)}
           onConfirm={() => void confirmAbort()} />
       )}
-    </div>
+    </div></GitReviewContext>
   )
 }

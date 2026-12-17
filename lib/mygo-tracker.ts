@@ -40,14 +40,6 @@ export interface GitBranch {
   remote: boolean;
 }
 
-export interface GitConflictCheck {
-  clean: boolean;
-  baseRef: string;
-  targetRef: string;
-  conflictingFiles: string[];
-  issue: string;
-}
-
 export interface GitDeliverySummary {
   title: string;
   markdown: string;
@@ -184,15 +176,6 @@ export const Tracker = {
   buildRequirementSummary(requirementID: number): Promise<GitDeliverySummary> {
     return call("Tracker.BuildRequirementSummary", requirementID);
   },
-  checkMergeConflict(directoryID: number, branch: string, baseBranch: string): Promise<GitConflictCheck> {
-    return call("Tracker.CheckMergeConflict", directoryID, branch, baseBranch);
-  },
-  createAndCheckoutBranch(directoryID: number, branch: string, baseBranch: string): Promise<void> {
-    return call("Tracker.CreateAndCheckoutBranch", directoryID, branch, baseBranch);
-  },
-  createGitBranch(directoryID: number, path: string, name: string, startRef: string): Promise<void> {
-    return call("Tracker.CreateGitBranch", directoryID, path, name, startRef);
-  },
   deleteRequirement(id: number, logCount: number, deliveryCount: number): Promise<void> {
     return call("Tracker.DeleteRequirement", id, logCount, deliveryCount);
   },
@@ -210,9 +193,6 @@ export const Tracker = {
   },
   moveRequirementState(id: number, state: string, sortOrder: number): Promise<Workspace> {
     return call("Tracker.MoveRequirementState", id, state, sortOrder);
-  },
-  pushGitBranch(directoryID: number, branch: string, pushTarget: string): Promise<void> {
-    return call("Tracker.PushGitBranch", directoryID, branch, pushTarget);
   },
   quickCreateSubIssue(parentID: number, title: string, priority: string, assignee: string): Promise<Workspace> {
     return call("Tracker.QuickCreateSubIssue", parentID, title, priority, assignee);

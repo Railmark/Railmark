@@ -1,6 +1,6 @@
 import { displayRemote } from './git-remote'
 import type { Delivery, LogEntry, Project, Requirement, Version, Workspace } from '../mygo'
-import type { CloudLocalBinding } from './local-git-bridge'
+import type { CloudLocalBinding, Resolution } from './git-resolution'
 
 import { scopeKey } from './scope'
 const WEB_PREFS_KEY = 'railmark.web_prefs.v1'
@@ -55,13 +55,14 @@ export function mapCloudVersion(row: Record<string, unknown>): Version {
   }
 }
 
-export function mapCloudProject(row: Record<string, unknown>, binding?: CloudLocalBinding): Project {
+export function mapCloudProject(row: Record<string, unknown>, binding?: CloudLocalBinding, resolution?:Resolution): Project {
   const id = Number(row.id)
   const remote = displayRemote(String(row.canonical_remote ?? ''))
   return {
     id,
     name: String(row.name ?? ''),
     sortOrder: Number(row.sort_order ?? 0),
+    canonicalRemote:remote,gitBinding:resolution,
     defaultGroup: String(row.default_group ?? ''),
     defaultBaseBranch: String(row.default_base_branch ?? ''),
     branchPrefix: String(row.branch_prefix ?? ''),
@@ -84,6 +85,7 @@ export function mapCloudDelivery(
   const dir = project?.directories[0]
   return {
     directoryId: dir?.id ?? 0,
+    bindingState: project?.gitBinding?.state,
     projectId,
     projectName: project?.name ?? `项目 #${projectId}`,
     path: dir?.path || '云端仓库',

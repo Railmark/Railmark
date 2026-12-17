@@ -60,7 +60,7 @@ export async function loadCloudWorkspace(teamId: number): Promise<Workspace> {
   )
   ensureCurrent(token)
   const versions = snap.versions.map(mapCloudVersion)
-  const projects = projectRows.map((row) => mapCloudProject(row, bindings.get(Number(row.id))))
+  const projects = projectRows.map((row) => mapCloudProject(row, bindings.get(Number(row.id))?.match, bindings.get(Number(row.id))))
   const projectById = new Map<number, Project>(projects.map((p) => [p.id, p]))
   const deliveriesByReq = new Map<number, Delivery[]>()
   for (const row of snap.deliveries) {

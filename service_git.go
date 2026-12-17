@@ -8,7 +8,8 @@ import (
 
 // GitOps 承载工作区改动预览、Stash、操作中止、分支生命周期与版本批量拉取接口，生成 lib/mygo-git.ts。
 type GitOps struct {
-	desk *Desk
+	guard gitGuard
+	desk  *Desk
 }
 
 func (g *GitOps) WorktreeFiles(ctx context.Context, directoryID int64) ([]railmark.GitWorktreeFile, error) {
@@ -31,34 +32,6 @@ func (g *GitOps) ListStashes(ctx context.Context, directoryID int64) ([]railmark
 	return g.desk.current().ListStashes(ctx, directoryID)
 }
 
-func (g *GitOps) StashPush(ctx context.Context, directoryID int64, message string, includeUntracked bool) error {
-	return g.desk.current().StashPush(ctx, directoryID, message, includeUntracked)
-}
-
-func (g *GitOps) StashPop(ctx context.Context, directoryID int64, ref string) error {
-	return g.desk.current().StashPop(ctx, directoryID, ref)
-}
-
-func (g *GitOps) AbortGitOperation(ctx context.Context, directoryID int64, op string) error {
-	return g.desk.current().AbortGitOperation(ctx, directoryID, op)
-}
-
-func (g *GitOps) CheckoutRemoteBranch(ctx context.Context, directoryID int64, remoteRef string) error {
-	return g.desk.current().CheckoutRemoteBranch(ctx, directoryID, remoteRef)
-}
-
-func (g *GitOps) DeleteLocalBranch(ctx context.Context, directoryID int64, branch string, force bool) error {
-	return g.desk.current().DeleteLocalBranch(ctx, directoryID, branch, force)
-}
-
-func (g *GitOps) FetchVersionGit(ctx context.Context, versionID int64) ([]railmark.GitBatchFetchResult, error) {
-	return g.desk.current().FetchVersionGit(ctx, versionID)
-}
-
-func (g *GitOps) OperateGitBranch(ctx context.Context, directoryID int64, action, ref, branch, upstream string) error {
-	return g.desk.current().OperateGitBranch(ctx, directoryID, action, ref, branch, upstream)
-}
-
 func (g *GitOps) GitHistory(ctx context.Context, directoryID int64, ref, base string) (railmark.GitHistory, error) {
 	dir, err := g.desk.current().Directory(ctx, directoryID)
 	if err != nil {
@@ -79,16 +52,12 @@ func (g *GitOps) GitOverview(ctx context.Context, versionID int64) ([]railmark.G
 	return g.desk.current().GitOverview(ctx, versionID)
 }
 
-func (g *GitOps) InspectGit(ctx context.Context, directoryID int64, baseBranch string) (railmark.GitSnapshot, error) {
-	dir, err := g.desk.current().Directory(ctx, directoryID)
+func (g *GitOps) InspectGit(ctx context.Context, scope string, projectID, directoryID int64, path string) (railmark.GitSnapshot, error) {
+	_, _, err := g.target(ctx, scope, projectID, directoryID, path)
 	if err != nil {
 		return railmark.GitSnapshot{}, err
 	}
-	return railmark.InspectGit(ctx, dir, baseBranch, true), nil
-}
-
-func (g *GitOps) RefreshGit(ctx context.Context, directoryID int64, baseBranch string) (railmark.GitSnapshot, error) {
-	return g.desk.current().RefreshGit(ctx, directoryID, baseBranch)
+	return railmark.InspectGit(ctx, railmark.Directory{ID: directoryID, Path: path}, "", false), nil
 }
 
 func (g *GitOps) GitCommitFiles(ctx context.Context, directoryID int64, hash string) (railmark.GitCommitFiles, error) {

@@ -1,3 +1,4 @@
+import { configureLocal } from '../cloud/local-git-bridge'
 import { Desk, type SaveRequirementInput, type Workspace } from '../mygo'
 import { useTeamStore } from '../cloud/team-store'
 import { generation, ensureCurrent } from '../cloud/scope'
@@ -11,6 +12,8 @@ export async function desktopRead() {
   const token = generation()
   const { activeTeamId: id, actors, squads } = useTeamStore.getState()
   await Desk.selectSpace(id)
+  ensureCurrent(token)
+  await configureLocal(id)
   ensureCurrent(token)
   const raw: Local = JSON.parse(await Desk.readPlanning(id, JSON.stringify({ actors, squads })))
   ensureCurrent(token)

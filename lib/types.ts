@@ -7,6 +7,7 @@ export type TeamView = 'team-squads' | 'team-members' | 'team-bots' | 'team-work
 export type View = 'dashboard' | 'direction' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
 
 export interface GitRequest {
+  projectId?:number
   directoryId: number
   name: string
   path: string

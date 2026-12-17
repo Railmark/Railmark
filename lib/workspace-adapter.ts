@@ -44,7 +44,8 @@ export function isCloudWorkspaceActive(): boolean {
 }
 
 export function isLocalGitAvailable(): boolean {
-  return isDesktopRuntime() && !isCloudWorkspaceActive()
+  const {teams,activeTeamId}=useTeamStore.getState()
+  return isDesktopRuntime() && !teams.some(t=>t.id===activeTeamId && t.source==='cloud')
 }
 
 export function hasBoundLocalGit(targets?: Array<{ directoryId?: number, id?: number }>): boolean {

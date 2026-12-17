@@ -59,12 +59,14 @@ export function resolveGitRequest(data: Workspace | null, request?: GitRequest):
   if (!data || !request) return undefined
   if (request.requirementId !== undefined) {
     const delivery = data.requirements.find(item => item.id === request.requirementId)?.projects.find(item =>
-      item.directoryId === request.directoryId && item.group === request.delivery?.group)
+      item.directoryId > 0 && item.directoryId === request.directoryId && item.path===request.path &&
+      item.projectId===request.delivery?.projectId && item.group === request.delivery?.group)
     if (delivery) return { ...request, name: delivery.projectName, path: delivery.path, delivery }
     return undefined
   }
 
-  const project = data.projects.find(item => item.directories.some(dir => dir.id === request.directoryId))
+  const project = data.projects.find(item => (request.projectId===undefined||item.id===request.projectId) &&
+    item.directories.some(dir => dir.id>0 && dir.id === request.directoryId && dir.path===request.path))
   const directory = project?.directories.find(item => item.id === request.directoryId)
   if (project && directory) return { ...request, name: project.name, path: directory.path }
   return undefined
