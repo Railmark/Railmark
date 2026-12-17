@@ -69,6 +69,8 @@ it('C4 引用两条评论，取消不建待办，正式确认后双向定位', a
     .getByText(/同意，跨境另议/)
     .click()
   await expect.element(page.getByLabelText('引用第 2 条评论')).toBeChecked()
+  await expect.element(page.getByRole('dialog').getByText('必填').first()).toBeVisible()
+  await expect.element(button('提交给产品确认')).toBeDisabled()
   await page.getByLabelText('待确认问题').fill('国内零售每笔退款上限')
   await page.getByLabelText('适用范围').fill('国内零售')
   await page.getByLabelText('研发建议', { exact: true }).fill('额外三次')

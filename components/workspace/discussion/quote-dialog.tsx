@@ -179,6 +179,7 @@ export function QuoteDialog({
                 onChange={(product) => update({ product })}
               />
             </div>
+            {(!valid(draft.engineer)||!valid(draft.product)) && <p className="text-xs text-muted">请选择有效的研发接收人和产品确认人。</p>}
             <p className="text-xs text-muted">引用的评论 {draft.selected.length} 条</p>
             <div className={styles.selection}>
               {[source, ...rows.filter((row) => row.id !== source.id)].map((row, i) => (
@@ -207,20 +208,20 @@ export function QuoteDialog({
               ))}
             </div>
             <label className="block">
-              待确认问题
+              待确认问题 <span className="text-xs text-muted">必填</span>
               <Textarea
-                aria-label="待确认问题"
+                aria-label="待确认问题" required
                 rows={2}
                 value={draft.question}
                 onChange={(e) => update({ question: e.target.value })}
               />
             </label>
             <label className="block">
-              适用范围
-              <Input aria-label="适用范围" value={draft.impact} onChange={(e) => update({ impact: e.target.value })} />
+              适用范围 <span className="text-xs text-muted">必填</span>
+              <Input aria-label="适用范围" required placeholder="写明适用对象和例外情况" value={draft.impact} onChange={(e) => update({ impact: e.target.value })} />
             </label>
             <label className="block">
-              研发建议
+              研发建议 <span className="text-xs text-muted">选填</span>
               <Textarea
                 aria-label="研发建议"
                 rows={2}
