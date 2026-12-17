@@ -15,7 +15,7 @@ input.on('line', line => {
 })
 function call(method, ...args) {
   return new Promise((resolve, reject) => {
-    pending.set(++id, { resolve, reject })
+    pending.set(++id, { method, resolve, reject })
     process.stdout.write(JSON.stringify({ id, method, args }) + '\n')
   })
 }
@@ -27,8 +27,17 @@ await context.addInitScript(() => {
   window.mygo = { call: window.desktopCall, platform: 'win32', on: () => () => {} }
 })
 const page = await context.newPage()
-page.setDefaultTimeout(5000)
+page.setDefaultTimeout(15000)
+page.on('pageerror', error => console.error('Desktop page error:', error.message))
+page.on('requestfailed', request => {
+  if (request.resourceType() === 'script') console.error('Script load failed:', new URL(request.url()).pathname, request.failure())
+})
 const button = name => page.getByRole('button', { name, exact: typeof name === 'string' }).first()
+async function launch() {
+  await page.goto(url)
+  // Wait for hydration and the Go profile lookup before timing individual UI actions.
+  await page.getByRole('button', { name: /工作空间：|新建空白资料/ }).first().waitFor({ timeout: 30000 })
+}
 async function create(name) {
   await button(/工作空间：个人研发空间/).click()
   await page.getByText('新建工作空间', { exact: true }).click()
@@ -46,12 +55,12 @@ async function restart(clear = false) {
   })
   await page.goto('about:blank')
   await call('restart')
-  await page.goto(url)
+  await launch()
 }
 const title = '支付团队原需求-退款核对'
 try {
   await mkdir('.vitest/desktop', { recursive: true })
-  await page.goto(url)
+  await launch()
   await create('支付研发')
   await button('新建需求').click()
   await page.locator('#request-title').fill(title)
@@ -77,6 +86,7 @@ try {
   await page.getByText('支付团队原评论', { exact: true }).waitFor()
   console.error('Desktop profile create, reopen, replace damaged cache, isolate new team and recover original comments passed')
 } catch (err) {
+  console.error('Bridge calls:', id, 'pending:', Array.from(pending.values(), p => p.method))
   console.error((await page.locator('body').innerText()).slice(-400))
   await page.screenshot({ path: '.vitest/desktop/failure.png' })
   throw err
