@@ -1,0 +1,32 @@
+npm notice run railmark@0.1.2 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+
+ RUN  v5.1.2 .
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  16:56:01
+   Duration  173ms (import 53%, transform 44%, tests 2%, worker 1%)
+
+npm notice run railmark@0.1.2 test:unit
+npm notice run vitest run --project unit ssh-boundary phase1-git local-git-bridge git-resolution git-bridge windows-remotes
+
+ RUN  v5.1.2 .
+
+
+ Test Files  7 passed (7)
+      Tests  28 passed (28)
+   Start at  16:56:01
+   Duration  798ms (tests 62%, import 20%, transform 17%, worker 1%)
+
+npm notice run railmark@0.1.2 test:browser
+npm notice run vitest run --project browser git-binding owner-reopen
+
+ RUN  v5.1.2 .
+
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  16:56:03
+   Duration  8.72s (tests 78%, worker 10%, setup 7%, import 6%)

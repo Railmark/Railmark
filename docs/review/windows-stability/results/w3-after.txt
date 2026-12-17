@@ -1,0 +1,23 @@
+=== RUN   TestReadGitCommitDiff
+--- PASS: TestReadGitCommitDiff (0.78s)
+=== RUN   TestPullRechecksScopeAfterFetch
+--- PASS: TestPullRechecksScopeAfterFetch (0.32s)
+=== RUN   TestGitHistoryPageKeepsOriginalHeadAndBase
+--- PASS: TestGitHistoryPageKeepsOriginalHeadAndBase (0.93s)
+=== RUN   TestIndependentSpaceInFileName
+    independent_windows_paths_test.go:42: untracked rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"", WorktreeStatus:"", Conflicted:false, Untracked:true}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"", WorktreeStatus:"", Conflicted:false, Untracked:true}}
+    independent_windows_paths_test.go:42: unstaged rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"", WorktreeStatus:"M", Conflicted:false, Untracked:false}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"", WorktreeStatus:"M", Conflicted:false, Untracked:false}}
+    independent_windows_paths_test.go:42: staged rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"M", WorktreeStatus:"", Conflicted:false, Untracked:false}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"M", WorktreeStatus:"", Conflicted:false, Untracked:false}}
+--- PASS: TestIndependentSpaceInFileName (0.15s)
+=== RUN   TestPreviewPreservesNestedNames
+--- PASS: TestPreviewPreservesNestedNames (0.16s)
+=== RUN   TestGitWindowsOutput
+--- PASS: TestGitWindowsOutput (0.00s)
+=== RUN   TestUnicodeFilePatch
+--- PASS: TestUnicodeFilePatch (0.14s)
+=== RUN   TestUnicodeNestedRename
+--- PASS: TestUnicodeNestedRename (0.21s)
+=== RUN   TestReadWorktreeFilesAndPatches
+--- PASS: TestReadWorktreeFilesAndPatches (0.13s)
+PASS
+ok  	railmark/internal/gitops	3.202s

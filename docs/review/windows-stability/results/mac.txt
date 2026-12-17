@@ -1,0 +1,67 @@
+npm notice run railmark@0.1.2 build:mac
+npm notice run npm run build
+npm notice run railmark@0.1.2 build
+npm notice run go tool mygo build -platform darwin/arm64
+
+  MyGo!!!!! v0.9.1  build
+
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  1.7s
+  ○ Building the frontend
+  web │ npm notice run railmark@0.1.2 build:web
+  web │ npm notice run next build
+  web │ ▲ Next.js 16.4.6 (Turbopack)
+  web │ ✓ Running next.config.ts took 54ms
+  web │
+  web │   Creating an optimized production build ...
+  web │ ✓ Compiled successfully in 2.2s
+  web │   Running TypeScript ...
+  web │   Finished TypeScript in 1783ms ...
+  web │   Collecting page data using 5 workers ...
+  web │   Generating static pages using 5 workers (0/4) ...
+  web │   Generating static pages using 5 workers (1/4)
+  web │   Generating static pages using 5 workers (2/4)
+  web │   Generating static pages using 5 workers (3/4)
+  web │ ✓ Generating static pages using 5 workers (4/4) in 236ms
+  web │   Finalizing page optimization ...
+  web │
+  web │ Route (app)
+  web │ ┌ ○ /
+  web │ ├ ○ /_not-found
+  web │ └ ○ /icon.svg
+  web │
+  web │
+  web │ ○  (Static)  prerendered as static content
+  web │
+  ✓ Built the frontend  4.9s
+  ○ Compiling darwin/arm64
+  ✓ Compiled darwin/arm64  2.7s
+  ○ Signing Railmark.app
+  ✓ Signed Railmark.app  38ms
+  ○ Creating railmark-0.1.2-arm64.dmg
+  ✓ Created railmark-0.1.2-arm64.dmg  4.7s
+
+  ✓ Built Railmark 0.1.2 in 14.5s
+
+    build/darwin-arm64/
+      Railmark.app                36.2 MB
+      railmark-0.1.2-arm64.dmg    10.3 MB
+
+正在检查“MBR”的校验和…
+                                 MBR：已验证CRC32 $6F5FFFC6
+正在检查“Primary GPT Header”的校验和…
+                  Primary GPT Header：已验证CRC32 $C48F4790
+正在检查“Primary GPT Table”的校验和…
+                   Primary GPT Table：已验证CRC32 $8BEB35DE
+正在检查“Apple_Free”的校验和…
+                          Apple_Free：已验证CRC32 $00000000
+正在检查“disk image”的校验和…
+                          disk image：已验证CRC32 $765CAEB2
+正在检查“Apple_Free”的校验和…
+                          Apple_Free：已验证CRC32 $00000000
+正在检查“Backup GPT Table”的校验和…
+                    Backup GPT Table：已验证CRC32 $8BEB35DE
+正在检查“Backup GPT Header”的校验和…
+                   Backup GPT Header：已验证CRC32 $FAD3D2C5
+已验证CRC32 $852CD5B6
+hdiutil: verify: checksum of "build/darwin-arm64/railmark-0.1.2-arm64.dmg" is VALID

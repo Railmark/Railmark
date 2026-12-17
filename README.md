@@ -85,12 +85,15 @@ npm run dev
 | `npm run build:windows` | Export the web app and build the x64 GUI executable |
 | `npm run package:windows` | Build the app, NSIS installer, ZIP, metadata and SHA-256 manifest in `dist/windows/x64/` |
 | `npm run verify:windows` | Validate the package against the embedded Go revision, PE resources and hashes |
+| `npm run audit:windows-git` | Check SSH path identity and unverified deliveries before packaging |
+| `npm run package:windows:test` | Create an offline, unsigned test-only build for a disposable Windows user in `dist/windows/test-x64/` |
+| `npm run test:desktop-profile` | Drive the static page against temporary Desk and SQLite stores over a test pipe |
 | `npm run test:windows` | Exercise the offline static export in Chromium after `build:web` |
 | `npm run build:web` | Export static web bundle to `out/` |
 | `npm run check:source` | Enforce `<= 300` lines per source file |
 | `npm run typecheck` | Run `tsc --noEmit` |
 | `npm run test` | Run Vitest unit + Chromium browser test suites |
-| `npm run ci` | Run `check:source`, `typecheck`, `test`, and `go test ./...` |
+| `npm run ci` | Run `check:source`, `typecheck`, `audit:windows-git`, `test`, and `go test ./...` |
 
 ---
 
@@ -139,7 +142,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
 
 ## Packaging & CI
 
-- **Windows x64**: run `npm ci`, `npm run generate` and `npm run package:windows`. Compare SHA-256 with the manifest from the trusted build. Run the setup executable as the current user. Close Railmark before reinstalling in the same folder. Uninstall via Settings → Apps. Data stays in `%LOCALAPPDATA%\Railmark\Data`. Unsigned builds can trigger SmartScreen. Keep security protections enabled.
+- **Windows x64**: run `npm ci`, `npm run generate` and `npm run package:windows`. Compare SHA-256 with the manifest from the trusted build. Run the setup executable as the current user. Close Railmark before reinstalling in the same folder. Uninstall via Settings → Apps. Data stays in `%LOCALAPPDATA%\Railmark\Data`. Back up the entire Data folder before upgrading. It holds both registry files and UUID-named SQLite workspaces. Choose “恢复旧版工作区” to import copies of older numeric databases. To reconnect after a browser profile reset, choose an existing local profile. “新建空白资料” creates separate databases. Unsigned builds can trigger SmartScreen. Keep security protections enabled.
 - **Local macOS DMG**:
   ```sh
   npm run build
@@ -147,7 +150,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
   Generates the Apple Silicon installer image under `build/darwin-arm64/`. Open the `.dmg` and drag `Railmark.app` to `Applications`.
 - **GitHub Actions (`.github/workflows/ci.yml`)**:
   - Every `push` and `pull_request` runs `npm run ci` and `npm run build:web` on `ubuntu-latest` (local `npm run ci` omits `build:web` so it does not overwrite local `out/`).
-  - Windows checks also run on push and pull requests. Under **CI → Run workflow**, choose `windows-x64` (default), `macos-arm64` or `both`. Successful jobs produce `railmark-windows-x64-unsigned` and/or `railmark-darwin-arm64`. No release is published.
+  - Windows checks also run on push and pull requests. Under **CI → Run workflow**, choose `windows-x64` (default), `macos-arm64` or `both`. Successful jobs produce `railmark-windows-x64-unsigned-candidate` and/or `railmark-darwin-arm64`. No release is published.
 
 ---
 

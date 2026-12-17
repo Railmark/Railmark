@@ -1,0 +1,7 @@
+?   	railmark/internal/automation	[no test files]
+?   	railmark/internal/model	[no test files]
+?   	railmark/internal/store/requirement	[no test files]
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+cross-check-ok

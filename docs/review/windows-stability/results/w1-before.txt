@@ -1,0 +1,10 @@
+=== RUN   TestIndependentProfiles
+    independent_recovery_test.go:46: 支付研发 saved in railmark-team-108.sqlite3
+    independent_recovery_test.go:66: 供应链研发 id=108 title=支付团队原需求-退款核对 assigneeId=115 newMemberId=115 payloadIncludesOldTitle=true comments=[{"rootId":"a11bc6de-5223-42be-9ef2-6686f1aae888","id":"a11bc6de-5223-42be-9ef2-6686f1aae888","body":"支付团队原评论","requirementId":1,"authorId":0,"authorName":"本地记录","createdAt":"2026-12-17T08:47:39.848131Z"}]
+    independent_recovery_test.go:67: new local team read 1 preexisting requirements
+    independent_recovery_test.go:66: 旧资料损坏后重新初始化 id=108 title=支付团队原需求-退款核对 assigneeId=115 newMemberId=115 payloadIncludesOldTitle=true comments=[{"rootId":"a11bc6de-5223-42be-9ef2-6686f1aae888","id":"a11bc6de-5223-42be-9ef2-6686f1aae888","body":"支付团队原评论","requirementId":1,"authorId":0,"authorName":"本地记录","createdAt":"2026-12-17T08:47:39.848131Z"}]
+    independent_recovery_test.go:67: new local team read 1 preexisting requirements
+--- FAIL: TestIndependentProfiles (0.01s)
+FAIL
+FAIL	railmark	0.736s
+FAIL

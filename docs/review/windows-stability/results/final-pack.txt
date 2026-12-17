@@ -1,0 +1,99 @@
+npm notice run railmark@0.1.2 package:windows
+npm notice run npm run audit:windows-git && npm run build:windows && node scripts/windows/package.mjs
+npm notice run railmark@0.1.2 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+
+ RUN  v5.1.2 .
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  17:12:53
+   Duration  133ms (import 65%, transform 29%, tests 4%, worker 2%)
+
+npm notice run railmark@0.1.2 build:windows
+npm notice run node scripts/windows/build.mjs
+
+  MyGo!!!!! v0.9.1  build
+
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  1.7s
+  ○ Building the frontend
+  web │ npm notice run railmark@0.1.2 build:web
+  web │ npm notice run next build
+  web │ ▲ Next.js 16.4.6 (Turbopack)
+  web │ ✓ Running next.config.ts took 13ms
+  web │
+  web │   Creating an optimized production build ...
+  web │ ✓ Compiled successfully in 252ms
+  web │   Running TypeScript ...
+  web │   Finished TypeScript in 1369ms ...
+  web │   Collecting page data using 5 workers ...
+  web │   Generating static pages using 5 workers (0/4) ...
+  web │   Generating static pages using 5 workers (1/4)
+  web │   Generating static pages using 5 workers (2/4)
+  web │   Generating static pages using 5 workers (3/4)
+  web │ ✓ Generating static pages using 5 workers (4/4) in 238ms
+  web │   Finalizing page optimization ...
+  web │
+  web │ Route (app)
+  web │ ┌ ○ /
+  web │ ├ ○ /_not-found
+  web │ └ ○ /icon.svg
+  web │
+  web │
+  web │ ○  (Static)  prerendered as static content
+  web │
+  ✓ Built the frontend  2.4s
+  ○ Compiling windows/amd64
+  ✓ Compiled windows/amd64  2.3s
+  • Copied 3 resources next to the executable
+
+  ✓ Built Railmark 0.1.2 in 6.7s
+
+    build/windows-amd64/
+      Railmark.exe    36.6 MB
+
+./dist/windows/x64/Railmark.exe
+MakeNSIS v3.11 - Copyright 1999-2025 Contributors
+See the file COPYING for license details.
+Credits can be found in the Users Manual.
+
+Command line defined: "VERSION=0.1.2"
+Command line defined: "PUBLISHER=Wipclub"
+Processing script file: "installer.nsi" (UTF8)
+
+Processed 1 file, writing output (x86-unicode):
+
+Output: "Railmark-setup.exe"
+Install: 3 pages (192 bytes), 1 section (1 required) (4120 bytes), 535 instructions (14980 bytes), 291 strings (9252 bytes), 2 language tables (612 bytes).
+Uninstall: 2 pages (192 bytes), 1 section (4120 bytes), 159 instructions (4452 bytes), 172 strings (5096 bytes), 2 language tables (516 bytes).
+
+Using lzma (compress whole) compression.
+
+EXE header size:               82432 / 38912 bytes
+Install code:                          (27572 bytes)
+Install data:                          (38453134 bytes)
+Uninstall code+data:                   (67290 bytes)
+Compressed data:             9685960 / 38547996 bytes
+CRC (0x282EC154):                  4 / 4 bytes
+
+Total size:                  9768396 / 38586912 bytes (25.3%)
+unsigned 0.1.2
+a9f7de1292fd58a3cd21cbf0c890624724be651ba89eeb7662a2e12467471a0d  Railmark.exe
+a30fee573ff284d604c1fec81b092fdd38b356b8aee73445c49f98ddfaee8446  Railmark-0.1.2-windows-x64-setup.exe
+530f7b9b5234a7c0917fe0f3ed23e2fe83c4346955fe958bf144a338b95fe1e4  Railmark-0.1.2-windows-x64.zip
+40c41a7d5b77709e304dec341e5f176c85ef1f86d568904d2133c77dde5fde1e  build.json
+
+npm notice run railmark@0.1.2 verify:windows
+npm notice run node scripts/windows/package.mjs --verify
+unsigned 0.1.2
+a9f7de1292fd58a3cd21cbf0c890624724be651ba89eeb7662a2e12467471a0d  Railmark.exe
+a30fee573ff284d604c1fec81b092fdd38b356b8aee73445c49f98ddfaee8446  Railmark-0.1.2-windows-x64-setup.exe
+530f7b9b5234a7c0917fe0f3ed23e2fe83c4346955fe958bf144a338b95fe1e4  Railmark-0.1.2-windows-x64.zip
+40c41a7d5b77709e304dec341e5f176c85ef1f86d568904d2133c77dde5fde1e  build.json
+
+Railmark.exe: OK
+Railmark-0.1.2-windows-x64-setup.exe: OK
+Railmark-0.1.2-windows-x64.zip: OK
+build.json: OK

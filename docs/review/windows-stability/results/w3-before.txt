@@ -1,0 +1,28 @@
+=== RUN   TestIndependentSpaceInFileName
+    independent_windows_paths_test.go:42: untracked rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"", WorktreeStatus:"", Conflicted:false, Untracked:true}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"", WorktreeStatus:"", Conflicted:false, Untracked:true}}
+    independent_windows_paths_test.go:54: untracked selected " 付款 [1].txt" but got diff --git a/付款 [1].txt b/付款 [1].txt
+        new file mode 100644
+        --- /dev/null
+        +++ b/付款 [1].txt
+        @@ -0,0 +1,1 @@
+        +different-file-untracked
+    independent_windows_paths_test.go:42: unstaged rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"", WorktreeStatus:"M", Conflicted:false, Untracked:false}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"", WorktreeStatus:"M", Conflicted:false, Untracked:false}}
+    independent_windows_paths_test.go:54: unstaged selected " 付款 [1].txt" but got diff --git a/付款 [1].txt b/付款 [1].txt
+        index f1a7b2c..29a15bc 100644
+        --- a/付款 [1].txt
+        +++ b/付款 [1].txt
+        @@ -1 +1 @@
+        -different-file-untracked
+        +different-file-unstaged
+    independent_windows_paths_test.go:42: staged rows []model.GitWorktreeFile{model.GitWorktreeFile{Path:" 付款 [1].txt", IndexStatus:"M", WorktreeStatus:"", Conflicted:false, Untracked:false}, model.GitWorktreeFile{Path:"付款 [1].txt", IndexStatus:"M", WorktreeStatus:"", Conflicted:false, Untracked:false}}
+    independent_windows_paths_test.go:54: staged selected " 付款 [1].txt" but got diff --git a/付款 [1].txt b/付款 [1].txt
+        index f1a7b2c..86782d6 100644
+        --- a/付款 [1].txt
+        +++ b/付款 [1].txt
+        @@ -1 +1 @@
+        -different-file-untracked
+        +different-file-staged
+--- FAIL: TestIndependentSpaceInFileName (0.17s)
+FAIL
+FAIL	railmark/internal/gitops	0.556s
+FAIL

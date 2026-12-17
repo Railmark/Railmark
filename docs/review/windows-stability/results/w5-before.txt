@@ -1,0 +1,5 @@
+1366x768 125% bar=48 DIP available=1093x566 requested=1061x590 overflow=0x24
+1280x720 125% bar=0 DIP available=1024x576 requested=992x590 overflow=0x14
+1920x1080 200% bar=0 DIP available=960x540 requested=928x590 overflow=0x50
+1366x768 100% bar=48 DIP available=1366x720 requested=1180x672 overflow=0x0
+1920x1080 150% bar=48 DIP available=1280x672 requested=1180x624 overflow=0x0

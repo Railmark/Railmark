@@ -1,0 +1,6 @@
+ok  	railmark	10.659s
+ok  	railmark/internal/railmark	17.277s
+ok  	railmark/internal/gitops	6.998s
+ok  	railmark/internal/automation/workspace	4.689s
+ok  	railmark/internal/spaces	6.923s
+ok  	railmark/internal/instance	4.104s

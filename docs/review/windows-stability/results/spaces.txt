@@ -1,0 +1,24 @@
+=== RUN   TestSeparateProfilesWithRecycledNumbers
+--- PASS: TestSeparateProfilesWithRecycledNumbers (0.07s)
+=== RUN   TestLegacyRetryAndRecover
+--- PASS: TestLegacyRetryAndRecover (0.02s)
+=== RUN   TestRejectReassignmentAndStaleRoster
+--- PASS: TestRejectReassignmentAndStaleRoster (0.01s)
+=== RUN   TestReplacedDatabaseAndDuplicateSquads
+--- PASS: TestReplacedDatabaseAndDuplicateSquads (0.01s)
+=== RUN   TestRepairMissingOrBrokenCatalogEntry
+--- PASS: TestRepairMissingOrBrokenCatalogEntry (0.02s)
+=== RUN   TestReserveReferencesWhenLastActorAndSquadRemoved
+--- PASS: TestReserveReferencesWhenLastActorAndSquadRemoved (0.01s)
+=== RUN   TestOlderCatalogCannotSupersedeNewerCopy
+--- PASS: TestOlderCatalogCannotSupersedeNewerCopy (0.01s)
+=== RUN   TestBrokenCopyAndEqualVersionFork
+--- PASS: TestBrokenCopyAndEqualVersionFork (0.02s)
+=== RUN   TestDamagedCatalogFileNeverReplacesHealthyCounterpart
+=== RUN   TestDamagedCatalogFileNeverReplacesHealthyCounterpart/railmark-catalog.sqlite3
+=== RUN   TestDamagedCatalogFileNeverReplacesHealthyCounterpart/railmark-directory-copy.sqlite3
+--- PASS: TestDamagedCatalogFileNeverReplacesHealthyCounterpart (0.03s)
+    --- PASS: TestDamagedCatalogFileNeverReplacesHealthyCounterpart/railmark-catalog.sqlite3 (0.01s)
+    --- PASS: TestDamagedCatalogFileNeverReplacesHealthyCounterpart/railmark-directory-copy.sqlite3 (0.01s)
+PASS
+ok  	railmark/internal/spaces	0.611s
