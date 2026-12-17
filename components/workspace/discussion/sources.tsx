@@ -6,9 +6,12 @@ import { useWorkspace } from '../../../lib/workspace-store'
 import { OptionSelect } from '../../ui/option-select'
 import styles from './discussion.module.scss'
 
+// A narrow history drawer must release its focus trap before following a citation.
+export const FollowCitation = createContext<(follow: () => void) => void>(follow => follow())
 export const SourceNavigation = createContext<(r: Requirement) => void>(() => {})
 
 export function Sources({ item }: { item: Question }) {
+  const follow = useContext(FollowCitation)
   const open = useContext(SourceNavigation)
   const requirements = useWorkspace((s) => s.data?.requirements)
   if (!item.sources?.length) return null
@@ -22,10 +25,10 @@ export function Sources({ item }: { item: Question }) {
             type="button"
             key={source.commentId}
             className={styles.link}
-            onClick={() => {
+            onClick={() => follow(() => {
               goToSource(source)
               open(req)
-            }}
+            })}
           >
             引用评论 {i + 1} · {req.key}
           </button>

@@ -92,3 +92,13 @@
 :root[data-native-hidden] :is(.rm-enter, .rm-enter-panel, .rm-list-item-in, .rm-chip-pop) {
   animation: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown__popover[data-placement][data-entering='true'] {
+    animation: rm-fade-in var(--dur-press) ease-out;
+  }
+
+  .dropdown__popover[data-placement][data-exiting='true'] {
+    animation: rm-fade-in var(--dur-press) ease-in reverse;
+  }
+}

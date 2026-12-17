@@ -39,6 +39,7 @@ const browser = await chromium.launch({ channel: process.platform === 'darwin' ?
 })
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
+  if (windows) await context.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'Win32' }))
   await context.route('**/*', (route) =>
     route
       .request()

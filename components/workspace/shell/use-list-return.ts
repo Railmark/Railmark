@@ -39,6 +39,15 @@ export function useListReturn(location: string) {
     const headings = Array.from(viewport.current?.querySelectorAll<HTMLElement>(fallback) ?? [])
     const target = trigger?.getClientRects().length ? trigger : headings.find(heading => heading.getClientRects().length)
     target?.focus({ preventScroll: true })
+    // A closing palette can release its focus trap after this layout effect.
+    if (!saved && location.startsWith('requirement:')) {
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          viewport.current?.querySelector<HTMLElement>('[data-detail-heading]')?.focus({ preventScroll: true })
+        }
+      })
+      return () => cancelAnimationFrame(frame)
+    }
   }, [location])
 
   return { viewport, rememberVersion, capturePosition, restorePosition }

@@ -1,3 +1,4 @@
+import { checkFocus } from './windows-focus.mjs'
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
@@ -69,6 +70,7 @@ export async function review(browser, url, title) {
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
     }
+    if (width === 840) await checkFocus(page, button)
     if (width === 840 || width === 1440) {
       await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
       await page.keyboard.press('Control+k')
