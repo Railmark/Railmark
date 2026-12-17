@@ -24,6 +24,8 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+      - name: 安装浏览器测试所需的 Chromium
+        run: npx playwright install --with-deps --only-shell chromium
       - run: npm run ci
       - run: npm run build:web
 
