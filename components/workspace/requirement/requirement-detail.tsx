@@ -3,6 +3,9 @@
 import { FileText, FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
+import { scopeKey } from '../../../lib/cloud/scope'
+import { Jump, Discussion } from '../discussion/discussion'
+import { useDiscussion } from '../discussion/use-discussion'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { useWorkspace } from '../../../lib/workspace-store'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -50,14 +53,16 @@ export interface RequirementNavigation {
 
 export function RequirementDetail(props: DetailProps) {
   const teamId = useTeamStore(s => s.activeTeamId)
+  const scope = useTeamStore(scopeKey)
   const queue = useDetailQueue(props.requirements, props.requirement, teamId)
   // Replanning the same requirement must not unmount its in-progress answer form.
-  return <DetailBody key={teamId + ':' + props.requirement.id} {...props} queue={queue} />
+  return <DetailBody key={scope + ':' + props.requirement.id} {...props} queue={queue} />
 }
 
 function DetailBody({
   ref, requirement, projects, requirements, versions, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit, queue,
 }: DetailProps & { queue: ReturnType<typeof useDetailQueue> }) {
+  const thread = useDiscussion(requirement.id)
   const editor = useRequirementDraft(requirement.versionId, projects, requirement)
   const handoffDirty = useRef(false)
   const handoffs = useWorkspace(s => s.data?.planning?.handoffs)
@@ -119,7 +124,7 @@ function DetailBody({
         </div>
       )}>
         {navigation => <div className="@container min-w-0 space-y-5">
-          <RequirementDetailHeader navigation={navigation}
+          <RequirementDetailHeader jump={<Jump thread={thread}/>} navigation={navigation}
             requirement={requirement} parent={parent} released={released} editing={editing} busy={editor.busy}
             backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
             onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}
@@ -155,6 +160,8 @@ function DetailBody({
               )}
             </CardContent>
           </Card>
+          <Separator isDecorative />
+          <Discussion thread={thread} frozen={released || requirement.state === 'canceled' || parent?.state === 'canceled'} />
           <Separator isDecorative />
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">

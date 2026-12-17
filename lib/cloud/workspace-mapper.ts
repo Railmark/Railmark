@@ -133,9 +133,11 @@ export function mapCloudRequirement(
   }
 }
 
+declare module '../mygo' { interface LogEntry { actorId?: number } }
 export function mapCloudLog(row: Record<string, unknown>): LogEntry {
   return {
     id: Number(row.id),
+    ...(row.actor_id ? {actorId:Number(row.actor_id)} : {}),
     kind: String(row.kind ?? 'note'),
     text: String(row.text ?? ''),
     createdAt: String(row.created_at ?? ''),

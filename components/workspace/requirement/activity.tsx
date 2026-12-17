@@ -89,6 +89,7 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
             <li key={entry.id} className="py-2 first:pt-0 last:pb-0">
               <div className="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                 <span>{entry.kind === 'bot' ? 'Bot 执行' : entry.kind === 'note' ? '工作日志' : '自动记录'}</span>
+                {entry.kind === 'note' && <span>{entry.actorId ? '成员 #' + entry.actorId : '历史记录 · 作者未知'}</span>}
                 <time dateTime={entry.createdAt}>{displayDate(entry.createdAt, 'time')}</time>
               </div>
               <p className="rm-prose text-sm leading-relaxed whitespace-pre-wrap">{entry.text}</p>
