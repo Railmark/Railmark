@@ -1,0 +1,222 @@
+'use client'
+
+import { Desk, type Directory, type Project } from '../mygo'
+import { GitOps, type GitBinding } from '../mygo-git'
+import { resetDeliveryGit } from '../delivery-git'
+import {
+  buildDirectoryIndex,
+  choiceFor,
+  resolveProject,
+  type Choice,
+  type CloudLocalBinding,
+  type LocalDirectoryOption,
+  type Resolution,
+} from './git-resolution'
+import { normalizeGitRemote } from './git-remote'
+import { isDesktopRuntime } from './runtime'
+import { ensureCurrent, generation, scopeKey } from './scope'
+import { useTeamStore } from './team-store'
+
+export { normalizeGitRemote } from './git-remote'
+export type { CloudLocalBinding, LocalDirectoryOption } from './git-resolution'
+
+const legacyKey = 'railmark.cloud_dir_bind.v1'
+const prefKey = (teamId: number, projectId: number) =>
+  'railmark.git-choice.v2:' + scopeKey() + ':personal:' + teamId + ':' + projectId
+const invalid = { mode: 'manual', id: 0 } as const
+type CloudProject = { id: number; canonicalRemote: string }
+
+function legacyBindings(): Record<string, unknown> | null {
+  try {
+    return typeof window === 'undefined' ? {} : JSON.parse(window.localStorage.getItem(legacyKey) ?? '{}')
+  } catch {
+    return null
+  }
+}
+
+export function readChoice(teamId: number, id: number, legacy = legacyBindings()): Choice | undefined {
+  if (typeof window === 'undefined') return
+  try {
+    const raw = window.localStorage.getItem(prefKey(teamId, id))
+    if (raw != null) {
+      const value = JSON.parse(raw)
+      if (value?.mode === 'auto') return
+      return value?.mode === 'off' || value?.mode === 'manual' ? value : invalid
+    }
+    // V1 was only a number. Retain it for review, never authorize a checkout from it.
+    if (!legacy) return invalid
+    const saved = legacy[[scopeKey(), 'personal', teamId, id].join(':')]
+    return saved ? { mode: 'manual', id: Number(saved) } : undefined
+  } catch {
+    return invalid
+  }
+}
+
+export function getManualCloudBinding(teamId: number, id: number) {
+  const choice = readChoice(teamId, id)
+  return choice?.mode === 'manual' ? choice.id : 0
+}
+
+export function saveChoice(teamId: number, id: number, choice?: Choice) {
+  window.localStorage.setItem(prefKey(teamId, id), JSON.stringify(choice ?? { mode: 'auto' }))
+  invalidateCatalog()
+}
+
+export function setManualCloudBinding(teamId: number, id: number, directoryId: number) {
+  saveChoice(teamId, id, directoryId > 0 ? { mode: 'manual', id: directoryId } : undefined)
+}
+export function clearManualCloudBinding(teamId: number, id: number) {
+  saveChoice(teamId, id)
+}
+
+export function matchLocalDirectory(remote: string, dirs: Directory[], manual = 0): CloudLocalBinding | null {
+  const key = normalizeGitRemote(remote)
+  const matches = dirs.filter((d) => (manual > 0 ? d.id === manual : !!key && normalizeGitRemote(d.remote) === key))
+  return matches.length === 1 ? { directory: matches[0], source: manual > 0 ? 'manual' : 'remote' } : null
+}
+
+let catalog: { generation: number; expires: number; value: Promise<LocalDirectoryOption[]> } | undefined
+let epoch = 0
+let latestLoad = 0
+let serial = Promise.resolve()
+let registered = false
+export function gitScope() {
+  return scopeKey() + '@' + generation()
+}
+
+export function expireCatalog() {
+  catalog = undefined
+}
+
+function invalidateCatalog() {
+  catalog = undefined
+  epoch++
+  latestLoad++
+  resetDeliveryGit()
+}
+
+function watch() {
+  if (registered) return
+  registered = true
+  let last = generation()
+  useTeamStore.subscribe(() => {
+    if (generation() === last) return
+    last = generation()
+    invalidateCatalog()
+    void configure(0, false, []).catch(() => {})
+  })
+}
+
+// Serialize activation across the MyGo bridge so a late team A response cannot activate A inside B.
+function configure(space: number, cloud: boolean, bindings: GitBinding[]) {
+  const token = generation()
+  const next = serial.then(async () => {
+    ensureCurrent(token)
+    await GitOps.configureGit(space ? gitScope() : '', space, cloud, bindings)
+    ensureCurrent(token)
+  })
+  serial = next.catch(() => {})
+  return next
+}
+
+export function configureLocal(space: number) {
+  if (!isDesktopRuntime()) return Promise.resolve()
+  watch()
+  return configure(space, false, [])
+}
+
+export async function listLocalDirectoriesForBinding(fresh = false) {
+  if (!isDesktopRuntime()) return []
+  watch()
+  const token = generation(),
+    revision = epoch
+  if (!fresh && catalog?.generation === token && catalog.expires > Date.now()) {
+    const rows = await catalog.value
+    ensureCurrent(token)
+    if (epoch !== revision) throw new Error('目录列表已更新，请重新选择')
+    return rows
+  }
+  const value = GitOps.localRepositories()
+  catalog = { generation: token, expires: Date.now() + 10000, value }
+  try {
+    const rows = await value
+    ensureCurrent(token)
+    if (epoch !== revision) throw new Error('目录列表已更新，请重新选择')
+    return rows
+  } catch (e) {
+    if (catalog?.value === value) catalog = undefined
+    throw e
+  }
+}
+
+export async function resolveCloudLocalBindings(teamId: number, projects: CloudProject[], fresh = false) {
+  const result = new Map<number, Resolution>()
+  if (!isDesktopRuntime()) return result
+  const token = generation(),
+    load = ++latestLoad
+  const valid = () => {
+    ensureCurrent(token)
+    if (teamId !== useTeamStore.getState().activeTeamId || load !== latestLoad)
+      throw new Error('工作区或仓库绑定已更新，请重试')
+  }
+  valid()
+  await Desk.selectSpace(1)
+  valid()
+  let rows: LocalDirectoryOption[]
+  try {
+    rows = projects.length ? await listLocalDirectoriesForBinding(fresh) : []
+  } catch {
+    valid()
+    await configure(1, true, [])
+    valid()
+    for (const p of projects) {
+      const saved = readChoice(teamId, p.id)
+      result.set(p.id, {
+        state: saved?.mode === 'off' ? 'off' : saved ? 'stale' : 'unmatched',
+        previous: saved,
+        issue: '本机仓库读取失败，请重新检查',
+      })
+    }
+    return result
+  }
+  valid()
+  const index = buildDirectoryIndex(rows)
+  const legacy = legacyBindings()
+  const bindings: GitBinding[] = []
+  for (const p of projects) {
+    const resolution = resolveProject(p.canonicalRemote, index, readChoice(teamId, p.id, legacy))
+    result.set(p.id, resolution)
+    const m = resolution.match
+    if (m?.identity) bindings.push({ projectId: p.id, directoryId: m.directory.id, identity: m.identity })
+  }
+  await configure(1, true, bindings)
+  valid()
+  return result
+}
+
+export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto') {
+  const t = useTeamStore.getState().activeTeamId
+  const token = generation()
+  let choice: Choice | undefined
+  if (typeof selection !== 'string') {
+    const rows = await listLocalDirectoriesForBinding(true)
+    ensureCurrent(token)
+    const item = rows.find((row) => row.identity === selection.identity && row.directory.id === selection.directory.id)
+    if (!item?.identity) throw new Error('目录已发生变化，请刷新后重新选择')
+    choice = choiceFor(item, project.canonicalRemote ?? '')
+  } else if (selection === 'off') choice = { mode: 'off' }
+  saveChoice(t, project.id, choice)
+  await configure(1, true, [])
+}
+
+export async function confirmCloudTarget(project: Project, catalog?: ReturnType<typeof buildDirectoryIndex>) {
+  const index = catalog ?? buildDirectoryIndex(await listLocalDirectoriesForBinding(true))
+  const teamId = useTeamStore.getState().activeTeamId
+  const state = resolveProject(project.canonicalRemote ?? '', index, readChoice(teamId, project.id))
+  if (
+    !state.match ||
+    state.match.identity !== project.gitBinding?.match?.identity ||
+    state.state !== project.gitBinding?.state
+  )
+    throw new Error('仓库绑定已变化，请在项目详情重新核对目录')
+}

@@ -71,10 +71,10 @@ func checkDirectoryUsage(ctx context.Context, tx *sql.Tx, where string, id int64
 		var title, version string
 		err := row.Scan(&title, &version)
 		return fmt.Sprintf("%s（%s）", title, version), err
-	}, `SELECT DISTINCT r.title, v.name FROM deliveries d
+	}, `SELECT DISTINCT r.title, COALESCE(v.name,'待排期') FROM deliveries d
 		JOIN directories dir ON dir.id=d.directory_id
 		JOIN requirements r ON r.id=d.requirement_id
-		JOIN versions v ON v.id=r.version_id
+		LEFT JOIN versions v ON v.id=r.version_id
 		WHERE `+where+` ORDER BY v.name, r.title`, id)
 	if err != nil {
 		return err

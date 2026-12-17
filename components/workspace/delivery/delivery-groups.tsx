@@ -1,5 +1,6 @@
 import { Table } from '@heroui/react/table'
 import { AlertTriangle, FolderGit2, GitBranch, GitCompareArrows, Info } from 'lucide-react'
+import { bindingLabels } from '../../../lib/cloud/git-resolution'
 import { GROUPS } from '../../../lib/constants'
 import { notGitRepository } from '../../../lib/delivery-git'
 import { useGitChecks } from '../../../lib/git-checks'
@@ -57,7 +58,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
                   </Table.Cell>
                 </Table.Row>,
                 ...group.projects.map(delivery => (
-                  <DeliveryRow key={`${delivery.group}-${delivery.directoryId}`} scope={scope}
+                  <DeliveryRow key={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} scope={scope}
                     requirementId={requirementId} delivery={delivery} editable={editable}
                     directoryLabel={directoryLabels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} versionId={versionId} />
                 )),
@@ -84,7 +85,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
               </div>
             ),
             ...group.projects.map(delivery => (
-              <DeliveryMobileRow key={`m-${delivery.group}-${delivery.directoryId}`} scope={scope}
+              <DeliveryMobileRow key={`m-${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} scope={scope}
                 requirementId={requirementId} delivery={delivery} editable={editable}
                 directoryLabel={directoryLabels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} />
             )),
@@ -109,7 +110,7 @@ function useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, on
   const unresolvedPush = pushTargetNeedsReview(delivery, status)
   const showPath = scope === 'requirement' || !!directoryLabel
   const directoryHint = directoryLabel ? `（${directoryLabel}）` : ''
-  const projectLinkId = `${scope}-delivery-${requirementId}-${delivery.group}-${delivery.directoryId}`
+  const projectLinkId = `${scope}-delivery-${requirementId}-${delivery.group}-${delivery.projectId}-${delivery.directoryId}`
   const openGit = () => onGit?.({
     directoryId: delivery.directoryId, name: delivery.projectName, path: delivery.path, requirementId, delivery,
   })
@@ -122,8 +123,8 @@ function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, dir
 }) {
   return (
     <ProjectIconAction
-      label={`核对 ${delivery.projectName} 的 Git 状态${issues.length ? `（${issues.length} 项异常）` : notices.length ? `（提示：${notices.join('；')}）` : ''}${directoryHint}`}
-      size={issues.length ? 'xs' : 'icon-sm'} disabled={scope === 'requirement' && statusIssues === notGitRepository}
+      label={delivery.directoryId <= 0 ? `云端仓库「${delivery.projectName}」尚未绑定本机目录` : `核对 ${delivery.projectName} 的 Git 状态${issues.length ? `（${issues.length} 项异常）` : notices.length ? `（提示：${notices.join('；')}）` : ''}${directoryHint}`}
+      size={issues.length ? 'xs' : 'icon-sm'} disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
       aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
       className={issues.length ? 'gap-1 px-1.5 text-xs tabular-nums text-danger' : 'text-muted'}
       onClick={event => { event.currentTarget.focus({ preventScroll: true }); openGit() }}>
@@ -167,6 +168,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
           )}
         </div>
       </div>
+      {delivery.bindingState && <p className="text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
       <div className="ps-0.5">
         {editable ? (
           <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
@@ -193,7 +195,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
     </>
   )
   return (
-    <Table.Row id={`${delivery.group}-${delivery.directoryId}`} textValue={delivery.projectName}>
+    <Table.Row id={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} textValue={delivery.projectName}>
       <Table.Cell>
         <div className="flex items-center gap-1">
           {onProject ? (
@@ -214,6 +216,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
             </span>
           )}
         </div>
+        {delivery.bindingState && <p className="px-1 text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
         {meta.unresolvedPush && <p className="px-1 text-xs text-danger">推送目标待确认</p>}
         {meta.showPath && (
           <Tooltip delayDuration={300}>

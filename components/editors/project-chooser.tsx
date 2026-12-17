@@ -8,6 +8,7 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { useFilter } from '@heroui/react/rac'
 import type { DirectoryPreview, Project } from '../../lib/mygo'
+import { linkKey } from './link-draft'
 import type { Group } from '../../lib/types'
 import { PickerSearchField } from '../ui/picker-search-field'
 
@@ -37,9 +38,10 @@ export function ProjectChooser({ projects, preferredIds, linkedPaths, onChoose, 
             <ListBox.Section key={g.title}>
               <Header>{hasPreferred ? g.title : '项目'}</Header>
               {g.projects.flatMap(project => project.directories.map(dir => {
-                const linked = linkedPaths.has(dir.path)
+                const key = linkKey({ ...dir, directoryId: dir.id })
+                const linked = linkedPaths.has(key)
                 return (
-                  <ListBox.Item key={dir.id} id={dir.id} textValue={`${project.name} ${dir.path}`}
+                  <ListBox.Item key={key} id={key} textValue={`${project.name} ${dir.path}`}
                     isDisabled={linked} onAction={() => onChoose({
                       directoryId: dir.id, projectId: project.id, name: project.name, path: dir.path, remote: dir.remote, branch: '',
                     }, project.defaultBaseBranch, project.branchPrefix)}>

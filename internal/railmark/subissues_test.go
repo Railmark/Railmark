@@ -83,7 +83,7 @@ func TestSubIssuesMetaMoveAndVersionHealth(t *testing.T) {
 		t.Fatalf("health update failed: %+v", data.Versions[0])
 	}
 
-	if _, err := store.DeleteVersion(ctx, verID, "2.0.0", 2); err != nil {
-		t.Fatalf("delete version with sub-issues failed: %v", err)
+	if _, err := store.DeleteVersion(ctx, verID, "2.0.0", 2); err == nil {
+		t.Fatal("deleted version with sub-issues")
 	}
 }

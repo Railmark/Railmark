@@ -87,3 +87,8 @@
     transform: none;
   }
 }
+
+// Hidden WKWebViews may never advance from the transparent first frame.
+:root[data-native-hidden] :is(.rm-enter, .rm-enter-panel, .rm-list-item-in, .rm-chip-pop) {
+  animation: none;
+}

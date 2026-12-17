@@ -1,6 +1,8 @@
 package model
 
 type Version struct {
+	OwnerID     int64  `json:"ownerId,omitempty"`
+	Revision    int64  `json:"revision,omitempty"`
 	ID          int64  `json:"id"`
 	Name        string `json:"name"`
 	State       string `json:"state"`
@@ -93,6 +95,13 @@ type ImportProjectInput struct {
 }
 
 type Requirement struct {
+	BusinessLineID  int64  `json:"businessLineId,omitempty"`
+	AssigneeActorID int64  `json:"assigneeActorId,omitempty"`
+	EngineerID      int64  `json:"engineerId,omitempty"`
+	ProductActorID  int64  `json:"productActorId,omitempty"`
+	PlannedDate     string `json:"plannedDate,omitempty"`
+	Revision        int64  `json:"revision,omitempty"`
+
 	ID             int64      `json:"id"`
 	VersionID      int64      `json:"versionId"`
 	Key            string     `json:"key"`
@@ -105,6 +114,8 @@ type Requirement struct {
 	Assignee       string     `json:"assignee"`
 	Labels         []string   `json:"labels"`
 	SortOrder      int64      `json:"sortOrder"`
+	SquadID        int64      `json:"squadId"`
+	WorkflowID     int64      `json:"workflowId"`
 	Background     string     `json:"background"`
 	Implementation string     `json:"implementation"`
 	Scope          string     `json:"scope"`
@@ -129,6 +140,13 @@ type Delivery struct {
 }
 
 type SaveRequirementInput struct {
+	BusinessLineID  int64  `json:"businessLineId,omitempty"`
+	AssigneeActorID int64  `json:"assigneeActorId,omitempty"`
+	EngineerID      int64  `json:"engineerId,omitempty"`
+	ProductActorID  int64  `json:"productActorId,omitempty"`
+	PlannedDate     string `json:"plannedDate,omitempty"`
+	Revision        int64  `json:"revision,omitempty"`
+
 	ID             int64         `json:"id"`
 	VersionID      int64         `json:"versionId"`
 	ParentID       int64         `json:"parentId"`
@@ -139,6 +157,8 @@ type SaveRequirementInput struct {
 	Priority       string        `json:"priority"`
 	Assignee       string        `json:"assignee"`
 	Labels         []string      `json:"labels"`
+	SquadID        int64         `json:"squadId"`
+	WorkflowID     int64         `json:"workflowId"`
 	Background     string        `json:"background"`
 	Implementation string        `json:"implementation"`
 	Scope          string        `json:"scope"`
@@ -148,9 +168,11 @@ type SaveRequirementInput struct {
 }
 
 type RequirementMetaInput struct {
-	Priority string   `json:"priority"`
-	Assignee string   `json:"assignee"`
-	Labels   []string `json:"labels"`
+	Priority   string   `json:"priority"`
+	Assignee   string   `json:"assignee"`
+	Labels     []string `json:"labels"`
+	SquadID    int64    `json:"squadId"`
+	WorkflowID int64    `json:"workflowId"`
 }
 
 type ProjectLink struct {

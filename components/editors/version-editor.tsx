@@ -1,5 +1,9 @@
 'use client'
 
+import { useWorkspace } from '../../lib/workspace-store'
+import { ActorPicker } from '../workspace/shared/actor-picker'
+import { availableOwner, impact } from '../../lib/planning/lifecycle'
+import { Checkbox } from '@heroui/react/checkbox'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Version } from '../../lib/mygo'
@@ -17,14 +21,24 @@ import { VersionDatePicker } from './version-date-picker'
 const blankVersion: Version = { id: 0, name: '', state: 'open', startDate: '', releaseDate: '', description: '', sortOrder: 0, pinned: false, health: 'on_track' }
 const fieldColumns = 'grid grid-cols-1 gap-3 @min-[18rem]:grid-cols-2'
 
-export function VersionEditor({ version, onClose, onSaved }: {
+export function VersionEditor({ version, onClose, onSaved, reopen }: {
+  reopen?: boolean
   version?: Version
   onClose: () => void
   onSaved: (id: number) => void
 }) {
-  const [draft, setDraft] = useState(version ?? blankVersion)
+  const [draft, setDraft] = useState(reopen && version ? { ...version, state: 'open' } : version ?? blankVersion)
+  const opening = version?.state === 'released' && draft.state === 'open'
+  const owner = availableOwner(draft.ownerId)
+  const invalid = !!version?.ownerId && !availableOwner(version.ownerId)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [base] = useState(useWorkspace.getState().data)
+  const [adjust, setAdjust] = useState('')
+  const affected = base && version && (draft.startDate !== version.startDate || draft.releaseDate !== version.releaseDate)
+    ? impact(base,draft) : undefined
+  const dates = draft.startDate + '/' + draft.releaseDate
+  const needsAdjust = !!affected && !!(affected.assignments.length || affected.issues.length)
   const [release, setRelease] = useState<(confirmed: boolean) => void>()
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +51,11 @@ export function VersionEditor({ version, onClose, onSaved }: {
         const confirmed = await new Promise<boolean>(resolve => setRelease(() => resolve))
         setRelease(undefined)
         if (!confirmed) return
+      }
+      if (needsAdjust && adjust !== dates) throw new Error('请核对越界的需求和人员安排')
+      if (draft.id) {
+        await WorkspaceAdapter.plan({kind:'version',version:opening ? { ...draft, ownerId: owner?.id ?? 0 } : draft,adjust:adjust === dates},base?.planning?.revision ?? 0)
+        return () => onSaved(draft.id)
       }
       const id = await WorkspaceAdapter.saveVersion(draft)
       return () => onSaved(id)
@@ -61,6 +80,14 @@ export function VersionEditor({ version, onClose, onSaved }: {
             onChange={state => setDraft({ ...draft, state })} />
         </Field>
       </FieldGroup>
+      {opening && <div className="space-y-2 text-sm">
+        <div className="flex items-center gap-3">
+          版本负责人
+          <ActorPicker humansOnly compact actorId={owner?.id ?? 0} value={owner?.displayName ?? ''}
+            disabled={busy} onChange={(_, ownerId) => setDraft({ ...draft, ownerId })} />
+        </div>
+        {invalid && <p className="text-xs text-muted">原负责人 #{version.ownerId} 已离队。可重新选择，留空保存后版本待指派。研发交接单独处理。</p>}
+      </div>}
       {version && (
         <p className="-mt-1 text-xs leading-relaxed text-muted">
           切换为「已发布」前会自动检查未完成需求与未合入分支。
@@ -81,6 +108,19 @@ export function VersionEditor({ version, onClose, onSaved }: {
               onChange={releaseDate => setDraft({ ...draft, releaseDate })} />
           </Field>
         </div>
+        {needsAdjust && (
+          <div className="space-y-2 text-xs">
+            <p className="font-medium">超出新版本日期</p>
+            {affected.issues.map(r => <p key={r.id}>{r.key} · {r.title} · {r.plannedDate}</p>)}
+            {affected.assignments.map(a => <p key={a.id}>成员 #{a.actorId} · {a.startDate} 至 {a.endDate} · {a.percent}%</p>)}
+            <Checkbox isSelected={adjust === dates} onChange={checked => setAdjust(checked ? dates : '')}>
+              <Checkbox.Content className="gap-2">
+                <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                <span>将越界日期收至最近的版本边界，完全不相交的安排需先手动处理</span>
+              </Checkbox.Content>
+            </Checkbox>
+          </div>
+        )}
       </FieldGroup>
       <Field id="version-description" label="版本备注" hint="选填" description="展示在版本工作台和版本详情中。">
         <Textarea id="version-description" rows={4} className="resize-none" aria-describedby="version-description-description"

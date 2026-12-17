@@ -97,7 +97,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
           ) : <SheetTitle>{title}</SheetTitle>}
           {description && <SheetDescription className="wrap-anywhere text-xs">{description}</SheetDescription>}
         </SheetHeader>
-        <form className="flex min-h-0 flex-1 flex-col"
+        <form data-workspace-dirty={dirty} className="flex min-h-0 flex-1 flex-col"
           aria-keyshortcuts={canSubmit ? 'Meta+Enter Control+Enter' : undefined}
           onKeyDown={event => {
             if (!canSubmit || event.defaultPrevented || event.nativeEvent.isComposing

@@ -2,6 +2,7 @@
 
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { buildCompareUrl } from '../../../lib/git-remote-links'
 import { Desk } from '../../../lib/mygo'
 import { Tracker, type GitDeliverySummary } from '../../../lib/mygo-tracker'
@@ -40,6 +41,7 @@ export function GitSummaryDialog({ requirementId, onClose }: {
     let active = true
     setError('')
     setSummary(undefined)
+    if(!isLocalGitAvailable()){setError('仅桌面本地需求支持 Git 摘要');return}
     Tracker.buildRequirementSummary(requirementId).then(result => {
       if (active) setSummary(result)
     }).catch(problem => {

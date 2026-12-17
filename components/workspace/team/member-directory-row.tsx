@@ -10,6 +10,7 @@ import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { OptionSelect } from '../../ui/option-select'
 import { MemberSquadsPopover } from './member-squads-popover'
+import { memberLabel } from './staffing-data'
 import { actorInitials } from './squad-actor-picker'
 import styles from './team-members.module.scss'
 
@@ -24,9 +25,12 @@ export function MemberDirectoryRow({
   squads,
   isAdmin,
   isSelf,
+  cloud,
   busy,
+  updatingRole = false,
   removing,
   copied,
+  onOpen,
   onRoleChange,
   onExclusiveInvite,
   onRemove,
@@ -36,9 +40,12 @@ export function MemberDirectoryRow({
   squads: TeamSquad[]
   isAdmin: boolean
   isSelf: boolean
+  cloud: boolean
   busy: boolean
+  updatingRole?: boolean
   removing: boolean
   copied: boolean
+  onOpen: () => void
   onRoleChange: (actorId: number, role: 'admin' | 'member') => void
   onExclusiveInvite: (actorId: number) => void
   onRemove: (trigger: HTMLElement | null, member: TeamActor) => void
@@ -55,18 +62,20 @@ export function MemberDirectoryRow({
         </Avatar>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-medium text-foreground">{member.displayName}</span>
+            <Button type="button" variant="ghost" size="xs" className="-ms-2 min-w-0 px-2"
+              aria-label={`查看 ${memberLabel(member)} 的工作`} onClick={onOpen}>
+              <span className="truncate text-sm font-medium text-foreground">{member.displayName}</span>
+              <span className="shrink-0 font-mono text-xs text-muted">#{member.id}</span>
+            </Button>
             {isSelf && (
               <Chip size="sm" variant="soft" color="accent" className="shrink-0">
                 <Chip.Label>我</Chip.Label>
               </Chip>
             )}
           </div>
-          {member.email ? (
-            <p className="truncate font-mono text-xs text-muted">{member.email}</p>
-          ) : !member.userId ? (
-            <p className="truncate text-xs text-muted">待认领占位 · 可发专属链接</p>
-          ) : null}
+          {(member.email || member.jobs?.length) && (
+            <p className="truncate text-xs text-muted">{[member.email, ...(member.jobs ?? [])].filter(Boolean).join(' · ')}</p>
+          )}
         </div>
       </div>
 
@@ -89,7 +98,7 @@ export function MemberDirectoryRow({
       <div className={styles.memberMetaMobile}>
         <Chip size="sm" variant="secondary" className="w-fit shrink-0">
           <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : 'bg-warning')} />
-          <Chip.Label>{member.userId ? '已绑定' : '占位待认领'}</Chip.Label>
+          <Chip.Label>{member.userId ? '已绑定' : cloud ? '占位待认领' : '本地占位'}</Chip.Label>
         </Chip>
 
         <div className="flex items-center justify-between gap-2">
@@ -100,6 +109,7 @@ export function MemberDirectoryRow({
               <OptionSelect
                 aria-label={`调整 ${member.displayName} 权限`}
                 className="w-24"
+                disabled={updatingRole || removing}
                 value={member.role ?? 'member'}
                 options={memberRoleOptions}
                 onChange={v => onRoleChange(member.id, v as 'admin' | 'member')}
@@ -109,7 +119,7 @@ export function MemberDirectoryRow({
             )}
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1">
-            {isAdmin && !member.userId && (
+            {isAdmin && cloud && !member.userId && (
               <Button
                 type="button"
                 size="xs"

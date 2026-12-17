@@ -35,6 +35,7 @@ export function TeamWorkflowPage() {
   const [mobileView, setMobileView] = useState<'list' | 'canvas'>('list')
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<WorkflowNode, WorkflowEdge> | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [undoSnap, setUndoSnap] = useState<{ title: string, nodes: WorkflowNode[], edges: WorkflowEdge[], id: string }>()
   const [busy, setBusy] = useState(false)
   const [savedFlag, setSavedFlag] = useState(false)
   const [error, setError] = useState('')
@@ -52,7 +53,7 @@ export function TeamWorkflowPage() {
     setNodes(normalizeWorkflowNodes(current.nodes))
     setEdges(current.edges)
     setSelectedNodeId(undefined)
-    setDirty(false)
+    setDirty(false); setUndoSnap(undefined)
   }, [current?.id, activeTeamId])
 
   const selectedNode = nodes.find(n => n.id === selectedNodeId)
@@ -131,6 +132,8 @@ export function TeamWorkflowPage() {
   }
 
   function removeNode(id: string): void {
+    const target = nodes.find(n => n.id === id)
+    if (target) setUndoSnap({ title: target.data.title, nodes, edges, id })
     setNodes(nds => nds.filter(n => n.id !== id))
     setEdges(eds => eds.filter(e => e.source !== id && e.target !== id))
     setSelectedNodeId(undefined)
@@ -154,7 +157,7 @@ export function TeamWorkflowPage() {
     if (!current) return Promise.resolve()
     return runBusy(async () => {
       await saveWorkflow({ ...current, nodes, edges })
-      setDirty(false)
+      setDirty(false); setUndoSnap(undefined)
       setSavedFlag(true)
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
       savedTimerRef.current = setTimeout(() => setSavedFlag(false), 1800)
@@ -202,12 +205,14 @@ export function TeamWorkflowPage() {
         dirty={dirty}
         busy={busy}
         savedFlag={savedFlag}
+        undoTitle={undoSnap?.title}
         mobileView={mobileView}
         onToggleMobileView={() => setMobileView(v => v === 'list' ? 'canvas' : 'list')}
         onSelectWorkflow={setSelectedWfId}
         onCreateWorkflow={() => void addWorkflow()}
         onRenameWorkflow={renameWorkflow}
         onAddNode={addNode}
+        onUndo={() => { if (!undoSnap) return; setNodes(undoSnap.nodes); setEdges(undoSnap.edges); setSelectedNodeId(undoSnap.id); setUndoSnap(undefined); setDirty(true) }}
         onPersist={() => void persist()}
       />
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"railmark/internal/model"
@@ -31,9 +32,9 @@ func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title,
 	}
 	defer tx.Rollback()
 
-	var versionID, grandParent int64
-	err = tx.QueryRowContext(ctx, "SELECT version_id, COALESCE(parent_id, 0) FROM requirements WHERE id=?", parentID).
-		Scan(&versionID, &grandParent)
+	var versionID, grandParent, squadID, workflowID int64
+	err = tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0), squad_id, workflow_id FROM requirements WHERE id=?", parentID).
+		Scan(&versionID, &grandParent, &squadID, &workflowID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.Workspace{}, errors.New("父需求已不存在")
 	}
@@ -44,20 +45,26 @@ func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title,
 		return model.Workspace{}, errors.New("暂不支持二级子任务嵌套")
 	}
 
+	if v, err := targetVersion(ctx, tx, versionID); err != nil || v.State == "released" {
+		return model.Workspace{}, errors.New("版本不可编辑")
+	}
 	key, err := nextIssueKey(ctx, tx)
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	now := model.Stamp()
 	res, err := tx.ExecContext(ctx, `INSERT INTO requirements
-		(version_id, issue_key, parent_id, title, state, priority, assignee, labels, updated_at)
-		VALUES (?, ?, ?, ?, 'todo', ?, ?, '[]', ?)`,
-		versionID, key, parentID, title, priority, assignee, now)
+		(version_id, issue_key, parent_id, title, state, priority, assignee, labels, squad_id, workflow_id, updated_at)
+		VALUES (NULLIF(?,0), ?, ?, ?, 'todo', ?, ?, '[]', ?, ?, ?)`,
+		versionID, key, parentID, title, priority, assignee, squadID, workflowID, now)
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	childID, err := res.LastInsertId()
 	if err != nil {
+		return model.Workspace{}, err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE requirements SET (direction,business_line_id)=(SELECT direction,business_line_id FROM requirements WHERE id=?) WHERE id=?", parentID, childID); err != nil {
 		return model.Workspace{}, err
 	}
 	if err := WriteLog(ctx, tx, childID, "system", "创建子任务", now); err != nil {
@@ -111,8 +118,9 @@ func UpdateMeta(ctx context.Context, db *sql.DB, id int64, input model.Requireme
 
 	return applyEdit(ctx, db, id, func(tx *sql.Tx, now string) (string, error) {
 		var oldPriority, oldAssignee, oldLabelsJSON string
-		if err := tx.QueryRowContext(ctx, "SELECT priority, assignee, labels FROM requirements WHERE id=?", id).
-			Scan(&oldPriority, &oldAssignee, &oldLabelsJSON); err != nil {
+		var oldSquadID, oldWorkflowID int64
+		if err := tx.QueryRowContext(ctx, "SELECT priority, assignee, labels, squad_id, workflow_id FROM requirements WHERE id=?", id).
+			Scan(&oldPriority, &oldAssignee, &oldLabelsJSON, &oldSquadID, &oldWorkflowID); err != nil {
 			return "", err
 		}
 		oldLabels := workspace.DecodeLabels(oldLabelsJSON)
@@ -126,13 +134,33 @@ func UpdateMeta(ctx context.Context, db *sql.DB, id int64, input model.Requireme
 		if !slices.Equal(oldLabels, labels) {
 			changes = append(changes, workspace.Transition("标签", strings.Join(oldLabels, "、"), strings.Join(labels, "、")))
 		}
+		if oldSquadID != input.SquadID {
+			changes = append(changes, workspace.Transition("归属小队", squadLabel(oldSquadID), squadLabel(input.SquadID)))
+		}
+		if oldWorkflowID != input.WorkflowID {
+			changes = append(changes, workspace.Transition("编排流", workflowLabel(oldWorkflowID), workflowLabel(input.WorkflowID)))
+		}
 		if len(changes) == 0 {
 			return "", nil
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET priority=?, assignee=?, labels=?, updated_at=? WHERE id=?",
-			input.Priority, assignee, EncodeLabels(labels), now, id); err != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET priority=?, assignee=?, labels=?, squad_id=?, workflow_id=?, updated_at=? WHERE id=?",
+			input.Priority, assignee, EncodeLabels(labels), input.SquadID, input.WorkflowID, now, id); err != nil {
 			return "", err
 		}
 		return strings.Join(changes, "\n"), nil
 	})
+}
+
+func squadLabel(id int64) string {
+	if id <= 0 {
+		return ""
+	}
+	return "#" + strconv.FormatInt(id, 10)
+}
+
+func workflowLabel(id int64) string {
+	if id <= 0 {
+		return ""
+	}
+	return "#" + strconv.FormatInt(id, 10)
 }

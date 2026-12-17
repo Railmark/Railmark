@@ -92,7 +92,7 @@
 
   :global(.breadcrumbs__item) {
     min-inline-size: 0;
-    line-height: 1.15;
+    line-height: 1.45;
 
     &:not(:first-child) {
       flex-shrink: 1;
@@ -108,12 +108,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.15;
-    padding-block-start: 1px;
+    line-height: 1.45;
   }
 
   :global(.breadcrumbs__separator) {
     flex-shrink: 0;
+  }
+}
+
+// Keep the current version and page readable beside both mobile toolbars.
+@media (max-width: 30rem) {
+  .canvasBreadcrumbs.detailTrail {
+    :global(.breadcrumbs__item):first-child { display: none; }
+    :global(.breadcrumbs__item):last-child { flex-shrink: 0; }
   }
 }
 

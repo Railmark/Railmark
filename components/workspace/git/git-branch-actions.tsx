@@ -1,6 +1,6 @@
 import { AlertTriangle, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { GitBranch } from '../../../lib/mygo'
+import type { GitBranch } from '../../../lib/mygo-git'
 import { Alert, AlertDescription } from '../../ui/alert'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'

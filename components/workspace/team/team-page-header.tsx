@@ -9,8 +9,8 @@ export function TeamPageHeader({ headingId, title, meta, actions }: {
   actions?: ReactNode
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 space-y-1">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-separator pb-3">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
         <h1 data-detail-heading id={headingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
           {title}
         </h1>

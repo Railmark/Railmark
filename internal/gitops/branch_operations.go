@@ -12,6 +12,11 @@ import (
 )
 
 func OperateBranch(ctx context.Context, dir model.Directory, locker *Locker, action, ref, branch, upstream string) error {
+	return OperateBranchChecked(ctx, dir, locker, action, ref, branch, upstream, nil)
+}
+
+// Recheck the app's scope after a potentially slow fetch, before fast-forwarding.
+func OperateBranchChecked(ctx context.Context, dir model.Directory, locker *Locker, action, ref, branch, upstream string, recheck func() error) error {
 	unlock, err := locker.Lock(dir.Path)
 	if err != nil {
 		return err
@@ -40,7 +45,7 @@ func OperateBranch(ctx context.Context, dir model.Directory, locker *Locker, act
 		if state.Branch == "" || upstream == "" || state.Upstream != upstream {
 			return errors.New("当前分支的跟踪上游未配置或已变化，请刷新后重试")
 		}
-		return pullUpstream(ctx, dir, state)
+		return pullUpstream(ctx, dir, state, recheck)
 	case "merge":
 		if state.Branch == "" || state.Head == "" {
 			return errors.New("请先切换到要接收合并的本地分支")
@@ -55,7 +60,7 @@ func OperateBranch(ctx context.Context, dir model.Directory, locker *Locker, act
 	}
 }
 
-func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnapshot) error {
+func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnapshot, recheck func() error) error {
 	out, err := Run(ctx, dir.Path, "for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)",
 		"--", "refs/heads/"+state.Branch)
 	fields := strings.Split(Line(out), "\x00")
@@ -79,6 +84,14 @@ func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnaps
 	}
 	if err := CheckOperationState(ctx, dir.Path, current); err != nil {
 		return err
+	}
+	if recheck != nil {
+		if current.Untracked > 0 {
+			return errors.New("拉取期间出现未跟踪文件，请重新核对")
+		}
+		if err := recheck(); err != nil {
+			return err
+		}
 	}
 	return runBranchOperation(ctx, dir.Path, "pull", "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", upstreamRef)
 }

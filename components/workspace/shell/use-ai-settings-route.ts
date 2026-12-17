@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+
+export type SettingsSection = 'appearance' | 'ai' | 'browser'
+
+export const settingsRoute = '#/settings'
+export const appearanceSettingsRoute = '#/settings/appearance'
+export const settingsTriggerId = 'open-workspace-settings'
+export const settingsHeadingId = 'workspace-settings-heading'
 
 export const aiSettingsRoute = '#/settings/ai'
 export const aiSettingsTriggerId = 'open-ai-settings'
@@ -6,6 +13,12 @@ export const aiSettingsHeadingId = 'ai-settings-heading'
 export const browserSettingsRoute = '#/settings/browser'
 export const browserSettingsTriggerId = 'open-browser-settings'
 export const browserSettingsHeadingId = 'browser-settings-heading'
+
+const SECTION_ROUTES: Record<SettingsSection, string> = {
+  appearance: settingsRoute,
+  ai: aiSettingsRoute,
+  browser: browserSettingsRoute,
+}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('hashchange', onChange)
@@ -16,34 +29,65 @@ function subscribe(onChange: () => void): () => void {
   }
 }
 
-function serverRoute(): boolean {
-  return false
+function resolveSectionFromHash(hash: string): SettingsSection | null {
+  if (hash === settingsRoute || hash === appearanceSettingsRoute) return 'appearance'
+  if (hash === aiSettingsRoute) return 'ai'
+  if (hash === browserSettingsRoute) return 'browser'
+  return null
 }
 
-function useSettingsRoute(route: string, headingId: string, triggerId: string) {
-  const isRoute = () => window.location.hash === route
-  const open = useSyncExternalStore(subscribe, isRoute, serverRoute)
+function getHashSnapshot(): string {
+  return window.location.hash
+}
+
+function getServerSnapshot(): string {
+  return ''
+}
+
+function hasBlockingLayer(): boolean {
+  return Boolean(document.querySelector(
+    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]',
+  ))
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(
+    target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'),
+  )
+}
+
+export function useWorkspaceSettingsRoute() {
+  const hash = useSyncExternalStore(subscribe, getHashSnapshot, getServerSnapshot)
+  const activeSection = resolveSectionFromHash(hash)
+  const open = activeSection !== null
+  const section: SettingsSection = activeSection ?? 'appearance'
   const wasOpen = useRef(false)
   const restoreFocus = useRef(true)
 
   useLayoutEffect(() => {
-    // 从一个设置页切到另一个设置页时，焦点交给新页面的标题。
-    const leftSettings = !window.location.hash.startsWith('#/settings/')
-    if (open || (wasOpen.current && restoreFocus.current && leftSettings)) {
-      document.getElementById(open ? headingId : triggerId)?.focus({ preventScroll: true })
+    if (open && !wasOpen.current) {
+      document.getElementById(settingsHeadingId)?.focus({ preventScroll: true })
+    } else if (!open && wasOpen.current && restoreFocus.current) {
+      document.getElementById(settingsTriggerId)?.focus({ preventScroll: true })
     }
     wasOpen.current = open
     restoreFocus.current = true
-  }, [open, headingId, triggerId])
+  }, [open])
 
-  function show(): void {
-    if (isRoute()) return
-    window.history.pushState({ fromRailmarkWorkspace: true }, '', route)
+  const openSection = useCallback((target: SettingsSection = 'appearance') => {
+    const nextHash = SECTION_ROUTES[target]
+    if (window.location.hash === nextHash) return
+    const alreadyInSettings = resolveSectionFromHash(window.location.hash) !== null
+    if (alreadyInSettings) {
+      window.history.replaceState(window.history.state, '', nextHash)
+    } else {
+      window.history.pushState({ fromRailmarkWorkspace: true }, '', nextHash)
+    }
     window.dispatchEvent(new Event('hashchange'))
-  }
+  }, [])
 
-  function close(focus = true): void {
-    if (!isRoute()) return
+  const close = useCallback((focus = true) => {
+    if (resolveSectionFromHash(window.location.hash) === null) return
     restoreFocus.current = focus
     if (window.history.state?.fromRailmarkWorkspace) {
       window.history.back()
@@ -51,15 +95,34 @@ function useSettingsRoute(route: string, headingId: string, triggerId: string) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
       window.dispatchEvent(new Event('hashchange'))
     }
-  }
+  }, [])
 
-  return { open, show, close }
+  const toggle = useCallback(() => {
+    if (resolveSectionFromHash(window.location.hash) !== null) close(true)
+    else openSection('appearance')
+  }, [close, openSection])
+
+  useEffect(() => {
+    if (!open) return
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      if (hasBlockingLayer() || isEditableElement(event.target)) return
+      event.preventDefault()
+      close(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, close])
+
+  return { open, section, openSection, close, toggle }
 }
 
 export function useAISettingsRoute() {
-  return useSettingsRoute(aiSettingsRoute, aiSettingsHeadingId, aiSettingsTriggerId)
+  const route = useWorkspaceSettingsRoute()
+  return { open: route.open && route.section === 'ai', show: () => route.openSection('ai'), close: route.close }
 }
 
 export function useBrowserSettingsRoute() {
-  return useSettingsRoute(browserSettingsRoute, browserSettingsHeadingId, browserSettingsTriggerId)
+  const route = useWorkspaceSettingsRoute()
+  return { open: route.open && route.section === 'browser', show: () => route.openSection('browser'), close: route.close }
 }

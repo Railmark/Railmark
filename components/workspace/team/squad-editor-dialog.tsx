@@ -50,7 +50,7 @@ export function SquadEditorDialog({
     setError('')
   }, [open, squad, workflows])
 
-  const humans = actors.filter(a => a.kind === 'human')
+  const humans = actors.filter(a => a.kind === 'human' && a.enabled)
   const bots = actors.filter(a => a.kind === 'bot')
   const humanIdSet = new Set(humans.map(a => a.id))
   const botIdSet = new Set(bots.map(a => a.id))
@@ -71,6 +71,9 @@ export function SquadEditorDialog({
     setBusy(true)
     setError('')
     try {
+      if (selectedHumanIds.length + selectedBotIds.length !== selectedIds.length) {
+        throw new Error('成员名单已变更，请重新打开小队核对。')
+      }
       await onSave({
         id: squad?.id,
         teamId: activeTeamId,

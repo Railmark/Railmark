@@ -1,5 +1,6 @@
 'use client'
 
+import { command } from './planning-rpc'
 import { getSupabase } from './supabase-client'
 import type { SaveSquadInput, TeamSquad } from './types'
 import { sanitizeIssuePrefix } from './workflow-templates'
@@ -15,6 +16,7 @@ export async function loadCloudSquads(teamId: number): Promise<TeamSquad[]> {
     if (squadRes.error.code === '42P01') return []
     throw squadRes.error
   }
+  if (linkRes.error) throw linkRes.error
   const actorMap = new Map<number, number[]>()
   for (const link of linkRes.data ?? []) {
     const sid = Number(link.squad_id)
@@ -34,47 +36,16 @@ export async function loadCloudSquads(teamId: number): Promise<TeamSquad[]> {
 }
 
 export async function saveCloudSquad(input: SaveSquadInput): Promise<number> {
-  const sb = getSupabase()
-  const payload = {
-    team_id: input.teamId,
-    name: input.name.trim(),
-    issue_prefix: sanitizeIssuePrefix(input.issuePrefix),
-    description: input.description.trim(),
-    default_workflow_id: input.defaultWorkflowId ?? null,
-  }
-  let squadId = input.id
-  if (squadId) {
-    const { error } = await sb.from('team_squads').update(payload).eq('id', squadId)
-    if (error) throw error
-    const { error: delErr } = await sb.from('team_squad_actors').delete().eq('squad_id', squadId)
-    if (delErr) throw delErr
-  } else {
-    const { data, error } = await sb.from('team_squads').insert(payload).select('id').single()
-    if (error) throw error
-    squadId = Number(data.id)
-  }
-  const uniqueActorIds = [...new Set(input.actorIds)]
-  if (uniqueActorIds.length > 0) {
-    const { error } = await sb.from('team_squad_actors').insert(
-      uniqueActorIds.map(actorId => ({ squad_id: squadId, actor_id: actorId, team_id: input.teamId })),
-    )
-    if (error) throw error
-  }
-  return squadId
+  return command(input.teamId, {
+    kind: 'squad', ...input, name: input.name.trim(), issuePrefix: sanitizeIssuePrefix(input.issuePrefix),
+    description: input.description.trim(), actorIds: [...new Set(input.actorIds)],
+  })
 }
 
 export async function toggleCloudSquadActor(teamId: number, squadId: number, actorId: number, add: boolean): Promise<void> {
-  const sb = getSupabase()
-  if (add) {
-    const { error } = await sb.from('team_squad_actors').insert({ squad_id: squadId, actor_id: actorId, team_id: teamId })
-    if (error) throw error
-  } else {
-    const { error } = await sb.from('team_squad_actors').delete().eq('squad_id', squadId).eq('actor_id', actorId)
-    if (error) throw error
-  }
+  await command(teamId, { kind:'squadMember', squadId, actorId, add })
 }
 
-export async function removeCloudSquad(squadId: number): Promise<void> {
-  const { error } = await getSupabase().from('team_squads').delete().eq('id', squadId)
-  if (error) throw error
+export async function removeCloudSquad(teamId:number, squadId:number):Promise<void> {
+  await command(teamId, { kind:'deleteSquad', squadId })
 }

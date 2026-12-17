@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronRight, GitBranch, GitMerge } from 'lucide-react'
-import type { GitSnapshot } from '../../../lib/mygo'
+import type { GitSnapshot } from '../../../lib/mygo-git'
 import type { GitRequest, GitStatus } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'

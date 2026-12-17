@@ -1,6 +1,6 @@
 export type ThemePolarity = 'light' | 'dark'
 export type AppearanceMode = 'system' | ThemePolarity
-export type ThemeId = 'linear-light' | 'linear-dark'
+export type ThemeId = 'github-light' | 'linear-dark'
 
 export interface ThemeSwatches {
   canvas: string
@@ -27,20 +27,20 @@ export const APPEARANCE_STORAGE_KEY = 'railmark.appearance.v1'
 export const THEME_COLLECTION_STORAGE_KEY = 'railmark.theme-collection.v1'
 export const THEME_CHANGE_EVENT = 'railmark:theme-change'
 
-export const DEFAULT_LIGHT_THEME_ID: ThemeId = 'linear-light'
+export const DEFAULT_LIGHT_THEME_ID: ThemeId = 'github-light'
 export const DEFAULT_DARK_THEME_ID: ThemeId = 'linear-dark'
 
 export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   {
-    id: 'linear-light',
-    name: 'Linear 亮色',
+    id: 'github-light',
+    name: 'GitHub 亮色',
     shortName: '亮色',
     polarity: 'light',
-    description: '极净雪白中性灰侧栏、纯白工作区画布与克制 Linear 靛紫主色',
+    description: '标准 GitHub Primer 亮色阶梯、冷灰发丝边框与高对比蓝主色',
     swatches: {
       canvas: '#ffffff',
-      surface: '#f7f8f9',
-      accent: '#5563c3',
+      surface: '#f6f8fa',
+      accent: '#0969da',
     },
   },
   {

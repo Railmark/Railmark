@@ -1,108 +1,98 @@
 'use client'
 
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamActor, TeamInvite, TeamSquad } from '../../../lib/cloud/types'
-import { readableError } from '../../../lib/utils'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { ReloadPlanning } from '../direction/reload-planning'
 import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import { ErrorLine, Field } from '../../ui/form-parts'
+import { OptionSelect } from '../../ui/option-select'
+import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
+import { departurePreview } from './departure-preview'
+import { memberLabel } from './staffing-data'
+import { useStaffingWrite } from './use-staffing-write'
 
-export function RemoveMemberDialog({
-  member,
-  memberSquads,
-  pendingInvites,
-  onConfirm,
-  restoreFocus,
-  onClose,
-}: {
-  member?: TeamActor
+export function RemoveMemberDialog({ member, memberSquads, pendingInvites, restoreFocus, onClose }: {
+  member: TeamActor
   memberSquads: TeamSquad[]
   pendingInvites: TeamInvite[]
-  onConfirm: (actorId: number) => Promise<void>
   restoreFocus: () => void
   onClose: () => void
 }) {
-  const saving = useRef(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    setError('')
-    setBusy(false)
-    saving.current = false
-  }, [member?.id])
-
-  if (!member) return null
-
-  const hasImpact = memberSquads.length > 0 || pendingInvites.length > 0
-
-  async function handleConfirm(): Promise<void> {
-    if (!member || saving.current) return
-    saving.current = true
-    setBusy(true)
-    setError('')
-    try {
-      await onConfirm(member.id)
-      onClose()
-    } catch (problem) {
-      setError(readableError(problem))
-    } finally {
-      saving.current = false
-      setBusy(false)
-    }
-  }
+  const data = useWorkspace(s => s.data)
+  const { actors, teams, activeTeamId } = useTeamStore()
+  const cloud = teams.find(t => t.id === activeTeamId)?.source === 'cloud'
+  const [replacementId, setReplacement] = useState(0)
+  const [transfer, setTransfer] = useState(false)
+  const [date] = useState(() => {
+    const now = new Date()
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(v => String(v).padStart(2, '0')).join('-')
+  })
+  const { save, busy, error, changed, review } = useStaffingWrite(data?.planning?.revision ?? 0, onClose)
+  const candidates = actors.filter(a => a.kind === 'human' && a.enabled && a.id !== member.id)
+  const target = candidates.find(a => a.id === replacementId)
+  const { obligations, future, problem } = data ? departurePreview(data, member.id, replacementId, date)
+    : { obligations: [], future: [], problem: '规划尚未加载' }
+  const invalid = !data || (!!replacementId && !target) || (transfer && !!problem)
+  const impact = [...obligations, ...future, ...memberSquads.map(s => `小团队 · ${s.name}`),
+    ...pendingInvites.map(() => '专属认领邀请链接')]
 
   return (
-    <Dialog open onOpenChange={open => { if (!open && !saving.current) onClose() }}>
-      <DialogContent
-        role="alertdialog"
-        showCloseButton={false}
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent role="alertdialog" scroll="inside" showCloseButton={false}
         onInteractOutside={event => event.preventDefault()}
-        onCloseAutoFocus={event => {
-          event.preventDefault()
-          restoreFocus()
-        }}
-        className="sm:max-w-md"
-      >
+        onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
+        className="sm:max-w-lg">
         <DialogHeader className="min-w-0 text-left">
           <DialogTitle className="wrap-anywhere">移除成员「{member.displayName}」？</DialogTitle>
           <DialogDescription>
-            {hasImpact
-              ? '移除后将一并解除其所属小团队并清理关联的待认领邀请，此操作无法撤销。'
-              : member.userId
-                ? '确认移除后该成员将失去当前空间访问权限，且操作无法撤销。'
-                : '将移除该待认领占位成员记录，此操作无法撤销。'}
+            将停用成员 #{member.id}，撤销访问权限、小队归属和专属邀请。保留已完成工作、已发布版本及 {date} 之前的投入。
           </DialogDescription>
         </DialogHeader>
-
-        {hasImpact ? (
-          <div className="overflow-hidden rounded-xl border border-border/70 bg-[var(--surface-lane)]">
-            <ScrollShadow size={24} orientation="vertical" className="max-h-40 divide-y divide-border/60 overscroll-contain text-xs">
-              {memberSquads.map(sq => (
-                <div key={`sq-${sq.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">小团队 · {sq.name}</span>
-                  <span className="shrink-0 font-mono text-[11px] text-muted">{sq.issuePrefix}</span>
-                </div>
-              ))}
-              {pendingInvites.map(inv => (
-                <div key={`inv-${inv.token}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">专属认领邀请链接</span>
-                  <span className="shrink-0 text-[11px] text-muted">自动失效</span>
-                </div>
-              ))}
-            </ScrollShadow>
-          </div>
-        ) : null}
-
-        <ErrorLine message={error} />
-
+        <DialogBody className="space-y-3">
+          {impact.length > 0 && (
+            <>
+              <p className="text-xs font-medium">{obligations.length} 项职责 · {future.length} 段安排 · {memberSquads.length} 个小团队</p>
+              <ScrollShadow size={18} orientation="vertical"
+                className="max-h-44 divide-y divide-border rounded-xl border border-border overscroll-contain text-xs">
+                {impact.map((line, index) => <p key={index} className="px-3 py-2 wrap-anywhere">{line}</p>)}
+              </ScrollShadow>
+            </>
+          )}
+          {(obligations.length > 0 || future.length > 0) && (
+            <Field id="depart-replacement" label="接替成员" description={target
+              ? '未完成职责和在途交接由接替人处理。冻结版本重开时核对接替人，失效则待转交。'
+              : '未完成工作将取消指派，进行中的确认进入待转交。'}>
+              <OptionSelect id="depart-replacement" aria-label="接替成员" value={String(replacementId)} disabled={busy}
+                options={[{ label: '留空待处理', value: '0' },
+                  ...candidates.filter(a => !cloud || !!a.userId).map(a => ({ value: String(a.id), label: memberLabel(a) }))]}
+                onChange={id => { setReplacement(Number(id)); setTransfer(false) }} />
+            </Field>
+          )}
+          {future.length > 0 && (
+            target ? (
+              <Tabs value={transfer ? 'transfer' : 'end'} onValueChange={key => setTransfer(key === 'transfer')}>
+                <TabsList aria-label="后续安排">
+                  <TabsTrigger disabled={busy} value="end">结束后续安排</TabsTrigger>
+                  <TabsTrigger disabled={busy} value="transfer">交给接替人</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            ) : <p className="text-xs text-muted">未选择接替人，以上安排从今天起结束。</p>
+          )}
+          {changed && <div role="alert" className="text-xs">
+            规划已变更，请核对最新清单。<Button size="xs" variant="outline" type="button" onClick={review}>已核对</Button>
+          </div>}
+          <ErrorLine message={invalid ? problem || '接替人已失效，请重新选择。' : error} />
+          {error && !changed && <ReloadPlanning />}
+        </DialogBody>
         <DialogFooter className="flex-row justify-end gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-          <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleConfirm()}>
-            {busy && <Spinner aria-hidden="true" />}
-            {busy ? '正在移除…' : '确认移除'}
+          <Button type="button" variant="destructive" disabled={busy || invalid || changed} isPending={busy}
+            onClick={() => void save({ kind: 'depart', actorId: member.id, date, replacementId, transferAssignments: transfer })}>
+            确认移除
           </Button>
         </DialogFooter>
       </DialogContent>

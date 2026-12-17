@@ -7,12 +7,12 @@ import { Desk } from '../../lib/mygo'
 import type { DirectoryPreview, Project, Requirement } from '../../lib/mygo'
 import type { Group } from '../../lib/types'
 import { readableError } from '../../lib/utils'
-import { Badge } from '../ui/badge'
+import { isLocalGitAvailable } from '../../lib/workspace-adapter'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { FieldDescription } from '../ui/field'
 import { ErrorLine } from '../ui/form-parts'
-import { fromPreview } from './link-draft'
+import { fromPreview, linkKey } from './link-draft'
 import type { LinkDraft } from './link-draft'
 import { ProjectChooser } from './project-chooser'
 import { ProjectLinkFields } from './project-link-fields'
@@ -37,7 +37,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
   }
 
   function link(preview: DirectoryPreview, group: Group, defaultBaseBranch?: string, branchPrefix?: string): void {
-    if (links.some(item => item.group === group && item.path === preview.path)) {
+    if (links.some(item => item.group === group && linkKey(item) === linkKey(preview))) {
       setGroupError({ group, text: '该目录已关联到当前分组' })
       return
     }
@@ -73,11 +73,11 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
     <section aria-labelledby="request-projects" aria-describedby="request-projects-hint">
       <div className="mb-2">
         <div className="mb-1 flex items-center gap-2">
-          <h3 id="request-projects" tabIndex={-1} className="text-sm font-semibold">本地项目</h3>
-          {!links.length && <Badge variant="secondary">必填</Badge>}
+          <h3 id="request-projects" tabIndex={-1} className="text-sm font-semibold">关联项目</h3>
+
         </div>
         <FieldDescription id="request-projects-hint" role="status" className={missing && !links.length ? 'text-danger' : undefined}>
-          {links.length ? `已关联 ${links.length} 个目录` : missing ? '请关联项目：在前端或后端添加一个本地目录。' : '在前端或后端添加一个本地目录即可。'}
+          {links.length ? `已关联 ${links.length} 个目录` : '可在确定交付范围后再关联项目。'}
         </FieldDescription>
       </div>
       <Card variant="default" className="gap-0 divide-y divide-border/70 overflow-hidden border border-border/70 p-0 shadow-none">
@@ -97,10 +97,10 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
                     <Link2 />关联已有
                   </Button>
                 )}
-                <Button type="button" variant={projects.length ? 'ghost' : 'secondary'} size="sm" aria-label={`${group.label}导入目录`}
+                {isLocalGitAvailable() && <Button type="button" variant={projects.length ? 'ghost' : 'secondary'} size="sm" aria-label={`${group.label}导入目录`}
                   disabled={!!picking} isPending={picking === group.id} onClick={() => void pick(group.id)}>
                   {picking !== group.id && <FolderOpen />}{picking === group.id ? '导入中…' : '导入目录'}
-                </Button>
+                </Button>}
               </div>
             </div>
             <div className="space-y-2 pt-2 empty:hidden">
@@ -111,7 +111,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
                   closeChooser()
                 }}>
                   <ProjectChooser projects={projects} preferredIds={previouslyUsed(group.id)}
-                    linkedPaths={new Set(links.filter(item => item.group === group.id).map(item => item.path))}
+                    linkedPaths={new Set(links.filter(item => item.group === group.id).map(linkKey))}
                     onChoose={(preview, base, prefix) => link(preview, group.id, base, prefix)} label={group.label} group={group.id} />
                 </div>
               )}

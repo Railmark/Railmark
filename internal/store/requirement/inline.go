@@ -79,6 +79,13 @@ func applyEdit(ctx context.Context, db *sql.DB, id int64, edit func(*sql.Tx, str
 	}
 	defer tx.Rollback()
 
+	var locked bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM requirements r JOIN versions v ON v.id=r.version_id WHERE r.id=? AND v.state='released')", id).Scan(&locked); err != nil {
+		return model.Workspace{}, err
+	}
+	if locked {
+		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+	}
 	now := model.Stamp()
 	message, err := edit(tx, now)
 	if errors.Is(err, sql.ErrNoRows) {

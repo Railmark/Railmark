@@ -26,7 +26,7 @@ export function SquadActorPopover({ squad, disabled = false }: {
   const [busyId, setBusyId] = useState<number>()
   const [error, setError] = useState('')
 
-  const humans = actors.filter(a => a.kind === 'human')
+  const humans = actors.filter(a => a.kind === 'human' && a.enabled)
   const bots = actors.filter(a => a.kind === 'bot')
   const assignedSet = new Set(squad.actorIds)
   const assignedHumans = humans.filter(a => assignedSet.has(a.id)).length

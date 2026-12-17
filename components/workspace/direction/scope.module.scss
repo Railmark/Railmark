@@ -1,0 +1,92 @@
+.scope {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.matrix {
+  width: 100%;
+  text-align: start;
+  font-size: var(--text-xs);
+  background: var(--surface);
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th {
+    position: sticky;
+    text-align: start;
+    padding: .5rem .75rem;
+    font-weight: 500;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  thead th {
+    top: 0;
+    z-index: 1;
+    background: var(--surface-secondary);
+  }
+  tr > th:first-child {
+    width: 9rem;
+    min-width: 8rem;
+    left: 0;
+    z-index: 2;
+  }
+  thead tr > th:first-child { z-index: 3; }
+  tbody th {
+    background: var(--surface);
+    color: var(--foreground);
+    z-index: 1;
+  }
+  th + th, td {
+    min-width: 10rem;
+    border-inline-start: 1px solid var(--separator);
+  }
+  tbody :is(th, td) {
+    border-top: 1px solid var(--separator);
+  }
+  td {
+    max-width: 18rem;
+    padding: .125rem;
+  }
+}
+
+.matrix .entry {
+  width: 100%;
+  height: auto;
+  min-height: 2.25rem;
+  justify-content: start;
+  border-radius: var(--rm-radius-md);
+  padding: .375rem .625rem;
+  font-size: inherit;
+  text-align: start;
+}
+
+.mobileLabel { display: none; }
+
+@container (max-width: 34rem) {
+  .matrix {
+    &, tbody, tr, td, th { display: block; }
+    thead { display: none; }
+    tr > th:first-child {
+      position: static;
+      width: 100%;
+      background: var(--surface-secondary);
+    }
+    .entry {
+      min-height: 2.75rem;
+      scroll-margin-block-start: 1rem;
+    }
+    td {
+      max-width: none;
+      border-inline: 0;
+    }
+  }
+
+  .mobileLabel {
+    display: block;
+    width: 35%;
+    flex-shrink: 0;
+    color: var(--muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

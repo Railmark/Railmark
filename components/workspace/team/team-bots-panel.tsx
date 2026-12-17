@@ -42,6 +42,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [query, setQuery] = useState('')
   const [removingId, setRemovingId] = useState<number>()
+  const [togglingId, setTogglingId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [editing, setEditing] = useState<{ open: boolean, bot?: TeamActor }>({ open: false })
   const [runnerSnapshot, setRunnerSnapshot] = useState<BotRunnerSnapshot>({ runtime: 'web', runners: [] })
@@ -113,11 +114,15 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   }
 
   async function handleToggleBot(botId: number, enabled: boolean): Promise<void> {
+    if (togglingId === botId) return
+    setTogglingId(botId)
     setError('')
     try {
       await toggleBot(botId, enabled)
     } catch (problem) {
       setError(readableError(problem))
+    } finally {
+      setTogglingId(undefined)
     }
   }
 
@@ -136,7 +141,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   }
 
   return (
-    <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-5">
+    <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-bots-title"
         title="Bot 机器"
@@ -185,14 +190,9 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
           />
           {query.trim().length > 0 && (
             <InputGroupAddon align="inline-end">
-              <button
-                type="button"
-                aria-label="清空 Bot 搜索"
-                className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
-                onClick={() => setQuery('')}
-              >
+              <Button type="button" size="icon-xs" variant="ghost" aria-label="清空 Bot 搜索" onClick={() => setQuery('')}>
                 <X aria-hidden="true" className="size-3.5" />
-              </button>
+              </Button>
             </InputGroupAddon>
           )}
         </InputGroup>
@@ -231,6 +231,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
               botSquads={squads.filter(s => s.actorIds.includes(bot.id))}
               botWorkflows={workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === bot.id))}
               isAdmin={isAdmin}
+              toggling={togglingId === bot.id}
               removing={removingId === bot.id}
               onToggle={(id, enabled) => void handleToggleBot(id, enabled)}
               onEdit={(trigger, targetBot) => openEditor(trigger, targetBot)}

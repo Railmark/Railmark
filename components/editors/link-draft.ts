@@ -1,6 +1,11 @@
 import type { Delivery, DirectoryPreview, ProjectLink } from '../../lib/mygo'
 import type { Group } from '../../lib/types'
 
+export function linkKey(target: { directoryId: number, projectId: number, path: string }): string {
+  if (target.directoryId > 0) return `directory:${target.directoryId}`
+  return target.projectId ? `project:${target.projectId}` : `path:${target.path}`
+}
+
 export interface LinkDraft extends ProjectLink {
   draftId: string
   currentBranch: string
@@ -18,7 +23,7 @@ export function fromDelivery(delivery: Delivery, branchPrefix = ''): LinkDraft {
     branch: delivery.branch,
     baseBranch: delivery.baseBranch,
     pushTarget: delivery.pushTarget,
-    draftId: `${delivery.group}:${delivery.directoryId}`,
+    draftId: `${delivery.group}:${linkKey(delivery)}`,
     currentBranch: '',
     branchPrefix,
   }
@@ -35,7 +40,7 @@ export function fromPreview(preview: DirectoryPreview, group: Group, defaultBase
     branch: '',
     baseBranch: defaultBaseBranch,
     pushTarget: '',
-    draftId: `${group}:${preview.path}`,
+    draftId: `${group}:${linkKey(preview)}`,
     currentBranch: preview.branch,
     branchPrefix,
   }

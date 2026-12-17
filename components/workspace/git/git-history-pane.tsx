@@ -1,7 +1,6 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
-import type { GitCommit } from '../../../lib/mygo'
-import type { GitWorktreeFile } from '../../../lib/mygo-git'
+import type { GitCommit, GitWorktreeFile } from '../../../lib/mygo-git'
 import { cn } from '../../../lib/utils'
 import { ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'

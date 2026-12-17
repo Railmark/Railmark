@@ -1,0 +1,123 @@
+.decision {
+  border: 1px solid var(--line);
+  border-radius: var(--workspace-radius);
+  padding: 14px 17px;
+  overflow-wrap: anywhere;
+}
+.decision.valid {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+}
+.decision.waiting {
+  border-color: color-mix(in srgb, var(--hot) 33%, var(--line));
+}
+.decision-heading {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.decision-heading strong {
+  font-size: 14px;
+}
+.valid .decision-heading strong {
+  color: var(--ok);
+}
+.waiting .decision-heading strong {
+  color: var(--hot);
+}
+.answer {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.answer b {
+  color: var(--ok);
+  padding-right: 9px;
+  font-size: 13px;
+}
+.past .answer b {
+  color: var(--dim);
+}
+.reference {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.reference > summary {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 12px;
+}
+.reference[open] summary {
+  color: var(--hot);
+}
+.reference p,
+.reference button {
+  margin-top: 5px;
+  padding: 4px 0;
+  display: block;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reference button:hover {
+  text-decoration: underline;
+}
+.q {
+  margin: 10px 0 7px;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: pre-wrap;
+}
+.decision p.muted {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 4px;
+}
+.notice {
+  color: var(--orange);
+  margin-top: 6px;
+}
+.next,
+.check-form {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+.next {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.next small {
+  margin-right: auto;
+}
+.next button:not(.button) {
+  color: var(--hot);
+  font-weight: 500;
+}
+.check-form .actions {
+  margin-top: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.brief {
+  padding-block: 16px;
+}
+.brief > p,
+.brief-detail p {
+  color: var(--dim);
+  font-size: 13px;
+  margin-top: 5px;
+  line-height: 1.7;
+}
+.brief-detail .task {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.task b {
+  color: var(--ink);
+  font-size: 13px;
+}
+.back-to {
+  font-size: 13px;
+  margin-bottom: 8px;
+}

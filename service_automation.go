@@ -78,11 +78,11 @@ func (d *Automation) FetchRegistrySkill(ctx context.Context, source, skillID str
 }
 
 func (d *Automation) DefaultProvider(ctx context.Context) (string, error) {
-	return d.desk.store.AutomationProvider(ctx)
+	return d.desk.current().AutomationProvider(ctx)
 }
 
 func (d *Automation) SetDefaultProvider(ctx context.Context, provider string) error {
-	return d.desk.store.SetAutomationProvider(ctx, provider)
+	return d.desk.current().SetAutomationProvider(ctx, provider)
 }
 
 func (d *Automation) ReadRequirementDocument(ctx context.Context, provider, source string, progress *mygo.Channel[string]) (automation.Document, error) {
@@ -113,7 +113,7 @@ func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID
 		return automation.RunResult{}, errors.New("已有 CLI 任务正在运行")
 	}
 	defer d.busy.Unlock()
-	requirement, delivery, err := d.desk.store.AutomationTarget(ctx, requirementID, directoryID, group, branch)
+	requirement, delivery, err := d.desk.current().AutomationTarget(ctx, requirementID, directoryID, group, branch)
 	if err != nil {
 		return automation.RunResult{}, err
 	}

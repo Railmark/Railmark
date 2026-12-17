@@ -19,10 +19,13 @@ var StateLabels = map[string]string{
 }
 
 var DeliveryStateLabels = map[string]string{
+	"backlog":     "待规划",
 	"todo":        "待开始",
 	"in_progress": "开发中",
+	"in_review":   "待评审",
 	"testing":     "待联调",
 	"done":        "已完成",
+	"canceled":    "已取消",
 }
 
 var PriorityLabels = map[string]string{
@@ -101,9 +104,6 @@ func NormalizeRequirement(input *model.SaveRequirementInput) error {
 	}
 	if input.SourceURL != "" && !model.URLAllowed(input.SourceURL) {
 		return errors.New("原始链接需要是有效的 HTTP 或 HTTPS 地址")
-	}
-	if input.ParentID == 0 && len(input.Projects) == 0 {
-		return errors.New("请至少导入或关联一个本地项目目录")
 	}
 	for i := range input.Projects {
 		link := &input.Projects[i]
