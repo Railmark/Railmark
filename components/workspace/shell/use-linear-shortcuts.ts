@@ -1,5 +1,6 @@
 'use client'
 
+import { primaryKey, composingKey } from '../../../lib/platform'
 import { useEffect } from 'react'
 import type { View } from '../../../lib/types'
 import { emptyVersionFilters, useVersionLists } from '../version/version-list-state'
@@ -30,16 +31,16 @@ export function useLinearShortcuts({
   useEffect(() => {
     if (!enabled && !settingsEnabled) return
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.defaultPrevented || event.isComposing || event.repeat) return
+      if (event.defaultPrevented || composingKey(event) || event.repeat) return
       const key = event.key.toLowerCase()
-      if ((event.metaKey || event.ctrlKey) && event.key === ',' && onSettings && settingsEnabled) {
+      if (primaryKey(event) && event.key === ',' && onSettings && settingsEnabled) {
         if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
         event.preventDefault()
         onSettings()
         return
       }
       if (!enabled) return
-      if ((event.metaKey || event.ctrlKey) && key === 'k') {
+      if (primaryKey(event) && key === 'k') {
         if (document.querySelector('[role=alertdialog], [data-slot=dialog-content][data-state=open]')) return
         event.preventDefault()
         onSearch()

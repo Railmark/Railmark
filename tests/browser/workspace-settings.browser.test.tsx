@@ -49,6 +49,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
 
   test('opens unified settings from single gear link, switches tabs/theme, and closes on Escape', async () => {
     await page.viewport(1280, 800)
+    vi.spyOn(Navigator.prototype, 'platform', 'get').mockReturnValue('MacIntel')
     await render(<UnifiedSettingsHarness />)
 
     const gearBtn = page.getByRole('link', { name: '工作区设置 (⌘,)' })

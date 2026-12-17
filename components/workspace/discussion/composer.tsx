@@ -1,3 +1,4 @@
+import { composingKey, primaryKey, usePlatform } from '../../../lib/platform'
 import { AtSign, Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -15,6 +16,7 @@ function load(key: string): Draft {
 }
 
 export function Composer({ thread }: { thread: Thread }) {
+  const { submit, chord } = usePlatform()
   const { actors, squads, teams, activeTeamId: t } = useTeamStore()
   const cloud = teams.some((team) => team.id === t && team.source === 'cloud')
   const key = commentKey(thread.id) + ':draft:' + thread.reply
@@ -154,7 +156,7 @@ export function Composer({ thread }: { thread: Thread }) {
         onCompositionEnd={() => compose(false)}
         onClick={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing || composing) return
+          if (composingKey(e.nativeEvent) || composing || e.repeat) return
           if (match && e.key === 'Escape') {
             e.preventDefault()
             e.stopPropagation()
@@ -165,7 +167,7 @@ export function Composer({ thread }: { thread: Thread }) {
           } else if (active && e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             insert(active)
-          } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          } else if (primaryKey(e.nativeEvent) && e.key === 'Enter') {
             e.preventDefault()
             void send()
           }
@@ -184,6 +186,8 @@ export function Composer({ thread }: { thread: Thread }) {
         {draft.body && !busy && <span>本页草稿</span>}
         <Button
           type="submit"
+          title={chord('Enter')}
+          aria-keyshortcuts={submit}
           className="ms-auto"
           size="sm"
           isPending={busy}

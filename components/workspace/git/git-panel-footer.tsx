@@ -1,3 +1,4 @@
+import { usePlatform } from '../../../lib/platform'
 import { FolderGit2, FolderOpen, GitBranch, Maximize2, Minimize2, RefreshCw, X } from 'lucide-react'
 import type { Ref } from 'react'
 import { cn } from '../../../lib/utils'
@@ -17,6 +18,7 @@ export function GitPanelFooter({ heading, name, path, status, loading, busy, max
   onDirectory: () => void
   onClose: () => void
 }) {
+  const { openFolder } = usePlatform()
   return (
     <footer className="flex min-h-9 shrink-0 items-center justify-between gap-2 border-t bg-surface px-2 py-0.5"
       onDoubleClick={event => {
@@ -42,7 +44,7 @@ export function GitPanelFooter({ heading, name, path, status, loading, busy, max
         <ProjectIconAction label="刷新 Git" size="icon-xs" onClick={onRefresh} disabled={loading || busy}>
           <RefreshCw aria-hidden="true" className={cn(loading && 'motion-safe:animate-spin')} />
         </ProjectIconAction>
-        <ProjectIconAction label="在 Finder 中打开" size="icon-xs" onClick={onDirectory}>
+        <ProjectIconAction label={openFolder} size="icon-xs" onClick={onDirectory}>
           <FolderOpen aria-hidden="true" />
         </ProjectIconAction>
         <div className="ms-1 flex items-center gap-0.5 border-s ps-1">

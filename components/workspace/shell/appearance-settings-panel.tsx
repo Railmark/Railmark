@@ -30,7 +30,7 @@ const THEME_OPTIONS: ThemeOption[] = [
   {
     mode: 'system',
     title: '跟随系统',
-    subtitle: '随 macOS 系统外观在亮色与暗色之间自动切换',
+    subtitle: '随系统外观在亮色与暗色之间自动切换',
     preview: 'system',
   },
   {

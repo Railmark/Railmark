@@ -1,5 +1,6 @@
 "use client"
 
+import { primaryKey } from '../../lib/platform'
 import * as React from "react"
 import { cn } from "../../lib/utils"
 import { useIsMobile } from "../../lib/use-mobile"
@@ -73,7 +74,8 @@ function SidebarProvider({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
+        primaryKey(event) &&
+        !(event.target instanceof Element && event.target.closest('input,textarea,select,[contenteditable],[role=dialog],[role=alertdialog]'))
       ) {
         event.preventDefault()
         toggleSidebar()

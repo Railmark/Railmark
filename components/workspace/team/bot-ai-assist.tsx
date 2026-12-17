@@ -1,5 +1,6 @@
 'use client'
 
+import { primaryKey, usePlatform } from '../../../lib/platform'
 import { AlertCircle, Sparkles, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { generateBotDraftClient, type BotRunnerSnapshot } from '../../../lib/bot-assist-client'
@@ -64,6 +65,7 @@ export function BotAiAssistBar({
   onApplyDraft: (draft: BotDraft) => void
   onUndoDraft: () => void
 }) {
+  const { chord } = usePlatform()
   const directList = (runnerSnapshot.directProviders ?? []).filter(d => d.configured)
   const assistRunners = runnerSnapshot.runners.filter(r => r.available && r.canAssist)
   const preferredDirect = directList.find(d => d.isDefault) ?? directList[0]
@@ -224,14 +226,14 @@ export function BotAiAssistBar({
         className="w-full"
         aria-label="描述想要的 Bot"
         aria-invalid={error ? 'true' : undefined}
-        placeholder="用自然语言描述职责、技能偏好与禁止越权边界（⌘/Ctrl + Enter 生成）…"
+        placeholder={`描述职责、技能偏好和限制（${chord('Enter')} 生成）…`}
         value={goal}
         onChange={e => {
           setGoal(e.target.value)
           if (error) setError('')
         }}
         onKeyDown={e => {
-          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void handleGenerate() }
+          if (primaryKey(e.nativeEvent) && e.key === 'Enter') { e.preventDefault(); void handleGenerate() }
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
