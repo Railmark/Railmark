@@ -1,7 +1,8 @@
 package document
 
 import (
-	"os"
+	"railmark/internal/testcli"
+
 	"path/filepath"
 	"testing"
 )
@@ -46,11 +47,11 @@ set -eu
 [ "$5" = --format ] && [ "$6" = json ]
 printf '%s' '{"ok":true,"data":{"complete":true,"content":{"title":"示例","markdown":"正文"}}}'
 `
-	if err := os.WriteFile(filepath.Join(bin, "dws"), []byte(dws), 0700); err != nil {
+	if err := testcli.Write(filepath.Join(bin, "dws"), []byte(dws)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	t.Setenv("HOME", t.TempDir())
+	testcli.Home(t, t.TempDir())
 	url := "https://alidocs.dingtalk.com/i/nodes/abc123?from=railmark&space=test"
 	doc, err := ReadDocument(t.Context(), "codex", url, nil)
 	if err != nil || doc.Markdown != "正文" || doc.SourceURL != url || doc.Via != "dws" {

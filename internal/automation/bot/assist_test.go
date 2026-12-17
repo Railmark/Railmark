@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"railmark/internal/testcli"
 	"strings"
 	"testing"
 )
@@ -50,7 +51,7 @@ func TestDetectBotRunnersSanitizesGatewayAndReadsModels(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Setenv("HOME", home)
+	testcli.Home(t, home)
 	t.Setenv("PATH", bin)
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
 	t.Setenv("CODEX_HOME", "")
@@ -104,7 +105,7 @@ printf '%s' '{"type":"result","subtype":"success","is_error":false,"structured_o
 	writeExecScript(t, filepath.Join(bin, "claude"), claudeScript)
 	writeExecScript(t, filepath.Join(bin, "opencode"), opencodeScript)
 
-	t.Setenv("HOME", home)
+	testcli.Home(t, home)
 	t.Setenv("PATH", bin)
 
 	if _, err := GenerateBotDraft(context.Background(), BotAssistRequest{
@@ -155,7 +156,7 @@ printf '%s' '{"type":"result","subtype":"success","is_error":false,"structured_o
 
 func writeExecScript(t *testing.T, path, content string) {
 	t.Helper()
-	if err := os.WriteFile(path, []byte(content), 0700); err != nil {
+	if err := testcli.Write(path, []byte(content)); err != nil {
 		t.Fatal(err)
 	}
 }
