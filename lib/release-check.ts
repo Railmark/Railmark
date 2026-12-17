@@ -42,6 +42,14 @@ export async function checkRelease(versionId: number, requirements: Requirement[
     const readable = deliveries.filter(value => !value.issue || value.unmergedBase)
     facts.neverFetched = readable.some(value => !value.fetchedAt)
     facts.fetchedAt = readable.map(value => value.fetchedAt).filter(Boolean).sort()[0] ?? ''
+    const failedDirectories = new Set(unreadable.map(value => value.directoryId))
+    const failures = deliveries.filter(value => value.issue && !failedDirectories.has(value.directoryId))
+    if (failures.length) {
+      const directories = new Set(failures.map(value => value.directoryId))
+      const reasons = new Set(failures.map(value => value.issue))
+      const message = `${directories.size} 个目录交付核对失败：${[...reasons].join('；')}`
+      facts.gitError = [facts.gitError, message].filter(Boolean).join('；')
+    }
   } catch (error) {
     facts.gitError = readableError(error)
   }
