@@ -64,7 +64,11 @@ func setupTray(win *mygo.Window, service *Desk) {
 		showMainWindow(win)
 		_ = TrayAction.Emit(win, trayNewRequirement)
 	}}
-	menu := mygo.NewMenu([]*mygo.MenuItem{openVersion, newRequirement})
+	items := []*mygo.MenuItem{openVersion, newRequirement}
+	if windowsDesktop {
+		items = append(items, &mygo.MenuItem{Label: "退出 Railmark", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }})
+	}
+	menu := mygo.NewMenu(items)
 
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		ID:             "railmark",

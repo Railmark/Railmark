@@ -1,0 +1,90 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo"
+)
+
+const windowsDesktop = runtime.GOOS == "windows"
+const repairWebView = "请安装或修复 Microsoft Edge WebView2 Runtime，然后重启 Railmark。\nhttps://developer.microsoft.com/microsoft-edge/webview2/"
+
+func windowOptions(platform string) mygo.WindowOptions {
+	opts := mygo.WindowOptions{Title: "Railmark", URL: "/", Width: 1180, Height: 810, MinWidth: 840, MinHeight: 590, StateKey: "workspace"}
+	if platform == "darwin" {
+		opts.TitleBarStyle = mygo.TitleBarHiddenInset
+		opts.TrafficLightPosition = &mygo.Point{X: 17, Y: 22}
+	}
+	if platform == "windows" {
+		opts.BackgroundColor = "light-dark(#f6f8fa, #0e0f12)"
+	}
+	return opts
+}
+
+func webViewIssue(platform string, available bool) string {
+	if platform == "windows" && !available {
+		return repairWebView
+	}
+	return ""
+}
+
+func startupFailure(reason string) {
+	log.Print(reason)
+	if windowsDesktop {
+		if dir, err := mygo.App.Path(mygo.PathLogs); err == nil {
+			file := filepath.Join(dir, "last-startup-error.log")
+			if err := os.WriteFile(file, []byte(time.Now().Format(time.RFC3339)+"\n"+reason+"\n"), 0600); err != nil {
+				log.Print(err)
+			} else {
+				reason += "\n诊断记录：" + file
+			}
+		}
+	}
+	mygo.Dialog.Error("Railmark 启动失败", reason)
+	mygo.App.Quit()
+}
+
+func createDesktopWindow() (win *mygo.Window) {
+	opts := windowOptions(runtime.GOOS)
+	if windowsDesktop {
+		area := mygo.Screen.PrimaryDisplay().WorkArea
+		opts.Width = max(opts.MinWidth, min(opts.Width, area.Width-32))
+		opts.Height = max(opts.MinHeight, min(opts.Height, area.Height-48))
+		// MyGo 0.9.1 raises a panic for synchronous native creation failures.
+		defer func() {
+			if v := recover(); v != nil {
+				if !strings.HasPrefix(fmt.Sprint(v), "mygo: cannot create window:") {
+					panic(v)
+				}
+				startupFailure(fmt.Sprint(v) + "\n" + repairWebView)
+			}
+		}()
+	}
+	return mygo.NewWindow(opts)
+}
+
+// Environment/controller creation can fail before any navigation event.
+func watchFirstLoad(win *mygo.Window) {
+	done := false
+	finish := func(reason string) {
+		if done || win.IsDestroyed() {
+			return
+		}
+		done = true
+		if reason != "" {
+			startupFailure(reason + "\n" + repairWebView)
+		}
+	}
+	timer := time.AfterFunc(45*time.Second, func() {
+		mygo.RunOnMain(func() { finish("首页加载超时。请检查应用文件和用户目录的访问权限。") })
+	})
+	win.OnClosed(func() { done = true; timer.Stop() })
+	win.Page().OnDidFinishLoad(func() { timer.Stop(); finish("") })
+	win.Page().OnDidFailLoad(func(e *mygo.LoadError) { timer.Stop(); finish(fmt.Sprintf("首页加载失败（%d）。", e.Code)) })
+}
