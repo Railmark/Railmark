@@ -11,7 +11,7 @@ export function GitScrollArea({ className, viewportProps, ...props }: ComponentP
       viewportProps={{
         ...viewportProps,
         className: cn(
-          'scrollbar-thin [scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--scrollbar-thumb)_transparent] focus-within:[scrollbar-color:var(--scrollbar-thumb)_transparent]',
+          'scrollbar-thin rm-scroll-viewport',
           viewportProps?.className,
         ),
       }}

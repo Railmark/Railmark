@@ -87,3 +87,26 @@
 .checkbox__control::before {
   border-radius: 0.25rem !important;
 }
+
+// Classic scrollbars occupy layout space even when the pointer is elsewhere.
+@media (forced-colors: none) {
+  .rm-scroll-viewport {
+    scrollbar-color: color-mix(in oklab, var(--muted) 68%, transparent) transparent;
+
+    &:hover, &:focus-within {
+      scrollbar-color: var(--muted) transparent;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root :is(input, textarea, select, button, a, [tabindex]):is(:focus-visible, [data-focus-visible='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  :root :is([aria-selected='true'], [aria-pressed='true'], [aria-current='page']) {
+    border-color: Highlight;
+    text-decoration: underline;
+  }
+}

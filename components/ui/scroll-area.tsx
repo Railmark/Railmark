@@ -14,7 +14,7 @@ export function ScrollArea({ children, className, viewportProps, horizontal, typ
     className={cn('relative min-h-0 min-w-0', className)} {...props}>
     <ScrollShadow {...viewportProps} data-slot="scroll-area-viewport" orientation={horizontal ? 'horizontal' : 'vertical'}
       className={cn('size-full overscroll-none',
-        showScrollbarOnHover && '[scrollbar-color:transparent_transparent] hover:[scrollbar-color:var(--scrollbar-thumb)_transparent]',
+        showScrollbarOnHover && 'rm-scroll-viewport',
         viewportProps?.className)}>{children}</ScrollShadow>
   </div>
 }

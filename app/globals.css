@@ -4,8 +4,8 @@
 @theme inline {
   /* 正文以 13px 为基准；HeroUI 组件也用这个 token。 */
   --text-sm: 0.8125rem;
-  --font-sans: "Geist Variable", "PingFang SC", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-sans: "Geist Variable", "PingFang SC", "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, Menlo, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI Emoji", monospace;
   /* Legacy page tokens are aliases only. HeroUI owns all theme values. */
   --color-card: var(--surface);
   --color-card-foreground: var(--surface-foreground);
