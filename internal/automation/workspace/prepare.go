@@ -25,8 +25,18 @@ func (t Task) check(ctx context.Context) error {
 
 func prepareEdit(ctx context.Context, t Task, provider, dir, state, base string, progress func(string), edit editor) ([]byte, error) {
 	started := time.Now()
-	req := evidence.Request{RequirementID: t.RequirementID, Title: t.Title, Scope: t.Scope, Acceptance: t.Acceptance,
+	req := evidence.Request{History: t.History, RequirementID: t.RequirementID, Title: t.Title, Scope: t.Scope, Acceptance: t.Acceptance,
 		Background: t.Background, Project: t.Project, Branch: t.Branch, Group: t.Group}
+	check := func(ctx context.Context) error {
+		if err := t.check(ctx); err != nil {
+			return err
+		}
+		head, err := repositoryGit(ctx, t.Directory, "show-ref", "--verify", "--hash", "--", "refs/heads/"+t.Branch)
+		if err != nil || strings.TrimSpace(head) != base {
+			return errors.New("开发分支已变化，请重试")
+		}
+		return ctx.Err()
+	}
 	var code []evidence.Location
 	var rank []int
 	if t.Code != nil {
@@ -45,7 +55,7 @@ func prepareEdit(ctx context.Context, t Task, provider, dir, state, base string,
 			return nil, err
 		}
 		var stats evidence.Result
-		rank, stats = t.Memory.Rank(ctx, req, t.Items)
+		rank, stats = t.Memory(check).Rank(ctx, req, t.Items)
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -57,11 +67,7 @@ func prepareEdit(ctx context.Context, t Task, provider, dir, state, base string,
 	}
 	progress(fmt.Sprintf("Railmark %d B · %d ms", len(prompt), time.Since(started).Milliseconds()))
 	progress("CLI 正在分析并编辑副本…")
-	head, err := repositoryGit(ctx, t.Directory, "show-ref", "--verify", "--hash", "--", "refs/heads/"+t.Branch)
-	if err != nil || strings.TrimSpace(head) != base {
-		return nil, errors.New("开发分支已变化，请重试")
-	}
-	if err = t.check(ctx); err != nil {
+	if err := check(ctx); err != nil {
 		return nil, err
 	}
 	return edit(ctx, provider, dir, state, prompt, "", cli.AgentEdit)

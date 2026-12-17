@@ -78,7 +78,8 @@ func (t TokenSave) Locate(parent context.Context, dir string, req evidence.Reque
 		return failed("无可索引源码")
 	}
 	env := []string{"PATH=", "TOKENSAVE_TELEMETRY=0", "TOKENSAVE_UPDATE_CHECK=off", "DO_NOT_TRACK=1",
-		"TOKENSAVE_SKIP_AGENT_MAINTENANCE=1", "TOKENSAVE_STATE_DIR=" + filepath.Join(home, "state"), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull}
+		"TOKENSAVE_SKIP_AGENT_MAINTENANCE=1", "TOKENSAVE_USER_CONFIG_DIR=" + filepath.Join(home, ".tokensave"),
+		"TOKENSAVE_MANAGE_RULES=0", "TOKENSAVE_AUTO_INIT=0", "TOKENSAVE_AUTO_TRACK=0", "TOKENSAVE_STATE_DIR=" + filepath.Join(home, "state"), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull}
 	for _, k := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "TMPDIR", "TEMP", "TMP"} {
 		env = append(env, k+"="+home)
 	}
@@ -163,6 +164,9 @@ var words = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]{2,75}`)
 
 func searchTerms(req evidence.Request) []string {
 	text := req.Title + " " + req.Scope + " " + req.Acceptance
+	if evidence.Sensitive(text) {
+		return nil
+	}
 	var terms []string
 	add := func(s string) {
 		for _, t := range terms {

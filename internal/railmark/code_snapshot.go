@@ -13,6 +13,7 @@ import (
 )
 
 type CodeSnapshot struct {
+	History     []evidence.Transition
 	Requirement Requirement
 	Delivery    Delivery
 	Items       []evidence.Item
@@ -65,7 +66,11 @@ func (s *Store) CodeSnapshot(ctx context.Context, team int64, key string, id, di
 	if err != nil {
 		return CodeSnapshot{}, err
 	}
-	return CodeSnapshot{r, d, items, source}, tx.Commit()
+	history, err := transitions(ctx, tx, root)
+	if err != nil {
+		return CodeSnapshot{}, err
+	}
+	return CodeSnapshot{Requirement: r, Delivery: d, Items: items, Snapshot: source, History: history}, tx.Commit()
 }
 
 func readItems(ctx context.Context, tx *sql.Tx, root, id int64, source string) ([]evidence.Item, error) {
@@ -225,4 +230,26 @@ func (s *Store) CodeTargetRetired(ctx context.Context, id int64) (bool, error) {
 	err := s.db.QueryRowContext(ctx, `select not exists(select 1 from requirements r join requirements p on p.id=coalesce(r.parent_id,r.id)
  where r.id=? and r.state<>'canceled' and p.state<>'canceled')`, id).Scan(&retired)
 	return retired, err
+}
+
+// Keep only opaque transition metadata for prior rounds. No drafts, answers,
+// reasons, suggestions or actor names can be resurrected through this path.
+func transitions(ctx context.Context, tx *sql.Tx, root int64) ([]evidence.Transition, error) {
+	rows, err := tx.QueryContext(ctx, `select id,body->>'revision',body->>'action' from planning_events
+ where requirement_id=? and json_type(body,'$.revision')='integer'
+ and body->>'action' in ('submit','return','confirm','transfer','continue','cancel')
+ order by id desc limit 8`, root)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var result []evidence.Transition
+	for rows.Next() {
+		e := evidence.Transition{RequirementID: root}
+		if err = rows.Scan(&e.EventID, &e.Round, &e.Action); err != nil {
+			return nil, err
+		}
+		result = append(result, e)
+	}
+	return result, rows.Err()
 }

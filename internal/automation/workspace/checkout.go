@@ -16,12 +16,13 @@ import (
 )
 
 type Task struct {
+	History                                                                 []evidence.Transition
 	Title, Background, Scope, Acceptance, Project, Directory, Branch, Group string
 	RequirementID                                                           int64
 	Items                                                                   []evidence.Item
 	Check                                                                   func(context.Context) error
 	Code                                                                    evidence.Code
-	Memory                                                                  evidence.Memory
+	Memory                                                                  func(func(context.Context) error) evidence.Memory
 }
 
 type Change struct {
@@ -43,11 +44,20 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 		return RunResult{}, errors.New("请选择 Codex 或 Claude Code")
 	}
 	home, _ := os.UserHomeDir()
-	if cli.FindCLI(provider, home) == "" {
+	binary, err := filepath.EvalSymlinks(cli.FindCLI(provider, home))
+	if err != nil || !filepath.IsAbs(binary) || !outside(binary, task.Directory) {
 		return RunResult{}, errors.New("未找到所选 CLI，请安装后重试")
 	}
 	if !filepath.IsAbs(task.Directory) || len(task.Title)+len(task.Background)+len(task.Scope)+len(task.Acceptance) > cli.MaxDocument {
 		return RunResult{}, errors.New("项目路径或需求内容无效")
+	}
+	git, err := gitops.Executable()
+	if err != nil {
+		return RunResult{}, err
+	}
+	git, err = filepath.EvalSymlinks(git)
+	if err != nil || !outside(git, task.Directory) {
+		return RunResult{}, errors.New("请使用项目外的 Git")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 	defer cancel()

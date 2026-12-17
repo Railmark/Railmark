@@ -79,6 +79,10 @@ func TestTokenSaveLocalCLI(t *testing.T) {
 		if len(loc) < 2 || !strings.Contains(loc[0].LineText, tc.value) || loc[1].Calls != loc[0].Symbol {
 			t.Fatal("missing verified call")
 		}
+		tool.Timeout = time.Nanosecond
+		if hits, stats := tool.Locate(t.Context(), dir, evidence.Request{Title: tc.query}); len(hits) != 0 || !strings.Contains(stats.Reason, "超时") {
+			t.Fatal(stats)
+		}
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 		if hits, _ := tool.Locate(ctx, dir, evidence.Request{Title: tc.query}); len(hits) != 0 {
