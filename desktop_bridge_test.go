@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -21,7 +22,18 @@ import (
 // Loopback serves only the offline static export. The simulated WebView
 // transport is a private pipe to this test process, never an HTTP API.
 func TestDesktopProfileFlow(t *testing.T) {
-	server := httptest.NewServer(http.FileServer(http.Dir("out")))
+	files := http.FileServer(http.Dir("out"))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Use deterministic script and stylesheet types even when a Windows
+		// runner has different file associations in the registry.
+		switch filepath.Ext(r.URL.Path) {
+		case ".js":
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		case ".css":
+			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		}
+		files.ServeHTTP(w, r)
+	}))
 	defer server.Close()
 	d := &Desk{}
 	d.spaces.dir = t.TempDir()

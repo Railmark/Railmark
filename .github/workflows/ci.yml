@@ -122,17 +122,17 @@ jobs:
         run: npm run package:windows
       - if: github.event_name == 'workflow_dispatch'
         run: npm run verify:windows
-      - name: Check static Windows layouts and keyboard navigation
-        if: github.event_name == 'workflow_dispatch'
-        run: npm run test:windows
-      - name: Exercise profile recovery against temporary SQLite
-        if: github.event_name == 'workflow_dispatch'
-        run: npm run test:desktop-profile
       - name: Install, open WebView2, upgrade and uninstall
         if: github.event_name == 'workflow_dispatch'
         env:
           RAILMARK_RUNNER: ${{ runner.environment }}
         run: ./scripts/windows/smoke.ps1
+      - name: Exercise profile recovery against temporary SQLite
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:desktop-profile
+      - name: Check static Windows layouts and keyboard navigation
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:windows
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch'
         with:
