@@ -20,17 +20,25 @@ func Write(path string, body []byte) error {
 	if runtime.GOOS != "windows" {
 		return nil
 	}
-	// Run a copy of the test executable under the same name as the CLI.
+	return InstallSelf(path)
+}
+
+// InstallSelf runs a copy of the test executable under the CLI name.
+// Without an adjacent shell script the caller's TestMain handles the args.
+func InstallSelf(path string) error {
+	if runtime.GOOS == "windows" {
+		path += ".exe"
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	if os.Link(exe, path+".exe") == nil {
+	if os.Link(exe, path) == nil {
 		return nil
 	}
 	data, err := os.ReadFile(exe)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path+".exe", data, 0700)
+	return os.WriteFile(path, data, 0700)
 }
