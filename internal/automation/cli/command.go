@@ -9,8 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
-	"time"
+
+	"railmark/internal/platform"
 )
 
 const MaxOutput = 4 << 20
@@ -106,14 +106,7 @@ func (out *tailOutput) Write(p []byte) (int, error) {
 func run(ctx context.Context, path, dir string, env []string, stdin io.Reader, stderr io.Writer, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir, cmd.Env, cmd.Stdin = dir, env, stdin
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-			return err
-		}
-		return os.ErrProcessDone
-	}
-	cmd.WaitDelay = time.Second
+	platform.Configure(cmd)
 	out := &boundedOutput{limit: MaxOutput}
 	cmd.Stdout = out
 	cmd.Stderr = stderr
