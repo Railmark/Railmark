@@ -12,6 +12,7 @@ import (
 	"railmark/internal/automation/cli"
 	"railmark/internal/automation/evidence"
 	"railmark/internal/gitops"
+	"railmark/internal/platform"
 )
 
 type Task struct {
@@ -142,7 +143,7 @@ func checkout(ctx context.Context, location string, task Task) (string, string, 
 
 func repositoryGit(ctx context.Context, path string, args ...string) (string, error) {
 	var env []string
-	for _, entry := range os.Environ() {
+	for _, entry := range platform.ChildEnv() {
 		if !strings.HasPrefix(strings.ToUpper(entry), "GIT_") {
 			env = append(env, entry)
 		}
