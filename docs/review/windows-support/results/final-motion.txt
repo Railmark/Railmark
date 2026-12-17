@@ -1,0 +1,23 @@
+动效检查 · local static export · 1440x900
+首屏：1 个动画，出场共 160ms；循环动画 0 个
+滚动：触发 0 个动画（淡入类 0 处）
+体检：找到弹层触发器 9 个（实际打开 3 个）、标签页 0 组、折叠面板 1 个、首屏按钮 6 个
+  · 新建业务线 → div.modal__backdrop.modal__backdrop--opaque：进场 250ms，离场 100ms
+  · 新建版本 → div.drawer__backdrop.drawer__backdrop--opaque：进场 250ms，离场 200ms
+  · 工作空间：个人研发空间 → div.dropdown__popover.min-w-64[role=dialog]：进场 150ms，离场 150ms
+  可选验收草稿：motion-plan.draft.json
+
+! 用了 transition: all，会把颜色、尺寸、布局一起过渡，容易卡顿和误触发；只写真正会变的属性
+    · .list-box-item__indicator [data-slot="list-box-item-indicator--checkmark"]
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--checkmark"])
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--dot"])
+    · .slider .slider__thumb::after
+    · .checkbox [data-slot="checkbox-default-indicator--checkmark"]
+! 大块容器或 iframe 在直接过渡 width/height/top/left，会逐帧重排或露白边；改用 transform、opacity 或 clip-path
+    · .error-message：height
+    · .field-error：height
+    · .accordion__panel：height
+    · .disclosure__content：height
+    · .tabs__indicator：width、height
+    · .color-area__thumb：width、height
+    · 另有 4 处

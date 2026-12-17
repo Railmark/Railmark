@@ -1,0 +1,26 @@
+npm notice run railmark@0.1.2 verify:windows
+npm notice run node scripts/windows/package.mjs --verify
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: commit
++ actual - expected
+
++ 'deac53818ac64c600ebfc11a5e6a369f9f54cc97'
+- '6c39462cbd29a9f3400b3c301f4c9b4028940be8'
+
+    at verify (file://./scripts/windows/package.mjs:83:67)
+    at file://./scripts/windows/package.mjs:97:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'deac53818ac64c600ebfc11a5e6a369f9f54cc97',
+  expected: '6c39462cbd29a9f3400b3c301f4c9b4028940be8',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0

@@ -2,7 +2,7 @@
 
 English | [简体中文](./README.zh-CN.md)
 
-Railmark is a **macOS local release, requirement, and Git workbench** (Go + MyGo + SQLite) paired with an **optional cloud team & multi-Bot control plane** (Next.js static export + Vercel + Supabase). It focuses on release planning, requirement delivery, local Git branch verification, and local CLI Bot orchestration—deliberately omitting chat rooms and wikis.
+Railmark is a **desktop release, requirement, and Git workbench for macOS** with a **Windows x64 candidate build** (Go + MyGo + SQLite) paired with an **optional cloud team & multi-Bot control plane** (Next.js static export + Vercel + Supabase). It focuses on release planning, requirement delivery, local Git branch verification, and local CLI Bot orchestration—deliberately omitting chat rooms and wikis.
 
 ---
 
@@ -30,10 +30,10 @@ Railmark is a **macOS local release, requirement, and Git workbench** (Go + MyGo
 - **Authenticated web pages** (such as Yunxiao tickets): Railmark reads URLs first through **Ego Lite** (`ego-browser`) outside the sandbox in an isolated temporary task workspace, waits for rendering, extracts body text, closes automatically, and reuses your existing Ego Lite browser session without requiring tokens. If login is required, Railmark prompts you to sign in inside Ego Lite rather than falling back to CLI.
 - **Public URL fallback**: when Ego Lite is unavailable or fails to read a public page, Railmark falls back to the CLI configured in **AI Settings** (`Codex` with `~/.codex/config.toml` MCP servers + web search and no shell access; or `Claude Code` using user settings/MCP servers with only `WebFetch` and `WebSearch` enabled). If both fail, errors are surfaced separately so you can paste text instead.
 - **Startup & settings diagnostics**: the top **Web Reading** (`网页读取`) settings view shows Ego Lite readiness, install steps, and re-detection; **AI Settings** (`AI 设置`) detects local CLIs (defaulting to signed-in [Codex CLI](https://learn.chatgpt.com/docs/non-interactive-mode), or [Claude Code](https://code.claude.com/docs/en/settings) respecting user model & `ANTHROPIC_*` gateway settings, scanning Homebrew, `~/.local/bin`, and ChatGPT.app bundled Codex even when launched from Finder).
-- **Isolated CLI code automation**: from a saved requirement with a bound local development branch, launch **CLI Automation** (`CLI 自动化`) to run the selected CLI in an isolated workspace copy, inspect the base commit and modified files, and open the copy in Finder—leaving tests, commits, and pushes under your control.
+- **Isolated CLI code automation**: from a saved requirement with a bound local development branch, launch **CLI Automation** (`CLI 自动化`) to run the selected CLI in an isolated workspace copy, inspect the base commit and modified files, and open the copy in the system file manager—leaving tests, commits, and pushes under your control.
 
 ### 5. Three Runtime Modes
-- **macOS Desktop (Local)**: native MyGo shell backed by local SQLite and full local Git/CLI inspection.
+- **Desktop (Local)**: native MyGo shell backed by local SQLite and full local Git/CLI inspection.
 - **Cloud Team (Supabase)**: sync teams, squads, actors, workflows, versions, projects, requirements, deliveries, and latest logs via Supabase Auth, Postgres, and Row-Level Security (RLS).
 - **Web Preview (Vercel / Browser)**: static Next.js export with anonymous `localStorage` fallback when browsing without signing in, plus full Cloud Team support once authenticated.
 
@@ -52,7 +52,8 @@ Railmark is a **macOS local release, requirement, and Git workbench** (Go + MyGo
 
 ### Prerequisites
 - **Web mode**: Node.js `>= 22`, npm
-- **macOS Desktop mode**: macOS (Apple Silicon / Darwin), Go `>= 1.27.3`, Node.js `>= 22`, local `git`
+- **macOS Desktop mode**: macOS (Apple Silicon / Darwin), Go `>= 1.27.3`, Node.js `>= 22.6`, local `git`
+- **Windows x64 desktop candidate**: Windows 10/11, [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and Git for Windows. For builds, use Go 1.27.3+, Node.js 22.6+ and NSIS 3.11+. Native validation is pending. See the [Windows guide](docs/windows.md) and [verification matrix](docs/review/windows-support/compatibility-matrix.md).
 
 ### Web Development (Browser / Cloud Mode)
 
@@ -64,7 +65,7 @@ npm run dev:web
 
 Opens at `http://127.0.0.1:3419`. Without `.env.local`, the web app runs in local browser storage mode.
 
-### macOS Desktop Development (Full Local Git & CLI)
+### Desktop Development (Full Local Git & CLI)
 
 ```sh
 npm ci
@@ -76,10 +77,15 @@ npm run dev
 
 | Script | Description |
 | :--- | :--- |
-| `npm run dev` | Start the macOS MyGo desktop app in dev mode |
+| `npm run dev` | Start the MyGo desktop app in dev mode |
 | `npm run dev:web` | Start Next.js dev server at `127.0.0.1:3419` |
 | `npm run generate` | Regenerate MyGo TypeScript bindings (`lib/mygo*.ts`) |
 | `npm run build` | Build macOS ARM64 DMG installer (`build/darwin-arm64/`) |
+| `npm run build:mac` | Alias for the existing macOS build |
+| `npm run build:windows` | Export the web app and build the x64 GUI executable |
+| `npm run package:windows` | Build the app, NSIS installer, ZIP, metadata and SHA-256 manifest in `dist/windows/x64/` |
+| `npm run verify:windows` | Validate the package against the embedded Go revision, PE resources and hashes |
+| `npm run test:windows` | Exercise the offline static export in Chromium after `build:web` |
 | `npm run build:web` | Export static web bundle to `out/` |
 | `npm run check:source` | Enforce `<= 300` lines per source file |
 | `npm run typecheck` | Run `tsc --noEmit` |
@@ -133,6 +139,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
 
 ## Packaging & CI
 
+- **Windows x64**: run `npm ci`, `npm run generate` and `npm run package:windows`. Compare SHA-256 with the manifest from the trusted build. Run the setup executable as the current user. Close Railmark before reinstalling in the same folder. Uninstall via Settings → Apps. Data stays in `%LOCALAPPDATA%\Railmark\Data`. Unsigned builds can trigger SmartScreen. Keep security protections enabled.
 - **Local macOS DMG**:
   ```sh
   npm run build
@@ -140,7 +147,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
   Generates the Apple Silicon installer image under `build/darwin-arm64/`. Open the `.dmg` and drag `Railmark.app` to `Applications`.
 - **GitHub Actions (`.github/workflows/ci.yml`)**:
   - Every `push` and `pull_request` runs `npm run ci` and `npm run build:web` on `ubuntu-latest` (local `npm run ci` omits `build:web` so it does not overwrite local `out/`).
-  - Trigger **CI → Run workflow** (`workflow_dispatch`) to build on `macos-15` and download the `railmark-darwin-arm64` DMG artifact.
+  - Windows checks also run on push and pull requests. Under **CI → Run workflow**, choose `windows-x64` (default), `macos-arm64` or `both`. Successful jobs produce `railmark-windows-x64-unsigned` and/or `railmark-darwin-arm64`. No release is published.
 
 ---
 

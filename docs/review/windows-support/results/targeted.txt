@@ -1,0 +1,21 @@
+npm notice run railmark@0.1.2 test:browser
+npm notice run vitest run --project browser windows.browser native-paint owner-reopen discussion handoff git-binding workspace-settings desktop-space
+
+ RUN  v5.1.2 .
+
+
+ Test Files  14 passed (14)
+      Tests  58 passed (58)
+   Start at  16:25:28
+   Duration  12.67s (tests 67%, import 19%, worker 11%, setup 4%)
+
+npm notice run railmark@0.1.2 test:unit
+npm notice run vitest run --project unit phase1-git local-git-bridge git-bridge git-resolution windows-remotes
+
+ RUN  v5.1.2 .
+
+
+ Test Files  6 passed (6)
+      Tests  27 passed (27)
+   Start at  16:25:41
+   Duration  830ms (tests 65%, import 24%, transform 10%, worker 1%)

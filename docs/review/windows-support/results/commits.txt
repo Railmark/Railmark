@@ -1,0 +1,18 @@
+83f1c26 docs(windows): 记录兼容性依据、交付范围与依赖
+bcf0f4b refactor(platform): isolate process cancellation and preserve checkout identity on Windows
+e07e4cc fix(platform): resolve native Windows CLIs and reject ambiguous file aliases
+b9e8440 fix(git): verify Windows roots, resolve Git safely and preserve UTF-8 diff arguments
+cbc1a8b fix(storage): isolate Windows data, protect credentials and reopen the selected desktop workspace
+2e8f681 fix(windows): keep native chrome, activate one instance and diagnose startup failures
+fe9cdfc fix(ui): preserve CJK fallback, visible scrollbars and forced-color focus
+6c39462 fix(shortcuts): display native key labels and avoid IME and AltGr submissions
+8791211 build(windows): build and verify x64 GUI binaries with package.json as the version source
+5a9ff90 feat(installer): package per-user NSIS and verify PE resources, ZIP and checksums
+c19c704 test(windows): exercise existing CLI scripts using isolated Git for Windows test executables
+3d2a8bc ci(windows): gate x64 artifacts on native installation and WebView2 restart smoke tests
+17f1372 fix(ui): keep the send action accessible and timeline caret within its track
+6f1edbe test(windows): exercise static export across DPRs and separate L and M integration probes
+deac538 fix(git): keep both sides of nested renames and require exact Windows executables
+f0b5ab7 fix(installer): roll back partial upgrades, check shortcut ownership and verify embedded build provenance
+c9b266d fix(ui): release drawer focus before following citations and respect reduced motion
+c291590 test(windows): check WebView2 absence and isolate native smoke data from shell folders

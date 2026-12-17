@@ -1,0 +1,111 @@
+tests/postgres/check.mjs
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+Planning, roles, handoff and isolation passed
+tests/postgres/discussion.mjs
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+C5 restricted after departure, child isolation and release/reopen passed
+tests/postgres/independent-review.mjs
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+PASS: stale/missing revision, parent and child scopes, draft and signed provenance, publish/freeze/reopen, capacity sources
+tests/postgres/lifecycle-check.mjs
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+tests/postgres/owner-reopen.mjs
+202612100001_teams_actors_workflows.sql OK
+202612100002_workspace_cloud_tables.sql OK
+202612100003_squads_atomic_composition.sql OK
+202612100004_advisor_fixes.sql OK
+202612100005_cloud_hardening.sql OK
+202612100006_hardening_indexes.sql OK
+202612130001_bot_config_and_engines.sql OK
+202612160001_phase1_squad_realtime_bridge.sql OK
+202612160002_planning.sql OK
+202612160003_handoff.sql OK
+202612160004_scope_commands.sql OK
+202612160005_team_planning.sql OK
+202612160006_planning_read.sql OK
+202612170001_handoff_scope.sql OK
+202612170002_handoff_lifecycle.sql OK
+202612170003_reopen_owner.sql OK
+202612170004_discussion.sql OK
+202612170005_inbox.sql OK
+202612170006_decision_sources.sql OK
+202612170007_project_remote.sql OK
+after order {
+  owner: null,
+  receiver: 1,

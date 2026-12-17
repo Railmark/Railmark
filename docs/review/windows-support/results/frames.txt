@@ -1,0 +1,20 @@
+动效检查 · local static export · 1440x900
+首屏：2 个动画，出场共 160ms；循环动画 0 个
+滚动：触发 0 个动画（淡入类 0 处）
+操作「click:button[aria-label^="搜索或命令"]」：7 个动画
+操作「key:Escape」：1 个动画
+
+! 用了 transition: all，会把颜色、尺寸、布局一起过渡，容易卡顿和误触发；只写真正会变的属性
+    · .list-box-item__indicator [data-slot="list-box-item-indicator--checkmark"]
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--checkmark"])
+    · .menu-item[data-selection-mode="multiple"] :is(.menu-item__indicator [data-slot="menu-item-indicator--dot"])
+    · .slider .slider__thumb::after
+    · .checkbox [data-slot="checkbox-default-indicator--checkmark"]
+! 大块容器或 iframe 在直接过渡 width/height/top/left，会逐帧重排或露白边；改用 transform、opacity 或 clip-path
+    · .error-message：height
+    · .field-error：height
+    · .accordion__panel：height
+    · .disclosure__content：height
+    · .tabs__indicator：width、height
+    · .color-area__thumb：width、height
+    · 另有 4 处
