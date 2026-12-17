@@ -12,10 +12,10 @@ Set-Content $desktop 'pre-existing shortcut fixture'
 $desktopHash = (Get-FileHash $desktop).Hash
 $root = Join-Path $env:RUNNER_TEMP ("Railmark 测试 " + [guid]::NewGuid())
 $dest = Join-Path $root '应用 程序'
-$env:LOCALAPPDATA = Join-Path $root 'Local'
-$env:APPDATA = Join-Path $root 'Roaming'
+$env:RAILMARK_LOCAL = Join-Path $root 'Local'
+$env:RAILMARK_ROAMING = Join-Path $root 'Roaming'
 $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $root 'Local\Railmark\WebView2'
-New-Item -ItemType Directory -Path $env:APPDATA,$env:LOCALAPPDATA | Out-Null
+New-Item -ItemType Directory -Path $env:RAILMARK_ROAMING,$env:RAILMARK_LOCAL | Out-Null
 $meta = Get-Content dist/windows/x64/build.json -Raw | ConvertFrom-Json
 $setup = (Get-Item "dist/windows/x64/Railmark-$($meta.version)-windows-x64-setup.exe").FullName
 $exe = Join-Path $dest 'Railmark.exe'
@@ -35,7 +35,7 @@ Confirm-Install
 Set-Content (Join-Path $dest 'keep.txt') 'unrelated file'
 node scripts/windows/webview-smoke.mjs $exe
 if ($LASTEXITCODE) { throw 'WebView2 smoke failed' }
-$db = Join-Path $env:LOCALAPPDATA 'Railmark\Data\railmark.sqlite3'
+$db = Join-Path $env:RAILMARK_LOCAL 'Railmark\Data\railmark.sqlite3'
 $hash = (Get-FileHash $db).Hash
 $lock = [IO.File]::OpenRead((Join-Path $dest 'Uninstall.exe'))
 try {

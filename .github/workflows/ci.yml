@@ -119,6 +119,9 @@ jobs:
         run: npm run package:windows
       - if: github.event_name == 'workflow_dispatch'
         run: npm run verify:windows
+      - name: Check static Windows layouts and keyboard navigation
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:windows
       - name: Install, open WebView2, upgrade and uninstall
         if: github.event_name == 'workflow_dispatch'
         env:

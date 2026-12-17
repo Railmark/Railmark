@@ -3,7 +3,10 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/egoist/mygo"
 )
 
 func TestWindowsUserStorage(t *testing.T) {
@@ -21,5 +24,12 @@ func TestWindowsUserStorage(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", "")
 	if _, err := desktopData(); err == nil {
 		t.Fatal("unexpected relative fallback")
+	}
+}
+
+func TestMissingWindowsWebView(t *testing.T) {
+	t.Setenv("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", t.TempDir())
+	if issue := webViewIssue("windows", mygo.WebViewAvailable()); !strings.Contains(issue, "WebView2") {
+		t.Fatalf("missing runtime not diagnosed: %s", issue)
 	}
 }
