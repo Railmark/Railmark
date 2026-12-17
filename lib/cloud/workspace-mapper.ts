@@ -1,3 +1,4 @@
+import { displayRemote } from './git-remote'
 import type { Delivery, LogEntry, Project, Requirement, Version, Workspace } from '../mygo'
 import type { CloudLocalBinding } from './local-git-bridge'
 
@@ -56,7 +57,7 @@ export function mapCloudVersion(row: Record<string, unknown>): Version {
 
 export function mapCloudProject(row: Record<string, unknown>, binding?: CloudLocalBinding): Project {
   const id = Number(row.id)
-  const remote = String(row.canonical_remote ?? '')
+  const remote = displayRemote(String(row.canonical_remote ?? ''))
   return {
     id,
     name: String(row.name ?? ''),

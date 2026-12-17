@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 
+	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/sqlite"
 )
@@ -61,6 +62,7 @@ func ScanProject(row sqlite.Scanner) (model.Project, error) {
 func ScanDirectory(row sqlite.Scanner) (model.Directory, error) {
 	var d model.Directory
 	err := row.Scan(&d.ID, &d.ProjectID, &d.Path, &d.Remote)
+	d.Remote = gitops.SafeRemote(d.Remote)
 	return d, err
 }
 

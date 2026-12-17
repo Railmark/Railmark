@@ -1,3 +1,4 @@
+import { displayRemote } from './cloud/git-remote'
 import { localBranchName } from './workspace-data'
 
 export interface RemoteCompareLink {
@@ -6,7 +7,7 @@ export interface RemoteCompareLink {
 }
 
 function parseRemoteRepo(remote: string): { host: string, repoPath: string } | null {
-  const raw = remote.trim().replace(/\/+$/, '')
+  const raw = displayRemote(remote).replace(/\/+$/, '')
   if (!raw) return null
   if (raw.includes('://')) {
     try {
@@ -14,7 +15,7 @@ function parseRemoteRepo(remote: string): { host: string, repoPath: string } | n
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
       const repoPath = parsed.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '')
       if (!parsed.hostname || !repoPath.includes('/')) return null
-      return { host: parsed.hostname.toLowerCase(), repoPath }
+      return { host: parsed.host.toLowerCase(), repoPath }
     } catch {
       return null
     }

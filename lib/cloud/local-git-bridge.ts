@@ -16,21 +16,8 @@ export interface LocalDirectoryOption {
   directory: Directory
 }
 
-export function normalizeGitRemote(raw: string): string {
-  const cleaned = raw.trim().replace(/\/+$/, '').replace(/\.git$/i, '')
-  if (!cleaned) return ''
-  const scp = cleaned.match(/^(?:[^@\s/:]+@)?([^:/\s]+):([^/].*)$/)
-  if (scp && !cleaned.includes('://')) {
-    return `${scp[1].toLowerCase()}/${scp[2].replace(/^\/+/, '').toLowerCase()}`
-  }
-  try {
-    const parsed = new URL(cleaned)
-    const path = parsed.pathname.replace(/\/+$/, '').toLowerCase()
-    return `${parsed.hostname.toLowerCase()}${path}`
-  } catch {
-    return cleaned.toLowerCase()
-  }
-}
+import { normalizeGitRemote } from './git-remote'
+export { normalizeGitRemote } from './git-remote'
 
 function readManualBindMap(): Record<string, number> {
   if (typeof window === 'undefined') return {}
@@ -80,12 +67,12 @@ export function matchLocalDirectory(
 ): CloudLocalBinding | null {
   if (manualDirectoryId > 0) {
     const manual = localDirs.find(d => d.id === manualDirectoryId)
-    if (manual) return { directory: manual, source: 'manual' }
+    return manual ? { directory: manual, source: 'manual' } : null
   }
   const normalizedTarget = normalizeGitRemote(canonicalRemote)
   if (!normalizedTarget) return null
-  const matched = localDirs.find(d => normalizeGitRemote(d.remote) === normalizedTarget)
-  return matched ? { directory: matched, source: 'remote' } : null
+  const matched = localDirs.filter(d => normalizeGitRemote(d.remote) === normalizedTarget)
+  return matched.length === 1 ? { directory: matched[0], source: 'remote' } : null
 }
 
 export async function resolveCloudLocalBindings(

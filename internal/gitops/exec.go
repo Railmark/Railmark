@@ -64,7 +64,18 @@ func RemoteURL(ctx context.Context, path string) string {
 	if err != nil {
 		return ""
 	}
-	remote := Line(out)
+	remote := SafeRemote(Line(out))
+	if remote == "" || strings.Contains(remote, "://") || filepath.IsAbs(remote) || strings.Contains(remote, ":") {
+		return remote
+	}
+	return filepath.Clean(filepath.Join(path, remote))
+}
+
+func SafeRemote(remote string) string {
+	remote = strings.TrimSpace(remote)
+	if strings.ContainsAny(remote, "\n\r") {
+		return ""
+	}
 	if strings.Contains(remote, "://") {
 		u, err := url.Parse(remote)
 		if err != nil {
@@ -77,10 +88,16 @@ func RemoteURL(ctx context.Context, path string) string {
 	if filepath.IsAbs(remote) {
 		return filepath.Clean(remote)
 	}
-	if strings.Contains(remote, ":") {
-		return remote
+	if pos := strings.LastIndex(remote, "@"); pos >= 0 && strings.Contains(remote[pos:], ":") {
+		if remote[:pos] != "git" {
+			remote = remote[pos+1:]
+		}
 	}
-	return filepath.Clean(filepath.Join(path, remote))
+	if strings.Contains(remote, ":") {
+		remote, _, _ = strings.Cut(remote, "?")
+		remote, _, _ = strings.Cut(remote, "#")
+	}
+	return remote
 }
 
 func DirectoryIssue(ctx context.Context, path string) string {

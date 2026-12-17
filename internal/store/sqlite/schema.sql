@@ -84,3 +84,12 @@ CREATE TABLE IF NOT EXISTS preferences (
     key TEXT PRIMARY KEY,
     value INTEGER NOT NULL
 );
+
+-- A fresh import gets a fresh registration even if SQLite reuses a directory rowid.
+CREATE TABLE IF NOT EXISTS git_registrations(
+ directory_id INTEGER PRIMARY KEY REFERENCES directories(id) ON DELETE CASCADE,
+ registration TEXT NOT NULL DEFAULT (lower(hex(randomblob(16))))
+);
+INSERT OR IGNORE INTO git_registrations(directory_id) SELECT id FROM directories;
+CREATE TRIGGER IF NOT EXISTS register_checkout AFTER INSERT ON directories
+BEGIN INSERT INTO git_registrations(directory_id) VALUES(new.id); END;
