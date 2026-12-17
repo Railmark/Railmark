@@ -33,14 +33,33 @@ func main() {
 	if generate == "." || generate == "mygo-git.ts" {
 		mygo.Bind(&GitOps{desk: service})
 	}
+	var win *mygo.Window
+	if windowsDesktop {
+		if !mygo.App.RequestSingleInstanceLock() {
+			return
+		}
+		mygo.App.OnSecondInstance(func([]string, string) {
+			if win != nil && !win.IsDestroyed() {
+				showMainWindow(win)
+				win.Focus()
+			}
+		})
+	}
 	mygo.App.WhenReady(func() {
+		if windowsDesktop {
+			if issue := webViewIssue("windows", mygo.WebViewAvailable()); issue != "" {
+				startupFailure(issue)
+				return
+			}
+		}
 		data, err := desktopData()
 		if err == nil {
 			service.spaces.dir = data
 			err = service.SelectSpace(1)
 		}
 		if err != nil {
-			log.Fatal(fmt.Errorf("无法打开 Railmark 数据：%w", err))
+			startupFailure(fmt.Sprintf("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", err))
+			return
 		}
 		if mode, err := service.current().Appearance(context.Background()); err == nil {
 			mygo.Theme.SetSource(mygo.ThemeSource(mode))
@@ -48,12 +67,13 @@ func main() {
 			log.Printf("读取外观偏好：%v", err)
 		}
 		mygo.App.OnQuit(func() { service.spaces.close() })
-		win := mygo.NewWindow(mygo.WindowOptions{
-			Title: "Railmark", URL: "/", Width: 1180, Height: 810,
-			MinWidth: 840, MinHeight: 590, StateKey: "workspace",
-			TitleBarStyle:        mygo.TitleBarHiddenInset,
-			TrafficLightPosition: &mygo.Point{X: 17, Y: 22},
-		})
+		win = createDesktopWindow()
+		if win == nil {
+			return
+		}
+		if windowsDesktop {
+			watchFirstLoad(win)
+		}
 		setupTray(win, service)
 	})
 	if err := mygo.App.Run(); err != nil {
