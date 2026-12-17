@@ -1,12 +1,19 @@
-import { loadDeliveryGit, unmergedDeliveries } from './delivery-git'
+import { useDeliveryGit } from './delivery-git'
+import { listLocalDirectoriesForBinding, gitScope, readChoice } from './cloud/local-git-bridge'
+import { bindingLabels, buildDirectoryIndex, resolveProject } from './cloud/git-resolution'
+import { ensureCurrent, generation } from './cloud/scope'
+import { isDesktopRuntime } from './cloud/runtime'
+import { useTeamStore } from './cloud/team-store'
+import { useWorkspace } from './workspace-store'
 import { beginGitCheck, publishGitChecks } from './git-checks'
-import { GitOps } from './mygo-git'
+import { GitOps, type GitSnapshot } from './mygo-git'
 import type { Requirement } from './mygo'
 import { readableError } from './utils'
-import { isLocalGitAvailable } from './workspace-adapter'
-import { deliveryIssues } from './workspace-data'
+import { isCloudWorkspaceActive } from './workspace-adapter'
+import { deliveryIssues, localBranchName } from './workspace-data'
 
 export interface ReleaseFacts {
+  checks: { name: string; path: string; state: 'passed' | 'risk' | 'failed' | 'unchecked'; reason: string }[]
   unfinished: number
   gitIssues: number
   unmerged: number
@@ -20,40 +27,140 @@ export interface ReleaseFacts {
 // 发布前核对：Git 数字只读本地已有记录（git status 和远程跟踪分支），不访问远端。
 export async function checkRelease(versionId: number, requirements: Requirement[]): Promise<ReleaseFacts> {
   const facts: ReleaseFacts = {
-    unfinished: requirements.filter(item => item.state !== 'done' && item.state !== 'canceled').length,
-    doneButUndelivered: requirements.filter(item => item.state === 'done' && item.projects.some(link => link.state !== 'done')).length,
-    gitIssues: 0, unmerged: 0, gitError: '', fetchedAt: '', neverFetched: false,
+    unfinished: requirements.filter((item) => item.state !== 'done' && item.state !== 'canceled').length,
+    doneButUndelivered: requirements.filter(
+      (item) => item.state === 'done' && item.projects.some((link) => link.state !== 'done'),
+    ).length,
+    checks: [],
+    gitIssues: 0,
+    unmerged: 0,
+    gitError: '',
+    fetchedAt: '',
+    neverFetched: false,
   }
-  if (!isLocalGitAvailable() || !requirements.some(item => item.projects.some(link => link.directoryId > 0))) return facts
-  try {
-    const order = beginGitCheck()
-    const [snapshots, deliveries] = await Promise.all([GitOps.gitOverview(versionId), loadDeliveryGit(versionId)])
-    publishGitChecks(order, snapshots)
-    const issueProjects = new Set<number>()
-    for (const item of requirements) {
-      for (const link of item.projects) {
-        if (deliveryIssues(link, snapshots.find(value => value.directoryId === link.directoryId)).length) issueProjects.add(link.projectId)
+  const token = generation(),
+    order = beginGitCheck()
+  const desktop = isDesktopRuntime()
+  const cloud = isCloudWorkspaceActive()
+  const data = useWorkspace.getState().data
+  const projects = new Map(data?.projects.map((p) => [p.id, p]))
+  const team = useTeamStore.getState().activeTeamId
+  let index: ReturnType<typeof buildDirectoryIndex> | undefined
+  if (cloud && desktop && requirements.some((r) => r.projects.some((d) => d.directoryId > 0))) {
+    try {
+      index = buildDirectoryIndex(await listLocalDirectoriesForBinding(true))
+    } catch {
+      facts.gitError = '本机目录核对失败'
+    }
+  }
+  const checked = new Map<number, Promise<GitSnapshot>>()
+  const results = new Map<string, ReturnType<typeof GitOps.checkDelivery>>()
+  const issues = new Set<number>()
+  for (const item of requirements) {
+    if (item.state === 'canceled') continue
+    for (const link of item.projects) {
+      ensureCurrent(token)
+      const { directoryId: id, projectId, path } = link
+      const project = projects.get(projectId)
+      const add = (state: ReleaseFacts['checks'][number]['state'], reason: string) => {
+        facts.checks.push({
+          name: [item.key, link.projectName, link.group].filter(Boolean).join(' · '),
+          path,
+          state,
+          reason,
+        })
+        if (state === 'risk' || state === 'failed') issues.add(projectId)
+      }
+      if (!desktop) {
+        add('unchecked', '网页端无法访问本机仓库')
+        continue
+      }
+      if (!id) {
+        const info = project?.gitBinding
+        add(info?.issue ? 'failed' : 'unchecked', info?.issue || bindingLabels[link.bindingState ?? 'unmatched'])
+        continue
+      }
+      if (cloud) {
+        if (!index || !project) {
+          add('failed', '无法核对仓库绑定')
+          continue
+        }
+        const current = resolveProject(project.canonicalRemote ?? '', index, readChoice(team, projectId))
+        if (
+          !current.match ||
+          current.match.identity !== project.gitBinding?.match?.identity ||
+          current.state !== project.gitBinding?.state
+        ) {
+          add('unchecked', current.match ? '绑定已变化，请刷新' : bindingLabels[current.state])
+          continue
+        }
+      }
+      const base = link.baseBranch || project?.defaultBaseBranch || ''
+      try {
+        if (!checked.has(id)) checked.set(id, GitOps.inspectGit(gitScope(), projectId, id, path))
+        const s = await checked.get(id)!
+        ensureCurrent(token)
+        if (s.directoryId !== id || s.issue) {
+          add('failed', s.issue || '目录不一致')
+          continue
+        }
+        publishGitChecks(order, [s])
+        const key = JSON.stringify([id, projectId, path, link.branch, base])
+        if (!results.has(key)) results.set(key, GitOps.checkDelivery(gitScope(), projectId, id, path, link.branch, base))
+        const delivery = await results.get(key)!
+        ensureCurrent(token)
+        const error = delivery.issue || useDeliveryGit.getState().fetchErrors[id]
+        if (error) {
+          add('failed', error)
+          continue
+        }
+        if (!delivery.fetchedAt) facts.neverFetched = true
+        else if (!facts.fetchedAt || delivery.fetchedAt < facts.fetchedAt) facts.fetchedAt = delivery.fetchedAt
+        const risks = deliveryIssues(link, s)
+        if (s.inProgressOp) risks.push('正在进行 ' + s.inProgressOp)
+        if (s.staged || s.unstaged || s.untracked) risks.push('有未提交或未跟踪的文件')
+        if (!s.branch || !s.head) risks.push('未检出有效分支')
+        if (link.branch && s.branch !== localBranchName(link.branch))
+          risks.push('当前 ' + s.branch + '，需求绑定 ' + link.branch)
+        if (s.ahead || s.behind) risks.push('本地与上游进度不同')
+        if (delivery.unmergedCount) {
+          facts.unmerged++
+          risks.push(delivery.unmergedCount + ' 个提交未合入')
+        }
+        if (risks.length) add('risk', risks.join('，'))
+        else if (!base || !delivery.unmergedBase) add('unchecked', '未核对合入目标')
+        else add('passed', s.branch + ' → ' + delivery.unmergedBase + '（本地记录）')
+      } catch (e) {
+        ensureCurrent(token)
+        add('failed', readableError(e))
       }
     }
-    facts.gitIssues = issueProjects.size
-    const unreadable = snapshots.filter(value => value.issue)
-    if (unreadable.length) facts.gitError = `${unreadable.length} 个目录读取 Git 失败：${[...new Set(unreadable.map(value => value.issue))].join('；')}`
-    facts.unmerged = unmergedDeliveries(deliveries)
-    const readable = deliveries.filter(value => !value.issue || value.unmergedBase)
-    facts.neverFetched = readable.some(value => !value.fetchedAt)
-    facts.fetchedAt = readable.map(value => value.fetchedAt).filter(Boolean).sort()[0] ?? ''
-  } catch (error) {
-    facts.gitError = readableError(error)
   }
+  facts.gitIssues = issues.size
+  const failures = facts.checks.filter((check) => check.state === 'failed')
+  if (failures.length) facts.gitError = failures.length + ' 项检查失败'
   return facts
 }
 
 export function needsReleaseConfirm(facts: ReleaseFacts): boolean {
-  return Boolean(facts.unfinished || facts.gitIssues || facts.unmerged || facts.doneButUndelivered || facts.gitError)
+  return Boolean(
+    facts.checks.some((check) => check.state !== 'passed') ||
+    facts.unfinished ||
+    facts.gitIssues ||
+    facts.unmerged ||
+    facts.doneButUndelivered ||
+    facts.gitError,
+  )
 }
 
 const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-const dayClock = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+const dayClock = new Intl.DateTimeFormat('zh-CN', {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
 
 export function fetchedAtLabel(facts: ReleaseFacts): string {
   if (!facts.fetchedAt) return '按本地记录核对（尚未同步过远端）'

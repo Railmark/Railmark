@@ -7,7 +7,8 @@ import { readableError } from '../../../lib/utils'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { handoffTasks } from '../../../lib/planning/handoff-tasks'
 import { overloads } from '../../../lib/planning/capacity'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { generation } from '../../../lib/cloud/scope'
+import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
@@ -31,7 +32,8 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
   const assignments = data?.planning?.assignments ?? []
   const mine = assignments.filter(a=>a.versionId===versionId)
   const conflicts = overloads(assignments,data?.versions ?? []).filter(c=>mine.some(a=>c.ids.includes(a.id)))
-  const unchecked = !isLocalGitAvailable() || !reqs.some(r=>r.projects.some(d=>d.directoryId>0))
+  const unchecked = !isDesktopRuntime() || !reqs.some(r=>r.projects.some(d=>d.directoryId>0))
+  const token=generation()
   const [facts, setFacts] = useState<ReleaseFacts>()
   const [slow, setSlow] = useState(false)
   const [fetching, setFetching] = useState(false)
@@ -48,18 +50,19 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
 
   useEffect(() => {
     let active = true
+    setFacts(undefined)
     const timer = window.setTimeout(() => setSlow(true), slowCheck)
     const requirements = useWorkspace.getState().data?.requirements.filter(item => item.versionId === versionId) ?? []
     void checkRelease(versionId, requirements).then(result => {
       window.clearTimeout(timer)
-      if (!active) return
+      if (!active||generation()!==token) return
       setFacts(result)
-    })
+    }).catch(problem=>{if(active&&token===generation()){setFetchError(readableError(problem));setSlow(true)}})
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [versionId])
+  }, [versionId,data])
 
   async function fetchAllAndRecheck(): Promise<void> {
     if (fetching) return
@@ -67,12 +70,13 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
     setFetchError('')
     try {
       const results = await fetchDirectories(reqs)
+      if(token!==generation())return
       recordBatchFetch(results)
       const failed = results.filter(item => item.error)
       if (failed.length) setFetchError(`${failed.length} 个目录拉取失败，仍按已有记录核对`)
       const requirements = useWorkspace.getState().data?.requirements.filter(item => item.versionId === versionId) ?? []
       const next = await checkRelease(versionId, requirements)
-      setFacts(next)
+      if(token===generation())setFacts(next)
     } catch (problem) {
       setFetchError(readableError(problem))
     } finally {
@@ -91,7 +95,8 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
     { label: '未合并的项目', value: facts.unmerged, unit: '个', git: true },
     { label: '需求已完成但交付未完成', value: facts.doneButUndelivered, unit: '条' },
   ].filter(row => row.value > 0) : []
-  const gitShown = !!facts && (facts.gitError !== '' || rows.some(row => row.git))
+  const gitShown = !!facts?.checks.length
+  const risky = !!rows.length || !!facts?.checks.some(check=>check.state!=='passed')
 
   return (
     <Dialog open onOpenChange={open => { if (!open) onDone(false) }}>
@@ -104,7 +109,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
         <DialogHeader className="min-w-0 text-left">
           <DialogTitle className="wrap-anywhere">发布版本「{name}」？</DialogTitle>
           <DialogDescription>
-            {facts ? (rows.length ? '发布前核对到以下情况，确认后仍可发布。' : '未发现尚未处理的规划事项。') : (
+            {facts ? (risky ? '发布前核对到以下情况，确认后仍可发布。' : '未发现尚未处理的规划事项。') : (
               <span role="status" className="flex items-center gap-2"><Spinner aria-hidden="true" />正在核对本地记录…</span>
             )}
           </DialogDescription>
@@ -128,15 +133,24 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
                 </li>)}
               </ul>
             </section>}
-            {unchecked && <p className="text-xs text-muted">Git 未检查 · 无可用的本地仓库</p>}
+            {gitShown && <ul aria-label="逐项 Git 核对" className="divide-y divide-separator text-xs">
+              {facts.checks.map((row,i)=><li key={i} className="space-y-1 py-2 wrap-anywhere">
+                <p className="font-medium">{row.name}</p>
+                <span className={row.state==='passed'?'text-success':row.state==='failed'?'text-danger':'text-muted'}>
+                  {{unchecked:'未检查',failed:'检查失败',risk:'存在风险',passed:'检查通过'}[row.state]} · {row.reason}
+                </span>
+                {row.path && <p className="font-mono text-muted">{row.path}</p>}
+              </li>)}
+            </ul>}
+            {unchecked && !gitShown && <p className="text-xs text-muted">Git 未检查 · 无可用的本地仓库</p>}
             {conflicts.map(c=><p key={c.actorId + c.startDate} className="text-xs text-warning">#{c.actorId} · {c.startDate} 至 {c.endDate} · {c.percent}%</p>)}
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">Git 核对失败，数字可能不全。{facts.gitError}</p>}
             {fetchError && <p role="alert" className="text-xs text-danger wrap-anywhere">{fetchError}</p>}
-            {gitShown && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
+            {gitShown && !unchecked && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
           </div>
         )}
         <DialogFooter className="mt-1 flex-row flex-wrap items-center justify-end gap-2">
-          {facts && (gitShown || facts.neverFetched) && (
+          {facts && !unchecked && (gitShown || facts.neverFetched) && (
             <Button type="button" variant="ghost" size="sm" className="me-auto text-muted hover:text-foreground"
               disabled={fetching} onClick={() => void fetchAllAndRecheck()}>
               {fetching && <Spinner aria-hidden="true" />}
@@ -144,7 +158,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
             </Button>
           )}
           <Button type="button" variant="outline" disabled={fetching} onClick={() => onDone(false)}>取消</Button>
-          <Button type="button" disabled={!facts || fetching} onClick={() => onDone(true)}>{rows.length ? '仍然发布' : '确认发布'}</Button>
+          <Button type="button" disabled={!facts || fetching} onClick={() => onDone(true)}>{risky ? '仍然发布' : '确认发布'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
