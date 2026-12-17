@@ -15,25 +15,6 @@ import (
 
 const MaxOutput = 4 << 20
 
-func FindCLI(name string, home string) string {
-	if path, err := exec.LookPath(name); err == nil {
-		return path
-	}
-	paths := []string{
-		filepath.Join(home, ".local/bin", name), filepath.Join(home, ".dws/bin", name),
-		filepath.Join("/opt/homebrew/bin", name), filepath.Join("/usr/local/bin", name),
-	}
-	if name == "codex" {
-		paths = append(paths, "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex")
-	}
-	for _, path := range paths {
-		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0 {
-			return path
-		}
-	}
-	return ""
-}
-
 // Finder launches have a short PATH. Retain the user's PATH and add common CLI locations.
 func CLIEnv(home string) []string {
 	paths := []string{}
@@ -42,13 +23,13 @@ func CLIEnv(home string) []string {
 			paths = append(paths, path)
 		}
 	}
-	paths = append(paths, filepath.Join(home, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
+	paths = append(paths, extraPaths(home)...)
 	return WithEnv(os.Environ(), "PATH", strings.Join(paths, string(os.PathListSeparator)))
 }
 
 func WithEnv(env []string, key, value string) []string {
 	for i, entry := range env {
-		if strings.HasPrefix(entry, key+"=") {
+		if name, _, _ := strings.Cut(entry, "="); envKey(name, key) {
 			env[i] = key + "=" + value
 			return env
 		}
