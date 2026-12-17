@@ -1,0 +1,130 @@
+.talk {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+  outline: none;
+}
+.talk-head h2 {
+  font-size: 16px;
+}
+.text-link {
+  font-size: 12px;
+  color: var(--dim);
+}
+.filters {
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 5px;
+}
+.filters > button {
+  padding: 8px 0;
+  font-size: 13px;
+  border-radius: 0;
+  color: var(--dim);
+  border-bottom: 2px solid transparent;
+}
+.filters button[aria-pressed='true'] {
+  color: var(--hot);
+  font-weight: 600;
+  border-color: var(--accent);
+}
+.filters .mark-read {
+  font-weight: 400;
+  font-size: 12px;
+}
+.conversation {
+  padding: 16px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  outline: none;
+  padding: 4px;
+  border-radius: var(--rm-radius-lg);
+  scroll-margin-top: 10px;
+}
+.msg-body {
+  min-width: 0;
+  flex: 1;
+}
+.message .meta {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 1px 0 4px;
+}
+.meta b {
+  font-size: 14px;
+}
+.meta time {
+  margin-left: 2px;
+}
+.msg-body p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mention {
+  font-weight: 550;
+}
+.inline-ref {
+  font-size: 13px;
+}
+.msg-actions {
+  margin-top: 3px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.msg-actions button {
+  min-height: 27px;
+  font-size: 12px;
+  color: var(--dim);
+  gap: 5px;
+}
+.msg-actions button:hover {
+  text-decoration: underline;
+}
+.new-tag {
+  gap: 4px;
+  font-size: 12px;
+  color: var(--hot);
+}
+.nested {
+  margin: 6px 0 0 42px;
+  position: relative;
+}
+.nested:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -23px;
+  height: 20px;
+  width: 15px;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 var(--rm-radius-lg);
+}
+.nested + .nested:before {
+  top: -8px;
+  height: 28px;
+}
+.nested .face {
+  width: 27px;
+  height: 27px;
+}
+.start-talk,
+.empty-threads {
+  margin: 14px auto;
+  color: var(--dim);
+  font-size: 13px;
+}
+.empty-threads {
+  display: grid;
+  gap: 9px;
+  text-align: center;
+  justify-items: center;
+  padding: 28px 10px;
+}
