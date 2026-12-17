@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"railmark/internal/automation/cli"
+	"railmark/internal/gitops"
 )
 
 type Task struct {
@@ -94,7 +95,7 @@ func checkout(ctx context.Context, location string, task Task) (string, string, 
 	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
 	root, err := repositoryGit(ctx, task.Directory, "rev-parse", "--show-toplevel")
-	if err != nil || strings.TrimSuffix(root, "\n") != task.Directory {
+	if err != nil || !gitops.IsRoot(task.Directory, gitops.Line(root)) {
 		return "", "", errors.New("关联目录没有可用的 Git 仓库")
 	}
 	branch := task.Branch
@@ -141,14 +142,18 @@ func checkout(ctx context.Context, location string, task Task) (string, string, 
 func repositoryGit(ctx context.Context, path string, args ...string) (string, error) {
 	var env []string
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(entry, "GIT_") {
+		if !strings.HasPrefix(strings.ToUpper(entry), "GIT_") {
 			env = append(env, entry)
 		}
 	}
-	env = append(env, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_NO_LAZY_FETCH=1",
+	env = append(env, "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_NO_LAZY_FETCH=1",
 		"GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "GIT_ALLOW_PROTOCOL=file")
 	flags := []string{"-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "submodule.recurse=false"}
-	out, err := cli.Command(ctx, "/usr/bin/git", path, env, nil, append(flags, args...)...)
+	binary, err := gitops.Executable()
+	if err != nil {
+		return "", err
+	}
+	out, err := cli.Command(ctx, binary, path, env, nil, append(flags, args...)...)
 	return string(out), err
 }
 

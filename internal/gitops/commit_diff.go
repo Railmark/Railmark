@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -66,9 +67,9 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 	}
 	file := detail.Files[index]
 	args := commitDiffArgs(hash, detail.Parent, "--patch", "--unified=3", "--src-prefix=a/", "--dst-prefix=b/")
-	args = append(args, exactPathspec(file.Path))
+	args = append(args, exactPathspec(file.Path)...)
 	if file.OldPath != "" {
-		args = append(args, exactPathspec(file.OldPath))
+		args = append(args, exactPathspec(file.OldPath)...)
 	}
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
@@ -83,7 +84,7 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 func commitDiffArgs(hash, parent string, format ...string) []string {
 	args := []string{"-c", "core.quotePath=false", "diff-tree", "--root", "-r", "--no-commit-id",
 		"--no-relative", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none",
-		"--submodule=short", "-M", "-O/dev/null"}
+		"--submodule=short", "-M", "-O" + os.DevNull}
 	args = append(args, format...)
 	if parent != "" {
 		args = append(args, parent)
@@ -113,14 +114,10 @@ func parseChangedFiles(output string) ([]model.GitChangedFile, error) {
 
 var gitPathGlobEscapes = strings.NewReplacer("\\", "\\\\", "*", "\\*", "?", "\\?", "[", "\\[", "]", "\\]")
 
-func exactPathspec(path string) string {
-	// A single-byte character class makes Git match exactly, even when an old
-	// file path has become a directory. Git's pathspec matcher operates on bytes.
-	escape := ""
-	if strings.ContainsRune("\\]-^!", rune(path[0])) {
-		escape = "\\"
-	}
-	return ":(top,glob)[" + escape + path[:1] + "]" + gitPathGlobEscapes.Replace(path[1:])
+// Literal argv preserves UTF-8 through Windows UTF-16 conversion. Exclude
+// descendants when a previous file became a directory in the next commit.
+func exactPathspec(path string) []string {
+	return []string{":(top,literal)" + path, ":(top,exclude,glob)" + gitPathGlobEscapes.Replace(path) + "/**"}
 }
 
 type gitOutputBuffer struct {

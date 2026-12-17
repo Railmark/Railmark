@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -69,6 +70,9 @@ func TestReadGitCommitDiff(t *testing.T) {
 	run("config", "commit.gpgSign", "false")
 	run("config", "core.hooksPath", "/dev/null")
 	renameSource := "old\t[name].txt"
+	if runtime.GOOS == "windows" {
+		renameSource = "旧 [name].txt"
+	} // Windows forbids tabs in file names.
 	renameTarget := "new [name].txt"
 	write("entry", "old entry\n")
 	write(renameSource, strings.Repeat("rename line\n", 16))
