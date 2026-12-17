@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
-	"path"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"unicode/utf8"
 
 	"railmark/internal/model"
 )
@@ -18,9 +20,12 @@ func ReadWorktreeFiles(ctx context.Context, d model.Directory) ([]model.GitWorkt
 	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
 		return nil, errors.New(issue)
 	}
-	out, err := Run(ctx, d.Path, "status", "--porcelain=v2", "--no-renames", "--untracked-files=normal", "-z")
+	out, err := Run(ctx, d.Path, "status", "--porcelain=v2", "--no-renames", "--untracked-files=all", "-z")
 	if err != nil {
 		return nil, errors.New("无法读取工作区改动列表")
+	}
+	if !utf8.ValidString(out) {
+		return nil, errors.New("文件名编码无效，无法准确定位文件")
 	}
 	files := []model.GitWorktreeFile{}
 	for record := range strings.SplitSeq(out, "\x00") {
@@ -65,19 +70,25 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
 		return model.GitFilePatch{}, errors.New(issue)
 	}
-	clean := path.Clean(strings.ReplaceAll(strings.TrimSpace(filePath), "\\", "/"))
-	if !filepath.IsLocal(clean) || clean == "" || clean == "." || strings.HasPrefix(clean, "/") || clean == ".." || strings.HasPrefix(clean, "../") {
+	if !validGitPath(filePath) {
 		return model.GitFilePatch{}, errors.New("无效的文件路径")
 	}
 	if untracked {
-		return readUntrackedFilePatch(d.Path, clean)
+		// Prove it is still untracked under this exact spelling, even on a
+		// case-insensitive filesystem. Never use a cleaned or trimmed alias.
+		args := []string{"ls-files", "--others", "--exclude-standard", "-z", "--"}
+		found, err := Run(ctx, d.Path, append(args, exactPathspec(filePath))...)
+		if err != nil || found != filePath+"\x00" {
+			return model.GitFilePatch{}, errors.New("未跟踪文件已变化，请刷新文件列表")
+		}
+		return readUntrackedFilePatch(d.Path, filePath)
 	}
 	args := []string{"-c", "core.quotePath=false", "diff"}
 	if staged {
 		args = append(args, "--cached")
 	}
 	args = append(args, "--unified=3", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--")
-	args = append(args, exactPathspec(clean))
+	args = append(args, exactPathspec(filePath))
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
 		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil
@@ -85,7 +96,25 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 	if err != nil {
 		return model.GitFilePatch{}, errors.New("无法读取工作区文件差异")
 	}
+	if patch == "" {
+		return model.GitFilePatch{}, errors.New("所选文件已没有对应差异，请刷新文件列表")
+	}
 	return model.GitFilePatch{Patch: patch}, nil
+}
+
+func validGitPath(name string) bool {
+	if name == "." || !fs.ValidPath(name) || strings.ContainsRune(name, 0) {
+		return false
+	}
+	if _, err := filepath.Localize(name); err != nil {
+		return false
+	}
+	for part := range strings.SplitSeq(name, "/") {
+		if strings.EqualFold(part, ".git") || runtime.GOOS == "windows" && strings.TrimRight(part, " .") != part {
+			return false
+		}
+	}
+	return true
 }
 
 func readUntrackedFilePatch(repoPath, relSlash string) (model.GitFilePatch, error) {
@@ -94,6 +123,14 @@ func readUntrackedFilePatch(repoPath, relSlash string) (model.GitFilePatch, erro
 		return model.GitFilePatch{}, errors.New("无法打开项目目录")
 	}
 	defer root.Close()
+	current := ""
+	for part := range strings.SplitSeq(relSlash, "/") {
+		current = filepath.Join(current, part)
+		info, err := root.Lstat(current)
+		if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() && !info.Mode().IsRegular() {
+			return model.GitFilePatch{}, errors.New("文件已变化或路径包含链接，无法安全预览")
+		}
+	}
 	file, err := root.Open(filepath.FromSlash(relSlash))
 	if err != nil {
 		return model.GitFilePatch{}, errors.New("本地找不到该未跟踪文件")

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"railmark/internal/model"
 )
@@ -78,6 +79,9 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 	if err != nil {
 		return model.GitFilePatch{}, errors.New("无法读取文件差异")
 	}
+	if patch == "" {
+		return model.GitFilePatch{}, errors.New("无法读取所选文件的提交差异")
+	}
 	return model.GitFilePatch{Patch: patch}, nil
 }
 
@@ -93,6 +97,9 @@ func commitDiffArgs(hash, parent string, format ...string) []string {
 }
 
 func parseChangedFiles(output string) ([]model.GitChangedFile, error) {
+	if !utf8.ValidString(output) {
+		return nil, errors.New("提交文件名编码无效，无法准确定位文件")
+	}
 	files := []model.GitChangedFile{}
 	fields := strings.Split(strings.TrimSuffix(output, "\x00"), "\x00")
 	for i := 0; i < len(fields) && fields[i] != ""; i += 2 {
