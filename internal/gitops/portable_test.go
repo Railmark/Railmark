@@ -61,8 +61,46 @@ func TestUnicodeFilePatch(t *testing.T) {
 			t.Fatal(err, patch)
 		}
 		// UTF-16 argv on Windows cannot transport a split UTF-8 rune.
-		if !utf8.ValidString(strings.Join(exactPathspec(file.Path), "")) {
+		if !utf8.ValidString(exactPathspec(file.Path)) {
 			t.Errorf("invalid argv for %s", file.Path)
+		}
+	}
+}
+
+func TestUnicodeNestedRename(t *testing.T) {
+	ctx := t.Context()
+	dir, err := model.CanonicalDirectory(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) string {
+		value, err := Run(ctx, dir, args...)
+		if err != nil {
+			t.Fatal(args, err)
+		}
+		return Line(value)
+	}
+	run("init", "--template=", "-b", "main")
+	run("config", "user.name", "Test")
+	run("config", "user.email", "test@example.invalid")
+	run("config", "commit.gpgSign", "false")
+	for i, path := range []string{"支付", "支付/项目.txt", "支付"} {
+		run("rm", "--ignore-unmatch", "-rf", "--", "支付")
+		name := filepath.Join(dir, path)
+		if err := os.MkdirAll(filepath.Dir(name), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte("text"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		run("add", "-A")
+		run("commit", "-m", "move")
+		if i == 0 {
+			continue
+		}
+		patch, err := ReadFilePatch(ctx, model.Directory{Path: dir}, run("rev-parse", "HEAD"), 0)
+		if err != nil || !strings.Contains(patch.Patch, "rename to "+path) {
+			t.Fatal(err, patch)
 		}
 	}
 }

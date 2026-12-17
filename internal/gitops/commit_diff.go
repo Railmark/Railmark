@@ -67,9 +67,9 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 	}
 	file := detail.Files[index]
 	args := commitDiffArgs(hash, detail.Parent, "--patch", "--unified=3", "--src-prefix=a/", "--dst-prefix=b/")
-	args = append(args, exactPathspec(file.Path)...)
+	args = append(args, exactPathspec(file.Path))
 	if file.OldPath != "" {
-		args = append(args, exactPathspec(file.OldPath)...)
+		args = append(args, exactPathspec(file.OldPath))
 	}
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
@@ -114,10 +114,15 @@ func parseChangedFiles(output string) ([]model.GitChangedFile, error) {
 
 var gitPathGlobEscapes = strings.NewReplacer("\\", "\\\\", "*", "\\*", "?", "\\?", "[", "\\[", "]", "\\]")
 
-// Literal argv preserves UTF-8 through Windows UTF-16 conversion. Exclude
-// descendants when a previous file became a directory in the next commit.
-func exactPathspec(path string) []string {
-	return []string{":(top,literal)" + path, ":(top,exclude,glob)" + gitPathGlobEscapes.Replace(path) + "/**"}
+// A leading escape forces Git wildmatch even for plain names. Literal
+// pathspecs also match descendants and exclusions can hide one side of a
+// nested rename. Escape whole characters so Windows can encode argv as UTF-16.
+func exactPathspec(path string) string {
+	escaped := gitPathGlobEscapes.Replace(path)
+	if !strings.HasPrefix(escaped, `\`) {
+		escaped = `\` + escaped
+	}
+	return ":(top,glob)" + escaped
 }
 
 type gitOutputBuffer struct {
