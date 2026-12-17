@@ -1,0 +1,47 @@
+# Railmark 需求详情设计规范
+
+2026-12-17 · D 稿 · 适用于需求详情及产品与研发的人工交接
+
+## 样图
+
+[桌面深色](docs/review/requirement-detail-d/desktop.webp) · [桌面浅色](docs/review/requirement-detail-d/light-1440.png) · [手机](docs/review/requirement-detail-d/mobile.webp) · [退回历史](docs/review/requirement-detail-d/history-390.png)
+
+样图使用演示数据。页面结构以 D 稿为准，成员、交接轮次、时间和可执行操作取自当前工作区。
+
+## 方向与品牌资产
+
+- **用户确认**　保留 B 稿的需求队列、中央详情、右侧属性与交接记录。切换需求时，选中行和详情指向同一需求。
+- **用户确认**　保留 C 稿的横向交接时间线。选中轮次下方展示该轮内容，当前位置和已确认状态分别标示。
+- **用户确认**　沿用 A 稿的结论优先原则。先读有效答案，再按需查看旧意见、差异和逐条操作记录。
+- **用户确认**　视觉沿用 Railmark 现有 HeroUI 体系。保留产品字标、工作区字体与深浅主题，图标与文字共同传达状态。
+
+## 交接与回看
+
+- **用户确认**　产品确认人、研发接收人和操作人分别标明角色与身份。查看历史版时只读，可直接回到当前版。只有具有权限且结论有效时才显示「继续研发」。
+- **用户确认**　暂存、正式确认和已失效的结论分开显示。退回后按独立问题 ID 与修订号对应问题和答案，保留未变问题的答案来源。修改过的问题展示差异和旧答案，重新确认前不算作有效结论。
+- **用户确认**　手机优先展示需求标题、交接时间线、当前结论和主操作。队列和属性按需展开，收起属性后仍能看清确认人角色。
+
+## 工程对照
+
+以下为现有代码与 D 稿的对应关系，供实现和验收时核对。样图中的三个版本和两条问题只是示例。
+
+| D 稿元素 | 项目来源 | 使用方式 |
+| --- | --- | --- |
+| 主题与排版 | `app/globals.css`、`styles/_tokens.scss`、`styles/_theme.scss` | 复用语义色、字号、圆角、间距、阴影与动效变量，跟随当前主题 |
+| 按钮、卡片、输入框、弹窗 | `components/ui/button.tsx`、`components/ui/card.tsx`、`components/ui/textarea.tsx`、`components/ui/dialog.tsx` | 复用 HeroUI 封装、焦点与禁用态，每个操作区只突出一个主动作 |
+| 需求选择与属性 | `components/workspace/requirement/requirement-detail.tsx`、`components/workspace/requirement/requirement-properties.tsx` | 沿用现有导航、未保存保护、发布只读与人员选择 |
+| 时间线与记录 | `lib/planning/handoff.ts`、`components/workspace/requirement/handoff-history.tsx` | 按需求和交接版次归组，保留每次暂存、退回、转交、确认和继续的记录 |
+| 结论与变更 | `lib/planning/questions.ts`、`components/workspace/requirement/handoff-result.tsx`、`components/workspace/requirement/handoff-diff.tsx` | 区分交接版次与问题修订，按问题 ID 对比，检验历史、当前与过期状态 |
+
+## 验收要点
+
+- **用户确认**　同一份交接数据在本地、桌面和云端保持一致，提交时校验问题 ID 与预期修订。调序、部分退回、并发修改和过期页面均须覆盖。
+- **用户确认**　所有确认、转交和继续操作由人发起。预览中的模拟接收人、重置演示和固定时间不得进入业务流程。
+
+## 正式样板
+
+[需求详情实拍](docs/review/requirement-detail-d/app-desktop.webp) · [手机回看实拍](docs/review/requirement-detail-d/app-history.webp) · [实施验收](docs/review/2026-12-17-requirement-detail.md)
+
+- **工程实现（Agent 推断）**　`components/workspace/requirement/detail-layout.tsx` 按可用宽度放置队列和属性栏，在窄屏切换为 HeroUI 抽屉。保留现有工作区外壳与可编辑属性。
+- **工程实现（Agent 推断）**　`components/workspace/requirement/requirement-queue.tsx` 按同一版本、同一父级组织需求。每页最多 50 项，搜索覆盖整个队列。
+- **工程实现（Agent 推断）**　`components/workspace/requirement/handoff-timeline.tsx` 按版次定位快照。交接记录逐条保留，旧版只读，回看期间保留当前版未提交的输入。
