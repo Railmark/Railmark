@@ -37,7 +37,8 @@ describe('local-git-bridge', () => {
     expect(normalizeGitRemote('git@github.com:Wipclub/Railmark.git')).toBe('github.com/wipclub/railmark')
     expect(normalizeGitRemote('ssh://git@github.com/Wipclub/Railmark.git/')).toBe('github.com/wipclub/railmark')
     expect(normalizeGitRemote('https://github.com/wipclub/railmark')).toBe('github.com/wipclub/railmark')
-    expect(normalizeGitRemote('https://token@gitlab.example.com/Team/Bridge.git/')).toBe('gitlab.example.com/team/bridge')
+    expect(normalizeGitRemote('https://token@gitlab.example.com/Team/Bridge.git/')).toBe('gitlab.example.com/Team/Bridge')
+    expect(normalizeGitRemote('https://gitlab.example.com/team/bridge')).toBe('gitlab.example.com/team/bridge')
     expect(normalizeGitRemote('   ')).toBe('')
   })
 

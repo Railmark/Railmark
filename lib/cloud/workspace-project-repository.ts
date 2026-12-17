@@ -1,5 +1,6 @@
 'use client'
 
+import { sharedRemote } from './git-remote'
 import type { LogEntry } from '../mygo'
 import type { ProjectSettingsInput } from '../mygo-tracker'
 import { getSupabase } from './supabase-client'
@@ -17,7 +18,7 @@ export async function createCloudProject(teamId: number, input: CreateCloudProje
   const { data, error } = await sb.from('projects').insert({
     team_id: teamId,
     name: input.name.trim(),
-    canonical_remote: (input.remote ?? '').trim(),
+    canonical_remote: sharedRemote(input.remote),
     default_group: input.defaultGroup ?? '',
     default_base_branch: input.defaultBaseBranch ?? '',
     branch_prefix: input.branchPrefix ?? '',

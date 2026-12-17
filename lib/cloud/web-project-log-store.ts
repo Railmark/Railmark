@@ -1,3 +1,4 @@
+import { sharedRemote } from './git-remote'
 import type { LogEntry, Workspace } from '../mygo'
 import type { ProjectSettingsInput } from '../mygo-tracker'
 import { readWebSnapshot, writeWebSnapshot } from './web-workspace-store'
@@ -8,7 +9,7 @@ export function createWebProject(input: CreateCloudProjectInput): number {
   const cleanName = input.name.trim()
   if (!cleanName) throw new Error('请输入项目显示名')
   const id = snap.nextId++
-  const remote = (input.remote ?? '').trim()
+  const remote = sharedRemote(input.remote)
   snap.projects.push({
     id,
     name: cleanName,
