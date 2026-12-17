@@ -1,3 +1,4 @@
+import { primaryKey, usePlatform } from '../../../lib/platform'
 import { useLayoutEffect } from 'react'
 import type { FormEvent } from 'react'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -45,6 +46,7 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
     if (target === 'request-projects') setProjects(links)
   }
 
+  const { submit: submitKeys } = usePlatform()
   useLayoutEffect(() => {
     document.getElementById(target)?.focus()
   }, [target])
@@ -71,7 +73,7 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
           return
         }
         if (busy || event.defaultPrevented || event.nativeEvent.isComposing || event.repeat || event.key !== 'Enter'
-          || !(event.metaKey || event.ctrlKey) || !event.currentTarget.contains(event.target as Node)) return
+          || !primaryKey(event.nativeEvent) || !event.currentTarget.contains(event.target as Node)) return
         event.preventDefault()
         event.currentTarget.requestSubmit()
       }}>
@@ -98,7 +100,7 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
       {!stale && <RequirementSaveError message={error} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>取消</Button>
-        <Button type="submit" size="sm" disabled={busy || !dirty || stale} aria-keyshortcuts="Meta+Enter Control+Enter">
+        <Button type="submit" size="sm" disabled={busy || !dirty || stale} aria-keyshortcuts={submitKeys}>
           {busy && <Spinner aria-hidden="true" />}
           {busy ? '保存中…' : '保存需求'}
         </Button>

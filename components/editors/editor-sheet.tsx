@@ -1,3 +1,4 @@
+import { primaryKey, usePlatform } from '../../lib/platform'
 import { Tooltip } from '@heroui/react/tooltip'
 import { ArrowDown, X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -35,6 +36,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
   onInterrupt?: () => void
   onSubmit: SubmitEditor
 }) {
+  const { chord, submit } = usePlatform()
   const [open, setOpen] = useState(true)
   const [confirming, setConfirming] = useState(false)
   const { setViewport, more } = useEditorScroll()
@@ -98,10 +100,9 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
           {description && <SheetDescription className="wrap-anywhere text-xs">{description}</SheetDescription>}
         </SheetHeader>
         <form data-workspace-dirty={dirty} className="flex min-h-0 flex-1 flex-col"
-          aria-keyshortcuts={canSubmit ? 'Meta+Enter Control+Enter' : undefined}
+          aria-keyshortcuts={canSubmit ? submit : undefined}
           onKeyDown={event => {
-            if (!canSubmit || event.defaultPrevented || event.nativeEvent.isComposing
-              || event.repeat || !(event.metaKey || event.ctrlKey) || event.key !== 'Enter'
+            if (!canSubmit || !primaryKey(event.nativeEvent) || event.key !== 'Enter'
               || !(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
             event.preventDefault()
             event.currentTarget.requestSubmit()
@@ -135,7 +136,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
                   disabled={!canSubmit && !busy}>
                   {busy ? (submitLabel.startsWith('正在') ? submitLabel : '正在保存…') : submitLabel}
                 </Button>
-                <Tooltip.Content>快捷提交（⌘ + Enter 或 Ctrl + Enter）</Tooltip.Content>
+                <Tooltip.Content>快捷提交（{chord('Enter')}）</Tooltip.Content>
               </Tooltip>
             </>}
           </SheetFooter>

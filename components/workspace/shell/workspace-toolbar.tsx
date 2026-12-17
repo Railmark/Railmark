@@ -1,5 +1,6 @@
 'use client'
 
+import { usePlatform } from '../../../lib/platform'
 import { ChevronRight, Search, Settings } from 'lucide-react'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
@@ -27,6 +28,8 @@ export function WorkspaceToolbar({
   settingsOpen: boolean
   onSettings: () => void
 }) {
+  const { chord } = usePlatform()
+  const searchLabel = `搜索或命令 (${chord("K")})`
   const { isMobile, state } = useSidebar()
   const expandByKey = useRef(false)
   const showSidebarTrigger = isMobile || state === 'collapsed'
@@ -65,14 +68,14 @@ export function WorkspaceToolbar({
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <Button type="button" variant="outline" size="xs" disabled={!loaded} onClick={onSearch}
-          aria-label="搜索或命令 (⌘K)" title="搜索或命令 (⌘K)"
+          aria-label={searchLabel} title={searchLabel}
           className={`${styles.searchTrigger} gap-1.5 px-2 font-normal`}>
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="hidden sm:inline">搜索或命令</span>
-          <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
+          <Kbd className="hidden text-[11px] sm:inline-flex">{chord('K')}</Kbd>
         </Button>
         {messages}
-        <SettingsLink id={settingsTriggerId} href={settingsRoute} label="工作区设置 (⌘,)" open={settingsOpen} onToggle={onSettings}>
+        <SettingsLink id={settingsTriggerId} href={settingsRoute} label={`工作区设置 (${chord(',')})`} open={settingsOpen} onToggle={onSettings}>
           <Settings aria-hidden="true" />
         </SettingsLink>
       </div>
