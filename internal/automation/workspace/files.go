@@ -15,6 +15,9 @@ const maxSource = 256 << 10
 
 func excludedPath(name string) bool {
 	for _, part := range strings.Split(strings.ToLower(name), "/") {
+		if strings.ContainsAny(part, `\:`) || (part != "." && strings.TrimRight(part, " .") != part) {
+			return true
+		}
 		switch part {
 		case ".git", ".claude", ".codex", "node_modules", "vendor", "id_rsa", "id_ed25519":
 			return true
