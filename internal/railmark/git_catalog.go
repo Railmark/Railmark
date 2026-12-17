@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -23,16 +24,25 @@ type Repository struct {
 func identify(ctx context.Context, repo Repository, registration string) Repository {
 	d := repo.Directory
 	repo.Issue = "目录已移动或 Git 仓库无法读取"
+	if _, err := gitops.Executable(); err != nil {
+		repo.Issue = err.Error()
+		return repo
+	}
 	out, err := gitops.Run(ctx, d.Path, "rev-parse", "--show-toplevel", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir")
-	parts := strings.Split(gitops.Line(out), "\n")
-	if err != nil || len(parts) != 3 || parts[0] != d.Path {
+	parts := strings.Split(strings.ReplaceAll(gitops.Line(out), "\r\n", "\n"), "\n")
+	if err != nil || len(parts) != 3 || !gitops.IsRoot(d.Path, parts[0]) {
 		return repo
 	}
 	hash := sha256.New()
 	fmt.Fprintln(hash, registration, d.ProjectID)
 	for _, p := range parts {
+		if !filepath.IsAbs(p) {
+			return repo
+		}
+		p = filepath.Clean(p)
 		id, err := physicalID(p)
 		if err != nil {
+			repo.Issue = "无法核实仓库目录身份，请检查文件系统和访问权限"
 			return repo
 		}
 		fmt.Fprintf(hash, "%s\x00%s\n", p, id)

@@ -66,7 +66,7 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 		return model.GitFilePatch{}, errors.New(issue)
 	}
 	clean := path.Clean(strings.ReplaceAll(strings.TrimSpace(filePath), "\\", "/"))
-	if clean == "" || clean == "." || strings.HasPrefix(clean, "/") || clean == ".." || strings.HasPrefix(clean, "../") {
+	if !filepath.IsLocal(clean) || clean == "" || clean == "." || strings.HasPrefix(clean, "/") || clean == ".." || strings.HasPrefix(clean, "../") {
 		return model.GitFilePatch{}, errors.New("无效的文件路径")
 	}
 	if untracked {
@@ -76,7 +76,8 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 	if staged {
 		args = append(args, "--cached")
 	}
-	args = append(args, "--unified=3", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--", exactPathspec(clean))
+	args = append(args, "--unified=3", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--")
+	args = append(args, exactPathspec(clean)...)
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
 		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil

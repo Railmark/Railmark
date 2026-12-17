@@ -108,6 +108,9 @@ func (g *GitOps) target(ctx context.Context, scope string, projectID, dirID int6
 		return v, nil, err
 	}
 	repo, err := store.Repository(ctx, dirID, path)
+	if err == nil && repo.Issue != "" {
+		return v, nil, errors.New(repo.Issue)
+	}
 	if err != nil || repo.Identity == "" || repo.Directory.Path != path {
 		return v, nil, staleGit
 	}

@@ -12,7 +12,10 @@ import (
 	"time"
 
 	"railmark/internal/model"
+	"railmark/internal/platform"
 )
+
+var errMissingGit = errors.New("未找到 " + gitPlatformName + "。请安装并将 git 加入 PATH，重启 Railmark 后重新检查")
 
 const gitFetchTimeout = 2 * time.Minute
 
@@ -41,13 +44,15 @@ func Run(ctx context.Context, path string, args ...string) (string, error) {
 
 func Command(ctx context.Context, path string, args ...string) *exec.Cmd {
 	options := []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-C", path}
-	binary, err := exec.LookPath("git")
-	if err != nil {
-		binary = "/usr/bin/git"
-	}
+	binary, err := Executable()
 	cmd := exec.CommandContext(ctx, binary, append(options, args...)...)
+	if err != nil {
+		cmd.Err = err
+	}
+	platform.Configure(cmd)
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(entry, "GIT_") && !strings.HasPrefix(entry, "LC_ALL=") {
+		name, _, _ := strings.Cut(entry, "=")
+		if !strings.HasPrefix(strings.ToUpper(name), "GIT_") && !strings.EqualFold(name, "LC_ALL") {
 			cmd.Env = append(cmd.Env, entry)
 		}
 	}
@@ -56,7 +61,7 @@ func Command(ctx context.Context, path string, args ...string) *exec.Cmd {
 }
 
 func Line(value string) string {
-	return strings.TrimSuffix(value, "\n")
+	return strings.TrimSuffix(strings.TrimSuffix(value, "\n"), "\r")
 }
 
 func RemoteURL(ctx context.Context, path string) string {
@@ -100,12 +105,21 @@ func SafeRemote(remote string) string {
 	return remote
 }
 
+// Canonicalize Git output, never retarget a previously registered directory.
+func IsRoot(registered, reported string) bool {
+	root, err := model.CanonicalDirectory(reported)
+	return err == nil && registered == root
+}
+
 func DirectoryIssue(ctx context.Context, path string) string {
 	if _, err := model.CanonicalDirectory(path); err != nil {
 		return "项目目录无法访问"
 	}
 	root, err := Run(ctx, path, "rev-parse", "--show-toplevel")
-	if err != nil || Line(root) != path {
+	if errors.Is(err, errMissingGit) {
+		return err.Error()
+	}
+	if err != nil || !IsRoot(path, Line(root)) {
 		return "该目录没有可读取的 Git 仓库"
 	}
 	return ""
@@ -160,6 +174,9 @@ func InspectDirectory(ctx context.Context, path string) (ScannedDirectory, error
 	}
 	result := ScannedDirectory{DirectoryPreview: model.DirectoryPreview{Path: path, Name: filepath.Base(path)}}
 	root, err := Run(ctx, path, "rev-parse", "--show-toplevel")
+	if errors.Is(err, errMissingGit) {
+		return result, err
+	}
 	if err != nil {
 		return result, nil
 	}
@@ -172,7 +189,7 @@ func InspectDirectory(ctx context.Context, path string) (ScannedDirectory, error
 	result.Name = filepath.Base(rootPath)
 	result.Remote = RemoteURL(ctx, rootPath)
 	if output, err := Run(ctx, rootPath, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
-		result.CommonDir = Line(output)
+		result.CommonDir = filepath.Clean(Line(output))
 	}
 	if output, err := Run(ctx, rootPath, "symbolic-ref", "--quiet", "--short", "HEAD"); err == nil {
 		result.Branch = Line(output)
