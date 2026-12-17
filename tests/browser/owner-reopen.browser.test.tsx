@@ -169,3 +169,22 @@ it.each(['order', 'version'])('K5 接替人也离队，重开后转为待转交 
   expect(handoffTasks(current).map((t) => t.state)).toEqual(['transfer'])
   expect(current.planning!.handoffs.at(-1)?.questions).toEqual(before?.questions)
 })
+
+it('K6 侧栏右键移回进行中，保存前仍冻结，单独改派整版负责人', async () => {
+  const { vid, replacementId, before } = await arrange(true)
+  const { SidebarVersionList } = await import('../../components/workspace/sidebar/sidebar-version-list')
+  await render(<SidebarVersionList versions={data().versions} mode="manual" versionId={vid}
+    onOpen={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
+  await page.getByText('结算V1', { exact: true }).click({ button: 'right' })
+  await page.getByRole('menuitem',{name:'移回进行中'}).click()
+  await expect.element(page.getByText(/留空保存后版本待指派/)).toBeVisible()
+  expect((await api.loadWorkspace()).versions[0].state).toBe('released')
+  await page.getByRole('button', { name: /负责人：/ }).first().click()
+  await page.getByRole('menuitemradio', { name: /本地管理员/ }).first().click()
+  await button('保存版本').click()
+  await expect.poll(()=>data().versions[0].state).toBe('open')
+  const saved=await api.loadWorkspace()
+  expect(saved.versions[0].ownerId).toBe(team.getState().actors.find(a=>a.role==='owner')!.id)
+  expect(handoffTasks(saved).map(task=>task.ownerId)).toEqual([replacementId])
+  expect(saved.planning!.handoffs.at(-1)?.questions).toEqual(before?.questions)
+})
