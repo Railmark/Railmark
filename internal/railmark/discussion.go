@@ -5,17 +5,21 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 type commentInput struct {
-	ID   string `json:"id"`
-	Body string `json:"body"`
+	ReplyTo  string  `json:"replyTo,omitempty"`
+	Mentions []int64 `json:"mentions,omitempty"`
+	ID       string  `json:"id"`
+	Body     string  `json:"body"`
 }
 
 type localComment struct {
+	RootID string `json:"rootId"`
 	commentInput
 	RequirementID int64  `json:"requirementId"`
 	AuthorID      int64  `json:"authorId"`
@@ -63,7 +67,7 @@ func appendComment(ctx context.Context, tx *sql.Tx, id int64, input commentInput
 	err := tx.QueryRowContext(ctx, "select body from requirement_comments where requirement_id=? and id=?", id, input.ID).Scan(&raw)
 	if err == nil {
 		var saved localComment
-		if json.Unmarshal([]byte(raw), &saved) != nil || saved.commentInput != input {
+		if json.Unmarshal([]byte(raw), &saved) != nil || saved.Body != input.Body || saved.ReplyTo != input.ReplyTo || !slices.Equal(saved.Mentions, input.Mentions) {
 			return errors.New("该评论编号已使用")
 		}
 		return nil
@@ -74,7 +78,22 @@ func appendComment(ctx context.Context, tx *sql.Tx, id int64, input commentInput
 	if frozen {
 		return errors.New("讨论已冻结")
 	}
-	row := localComment{commentInput: input, RequirementID: id, AuthorName: "本地记录", CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	root := input.ID
+	if input.ReplyTo != "" {
+		if err = tx.QueryRowContext(ctx, "select coalesce(body->>'rootId',id) from requirement_comments where requirement_id=? and id=?", id, input.ReplyTo).Scan(&root); err != nil {
+			return errors.New("原评论不属于此需求")
+		}
+	}
+	for _, member := range input.Mentions {
+		var valid bool
+		if err = tx.QueryRowContext(ctx, "select exists(select 1 from local_actors where id=? and body->>'enabled'=1 and body->>'kind'='human')", member).Scan(&valid); err != nil {
+			return err
+		}
+		if !valid {
+			return errors.New("成员已失效，请重新选择")
+		}
+	}
+	row := localComment{RootID: root, commentInput: input, RequirementID: id, AuthorName: "本地记录", CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}
 	data, err := json.Marshal(row)
 	if err != nil {
 		return err

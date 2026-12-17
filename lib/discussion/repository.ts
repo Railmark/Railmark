@@ -1,3 +1,4 @@
+import { denied } from './inbox'
 import { ensureCurrent, generation } from '../cloud/scope'
 import { useTeamStore } from '../cloud/team-store'
 import { getSupabase } from '../cloud/supabase-client'
@@ -5,23 +6,29 @@ import { readWebSnapshot } from '../cloud/web-workspace-store'
 import { isDesktopRuntime } from '../cloud/runtime'
 import { Desk } from '../mygo'
 import { locked } from '../planning/web'
-import { check, open } from '../planning/workspace'
+import { actor, check, open } from '../planning/workspace'
 import { commentKey, localRows, type Comment, type Message } from './types'
 
 function web(id: number, input?: Message) {
+  if (!input) return localRows(id)
   const data = readWebSnapshot()
   const item = data.requirements.find(r => r.id === id)
   check(item, '需求已不存在')
   const rows = localRows(id)
-  if (!input) return rows
   const prior = rows.find(row => row.id === input.id)
   if (prior) {
-    check(prior.body === input.body, '评论编号已使用')
+    check(prior.body === input.body && prior.replyTo === input.replyTo && String(prior.mentions ?? []) === String(input.mentions ?? []), '评论编号已使用')
     return rows
   }
   if (item.versionId) open(data, item.versionId)
   check(item.state !== 'canceled' && !data.requirements.some(p => p.id === item.parentId && p.state === 'canceled'), '需求已取消')
-  rows.push({ ...input, requirementId: id, authorId: 0, authorName: '本地记录', createdAt: new Date().toISOString() })
+  const parent = rows.find(row => row.id === input.replyTo)
+  check(!input.replyTo || parent,'原评论不属于此需求')
+  for (const member of input.mentions ?? []) {
+    actor(member)
+    check(data.profiles?.[member]?.enabled !== false, '成员已失效，请重新选择')
+  }
+  rows.push({ ...input, rootId:parent?.rootId || parent?.id || input.id, requirementId: id, authorId: 0, authorName: '本地记录', createdAt: new Date().toISOString() })
   localStorage.setItem(commentKey(id), JSON.stringify(rows))
   return rows
 }
@@ -35,6 +42,8 @@ export async function comments(id: number, input?: Message): Promise<Comment[]> 
   if (team.source === 'cloud') {
     check(user, '请重新登录')
     const {data,error} = await getSupabase().rpc('discussion',{t,account:user.id,r:id,c:input ?? null})
+    ensureCurrent(token)
+    if (error?.code==='42501') denied()
     if (error) throw new Error(error.message)
     rows = data
   } else if (isDesktopRuntime()) {
@@ -47,5 +56,5 @@ export async function comments(id: number, input?: Message): Promise<Comment[]> 
 export function postComment(id: number, message: Message) {
   const body = message.body.trim()
   check(body && body.length <= 8000 && message.id?.length === 36, '请填写 1 至 8000 字的评论')
-  return comments(id, { id:message.id, body })
+  return comments(id, { id:message.id, body, replyTo:message.replyTo, mentions:[...new Set(message.mentions)] })
 }

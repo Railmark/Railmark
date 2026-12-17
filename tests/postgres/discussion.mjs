@@ -47,6 +47,56 @@ try {
   await assert.rejects(rpc(1,1,msg))
   await assert.rejects(rpc(2,1,null,2))
   await assert.rejects(db.exec("delete from requirement_comments"))
+  await as(1)
+  const reply = {id:crypto.randomUUID(),body:'同意 @小林 #5',replyTo:msg.id,mentions:[5,5,1]}
+  await rpc(1,1,reply)
+  await rpc(1,1,reply)
+  const inbox = async(n,seen=null)=> (await db.query('select discussion_inbox(1,$1,$2) items',[uid(n),seen])).rows[0].items
+  assert.equal((await rpc(1,1))[1].rootId,msg.id)
+  assert.deepEqual(await inbox(1),[])
+  await assert.rejects(rpc(1,1,{...reply,replyTo:crypto.randomUUID(),id:crypto.randomUUID()}))
+  await assert.rejects(rpc(1,1,{...reply,id:crypto.randomUUID(),mentions:[2]}))
+  await as(2)
+  const reminders = await inbox(2)
+  assert.equal(reminders.length,1)
+  assert.equal(reminders[0].id,reply.id)
+  assert.equal(reminders[0].readAt,null)
+  await rpc(2,1,{...msg,id:crypto.randomUUID(),replyTo:reply.id})
+  assert.equal((await rpc(2,1))[2].rootId,msg.id)
+  assert.ok((await inbox(2,[reply.id]))[0].readAt)
+  await as(1)
+  assert.equal((await inbox(1))[0].readAt,null)
+  assert.equal((await db.query('select planning_workspace(1) w')).rows[0].w.planning.revision,3)
+  assert.deepEqual((await db.query('select planning_workspace(1) w')).rows[0].w.planning.handoffs,[])
+  console.log('C2–3 dedup, reply root, scoped read, no signature')
+  await as(2)
+  const q = {id:'domestic',revision:0,question:'上限',impact:'国内',suggestion:'三次',required:true,
+    sources:[{requirementId:1,commentId:msg.id},{requirementId:1,commentId:reply.id}]}
+  const plan = async(action,question,expectedRound,key=crypto.randomUUID())=>{
+    const w = (await db.query('select planning_workspace(1) w')).rows[0].w
+    await db.query('select workspace_command(1,$1,$2,$3)',[w.planning.revision,key,{
+      kind:'handoff',requirementId:1,expectedRound,summary:'核对',questions:[question],action,reason:'补充'
+    }])
+    return (await db.query('select planning_workspace(1) w')).rows[0].w.planning.handoffs.at(-1)
+  }
+  await assert.rejects(plan('submit',{...q,sources:[{requirementId:2,commentId:msg.id}]},0))
+  const posted=await plan('submit',q,0,'quote')
+  assert.deepEqual(posted.questions[0].sources,q.sources)
+  assert.deepEqual(await plan('submit',q,0,'quote'),posted)
+  await as(1)
+  await plan('return',{...q,revision:1},1)
+  await as(2)
+  await plan('submit',{...q,revision:1,question:'每笔额外上限'},1)
+  const answer={...q,revision:2,question:'每笔额外上限',answer:'三次'}
+  await assert.rejects(plan('confirm',answer,2))
+  await as(1)
+  await assert.rejects(plan('confirm',{...answer,sources:[]},2))
+  await plan('confirm',answer,2)
+  await as(2)
+  const continued=await plan('continue',answer,2)
+  assert.deepEqual(continued.questions[0].sources,q.sources)
+  assert.equal(continued.questions[0].answerActorId,1)
+  console.log('C4 references through return, revise, confirm, continue')
   await as(3)
   await assert.rejects(rpc(3,1))
   assert.equal((await db.query("select * from requirement_comments")).rows.length,0)
