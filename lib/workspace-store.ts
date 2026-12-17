@@ -17,7 +17,7 @@ import { useVersionLists } from '../components/workspace/version/version-list-st
 import type { Command } from './planning/types'
 
 interface WorkspaceState {
-  plan: (command: Command, expectedRevision: number) => Promise<void>
+  plan: (command: Command, expectedRevision: number, key?:string) => Promise<void>
   data: Workspace | null
   error: string
   versionId: number
@@ -142,9 +142,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       }
     })
   },
-  plan(command, expectedRevision) {
+  plan(command, expectedRevision,key) {
     return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.plan(command, expectedRevision)
+      const data = await WorkspaceAdapter.plan(command, expectedRevision,key)
       guard()
       set({ data, error: '' })
     })

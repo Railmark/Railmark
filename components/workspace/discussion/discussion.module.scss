@@ -90,3 +90,28 @@
   text-align: start;
   font-size: 0.75rem;
 }
+.sheet {
+  border-radius: var(--rm-radius-card);
+  max-height: calc(100dvh - 2rem);
+  overflow-wrap: anywhere;
+  textarea, input:not([type='checkbox']) {
+    border-radius: var(--rm-radius-xl);
+    width: 100%;
+    margin-top: 0.25rem;
+    scroll-margin-block: 4rem;
+  }
+}
+.selection {
+  border-radius: var(--rm-radius-xl);
+  background: var(--surface-secondary);
+  overflow: auto;
+  max-height: min(11rem, 24dvh);
+  label {
+    display: flex;
+    width: 100%;
+    padding: 0.625rem;
+    font-size: 0.8125rem;
+    border-radius: 0;
+    & + label { border-top: 1px solid var(--border-subtle); }
+  }
+}

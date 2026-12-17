@@ -1,9 +1,14 @@
 import type { Handoff, Question } from './types'
 import { check } from './workspace'
 
+function sameSources(a: Question,b:Question) {
+  const left=a.sources??[],right=b.sources??[]
+  return left.length===right.length && left.every((s,i)=>s.commentId===right[i].commentId && s.requirementId===right[i].requirementId)
+}
+
 function sameContent(a: Question, b: Question) {
   return (
-    a.question.trim() === b.question.trim() &&
+    (a.clause || "") === (b.clause || "") && sameSources(a,b) && a.question.trim() === b.question.trim() &&
     a.suggestion.trim() === b.suggestion.trim() &&
     a.impact.trim() === b.impact.trim() &&
     a.required === b.required
@@ -21,11 +26,13 @@ export function revise(questions: Question[], history: Handoff[], prev?: Handoff
   keyed(questions)
   const current = new Map(prev?.questions.map((q) => [q.id, q]))
   const used = new Set(history.flatMap((h) => h.questions.map((q) => q.id)))
-  return questions.map(({ id, revision, question, suggestion, impact, required }) => {
+  return questions.map(({ id, revision, question, suggestion, impact, required, sources, clause }) => {
     const old = current.get(id)
     check(revision === (old?.revision ?? 0) && (old || !used.has(id)), '问题修订冲突或 ID 已使用')
     const next: Question = {
       id,
+      ...(clause ? {clause} : {}),
+      ...(sources ? {sources} : {}),
       revision: revision + 1,
       question,
       suggestion,
@@ -34,7 +41,9 @@ export function revise(questions: Question[], history: Handoff[], prev?: Handoff
       answer: '',
       answerState: 'empty',
     }
+    if (sources) check(sources.length && impact.trim(), '请核对原评论和适用范围')
     if (!old) return next
+    check(sameSources(old,next), '原评论引用不能更换或移除')
     // An unchanged unanswered question has no conclusion to invalidate.
     if (sameContent(old, next) && !(sourceChanged && old.answer)) return { ...old, needsRevision: false }
     const previousAnswer = old.answer || old.previousAnswer

@@ -4,6 +4,7 @@ import { CircleCheck, History, MessagesSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement } from '../../../lib/mygo'
+import { goToSource, useInbox } from '../../../lib/discussion/inbox'
 import { activeRound, handoffSnapshot, latestHandoff } from '../../../lib/planning/handoff'
 import { handoffTask } from '../../../lib/planning/handoff-tasks'
 import { displayDate } from '../../../lib/workspace-data'
@@ -38,6 +39,22 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
   const latest = planning && latestHandoff(planning.handoffs, requirement.id)
   const section = useRef<HTMLElement>(null)
   const [viewed, setViewed] = useState<number>()
+  const target=useInbox(s=>s.target)
+  useEffect(()=>{
+    if (target?.requirementId!==requirement.id || !target.revision || editor) return
+    setViewed(target.revision)
+    const frame=requestAnimationFrame(()=>{
+      const node=section.current
+      if(!node || useInbox.getState().target!==target) return
+      const question=Array.from(node.querySelectorAll<HTMLElement>('[data-question]'))
+        .find(el=>el.dataset.question===target.questionId && el.getClientRects().length)
+      const dest=question??node
+      dest.focus({preventScroll:true})
+      dest.scrollIntoView({block:'center'})
+      goToSource(undefined)
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[target,requirement.id,editor,viewed])
   const [dirtyRound, setDirtyRound] = useState(false)
   useEffect(() => { onDirty(!!editor || dirtyRound) }, [editor, dirtyRound, onDirty])
   if (!planning || requirement.parentId) return null

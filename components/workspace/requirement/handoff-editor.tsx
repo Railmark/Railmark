@@ -14,6 +14,7 @@ import { RequirementSaveError } from '../../editors/requirement-conflict'
 import { Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { Textarea } from '../../ui/textarea'
+import { Sources, Clause } from '../discussion/sources'
 import { QuestionDiff } from './handoff-diff'
 import { useAsyncAction } from '../shared/use-async-action'
 
@@ -126,6 +127,8 @@ export function HandoffEditor({ requirement, round, priorRevision, transfer, clo
                   onChange={e => update(q.id, { impact: e.target.value })} />
               </div>
               {q.answer && <p className="text-xs text-muted">{q.answerState === 'confirmed' ? '已确认' : '暂存结论'}　{q.answer}</p>}
+              <Sources item={q} />
+              {q.sources && <Clause text={requirement.acceptance} value={q.clause} onChange={clause=>update(q.id,{clause})} />}
               <QuestionDiff before={priorQuestions.get(q.id)} after={q} />
             </div>
           ))}

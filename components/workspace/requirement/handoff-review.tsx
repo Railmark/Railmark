@@ -15,6 +15,7 @@ import { Textarea } from '../../ui/textarea'
 import { useAsyncAction } from '../shared/use-async-action'
 import { useAnswerDraft } from './use-answer-draft'
 import { HandoffDiff } from './handoff-diff'
+import { Sources } from '../discussion/sources'
 import { HandoffResult, InvalidAnswer, QuestionContext } from './handoff-result'
 
 function AnswerConflict({ latest, index, choose }: {
@@ -51,10 +52,11 @@ export function HandoffQuestions({ questions, previous, onAnswer, onMark, confli
   return (
     <ol className="divide-y divide-separator text-xs">
       {questions.map((q, i) => (
-        <li key={q.id} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+        <li tabIndex={-1} data-question={q.id} key={q.id} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
           <p className="text-sm font-medium">{i + 1}. {q.question}
             {q.required && <span className="ms-2 text-xs font-normal text-muted">必答</span>}
           </p>
+          <Sources item={q} />
           <QuestionContext item={q} before={prior.get(q.id)} />
           {q.needsRevision && !onMark && <span className="text-warning-soft-foreground">需研发补充</span>}
           <InvalidAnswer item={q} />
