@@ -33,6 +33,12 @@ it.each([['Win32', 'Ctrl + ', 'Control'], ['MacIntel', '⌘', 'Meta']])('shows m
   await userEvent.keyboard('{' + key + '>}k,{/' + key + '}')
   expect(search).toHaveBeenCalledTimes(1)
   expect(settings).toHaveBeenCalledTimes(1)
+  const overlay = await render(<section role="dialog"><input aria-label="待确认问题" /></section>)
+  await page.getByLabelText('待确认问题').click()
+  await userEvent.keyboard('{' + key + '>}k,{/' + key + '}')
+  expect(search).toHaveBeenCalledTimes(1)
+  expect(settings).toHaveBeenCalledTimes(1)
+  await overlay.unmount()
 })
 
 it('keeps IME Enter, repeats and newlines out of comment submission', async () => {
