@@ -6,7 +6,7 @@ SetCompressor /SOLID lzma
 !include "x64.nsh"
 !include "WinVer.nsh"
 !include "WordFunc.nsh"
-!include "Win/COM.nsh"
+!include "Win\COM.nsh"
 
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\app.railmark.desktop"
 Name "Railmark"
