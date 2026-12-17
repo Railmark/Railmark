@@ -53,9 +53,7 @@ func startupFailure(reason string) {
 func createDesktopWindow() (win *mygo.Window) {
 	opts := windowOptions(runtime.GOOS)
 	if windowsDesktop {
-		area := mygo.Screen.PrimaryDisplay().WorkArea
-		opts.Width = max(opts.MinWidth, min(opts.Width, area.Width-32))
-		opts.Height = max(opts.MinHeight, min(opts.Height, area.Height-48))
+		opts = fitOptions(opts, mygo.Screen.PrimaryDisplay().WorkArea)
 		// MyGo 0.9.1 raises a panic for synchronous native creation failures.
 		defer func() {
 			if v := recover(); v != nil {
@@ -66,7 +64,11 @@ func createDesktopWindow() (win *mygo.Window) {
 			}
 		}()
 	}
-	return mygo.NewWindow(opts)
+	win = mygo.NewWindow(opts)
+	if windowsDesktop {
+		watchWorkArea(win)
+	}
+	return win
 }
 
 // Environment/controller creation can fail before any navigation event.
