@@ -218,7 +218,13 @@ func (g *GitOps) ApplyGit(ctx context.Context, token string, c GitChange) (strin
 	locker := &s.locker
 	switch c.Kind {
 	case "checkout", "merge", "pull":
-		err = gitops.OperateBranch(ctx, dir, locker, c.Kind, c.Ref, v.branch, v.upstream)
+		err = gitops.OperateBranchChecked(ctx, dir, locker, c.Kind, c.Ref, v.branch, v.upstream, func() error {
+			fresh, db, e := g.target(ctx, v.scope, b.ProjectID, b.DirectoryID, path)
+			if e != nil || db != store || fresh.target != b {
+				return staleGit
+			}
+			return gitops.VerifyOrigin(ctx, path, "pull", v.branch)
+		})
 	case "checkout-remote":
 		err = gitops.CheckoutRemoteBranch(ctx, dir, locker, c.Ref)
 	case "delete":
@@ -272,9 +278,13 @@ func (g *GitOps) CheckConflict(ctx context.Context, token, branch string) (railm
 	if !ok {
 		return railmark.GitConflictCheck{}, staleGit
 	}
-	curr, store, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)
+	curr, _, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)
 	if err != nil || curr.target != v.target {
 		return railmark.GitConflictCheck{}, staleGit
 	}
-	return store.CheckMergeConflict(ctx, v.target.DirectoryID, branch, v.base)
+	hash, e := gitops.ReviewHash(ctx, v.path)
+	if e != nil || hash != v.hash {
+		return railmark.GitConflictCheck{}, staleGit
+	}
+	return gitops.CheckMergeConflict(ctx, railmark.Directory{ID: v.target.DirectoryID, Path: v.path}, branch, v.base), nil
 }

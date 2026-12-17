@@ -4,10 +4,11 @@ import { resetChecks } from './git-checks'
 import { create } from 'zustand'
 import type { Delivery } from './mygo'
 import { isLocalGitAvailable } from './workspace-adapter'
-type GitBatchFetchResult = {directoryId:number;error:string}
 import { Tracker } from './mygo-tracker'
 import { readableError } from './utils'
 import type { DeliveryGit } from './mygo-tracker'
+
+type GitBatchFetchResult = { directoryId: number; error: string }
 
 interface DeliveryGitState {
   versions: Partial<Record<number, DeliveryGit[]>>
@@ -29,7 +30,7 @@ export async function loadDeliveryGit(versionId: number): Promise<DeliveryGit[]>
   try {
     const values = await Tracker.deliveryGit(versionId)
     if (latest.get(versionId) === current) {
-      useDeliveryGit.setState(state => ({
+      useDeliveryGit.setState((state) => ({
         versions: { ...state.versions, [versionId]: values },
         reloadErrors: withoutVersion(state.reloadErrors, versionId),
       }))
@@ -37,7 +38,7 @@ export async function loadDeliveryGit(versionId: number): Promise<DeliveryGit[]>
     return values
   } catch (error) {
     if (latest.get(versionId) === current) {
-      useDeliveryGit.setState(state => ({
+      useDeliveryGit.setState((state) => ({
         reloadErrors: { ...state.reloadErrors, [versionId]: readableError(error) },
       }))
     }
@@ -59,12 +60,12 @@ export function refreshCachedDeliveryGit(): void {
 }
 
 export function recordFetch(directoryId: number, error: string): void {
-  useDeliveryGit.setState(state => ({ fetchErrors: { ...state.fetchErrors, [directoryId]: error || undefined } }))
+  useDeliveryGit.setState((state) => ({ fetchErrors: { ...state.fetchErrors, [directoryId]: error || undefined } }))
   refreshCachedDeliveryGit()
 }
 
 export function recordBatchFetch(results: GitBatchFetchResult[]): void {
-  useDeliveryGit.setState(state => {
+  useDeliveryGit.setState((state) => {
     const fetchErrors = { ...state.fetchErrors }
     for (const item of results) {
       fetchErrors[item.directoryId] = item.error || undefined
@@ -74,12 +75,19 @@ export function recordBatchFetch(results: GitBatchFetchResult[]): void {
   refreshCachedDeliveryGit()
 }
 
-export function findDeliveryGit(values: DeliveryGit[] | undefined, requirementId: number, delivery: Delivery): DeliveryGit | undefined {
-  return values?.find(item => item.requirementId === requirementId && item.directoryId === delivery.directoryId && item.group === delivery.group)
+export function findDeliveryGit(
+  values: DeliveryGit[] | undefined,
+  requirementId: number,
+  delivery: Delivery,
+): DeliveryGit | undefined {
+  return values?.find(
+    (item) =>
+      item.requirementId === requirementId && item.directoryId === delivery.directoryId && item.group === delivery.group,
+  )
 }
 
 export function unmergedDeliveries(values: DeliveryGit[] | undefined): number {
-  return values?.filter(item => item.unmergedBase && item.unmergedCount > 0).length ?? 0
+  return values?.filter((item) => item.unmergedBase && item.unmergedCount > 0).length ?? 0
 }
 
 export const notGitRepository = '该目录没有可读取的 Git 仓库'

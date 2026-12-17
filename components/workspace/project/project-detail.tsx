@@ -4,6 +4,7 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { ChevronRight, FolderGit2, FolderMinus, FolderPlus, GitBranch, Globe, Layers, SlidersHorizontal, Tag, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useGitChecks } from '../../../lib/git-checks'
 import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
@@ -43,6 +44,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
     req => req.versionId)
   const totalLinked = [...associations.values()].reduce((sum, list) => sum + list.length, 0)
   const localGit = isLocalGitAvailable()
+  const activeBranch=useGitChecks(s=>s.checks[project.directories[0]?.id]?.status.branch)
   const cloudBridgeAvailable = isDesktopRuntime() && isCloudWorkspaceActive()
   const [removing, setRemoving] = useState<RemoveTarget>()
   const opener = useRef<HTMLElement | null>(null)
@@ -105,7 +107,7 @@ export function ProjectDetail(props: ProjectDetailProps) {
                         {dir.path}
                       </ItemTitle>
                       {cloudBridgeAvailable && project.gitBinding?.match &&
-                        <ItemDescription className="text-xs text-muted wrap-anywhere">当前分支 · {project.gitBinding.match.branch||'未检出'}</ItemDescription>}
+                        <ItemDescription className="text-xs text-muted wrap-anywhere">当前分支 · {(activeBranch??project.gitBinding.match.branch)||'未检出'}</ItemDescription>}
                       {dir.remote && dir.path!==dir.remote && !cloudBridgeAvailable && (
                         <ItemDescription className="flex items-start gap-1.5 select-text font-mono text-xs leading-5 text-muted [overflow-wrap:anywhere]">
                           <Globe aria-hidden="true" className="mt-1 size-3 shrink-0" />
