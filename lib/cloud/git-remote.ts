@@ -4,7 +4,7 @@ function parseRemote(value: string) {
   if (!raw || /[\s\\\x00-\x1f]/.test(raw) || /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(raw)) return
   const scp = !raw.includes('://') && raw.match(/^(?:([^@:/]+)@)?(\[[\da-f:]+\]|[^@:/?#]+):\/?([^/?#][^?#]*)/i)
   try {
-    if (scp && scp[2].length === 1) return
+    if (scp && (scp[2].length === 1 || scp[3].includes('@') || /^(?:https?|ssh|file)$/i.test(scp[2]))) return
     const url = new URL(scp ? 'ssh://' + scp[2] + '/' + scp[3] : raw)
     if (!['http:', 'https:', 'ssh:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) return
     if (!scp && !/^(https?|ssh):\/\/[^/]/i.test(raw)) return
@@ -17,9 +17,11 @@ function parseRemote(value: string) {
     if (!path || path === '/') return
     const display = scp ? (git ? 'git@' : '') + host + ':' + url.pathname.slice(1) : url.href
     // Only GitHub explicitly treats owner and repository case as interchangeable.
-    const key = host + (host === 'github.com' ? path.toLowerCase() : path)
+    const key = (url.port ? url.protocol + '//' : '') + host + (host === 'github.com' ? path.toLowerCase() : path)
     return { key, display }
-  } catch { return }
+  } catch {
+    return
+  }
 }
 
 export const normalizeGitRemote = (value: string) => parseRemote(value)?.key ?? ''
