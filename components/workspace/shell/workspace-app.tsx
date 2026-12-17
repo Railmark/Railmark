@@ -26,6 +26,7 @@ import { WorkspaceContent } from './workspace-content'
 import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
 import { WorkspaceSettingsPage } from './workspace-settings-page'
+import { Messages } from '../discussion/messages'
 import { WorkspaceToolbar } from './workspace-toolbar'
 
 import { generation, scopeKey } from '../../../lib/cloud/scope'
@@ -165,6 +166,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
           <div className={styles.canvasIsland}>
             <WorkspaceToolbar
+              messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={breadcrumb}
               context={settingsOpen ? '工作区设置' : context}
               details={!settingsOpen && view === 'requirement'}

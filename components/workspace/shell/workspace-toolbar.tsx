@@ -13,9 +13,10 @@ import styles from './shell.module.scss'
 import { settingsRoute, settingsTriggerId } from './use-ai-settings-route'
 
 export function WorkspaceToolbar({
-  area, context, details, onHome, onContext, onSearch, loaded,
+  messages, area, context, details, onHome, onContext, onSearch, loaded,
   settingsOpen, onSettings,
 }: {
+  messages?: ReactNode
   area?: string
   context?: string
   details: boolean
@@ -70,6 +71,7 @@ export function WorkspaceToolbar({
           <span className="hidden sm:inline">搜索或命令</span>
           <Kbd className="hidden text-[11px] sm:inline-flex">⌘K</Kbd>
         </Button>
+        {messages}
         <SettingsLink id={settingsTriggerId} href={settingsRoute} label="工作区设置 (⌘,)" open={settingsOpen} onToggle={onSettings}>
           <Settings aria-hidden="true" />
         </SettingsLink>

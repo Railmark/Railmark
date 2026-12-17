@@ -35,7 +35,19 @@ func TestDiscussion(t *testing.T) {
 	if err != nil || json.Unmarshal([]byte(rows), &comments) != nil || len(comments) != 1 || comments[0]["authorName"] != "本地记录" {
 		t.Fatal(err, rows)
 	}
+	reply := `{"id":"51bbad15-c3c5-4419-a7e0-1be297aab329","body":"回复","replyTo":"51bbad15-c3c5-4419-a7e0-1be297aab328"}`
+	rows, err = s.Discussion(ctx, id, reply)
+	if err != nil || json.Unmarshal([]byte(rows), &comments) != nil || len(comments) != 2 || comments[1]["rootId"] != comments[0]["id"] {
+		t.Fatal(rows, err)
+	}
 	after, _ := s.Workspace(ctx)
+	other, err := s.SaveRequirement(ctx, SaveRequirementInput{Title: "隔离", State: "todo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Discussion(ctx, other, reply); err == nil {
+		t.Fatal("cross requirement reply")
+	}
 	if before.Requirements[0].Revision != after.Requirements[0].Revision {
 		t.Fatal("comment changed revision")
 	}

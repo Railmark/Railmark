@@ -3,10 +3,13 @@ import { scopeKey } from '../cloud/scope'
 export interface Message {
   id: string
   body: string
+  replyTo?: string
+  mentions?: number[]
 }
 
 export interface Comment extends Message {
   requirementId: number
+  rootId: string
   authorId: number
   authorName: string
   createdAt: string

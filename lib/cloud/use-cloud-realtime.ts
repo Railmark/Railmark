@@ -7,6 +7,7 @@ import { getSupabase } from './supabase-client'
 import { useTeamStore } from './team-store'
 import { generation, scopeKey } from './scope'
 import { loadLocalTeamSnapshot, sliceLocalSnapshot } from './local-team-store'
+import { DISCUSSION_CHANGED, INBOX_CHANGED } from '../discussion/inbox'
 import { scheduleRefresh } from './refresh'
 
 export const CLOUD_LOGS_EVENT = 'railmark:cloud-logs-updated'
@@ -84,7 +85,13 @@ export function useCloudRealtime(): void {
       const requirementId = Number((payload.new as { requirement_id?: number }).requirement_id)
       if (requirementId) window.dispatchEvent(new CustomEvent(CLOUD_LOGS_EVENT, { detail: { requirementId } }))
     })
+    const comments = scheduleRefresh(()=>{ if(valid()) window.dispatchEvent(new Event(DISCUSSION_CHANGED)) })
+    const inbox = scheduleRefresh(()=>{ if(valid()) window.dispatchEvent(new Event(INBOX_CHANGED)) })
+    channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'requirement_comments',filter},comments.notify)
+    channel.on('postgres_changes',{event:'*',schema:'public',table:'discussion_notifications',filter},inbox.notify)
     const sync = () => {
+      comments.notify()
+      inbox.notify()
       if (valid()) team.notify()
     }
     const offline = () => {
@@ -105,6 +112,8 @@ export function useCloudRealtime(): void {
       active = false
       workspace.cancel()
       team.cancel()
+      comments.cancel()
+      inbox.cancel()
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', sync)
       window.removeEventListener('focus', sync)
