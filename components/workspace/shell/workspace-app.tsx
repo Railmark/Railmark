@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { useCloudRealtime } from '../../../lib/cloud/use-cloud-realtime'
@@ -189,7 +189,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             )}
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
-              <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]' }}
+              <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]',
+                style: { '--scroll-shadow-size': 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   data={data} error={teamError || error} actionError={actionError} view={view} activeDirection={activeDirection}
