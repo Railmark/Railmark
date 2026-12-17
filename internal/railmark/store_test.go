@@ -47,7 +47,7 @@ func TestAppearancePreferencePersists(t *testing.T) {
 	}
 }
 
-func TestSaveRequirementNeedsExistingDirectoryAndPreservesHistory(t *testing.T) {
+func TestSaveRequirementValidatesLinkedDirectoriesAndPreservesHistory(t *testing.T) {
 	ctx := t.Context()
 	dbPath := filepath.Join(t.TempDir(), "railmark.sqlite3")
 	store, err := Open(dbPath)
@@ -69,9 +69,6 @@ func TestSaveRequirementNeedsExistingDirectoryAndPreservesHistory(t *testing.T) 
 	}
 
 	input := SaveRequirementInput{VersionID: first, Title: "新增异常原因", State: "todo"}
-	if _, err := store.SaveRequirement(ctx, input); err == nil {
-		t.Fatal("saved a requirement without a local directory")
-	}
 	preview, err := store.PreviewDirectory(ctx, t.TempDir())
 	if err != nil {
 		t.Fatalf("previewing the first local directory: %v", err)
@@ -101,6 +98,11 @@ func TestSaveRequirementNeedsExistingDirectoryAndPreservesHistory(t *testing.T) 
 		t.Fatal(err)
 	}
 	input.ID = id
+	data, err = store.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input.Revision = data.Requirements[0].Revision
 	input.State = "in_progress"
 	input.Projects[0].Branch = "feature-5.27.0/order"
 	if _, err := store.SaveRequirement(ctx, input); err != nil {

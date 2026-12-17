@@ -18,7 +18,7 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
   const { user, teams, activeTeamId, squads, actors, workflows, saveSquad, removeSquad } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
-  const humans = actors.filter(a => a.kind === 'human')
+  const humans = actors.filter(a => a.kind === 'human' && a.enabled)
   const bots = actors.filter(a => a.kind === 'bot')
   const myActor = findCurrentUserActor(actors, user?.id)
   const visibleSquads = isAdmin
@@ -77,7 +77,7 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
     : `已加入 ${visibleSquads.length} 个小团队`
 
   return (
-    <section aria-labelledby="team-squads-title" className="@container rm-enter space-y-5">
+    <section aria-labelledby="team-squads-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-squads-title"
         title="小团队"

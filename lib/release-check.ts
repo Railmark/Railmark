@@ -1,6 +1,6 @@
 import { loadDeliveryGit, unmergedDeliveries } from './delivery-git'
 import { beginGitCheck, publishGitChecks } from './git-checks'
-import { Desk } from './mygo'
+import { GitOps } from './mygo-git'
 import type { Requirement } from './mygo'
 import { readableError } from './utils'
 import { isLocalGitAvailable } from './workspace-adapter'
@@ -20,14 +20,14 @@ export interface ReleaseFacts {
 // 发布前核对：Git 数字只读本地已有记录（git status 和远程跟踪分支），不访问远端。
 export async function checkRelease(versionId: number, requirements: Requirement[]): Promise<ReleaseFacts> {
   const facts: ReleaseFacts = {
-    unfinished: requirements.filter(item => item.state !== 'done').length,
+    unfinished: requirements.filter(item => item.state !== 'done' && item.state !== 'canceled').length,
     doneButUndelivered: requirements.filter(item => item.state === 'done' && item.projects.some(link => link.state !== 'done')).length,
     gitIssues: 0, unmerged: 0, gitError: '', fetchedAt: '', neverFetched: false,
   }
-  if (!isLocalGitAvailable() || !requirements.some(item => item.projects.length)) return facts
+  if (!isLocalGitAvailable() || !requirements.some(item => item.projects.some(link => link.directoryId > 0))) return facts
   try {
     const order = beginGitCheck()
-    const [snapshots, deliveries] = await Promise.all([Desk.gitOverview(versionId), loadDeliveryGit(versionId)])
+    const [snapshots, deliveries] = await Promise.all([GitOps.gitOverview(versionId), loadDeliveryGit(versionId)])
     publishGitChecks(order, snapshots)
     const issueProjects = new Set<number>()
     for (const item of requirements) {

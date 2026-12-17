@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS directories_remote ON directories(remote);
 
 CREATE TABLE IF NOT EXISTS requirements (
     id INTEGER PRIMARY KEY,
-    version_id INTEGER NOT NULL REFERENCES versions(id),
+    version_id INTEGER REFERENCES versions(id),
     title TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical')),
     direction TEXT NOT NULL DEFAULT '',
@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS requirements (
     assignee TEXT NOT NULL DEFAULT '',
     labels TEXT NOT NULL DEFAULT '[]',
     sort_order INTEGER NOT NULL DEFAULT 0,
+    squad_id INTEGER NOT NULL DEFAULT 0,
+    workflow_id INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
 );
 
@@ -61,7 +63,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
     requirement_id INTEGER NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
     directory_id INTEGER NOT NULL REFERENCES directories(id),
     group_name TEXT NOT NULL CHECK (group_name IN ('frontend', 'backend')),
-    state TEXT NOT NULL CHECK (state IN ('todo', 'in_progress', 'testing', 'done')),
+    state TEXT NOT NULL CHECK (state IN ('backlog', 'todo', 'in_progress', 'in_review', 'testing', 'done', 'canceled')),
     branch TEXT NOT NULL DEFAULT '',
     base_branch TEXT NOT NULL DEFAULT '',
     push_target TEXT NOT NULL DEFAULT '',
@@ -71,7 +73,7 @@ CREATE TABLE IF NOT EXISTS deliveries (
 CREATE TABLE IF NOT EXISTS logs (
     id INTEGER PRIMARY KEY,
     requirement_id INTEGER NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('system', 'note')),
+    kind TEXT NOT NULL CHECK (kind IN ('system', 'note', 'bot')),
     text TEXT NOT NULL,
     created_at TEXT NOT NULL
 );

@@ -1,4 +1,4 @@
-import type { GitBranch, GitHistory, GitSnapshot } from '../../../lib/mygo'
+import type { GitBranch, GitHistory, GitSnapshot } from '../../../lib/mygo-git'
 import type { GitCommitGroup } from './git-commits'
 
 function stripBranchPrefix(value: string): string {

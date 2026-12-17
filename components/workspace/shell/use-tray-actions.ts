@@ -25,8 +25,8 @@ function currentVersionId(): number {
 
 function runTrayAction(action: string, handlers: TrayActions): void {
   const id = currentVersionId();
-  // 没有版本，或有编辑面板、弹窗打开时不动作，避免叠在未保存的编辑上。
-  if (!id || handlers.editorOpen || document.querySelector('[role=dialog], [role=alertdialog]')) return;
+  // 空工作区也可新建待排期需求。
+  if ((!id && action === openCurrentVersion) || handlers.editorOpen || document.querySelector('[role=dialog], [role=alertdialog]')) return;
   if (action !== openCurrentVersion && action !== newRequirement) return;
   handlers.showWorkspace(() => {
     if (action === openCurrentVersion) {

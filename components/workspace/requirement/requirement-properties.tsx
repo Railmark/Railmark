@@ -1,8 +1,11 @@
 'use client'
 
-import { Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
 import { useState } from 'react'
+import { priorityLabel } from '../../../lib/constants'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement, Version } from '../../../lib/mygo'
+import { displayDate } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
@@ -13,70 +16,98 @@ import { DirectionPicker } from '../shared/direction-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityPicker } from '../shared/priority-picker'
 import { SectionHeader } from '../shared/section-header'
-import { RequirementCategory } from '../shared/status'
+import { SquadPicker } from '../shared/squad-picker'
+import { RequirementCategory, Status } from '../shared/status'
 import { useAsyncAction } from '../shared/use-async-action'
 import styles from './requirement-detail.module.scss'
 
-export function RequirementProperties({ requirement, version }: {
+export function RequirementProperties({ requirement, version, editing, onEdit }: {
   requirement: Requirement
   version?: Version
+  editing?: boolean
+  onEdit?: () => void
 }) {
-  const updateMeta = useWorkspace(state => state.updateRequirementMeta)
+  const squads = useTeamStore(state => state.squads)
+  const edit = useWorkspace(s => s.saveRequirementEdit)
+  const actors = useTeamStore(s => s.actors)
+  const display = (id?: number) => id ? (actors.find(a => a.id === id)?.displayName ?? '待核对') + ' #' + id : '未指定'
+  const assigned = actors.find(a => a.id === requirement.assigneeActorId && a.kind === 'human')
   const [newLabel, setNewLabel] = useState('')
   const [addingLabel, setAddingLabel] = useState(false)
   const { busy, error, run } = useAsyncAction()
 
-  function saveMeta(nextAssignee: string, nextLabels: string[]): void {
-    void run(() => updateMeta(requirement.id, {
-      priority: requirement.priority || 'none',
-      assignee: nextAssignee,
-      labels: nextLabels,
-    }))
+  const locked = !!editing || version?.state === 'released'
+  function save(changes: Parameters<typeof edit>[1]) {
+    return run(async () => { await edit(requirement.id, { ...changes, revision: requirement.revision }) })
   }
 
-  function addLabel(): void {
+  async function addLabel() {
     const clean = newLabel.trim()
     if (!clean || busy) return
     const current = requirement.labels ?? []
+    if (!current.includes(clean) && !await save({ labels: [...current, clean] })) return
     setNewLabel('')
     setAddingLabel(false)
-    if (current.includes(clean)) return
-    saveMeta(requirement.assignee ?? '', [...current, clean])
   }
 
   function removeLabel(label: string): void {
-    if (busy) return
-    saveMeta(requirement.assignee ?? '', (requirement.labels ?? []).filter(item => item !== label))
+    void save({ labels: requirement.labels.filter(item => item !== label) })
   }
 
   return (
     <section aria-label="需求属性" className="space-y-3 pb-3">
-      <SectionHeader title="属性" icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
+      <SectionHeader title="属性" actions={onEdit && (
+        <Button type="button" size="xs" variant="ghost" disabled={busy || locked} onClick={onEdit}>
+          <Pencil />编辑属性
+        </Button>
+      )} icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
       <dl className={styles.propertyGrid}>
         <dt className="text-muted">状态</dt>
         <dd className="min-w-0">
-          <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />
+          {locked ? <Status state={requirement.state} />
+            : <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />}
         </dd>
         <dt className="text-muted">优先级</dt>
         <dd className="min-w-0">
-          <PriorityPicker requirement={requirement} className="h-auto px-1 py-0.5" />
+          {locked ? priorityLabel(requirement.priority)
+            : <PriorityPicker requirement={requirement} className="h-auto px-1 py-0.5" />}
         </dd>
-        <dt className="text-muted">负责人</dt>
-        <dd className="min-w-0">
-          <ActorPicker value={requirement.assignee ?? ''} disabled={busy}
-            onChange={next => saveMeta(next, requirement.labels ?? [])} />
-        </dd>
-        {version && (
+        {squads.length > 0 && (
           <>
-            <dt className="text-muted">版本</dt>
-            <dd className="truncate font-mono">{version.name}</dd>
+            <dt className="text-muted">归属小队</dt>
+            <dd className="min-w-0">
+              <SquadPicker
+                value={requirement.squadId ?? 0}
+                disabled={busy || locked}
+                onChange={squadId => void save({ squadId })}
+              />
+            </dd>
           </>
         )}
+        <dt className="text-muted">负责人</dt>
+        <dd className="min-w-0">
+          <ActorPicker actorId={requirement.assigneeActorId} value={requirement.assignee ?? ''} squadId={requirement.squadId ?? 0} disabled={busy || locked}
+            onChange={(assignee, assigneeActorId) => void save({ assignee, assigneeActorId })} />
+          {requirement.assignee && !requirement.assigneeActorId && <p className="text-xs text-warning">待认领关联</p>}
+        </dd>
+        {!requirement.parentId && <>
+          <dt className="text-muted">产品确认人</dt>
+          <dd className="truncate">{display(requirement.productActorId)}</dd>
+          <dt className="text-muted">研发接收人</dt>
+          <dd className="truncate">{display(requirement.engineerId || assigned?.id)}</dd>
+        </>}
+        <dt className="text-muted">版本</dt>
+        <dd className="truncate">{version?.name ?? (requirement.versionId ? '待核对' : '待排期')}</dd>
+        <dt className="text-muted">计划日</dt>
+        <dd className="min-w-0">
+          <Input type="date" aria-label="计划日" className="h-7 w-full min-w-0 text-xs" value={requirement.plannedDate || ''}
+            disabled={busy || locked} onChange={e => void save({ plannedDate: e.target.value })} />
+        </dd>
         <dt className="text-muted">类型</dt>
         <dd><RequirementCategory category={requirement.category} /></dd>
         <dt className="text-muted">业务线</dt>
         <dd className="min-w-0">
-          <DirectionPicker requirement={requirement} />
+          {locked ? requirement.direction || '未归属' : <DirectionPicker requirement={requirement} />}
         </dd>
         <dt className="self-start pt-1.5 text-muted">标签</dt>
         <dd className="space-y-1.5">
@@ -85,8 +116,8 @@ export function RequirementProperties({ requirement, version }: {
               {requirement.labels.map(label => (
                 <Badge key={label} variant="outline" className="gap-1 pe-1 text-xs font-normal">
                   <span>{label}</span>
-                  <button type="button" aria-label={`移除标签 ${label}`} disabled={busy}
-                    className="rounded-sm text-muted hover:text-foreground"
+                  <button type="button" aria-label={`移除标签 ${label}`} disabled={busy || locked}
+                    className="relative inline-flex size-4.5 items-center justify-center rounded-full text-muted transition-colors hover:bg-default/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-1"
                     onClick={() => removeLabel(label)}>
                     <X aria-hidden="true" className="size-3" />
                   </button>
@@ -96,7 +127,7 @@ export function RequirementProperties({ requirement, version }: {
           )}
           {addingLabel ? (
             <div className="flex items-center gap-1">
-              <Input autoFocus aria-label="添加标签" placeholder="输入标签，回车确认…" value={newLabel} disabled={busy || requirement.labels.length >= 8}
+              <Input autoFocus aria-label="添加标签" placeholder="输入标签，回车确认…" value={newLabel} disabled={busy || locked || requirement.labels.length >= 8}
                 className="flex-1 text-xs"
                 onChange={event => setNewLabel(event.target.value)}
                 onBlur={() => {
@@ -112,13 +143,13 @@ export function RequirementProperties({ requirement, version }: {
                   }
                 }} />
               <Button type="button" size="icon-xs" variant="outline" aria-label="确认添加标签"
-                disabled={busy || !newLabel.trim() || requirement.labels.length >= 8} onClick={addLabel}>
+                disabled={busy || locked || !newLabel.trim() || requirement.labels.length >= 8} onClick={addLabel}>
                 <Plus aria-hidden="true" />
               </Button>
             </div>
           ) : (
             requirement.labels.length < 8 && (
-              <Button type="button" size="xs" variant="ghost" disabled={busy}
+              <Button type="button" size="xs" variant="ghost" disabled={busy || locked}
                 className="-ms-1.5 h-6 gap-1 px-1.5 text-xs text-muted hover:text-foreground"
                 onClick={() => setAddingLabel(true)}>
                 <Plus aria-hidden="true" className="size-3" />
@@ -127,6 +158,8 @@ export function RequirementProperties({ requirement, version }: {
             )
           )}
         </dd>
+        <dt className="text-muted">更新时间</dt>
+        <dd><time className="text-xs tabular-nums text-muted" dateTime={requirement.updatedAt}>{displayDate(requirement.updatedAt, 'time')}</time></dd>
       </dl>
       <ErrorLine message={error} />
     </section>

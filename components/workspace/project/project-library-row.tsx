@@ -17,7 +17,7 @@ export interface ProjectActiveStat {
 }
 
 const GROUP_LABEL: Record<string, string> = { frontend: '前端', backend: '后端', docs: '文档' }
-const ROW_GRID = 'md:grid md:grid-cols-[minmax(12rem,1.4fr)_minmax(11rem,1.2fr)_minmax(11rem,1.2fr)_8.5rem] md:items-center md:gap-3'
+const ROW_GRID = '@min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(12rem,1.4fr)_minmax(11rem,1.2fr)_minmax(11rem,1.2fr)_8.5rem] @min-[44rem]:items-center @min-[44rem]:gap-3'
 
 export function ProjectTableHeader() {
   return (
@@ -65,7 +65,7 @@ export function ProjectRow({ project, count, activeStat, directions = [], parent
         </div>
       </div>
 
-      <div className="hidden min-w-0 flex-wrap items-center gap-1.5 md:flex">
+      <div className="hidden min-w-0 flex-wrap items-center gap-1.5 @min-[44rem]:flex">
         {project.defaultBaseBranch && (
           <Chip size="sm" variant="secondary" className="shrink-0 gap-1">
             <GitBranch aria-hidden="true" className="size-3 text-muted" />
@@ -84,7 +84,7 @@ export function ProjectRow({ project, count, activeStat, directions = [], parent
         )}
       </div>
 
-      <div className="hidden min-w-0 items-center gap-2 md:flex">
+      <div className="hidden min-w-0 items-center gap-2 @min-[44rem]:flex">
         {activeStat ? (
           <>
             <Chip size="sm" variant="soft" color="accent" className="min-w-0 max-w-44 xl:max-w-64">

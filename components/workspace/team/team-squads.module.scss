@@ -74,19 +74,6 @@
   gap: 0.125rem;
 }
 
-@media (hover: hover) {
-  .cardActions {
-    opacity: 0.9;
-    transition: opacity var(--dur-micro) var(--ease-workspace);
-  }
-
-  .squadCard:hover .cardActions,
-  .squadCard:focus-within .cardActions,
-  .cardActions[data-busy='true'] {
-    opacity: 1;
-  }
-}
-
 .rosterSurface {
   background: var(--surface-secondary);
   border: 0;
@@ -145,17 +132,24 @@
 }
 
 .chipRemove {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
   border-radius: 9999px;
   color: var(--muted);
   cursor: pointer;
   transition:
     background-color var(--dur-micro) var(--ease-workspace),
     color var(--dur-micro) var(--ease-workspace);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
 
   &:hover {
     background: color-mix(in oklab, var(--foreground) 10%, transparent);

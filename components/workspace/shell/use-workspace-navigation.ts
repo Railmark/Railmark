@@ -30,7 +30,7 @@ function locationKey(location: Location): string {
 
 function canReturn(location: Location, data: Workspace | null): boolean {
   switch (location.view) {
-    case 'version': return !!data?.versions.some(item => item.id === location.id)
+    case 'version': return !location.id || !!data?.versions.some(item => item.id === location.id)
     case 'project': return !!data?.projects.some(item => item.id === location.id)
     case 'requirement': return !!data?.requirements.some(item => item.id === location.id)
     default: return true
@@ -141,6 +141,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       if (!backEntry) {
         setRoute(undefined)
         if (view === 'project') store.openProjects()
+        else if (!versionId) store.openVersion(0)
         else if (store.data?.versions.some(item => item.id === versionId)) store.openVersion(versionId)
         else store.openDashboard()
         return
@@ -193,7 +194,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     : target?.view === 'team-bots' ? '返回 Bot 机器'
     : target?.view === 'team-workflow' ? '返回编排流'
     : target?.view === 'version'
-      ? `返回 ${data?.versions.find(item => item.id === target.id)?.name ?? '版本'}`
+      ? !target.id ? '返回 需求池' : `返回 ${data?.versions.find(item => item.id === target.id)?.name ?? '版本'}`
       : view === 'project' && !target ? '返回本地项目' : '返回版本'
 
   return {

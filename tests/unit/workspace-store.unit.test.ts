@@ -38,3 +38,23 @@ describe('useWorkspace team sub-view navigation', () => {
     expect(state.lastTeamView).toBe('team-workflow')
   })
 })
+
+import { vi } from 'vitest'
+import { WorkspaceAdapter } from '../../lib/workspace-adapter'
+import { useTeamStore } from '../../lib/cloud/team-store'
+
+it('late reads and queued writes from A never replace the error in B', async () => {
+  const a = Promise.withResolvers<Awaited<ReturnType<typeof WorkspaceAdapter.loadWorkspace>>>()
+  const read = vi.spyOn(WorkspaceAdapter, 'loadWorkspace').mockReturnValueOnce(a.promise).mockRejectedValueOnce(new Error('B 请求失败'))
+  const write = vi.spyOn(WorkspaceAdapter, 'setProjectGrouping')
+  const loading = useWorkspace.getState().reload().catch(() => {})
+  await Promise.resolve()
+  const queued = useWorkspace.getState().setProjectGrouping(true).catch(() => {})
+  useTeamStore.setState({ activeTeamId: 22 })
+  const next = useWorkspace.getState().reload().catch(() => {})
+  a.resolve({ versions: [], requirements: [], projects: [], lastVersionId: 42, versionSortMode: '', projectGrouping: false })
+  await Promise.all([loading, queued, next])
+  expect(read).toHaveBeenCalledTimes(2)
+  expect(write).not.toHaveBeenCalled()
+  expect(useWorkspace.getState()).toMatchObject({ data: null, error: 'B 请求失败', versionId: 0 })
+})

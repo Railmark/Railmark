@@ -1,5 +1,8 @@
 'use client'
 
+import { useWorkspace } from '../../lib/workspace-store'
+import { impact } from '../../lib/planning/lifecycle'
+import { Checkbox } from '@heroui/react/checkbox'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Version } from '../../lib/mygo'
@@ -25,6 +28,12 @@ export function VersionEditor({ version, onClose, onSaved }: {
   const [draft, setDraft] = useState(version ?? blankVersion)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [base] = useState(useWorkspace.getState().data)
+  const [adjust, setAdjust] = useState('')
+  const affected = base && version && (draft.startDate !== version.startDate || draft.releaseDate !== version.releaseDate)
+    ? impact(base,draft) : undefined
+  const dates = draft.startDate + '/' + draft.releaseDate
+  const needsAdjust = !!affected && !!(affected.assignments.length || affected.issues.length)
   const [release, setRelease] = useState<(confirmed: boolean) => void>()
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +46,11 @@ export function VersionEditor({ version, onClose, onSaved }: {
         const confirmed = await new Promise<boolean>(resolve => setRelease(() => resolve))
         setRelease(undefined)
         if (!confirmed) return
+      }
+      if (needsAdjust && adjust !== dates) throw new Error('请核对越界的需求和人员安排')
+      if (draft.id) {
+        await WorkspaceAdapter.plan({kind:'version',version:draft,adjust:adjust === dates},base?.planning?.revision ?? 0)
+        return () => onSaved(draft.id)
       }
       const id = await WorkspaceAdapter.saveVersion(draft)
       return () => onSaved(id)
@@ -81,6 +95,19 @@ export function VersionEditor({ version, onClose, onSaved }: {
               onChange={releaseDate => setDraft({ ...draft, releaseDate })} />
           </Field>
         </div>
+        {needsAdjust && (
+          <div className="space-y-2 text-xs">
+            <p className="font-medium">超出新版本日期</p>
+            {affected.issues.map(r => <p key={r.id}>{r.key} · {r.title} · {r.plannedDate}</p>)}
+            {affected.assignments.map(a => <p key={a.id}>成员 #{a.actorId} · {a.startDate} 至 {a.endDate} · {a.percent}%</p>)}
+            <Checkbox isSelected={adjust === dates} onChange={checked => setAdjust(checked ? dates : '')}>
+              <Checkbox.Content className="gap-2">
+                <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                <span>将越界日期收至最近的版本边界，完全不相交的安排需先手动处理</span>
+              </Checkbox.Content>
+            </Checkbox>
+          </div>
+        )}
       </FieldGroup>
       <Field id="version-description" label="版本备注" hint="选填" description="展示在版本工作台和版本详情中。">
         <Textarea id="version-description" rows={4} className="resize-none" aria-describedby="version-description-description"

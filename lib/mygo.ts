@@ -33,67 +33,6 @@ export interface DirectoryPreview {
   directoryId: number;
 }
 
-export interface GitBranch {
-  ref: string;
-  name: string;
-  remote: boolean;
-}
-
-export interface GitCommit {
-  hash: string;
-  fullHash: string;
-  date: string;
-  author: string;
-  subject: string;
-  body: string;
-  parents: string;
-}
-
-export interface GitComparison {
-  base: string;
-  baseLabel: string;
-  commits: GitCommit[];
-  more: boolean;
-  issue: string;
-}
-
-export interface GitHistory {
-  head: string;
-  commits: GitCommit[];
-  more: boolean;
-  comparison?: GitComparison;
-}
-
-export interface GitSnapshot {
-  directoryId: number;
-  checkedAt: string;
-  issue: string;
-  branch: string;
-  head: string;
-  upstream: string;
-  pushTarget: string;
-  trackingKnown: boolean;
-  ahead: number;
-  behind: number;
-  staged: number;
-  unstaged: number;
-  untracked: number;
-  conflicted: number;
-  inProgressOp: string;
-  stashCount: number;
-  remote: string;
-  baseIssue: string;
-  commits: GitCommit[];
-  moreCommits: boolean;
-  historyIssue: string;
-  releaseCommits: GitCommit[];
-  releaseBase: string;
-  moreRelease: boolean;
-  branches: GitBranch[];
-  branchesIssue: string;
-  fetchError: string;
-}
-
 export interface LogEntry {
   id: number;
   kind: string;
@@ -125,6 +64,12 @@ export interface ProjectLink {
 }
 
 export interface Requirement {
+  businessLineId?: number;
+  assigneeActorId?: number;
+  engineerId?: number;
+  productActorId?: number;
+  plannedDate?: string;
+  revision?: number;
   id: number;
   versionId: number;
   key: string;
@@ -137,6 +82,8 @@ export interface Requirement {
   assignee: string;
   labels: string[];
   sortOrder: number;
+  squadId: number;
+  workflowId: number;
   background: string;
   implementation: string;
   scope: string;
@@ -148,6 +95,12 @@ export interface Requirement {
 }
 
 export interface SaveRequirementInput {
+  businessLineId?: number;
+  assigneeActorId?: number;
+  engineerId?: number;
+  productActorId?: number;
+  plannedDate?: string;
+  revision?: number;
   id: number;
   versionId: number;
   parentId: number;
@@ -158,6 +111,8 @@ export interface SaveRequirementInput {
   priority: string;
   assignee: string;
   labels: string[];
+  squadId: number;
+  workflowId: number;
   background: string;
   implementation: string;
   scope: string;
@@ -167,6 +122,8 @@ export interface SaveRequirementInput {
 }
 
 export interface Version {
+  ownerId?: number;
+  revision?: number;
   id: number;
   name: string;
   state: string;
@@ -201,26 +158,17 @@ export const Desk = {
   appearance(): Promise<string> {
     return call("Desk.Appearance");
   },
+  commitPlanning(teamID: number, body: string): Promise<void> {
+    return call("Desk.CommitPlanning", teamID, body);
+  },
   copyText(value: string): Promise<void> {
     return call("Desk.CopyText", value);
   },
   deleteVersion(id: number, name: string, requirementCount: number): Promise<Workspace> {
     return call("Desk.DeleteVersion", id, name, requirementCount);
   },
-  gitHistory(directoryID: number, ref: string, base: string): Promise<GitHistory> {
-    return call("Desk.GitHistory", directoryID, ref, base);
-  },
-  gitHistoryPage(directoryID: number, head: string, exclude: string, offset: number): Promise<GitHistory> {
-    return call("Desk.GitHistoryPage", directoryID, head, exclude, offset);
-  },
-  gitOverview(versionID: number): Promise<GitSnapshot[]> {
-    return call("Desk.GitOverview", versionID);
-  },
   importProject(path: string, projectID: number, name: string): Promise<Directory> {
     return call("Desk.ImportProject", path, projectID, name);
-  },
-  inspectGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
-    return call("Desk.InspectGit", directoryID, baseBranch);
   },
   logs(id: number): Promise<LogEntry[]> {
     return call("Desk.Logs", id);
@@ -231,17 +179,14 @@ export const Desk = {
   openLink(value: string): Promise<void> {
     return call("Desk.OpenLink", value);
   },
-  operateGitBranch(directoryID: number, action: string, ref: string, branch: string, upstream: string): Promise<void> {
-    return call("Desk.OperateGitBranch", directoryID, action, ref, branch, upstream);
-  },
   pickDirectory(): Promise<DirectoryPreview> {
     return call("Desk.PickDirectory");
   },
   pinVersion(id: number, pinned: boolean): Promise<Workspace> {
     return call("Desk.PinVersion", id, pinned);
   },
-  refreshGit(directoryID: number, baseBranch: string): Promise<GitSnapshot> {
-    return call("Desk.RefreshGit", directoryID, baseBranch);
+  readPlanning(teamID: number, roster: string): Promise<string> {
+    return call("Desk.ReadPlanning", teamID, roster);
   },
   renameProject(id: number, name: string): Promise<void> {
     return call("Desk.RenameProject", id, name);
@@ -254,6 +199,9 @@ export const Desk = {
   },
   saveVersion(input: Version): Promise<number> {
     return call("Desk.SaveVersion", input);
+  },
+  selectSpace(id: number): Promise<void> {
+    return call("Desk.SelectSpace", id);
   },
   selectVersion(id: number): Promise<void> {
     return call("Desk.SelectVersion", id);

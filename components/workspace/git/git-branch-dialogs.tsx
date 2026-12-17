@@ -1,9 +1,7 @@
 import { Checkbox } from '@heroui/react/checkbox'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { GitBranch } from '../../../lib/mygo'
-import { GitOps } from '../../../lib/mygo-git'
-import { Desk } from '../../../lib/mygo'
+import { GitOps, type GitBranch } from '../../../lib/mygo-git'
 import { Tracker } from '../../../lib/mygo-tracker'
 import { readableError } from '../../../lib/utils'
 import { localBranchName } from '../../../lib/workspace-data'
@@ -46,7 +44,7 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
     try {
       await Tracker.createGitBranch(directoryId, '', trimmed, startRef)
       if (checkoutAfter) {
-        await Desk.operateGitBranch(directoryId, 'checkout', `refs/heads/${trimmed}`, currentBranch, '')
+        await GitOps.operateGitBranch(directoryId, 'checkout', `refs/heads/${trimmed}`, currentBranch, '')
       }
       onCreated(trimmed, checkoutAfter)
     } catch (problem) {

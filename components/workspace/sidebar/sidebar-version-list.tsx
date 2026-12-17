@@ -29,14 +29,15 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   const pinVersion = useWorkspace(state => state.pinVersion)
   const [renamingId, setRenamingId] = useState(0)
   const [error, setError] = useState('')
-  const [releasing, setReleasing] = useState<{ version: Version, next: Version[] }>()
+  const revision = useWorkspace(s=>s.data?.planning?.revision)
+  const [releasing, setReleasing] = useState<{ version: Version, next: Version[], expected?:number }>()
   const ordered = sidebarVersions(versions, sortMode)
   const versionDirections = directionsByVersion(requirements)
   const canDrag = sortMode === 'custom' && !renamingId && !releasing
 
-  async function commit(next: Version[]): Promise<void> {
+  async function commit(next: Version[],expected=revision): Promise<void> {
     try {
-      await reorderVersions(placementsFrom(next))
+      await reorderVersions(placementsFrom(next),expected)
       setError('')
     } catch (error) {
       setError(readableError(error))
@@ -48,7 +49,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
     const version = nextState === 'released'
       ? ordered.find(item => ids.includes(item.id) && item.state === 'open')
       : undefined
-    if (version) setReleasing({ version, next })
+    if (version) setReleasing({ version, next, expected:revision })
     else void commit(next)
   }
 
@@ -73,7 +74,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
       {releasing && <ReleaseCheckDialog versionId={releasing.version.id} name={releasing.version.name} onDone={confirmed => {
         const pending = releasing
         setReleasing(undefined)
-        if (confirmed) void commit(pending.next)
+        if (confirmed) void commit(pending.next,pending.expected)
       }} />}
     </div>
   )

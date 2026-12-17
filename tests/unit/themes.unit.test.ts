@@ -72,41 +72,41 @@ function installDom(prefersDark: boolean): {
   return { storage, classes, dataset, dispatched }
 }
 
-describe('Linear base theme collection & preference resolution', () => {
+describe('Base theme collection & preference resolution', () => {
   let dom: ReturnType<typeof installDom>
 
   beforeEach(() => {
     dom = installDom(false)
   })
 
-  it('registers only linear-light and linear-dark base themes', () => {
-    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual(['linear-light', 'linear-dark'])
+  it('registers github-light and linear-dark base themes', () => {
+    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual(['github-light', 'linear-dark'])
     expect(THEME_COLLECTION.every(theme => Boolean(theme.swatches.canvas && theme.swatches.accent))).toBe(true)
   })
 
-  it('resolves active theme across system, explicit polarity, and unknown fallback IDs', () => {
+  it('resolves active theme across system, explicit polarity, and legacy/unknown fallback IDs', () => {
     const base = {
       mode: 'system' as const,
       lightThemeId: DEFAULT_LIGHT_THEME_ID,
       darkThemeId: DEFAULT_DARK_THEME_ID,
     }
-    expect(resolveActiveTheme(base, false).id).toBe('linear-light')
+    expect(resolveActiveTheme(base, false).id).toBe('github-light')
     expect(resolveActiveTheme(base, true).id).toBe('linear-dark')
     expect(resolveActiveTheme({ ...base, mode: 'dark' }, false).id).toBe('linear-dark')
-    expect(resolveActiveTheme({ ...base, mode: 'light' }, true).id).toBe('linear-light')
+    expect(resolveActiveTheme({ ...base, mode: 'light' }, true).id).toBe('github-light')
 
     const legacy = {
-      mode: 'dark' as const,
-      lightThemeId: 'removed-legacy-light' as typeof DEFAULT_LIGHT_THEME_ID,
+      mode: 'light' as const,
+      lightThemeId: 'linear-light' as typeof DEFAULT_LIGHT_THEME_ID,
       darkThemeId: 'removed-legacy-dark' as typeof DEFAULT_DARK_THEME_ID,
     }
-    expect(resolveActiveTheme(legacy, false).id).toBe('linear-dark')
+    expect(resolveActiveTheme(legacy, false).id).toBe('github-light')
   })
 
   it('applies data-theme, data-palette, and root polarity classes consistently', () => {
     const appliedDark = applyThemeToDocument({
       mode: 'dark',
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     }, false)
     expect(appliedDark.id).toBe('linear-dark')
@@ -117,12 +117,12 @@ describe('Linear base theme collection & preference resolution', () => {
 
     const appliedLight = applyThemeToDocument({
       mode: 'light',
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     }, true)
-    expect(appliedLight.id).toBe('linear-light')
+    expect(appliedLight.id).toBe('github-light')
     expect(dom.dataset.theme).toBe('light')
-    expect(dom.dataset.palette).toBe('linear-light')
+    expect(dom.dataset.palette).toBe('github-light')
     expect(dom.classes.has('light')).toBe(true)
     expect(dom.classes.has('dark')).toBe(false)
   })
@@ -131,23 +131,23 @@ describe('Linear base theme collection & preference resolution', () => {
     dom.storage.set(APPEARANCE_STORAGE_KEY, 'dark')
     expect(readThemePreference()).toEqual({
       mode: 'dark',
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     })
 
     saveThemePreference({
       mode: 'light',
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     })
     expect(dom.storage.get(APPEARANCE_STORAGE_KEY)).toBe('light')
     expect(JSON.parse(dom.storage.get(THEME_COLLECTION_STORAGE_KEY) ?? '{}')).toEqual({
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     })
     expect(readThemePreference()).toEqual({
       mode: 'light',
-      lightThemeId: 'linear-light',
+      lightThemeId: 'github-light',
       darkThemeId: 'linear-dark',
     })
   })

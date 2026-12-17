@@ -2,9 +2,7 @@ import { Popover } from '@heroui/react/popover'
 import { ArrowLeft, Info, PanelRightClose } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
-import type { GitCommit } from '../../../lib/mygo'
-import type { GitCommitFiles } from '../../../lib/mygo-tracker'
-import { Tracker } from '../../../lib/mygo-tracker'
+import { GitOps, type GitCommit, type GitCommitFiles } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
@@ -34,7 +32,7 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, fi
   useEffect(() => {
     let active = true
     setError('')
-    Tracker.gitCommitFiles(directoryId, hash).then(result => {
+    GitOps.gitCommitFiles(directoryId, hash).then(result => {
       if (active) setData(result)
     }).catch(error => {
       if (active) setError(readableError(error))

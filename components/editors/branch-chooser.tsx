@@ -5,7 +5,7 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { useFilter } from '@heroui/react/rac'
 import { Check } from 'lucide-react'
-import type { GitBranch as Branch } from '../../lib/mygo'
+import type { GitBranch as Branch } from '../../lib/mygo-git'
 import { PickerSearchField } from '../ui/picker-search-field'
 
 export function BranchChooser({ branches, selectedRef, currentBranch, onSelect, disabled, label, autoFocus }: {

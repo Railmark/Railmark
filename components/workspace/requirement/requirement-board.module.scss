@@ -2,14 +2,23 @@
 
 .boardGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(13.5rem, 1fr));
+  --lane-min: 13.5rem;
   align-items: stretch;
   gap: 0.625rem;
   padding-inline-end: 0.25rem;
+
+  @media (width < 48rem) {
+    display: flex;
+    flex-direction: column;
+
+    .lane {
+      min-block-size: 0;
+    }
+  }
 }
 
-.boardGridExpanded {
-  grid-template-columns: repeat(7, minmax(12.25rem, 1fr));
+.boardGrid:has(> :nth-child(5)) {
+  --lane-min: 12.25rem;
 }
 
 .lane {
@@ -48,6 +57,10 @@
     border-color var(--dur-micro) var(--ease-workspace),
     opacity var(--dur-micro) var(--ease-workspace),
     box-shadow var(--dur-micro) var(--ease-workspace);
+
+  &[draggable='false'] {
+    cursor: default;
+  }
 
   &:hover {
     background: var(--surface-card-hover);

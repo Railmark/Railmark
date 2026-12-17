@@ -12,16 +12,17 @@ import (
 )
 
 const (
-	VersionSelect   = "SELECT id, name, state, start_date, release_date, description, sort_order, pinned, health FROM versions"
+	VersionSelect   = "SELECT id, name, state, start_date, release_date, description, sort_order, pinned, health,coalesce(owner_id,0),revision FROM versions"
 	DirectorySelect = "SELECT id, project_id, path, remote FROM directories"
 	DeliveryColumns = "dir.id, p.id, p.name, dir.path, d.group_name, d.state, d.branch, d.base_branch, d.push_target"
 	DeliveryFrom    = " FROM deliveries d JOIN directories dir ON dir.id=d.directory_id JOIN projects p ON p.id=dir.project_id"
 )
 
-const RequirementSelect = `SELECT id, version_id, issue_key, COALESCE(parent_id, 0), title, category, direction, state,
-    priority, assignee, labels, sort_order, background, implementation, scope, acceptance,
+const RequirementSelect = `SELECT id, COALESCE(version_id,0), issue_key, COALESCE(parent_id, 0), title, category, coalesce((select name from business_lines where id=requirements.business_line_id),direction), state,
+    priority, assignee, labels, sort_order, squad_id, workflow_id, background, implementation, scope, acceptance,
     source_url, updated_at, COALESCE((SELECT text FROM logs
-    WHERE requirement_id=requirements.id ORDER BY id DESC LIMIT 1), '') FROM requirements`
+    WHERE requirement_id=requirements.id ORDER BY id DESC LIMIT 1), ''),coalesce(business_line_id,0),coalesce(assignee_actor_id,0),
+ coalesce(engineer_id,0),coalesce(product_actor_id,0),coalesce(planned_date,''),revision FROM requirements`
 
 // The position of each mode is its value in the preferences table.
 var VersionSortModes = [...]string{"custom", "created", "name"}
@@ -47,7 +48,7 @@ func ReadVersionSortMode(ctx context.Context, q sqlite.Queryer) (string, error) 
 
 func ScanVersion(row sqlite.Scanner) (model.Version, error) {
 	var v model.Version
-	err := row.Scan(&v.ID, &v.Name, &v.State, &v.StartDate, &v.ReleaseDate, &v.Description, &v.SortOrder, &v.Pinned, &v.Health)
+	err := row.Scan(&v.ID, &v.Name, &v.State, &v.StartDate, &v.ReleaseDate, &v.Description, &v.SortOrder, &v.Pinned, &v.Health, &v.OwnerID, &v.Revision)
 	return v, err
 }
 
@@ -67,8 +68,8 @@ func ScanRequirement(row sqlite.Scanner) (model.Requirement, error) {
 	var r model.Requirement
 	var labelsJSON string
 	err := row.Scan(&r.ID, &r.VersionID, &r.Key, &r.ParentID, &r.Title, &r.Category, &r.Direction, &r.State,
-		&r.Priority, &r.Assignee, &labelsJSON, &r.SortOrder, &r.Background, &r.Implementation,
-		&r.Scope, &r.Acceptance, &r.SourceURL, &r.UpdatedAt, &r.LatestLog)
+		&r.Priority, &r.Assignee, &labelsJSON, &r.SortOrder, &r.SquadID, &r.WorkflowID, &r.Background, &r.Implementation,
+		&r.Scope, &r.Acceptance, &r.SourceURL, &r.UpdatedAt, &r.LatestLog, &r.BusinessLineID, &r.AssigneeActorID, &r.EngineerID, &r.ProductActorID, &r.PlannedDate, &r.Revision)
 	r.Labels = DecodeLabels(labelsJSON)
 	return r, err
 }

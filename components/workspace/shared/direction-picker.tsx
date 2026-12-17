@@ -9,33 +9,14 @@ import {
   useBusinessLines,
 } from '../../../lib/business-lines'
 import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { useTeamStore } from '../../../lib/cloud/team-store'
-import type { Project, ProjectLink, Requirement } from '../../../lib/mygo'
+import type { Requirement } from '../../../lib/mygo'
 import { cn, readableError } from '../../../lib/utils'
-import { isCloudWorkspaceActive } from '../../../lib/workspace-adapter'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { PickerSearchField } from '../../ui/picker-search-field'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { DirectionBadge, DirectionDot } from './direction-badge'
-
-function buildFallbackLinks(projects: Project[]): ProjectLink[] {
-  const first = projects.find(p => p.directories.length > 0)
-  const dir = first?.directories[0]
-  if (!first || !dir) return []
-  return [{
-    directoryId: dir.id,
-    projectId: first.id,
-    projectName: first.name,
-    path: dir.path,
-    group: (first.defaultGroup as 'frontend' | 'backend') || 'frontend',
-    state: 'todo',
-    branch: '',
-    baseBranch: first.defaultBaseBranch || '',
-    pushTarget: '',
-  }]
-}
 
 export function DirectionPicker({
   requirement,
@@ -49,7 +30,6 @@ export function DirectionPicker({
   const data = useWorkspace(state => state.data)
   const saveRequirementEdit = useWorkspace(state => state.saveRequirementEdit)
   const catalog = useBusinessLines(state => state.catalog)
-  const upsertLine = useBusinessLines(state => state.upsertLine)
   const squads = useTeamStore(state => state.squads)
 
   const [open, setOpen] = useState(false)
@@ -72,7 +52,7 @@ export function DirectionPicker({
     if (current) names.add(current)
 
     const countByName = new Map(derived.lines.map(l => [l.name, l.total]))
-    return [...names]
+    return [...names].filter(name => !catalog.some(line => line.name === name && line.archivedAt))
       .sort((a, b) => (countByName.get(b) ?? 0) - (countByName.get(a) ?? 0) || a.localeCompare(b, 'zh-CN'))
       .map(name => ({ name, count: countByName.get(name) ?? 0 }))
   }, [data?.requirements, catalog, squads, current])
@@ -80,7 +60,7 @@ export function DirectionPicker({
   const needle = query.trim().toLowerCase()
   const filtered = options.filter(opt => !needle || opt.name.toLowerCase().includes(needle))
   const exactNew = normalizeDirectionName(query)
-  const canCreateNew = Boolean(exactNew && !options.some(opt => opt.name === exactNew))
+  const canCreateNew = Boolean(exactNew && !catalog.some(line => line.name === exactNew) && !options.some(opt => opt.name === exactNew))
 
   async function selectDirection(next: string): Promise<void> {
     const clean = normalizeDirectionName(next)
@@ -90,13 +70,8 @@ export function DirectionPicker({
     setBusy(true)
     setError('')
     try {
-      if (clean) upsertLine({ name: clean })
-      const needsDesktopProject =
-        isDesktopRuntime() && !isCloudWorkspaceActive() && requirement.parentId === 0 && requirement.projects.length === 0
-      const fallback = needsDesktopProject ? buildFallbackLinks(data?.projects ?? []) : undefined
       await saveRequirementEdit(requirement.id, {
-        direction: clean,
-        ...(fallback && fallback.length > 0 ? { projects: fallback } : {}),
+        direction: clean, businessLineId: catalog.find(line => line.name === clean)?.id ?? 0,
       })
     } catch (problem) {
       setError(readableError(problem))
@@ -116,7 +91,8 @@ export function DirectionPicker({
             type="button"
             variant="ghost"
             size="xs"
-            disabled={busy}
+            disabled={busy || !!requirement.parentId}
+            isPending={busy}
             aria-label={`修改业务线（当前：${current || '未归属'}）`}
             className={cn(
               compact ? 'h-6 max-w-36 px-1 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',

@@ -1,15 +1,15 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { Bot, Check, LayoutGrid, List, Pencil, Plus, Save, ShieldCheck } from 'lucide-react'
+import { Bot, Check, LayoutGrid, List, Pencil, Plus, Save, ShieldCheck, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import type { TeamWorkflow } from '../../../lib/cloud/types'
+import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { OptionSelect } from '../../ui/option-select'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../../ui/popover'
 import { Separator } from '../../ui/separator'
-import { Spinner } from '../../ui/spinner'
 
 export function WorkflowToolbar({
   current,
@@ -19,12 +19,14 @@ export function WorkflowToolbar({
   dirty,
   busy,
   savedFlag,
+  undoTitle,
   mobileView,
   onToggleMobileView,
   onSelectWorkflow,
   onCreateWorkflow,
   onRenameWorkflow,
   onAddNode,
+  onUndo,
   onPersist,
 }: {
   current: TeamWorkflow
@@ -34,16 +36,19 @@ export function WorkflowToolbar({
   dirty: boolean
   busy: boolean
   savedFlag: boolean
+  undoTitle?: string
   mobileView: 'list' | 'canvas'
   onToggleMobileView: () => void
   onSelectWorkflow: (id: number) => void
   onCreateWorkflow: () => void
   onRenameWorkflow: (name: string) => Promise<void>
   onAddNode: (kind: 'bot' | 'review') => void
+  onUndo?: () => void
   onPersist: () => void
 }) {
   const [renameOpen, setRenameOpen] = useState(false)
   const [draftName, setDraftName] = useState(current.name)
+  const [pendingWfId, setPendingWfId] = useState<number>()
 
   async function submitRename(): Promise<void> {
     const clean = draftName.trim()
@@ -56,133 +61,166 @@ export function WorkflowToolbar({
   }
 
   return (
-    <header className="flex flex-col gap-2 md:min-h-11 md:flex-row md:items-center md:justify-between md:gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:flex-nowrap md:gap-2">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h1
-            id="team-workflow-title"
-            data-detail-heading
-            tabIndex={-1}
-            className="shrink-0 text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none"
-          >
-            编排流
-          </h1>
-          <span className="shrink-0 text-xs tabular-nums text-muted md:hidden xl:inline">
-            {workflows.length} 条流 · {nodeCount} 节点
-          </span>
-        </div>
-
-        <OptionSelect
-          aria-label="选择编排流"
-          className="order-last w-full md:order-none md:w-72 lg:w-88"
-          value={String(current.id)}
-          options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
-          onChange={v => onSelectWorkflow(Number(v))}
-        />
-
-        <div className="ms-auto flex shrink-0 items-center gap-1 md:ms-0">
-          {isAdmin && (
-            <>
-              <Popover
-                open={renameOpen}
-                onOpenChange={next => {
-                  setRenameOpen(next)
-                  if (next) setDraftName(current.name)
-                }}
+    <>
+      <header className="@container flex flex-col gap-2">
+        <div className="flex flex-col gap-2 @min-[52rem]:min-h-11 @min-[52rem]:flex-row @min-[52rem]:items-center @min-[52rem]:justify-between @min-[52rem]:gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[52rem]:flex-nowrap @min-[52rem]:gap-2">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <h1
+                id="team-workflow-title"
+                data-detail-heading
+                tabIndex={-1}
+                className="shrink-0 text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none"
               >
-                <PopoverTrigger>
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="重命名编排流"
-                    title="重命名编排流"
-                    className="shrink-0 text-muted hover:text-foreground"
-                  >
-                    <Pencil aria-hidden="true" className="size-3.5" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent side="bottom" align="end" sideOffset={6} collisionPadding={8} className="w-72 p-3">
-                  <form
-                    className="space-y-2.5"
-                    onSubmit={e => {
-                      e.preventDefault()
-                      void submitRename()
+                编排流
+              </h1>
+              <span className="shrink-0 text-xs tabular-nums text-muted @min-[52rem]:hidden @min-[70rem]:inline">
+                {workflows.length} 条流 · {nodeCount} 节点
+              </span>
+            </div>
+
+            <OptionSelect
+              aria-label="选择编排流"
+              className="order-last w-full @min-[52rem]:order-none @min-[52rem]:w-64 @min-[68rem]:w-84"
+              value={String(current.id)}
+              options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
+              onChange={v => {
+                const nextId = Number(v)
+                if (nextId === current.id) return
+                if (dirty) setPendingWfId(nextId)
+                else onSelectWorkflow(nextId)
+              }}
+            />
+
+            <div className="ms-auto flex shrink-0 items-center gap-1 @min-[52rem]:ms-0">
+              {isAdmin && (
+                <>
+                  <Popover
+                    open={renameOpen}
+                    onOpenChange={next => {
+                      setRenameOpen(next)
+                      if (next) setDraftName(current.name)
                     }}
                   >
-                    <PopoverTitle className="text-xs font-semibold">重命名编排流</PopoverTitle>
-                    <Input
-                      aria-label="编排流名称"
-                      value={draftName}
-                      onChange={e => setDraftName(e.target.value)}
-                    />
-                    <div className="flex justify-end gap-1.5">
-                      <Button type="button" size="xs" variant="outline" onClick={() => setRenameOpen(false)}>取消</Button>
-                      <Button type="submit" size="xs" disabled={busy || !draftName.trim()}>保存</Button>
-                    </div>
-                  </form>
-                </PopoverContent>
-              </Popover>
+                    <PopoverTrigger>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label="重命名编排流"
+                        className="shrink-0 text-muted hover:text-foreground"
+                      >
+                        <Pencil aria-hidden="true" className="size-3.5" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent side="bottom" align="end" sideOffset={6} collisionPadding={8} className="w-72 p-3">
+                      <form
+                        className="space-y-2.5"
+                        onSubmit={e => {
+                          e.preventDefault()
+                          void submitRename()
+                        }}
+                      >
+                        <PopoverTitle className="text-xs font-semibold">重命名编排流</PopoverTitle>
+                        <Input
+                          aria-label="编排流名称"
+                          value={draftName}
+                          onChange={e => setDraftName(e.target.value)}
+                        />
+                        <div className="flex justify-end gap-1.5">
+                          <Button type="button" size="xs" variant="outline" onClick={() => setRenameOpen(false)}>取消</Button>
+                          <Button type="submit" size="xs" disabled={busy || !draftName.trim()}>保存</Button>
+                        </div>
+                      </form>
+                    </PopoverContent>
+                  </Popover>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    className="shrink-0 px-2.5 text-muted hover:text-foreground"
+                    onClick={onCreateWorkflow}
+                  >
+                    <Plus aria-hidden="true" />新建流
+                  </Button>
+                </>
+              )}
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
+                title={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
+                className="shrink-0 md:hidden"
+                onClick={onToggleMobileView}
+              >
+                {mobileView === 'list' ? <LayoutGrid aria-hidden="true" className="size-3.5" /> : <List aria-hidden="true" className="size-3.5" />}
+              </Button>
+            </div>
+
+            {dirty && (
+              <Chip size="sm" variant="soft" color="warning" className="inline-flex shrink-0">
+                <Chip.Label>
+                  <span className="sm:hidden">未保存</span>
+                  <span className="hidden sm:inline">未保存改动</span>
+                </Chip.Label>
+              </Chip>
+            )}
+          </div>
+
+          {isAdmin ? (
+            <div className="flex items-center justify-between gap-1.5 @min-[52rem]:justify-end">
+              <div className="flex items-center gap-1.5">
+                <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('bot')}>
+                  <Bot aria-hidden="true" className="hidden sm:inline" />+ Bot 节点
+                </Button>
+                <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('review')}>
+                  <ShieldCheck aria-hidden="true" className="hidden sm:inline" />+ 审阅节点
+                </Button>
+              </div>
+              <Separator orientation="vertical" isDecorative className="mx-0.5 hidden h-4 @min-[52rem]:block" />
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
-                disabled={busy}
-                className="shrink-0 px-2.5 text-muted hover:text-foreground"
-                onClick={onCreateWorkflow}
+                variant={dirty || savedFlag ? 'default' : 'outline'}
+                className="min-w-22 shrink-0 px-2.5 sm:min-w-24"
+                isPending={busy}
+                disabled={busy || !dirty}
+                onClick={onPersist}
               >
-                <Plus aria-hidden="true" />新建流
+                {!busy && (savedFlag ? <Check aria-hidden="true" /> : <Save aria-hidden="true" />)}
+                {savedFlag ? '已保存' : '保存编排'}
               </Button>
-            </>
+            </div>
+          ) : (
+            <Chip size="sm" variant="secondary">
+              <Chip.Label>只读预览（点节点可查看说明）</Chip.Label>
+            </Chip>
           )}
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="outline"
-            aria-label={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
-            title={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
-            className="shrink-0 md:hidden"
-            onClick={onToggleMobileView}
-          >
-            {mobileView === 'list' ? <LayoutGrid aria-hidden="true" className="size-3.5" /> : <List aria-hidden="true" className="size-3.5" />}
-          </Button>
         </div>
 
-        {dirty && (
-          <Chip size="sm" variant="soft" color="warning" className="hidden shrink-0 sm:inline-flex">
-            <Chip.Label>未保存改动</Chip.Label>
-          </Chip>
-        )}
-      </div>
-
-      {isAdmin ? (
-        <div className="flex items-center justify-between gap-1.5 md:justify-end">
-          <div className="flex items-center gap-1.5">
-            <Button type="button" size="xs" variant="outline" className="px-2.5" onClick={() => onAddNode('bot')}>
-              <Bot aria-hidden="true" className="hidden sm:inline" />+ Bot 节点
-            </Button>
-            <Button type="button" size="xs" variant="outline" className="px-2.5" onClick={() => onAddNode('review')}>
-              <ShieldCheck aria-hidden="true" className="hidden sm:inline" />+ 审阅节点
+        {undoTitle && onUndo && (
+          <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-3 py-1.5 text-xs">
+            <span className="truncate text-muted">已移除节点「<span className="font-medium text-foreground">{undoTitle}</span>」</span>
+            <Button type="button" size="xs" variant="secondary" className="shrink-0" onClick={onUndo}>
+              <Undo2 aria-hidden="true" className="size-3" />撤销删除
             </Button>
           </div>
-          <Separator orientation="vertical" isDecorative className="mx-0.5 hidden h-4 sm:block" />
-          <Button
-            type="button"
-            size="xs"
-            variant={dirty || savedFlag ? 'default' : 'outline'}
-            className={!dirty && !savedFlag ? 'min-w-22 shrink-0 px-2.5 text-foreground/75 disabled:opacity-65 sm:min-w-24' : 'min-w-22 shrink-0 px-2.5 sm:min-w-24'}
-            disabled={busy || !dirty}
-            onClick={onPersist}
-          >
-            {busy ? <Spinner /> : savedFlag ? <Check aria-hidden="true" /> : <Save aria-hidden="true" />}
-            {savedFlag ? '已保存' : '保存编排'}
-          </Button>
-        </div>
-      ) : (
-        <Chip size="sm" variant="secondary">
-          <Chip.Label>只读预览（点节点可查看说明）</Chip.Label>
-        </Chip>
+        )}
+      </header>
+
+      {pendingWfId !== undefined && (
+        <DiscardChangesDialog
+          description="切换编排流后，当前画布上未保存的节点与连线修改会丢失。"
+          onKeep={() => setPendingWfId(undefined)}
+          onDiscard={() => {
+            const target = pendingWfId
+            setPendingWfId(undefined)
+            onSelectWorkflow(target)
+          }}
+        />
       )}
-    </header>
+    </>
   )
 }

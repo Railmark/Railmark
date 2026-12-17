@@ -3,6 +3,7 @@
 import { Clock3, MessageSquarePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { CLOUD_LOGS_EVENT } from '../../../lib/cloud/use-cloud-realtime'
 import type { LogEntry } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { useNoteDrafts } from '../../../lib/note-drafts'
@@ -36,6 +37,15 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
     })
     return () => { ignore = true }
   }, [id, saving, updatedAt, attempt])
+
+  useEffect(() => {
+    const onLogs = (event: Event) => {
+      const detail = (event as CustomEvent<{ requirementId?: number }>).detail
+      if (detail?.requirementId === id) setAttempt(value => value + 1)
+    }
+    window.addEventListener(CLOUD_LOGS_EVENT, onLogs)
+    return () => window.removeEventListener(CLOUD_LOGS_EVENT, onLogs)
+  }, [id])
 
   async function addNote(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -78,7 +88,7 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
           {result?.map(entry => (
             <li key={entry.id} className="py-2 first:pt-0 last:pb-0">
               <div className="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                <span>{entry.kind === 'note' ? '工作日志' : '自动记录'}</span>
+                <span>{entry.kind === 'bot' ? 'Bot 执行' : entry.kind === 'note' ? '工作日志' : '自动记录'}</span>
                 <time dateTime={entry.createdAt}>{displayDate(entry.createdAt, 'time')}</time>
               </div>
               <p className="rm-prose text-sm leading-relaxed whitespace-pre-wrap">{entry.text}</p>

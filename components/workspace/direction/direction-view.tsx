@@ -1,14 +1,14 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { Compass, Layers, Pencil, Plus } from 'lucide-react'
+import { Compass, Layers, Pencil, Pin, PinOff, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
-  deriveBusinessLines,
   normalizeDirectionName,
   UNASSIGNED_DIRECTION,
   useBusinessLines,
 } from '../../../lib/business-lines'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import { useGitChecks } from '../../../lib/git-checks'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
@@ -21,6 +21,7 @@ import { DirectionDot } from '../shared/direction-badge'
 import { EmptyPanel } from '../shared/empty-panel'
 import type { VersionViewMode } from '../version/version-list-state'
 import { DirectionControls, type DirectionGroupBy } from './direction-controls'
+import { ScopePanel } from './scope-panel'
 import { DirectionVersionList } from './direction-version-list'
 
 export function DirectionView({
@@ -42,7 +43,7 @@ export function DirectionView({
   versionSortMode: string
   requirements: Requirement[]
   projects: Project[]
-  onCreateRequirement: (direction: string) => void
+  onCreateRequirement: (direction: string, versionId?: number, squadId?: number) => void
   onEditDirection: (name: string) => void
   onOpenRequirement: (requirement: Requirement) => void
   onOpenVersion: (id: number) => void
@@ -55,6 +56,11 @@ export function DirectionView({
   const displayName = isUnassigned ? '未归属业务线' : cleanDirection
 
   const catalog = useBusinessLines(state => state.catalog)
+  const upsertLine = useBusinessLines(state => state.upsertLine)
+  const canManage = useTeamStore(state => state.teams.find(team => team.id === state.activeTeamId)?.role !== 'member')
+  const line = catalog.find(item => item.name === cleanDirection)
+  const owner = useTeamStore(state => state.actors.find(actor => actor.id === line?.ownerId))
+  const archived = Boolean(line?.archivedAt)
   const checks = useGitChecks(state => state.checks)
   const [viewMode, setViewMode] = useState<VersionViewMode>('list')
   const [groupBy, setGroupBy] = useState<DirectionGroupBy>('version')
@@ -66,10 +72,6 @@ export function DirectionView({
   const [query, setQuery] = useState('')
   const [showAllBoardColumns, setShowAllBoardColumns] = useState(false)
 
-  const summary = useMemo(
-    () => deriveBusinessLines(requirements, catalog).lines.find(line => line.name === cleanDirection),
-    [requirements, catalog, cleanDirection],
-  )
   const orderedVersions = useMemo(
     () => dashboardVersions(versions, isVersionSortMode(versionSortMode) ? versionSortMode : 'custom'),
     [versions, versionSortMode],
@@ -80,14 +82,14 @@ export function DirectionView({
   const subIssuesByParent = useMemo(() => buildSubIssueMap(requirements), [requirements])
   const lineRequirements = useMemo(
     () => topLevelRequirements(requirements).filter(item =>
-      isUnassigned ? !normalizeDirectionName(item.direction) : normalizeDirectionName(item.direction) === cleanDirection),
-    [requirements, isUnassigned, cleanDirection],
+      item.businessLineId ? item.businessLineId === line?.id : normalizeDirectionName(item.direction) === cleanDirection),
+    [requirements, cleanDirection, line?.id],
   )
 
-  const coveredVersions = useMemo(
-    () => orderedVersions.filter(v => lineRequirements.some(req => req.versionId === v.id)),
-    [orderedVersions, lineRequirements],
-  )
+  const coveredVersions = useMemo(() => {
+    const ids = new Set(lineRequirements.map(req => req.versionId))
+    return orderedVersions.filter(v => ids.has(v.id))
+  }, [orderedVersions, lineRequirements])
   const coveredProjects = useMemo(() => {
     const ids = new Set(lineRequirements.flatMap(req => req.projects.map(p => p.projectId)))
     return projects.filter(p => ids.has(p.id))
@@ -101,16 +103,20 @@ export function DirectionView({
       || (versionFilter === 'open' ? vState === 'open' : String(item.versionId) === versionFilter)
     return matchesText
       && matchesVersion
-      && (viewMode !== 'list' || stateFilter === 'all' || stateFilter === item.state)
+      && (stateFilter === 'all' || stateFilter === item.state)
       && (priority === 'all' || priority === (item.priority || 'none'))
       && (category === 'all' || category === (item.category || 'uncategorized'))
       && (!projectId || item.projects.some(p => p.projectId === projectId))
   })
 
   const doneCount = lineRequirements.filter(item => item.state === 'done').length
-  const primaryVersionId = coveredVersions.find(v => v.state === 'open')?.id
-    ?? orderedVersions.find(v => v.state === 'open')?.id
-    ?? orderedVersions[0]?.id
+  const validCount = lineRequirements.filter(item => item.state !== 'canceled').length
+  const selectedVersion = versionById.get(Number(versionFilter))
+  const create = archived ? undefined : (versionId?: number) => {
+    if (versionId !== undefined) onCreateRequirement(cleanDirection, versionId)
+    else if (selectedVersion?.state === 'open') onCreateRequirement(cleanDirection, selectedVersion.id)
+    else onCreateRequirement(cleanDirection)
+  }
 
   return (
     <section className="rm-enter min-w-0">
@@ -120,40 +126,52 @@ export function DirectionView({
             {isUnassigned ? (
               <Compass aria-hidden="true" className="size-4.5 shrink-0 text-muted" />
             ) : (
-              <DirectionDot direction={cleanDirection} toneId={summary?.tone} className="size-2.5" />
+              <DirectionDot direction={cleanDirection} toneId={line?.tone} className="size-2.5" />
             )}
             <h1 tabIndex={-1} className="min-w-0 text-[length:var(--text-heading-page)] font-semibold break-words tracking-tight outline-none">
               {displayName}
             </h1>
+            {archived && <span className="text-xs text-muted">已归档</span>}
+            {line?.ownerId ? <span className="min-w-0 truncate text-xs text-muted">负责人 {owner?.displayName ?? '待核对'} · #{line.ownerId}</span> : null}
             {lineRequirements.length > 0 && (
-              <Chip size="sm" variant="soft" color={doneCount === lineRequirements.length ? 'success' : 'default'}>
-                <Chip.Label className="font-mono text-[11px] tabular-nums">{doneCount} / {lineRequirements.length} 已完成</Chip.Label>
+              <Chip size="sm" variant="soft" color={validCount && doneCount === validCount ? 'success' : 'default'}>
+                <Chip.Label className="font-mono text-[11px] tabular-nums">{validCount ? `${doneCount} / ${validCount} 已完成` : '暂无有效需求'}</Chip.Label>
               </Chip>
             )}
-            {coveredVersions.length > 0 && (
+            {coveredVersions.length > 1 && (
               <Chip size="sm" variant="secondary" className="gap-1">
                 <Layers aria-hidden="true" className="size-3 text-muted" />
                 <Chip.Label className="font-mono text-[11px] tabular-nums">跨 {coveredVersions.length} 个版本</Chip.Label>
               </Chip>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {!isUnassigned && (
-              <Button type="button" variant="outline" size="xs" aria-label="编辑业务线" onClick={() => onEditDirection(cleanDirection)}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {line?.id && (
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={line.pinned ? '取消置顶' : '置顶业务线'}
+                aria-pressed={Boolean(line.pinned)} onClick={() => upsertLine({ name: line.name, pinned: !line.pinned })}>
+                {line.pinned ? <PinOff /> : <Pin />}
+              </Button>
+            )}
+            {!isUnassigned && canManage && (
+              <Button type="button" variant="outline" size="sm" aria-label="编辑业务线" onClick={() => onEditDirection(cleanDirection)}>
                 <Pencil aria-hidden="true" className="size-3.5" />编辑业务线
               </Button>
             )}
-            {orderedVersions.length > 0 && (
-              <Button type="button" size="xs" variant="default" onClick={() => onCreateRequirement(cleanDirection)}>
+            {create && (
+              <Button type="button" size="sm" variant="default" onClick={() => create()}>
                 <Plus aria-hidden="true" className="size-3.5" />新建需求
               </Button>
             )}
           </div>
         </div>
-        {summary?.description && (
-          <p className="line-clamp-1 text-xs text-muted" title={summary.description}>{summary.description}</p>
+        {line?.description && (
+          <p className="line-clamp-1 text-xs text-muted" title={line.description}>{line.description}</p>
         )}
       </header>
+
+      {line?.id && versions.length > 0 && (
+        <ScopePanel lineId={line.id} onCreate={onCreateRequirement} onOpen={onOpenRequirement} />
+      )}
 
       {lineRequirements.length > 0 && (
         <DirectionControls
@@ -184,21 +202,23 @@ export function DirectionView({
       {filtered.length > 0 ? (
         viewMode === 'board' ? (
           <RequirementBoard
-            versionId={primaryVersionId}
+            versionId={selectedVersion?.id ?? 0}
+            readOnly={archived || selectedVersion?.state === 'released'}
             requirements={filtered}
             subIssuesByParent={subIssuesByParent}
             checks={checks}
-            showAllColumns={showAllBoardColumns}
+            showAllColumns={showAllBoardColumns || (stateFilter !== 'all' && !['todo', 'in_progress', 'in_review', 'done'].includes(stateFilter))}
             defaultDirection={cleanDirection}
             versionNamesById={versionNamesById}
             onOpen={onOpenRequirement}
           />
         ) : viewMode === 'calendar' ? (
           <RequirementCalendar
+            readOnly={archived}
             versions={coveredVersions.length > 0 ? coveredVersions : orderedVersions}
             requirements={filtered}
             checks={checks}
-            onCreate={orderedVersions.length > 0 ? () => onCreateRequirement(cleanDirection) : undefined}
+            onCreate={create}
             onOpen={onOpenRequirement}
           />
         ) : (
@@ -208,7 +228,7 @@ export function DirectionView({
             subIssuesByParent={subIssuesByParent}
             groupBy={groupBy}
             checks={checks}
-            onCreate={orderedVersions.length > 0 ? () => onCreateRequirement(cleanDirection) : undefined}
+            onCreate={create}
             onOpen={onOpenRequirement}
             onVersion={onOpenVersion}
             onProject={onProject}
@@ -218,22 +238,17 @@ export function DirectionView({
         )
       ) : (
         <EmptyPanel
+          className="mt-3"
           variant="page"
           icon={<Compass aria-hidden="true" className="size-4.5" />}
           title={lineRequirements.length ? '没有符合筛选条件的需求' : `「${displayName}」下还没有需求`}
           body={lineRequirements.length
             ? '尝试放宽版本、状态或关键词筛选。'
-            : orderedVersions.length > 0
-              ? '可直接在此新建归属该业务线的需求，或把已有需求改配到此业务线。'
-              : '请先在左侧新建一个迭代版本，即可为该业务线登记与排期需求。'}
+            : archived ? '恢复业务线后可以继续登记需求。' : '先记下需求，有了版本再排期。'}
           action={lineRequirements.length ? (
             <Button type="button" size="sm" variant="outline" onClick={() => {
               setVersionFilter('all'); setProjectId(0); setStateFilter('all'); setPriority('all'); setCategory('all'); setQuery('')
             }}>清除筛选</Button>
-          ) : orderedVersions.length > 0 ? (
-            <Button type="button" size="sm" onClick={() => onCreateRequirement(cleanDirection)}>
-              <Plus aria-hidden="true" />新建需求
-            </Button>
           ) : undefined}
         />
       )}

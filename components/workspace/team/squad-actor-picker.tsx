@@ -35,7 +35,7 @@ export function findCurrentUserActor(actors: TeamActor[], userId?: string): Team
 export function actorSearchText(actor: TeamActor): string {
   const engineLabel = actor.botEngine ? BOT_ENGINE_LABELS[actor.botEngine] : ''
   const roleLabel = actor.botRole ? BOT_ROLE_PRESETS[actor.botRole]?.label : ''
-  return [actor.displayName, actor.email ?? '', actor.botEngine ?? '', engineLabel, roleLabel]
+  return [actor.displayName, actor.id, ...actor.jobs ?? [], actor.email ?? '', actor.botEngine ?? '', engineLabel, roleLabel]
     .filter(Boolean)
     .join(' ')
 }
@@ -60,11 +60,9 @@ export function renderSquadActorItem(actor: TeamActor, busyActorId?: number) {
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-xs font-medium text-foreground">{actor.displayName}</span>
-            {actor.email ? (
-              <span className="truncate text-[11px] text-muted">{actor.email}</span>
-            ) : !actor.userId ? (
-              <span className="text-[11px] text-muted">待认领占位成员</span>
-            ) : null}
+            <span className="truncate text-[11px] text-muted">
+              #{actor.id}{!actor.userId && ' · 占位'}{actor.email && ` · ${actor.email}`}
+            </span>
           </div>
         </>
       ) : (

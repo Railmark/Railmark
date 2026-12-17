@@ -1,5 +1,6 @@
 import type { GROUPS } from './constants'
-import type { Delivery, GitSnapshot } from './mygo'
+import type { Delivery } from './mygo'
+import type { GitSnapshot } from './mygo-git'
 
 export type Group = typeof GROUPS[number]['id']
 export type TeamView = 'team-squads' | 'team-members' | 'team-bots' | 'team-workflow'

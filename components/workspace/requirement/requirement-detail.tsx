@@ -3,6 +3,8 @@
 import { FileText, FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
+import { useTeamStore } from '../../../lib/cloud/team-store'
+import { useWorkspace } from '../../../lib/workspace-store'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
 import { RequirementAutomation } from '../../automation/requirement-automation'
@@ -16,6 +18,10 @@ import { DeliveryGroups } from '../delivery/delivery-groups'
 import { GitSummaryDialog } from '../git/git-summary-dialog'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { useVersionGitOverview } from '../version/use-version-git-overview'
+import { DetailLayout } from './detail-layout'
+import { useDetailQueue } from './requirement-queue'
+import { HandoffHistory } from './handoff-history'
+import { HandoffPanel } from './handoff-panel'
 import { Activity } from './activity'
 import { RequirementContent } from './requirement-content'
 import { RequirementDetailHeader } from './requirement-detail-header'
@@ -42,10 +48,20 @@ export interface RequirementNavigation {
   leave: (navigate: () => void) => void
 }
 
-export function RequirementDetail({
-  ref, requirement, projects, requirements, versions, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit,
-}: DetailProps) {
+export function RequirementDetail(props: DetailProps) {
+  const teamId = useTeamStore(s => s.activeTeamId)
+  const queue = useDetailQueue(props.requirements, props.requirement, teamId)
+  // Replanning the same requirement must not unmount its in-progress answer form.
+  return <DetailBody key={teamId + ':' + props.requirement.id} {...props} queue={queue} />
+}
+
+function DetailBody({
+  ref, requirement, projects, requirements, versions, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit, queue,
+}: DetailProps & { queue: ReturnType<typeof useDetailQueue> }) {
   const editor = useRequirementDraft(requirement.versionId, projects, requirement)
+  const handoffDirty = useRef(false)
+  const handoffs = useWorkspace(s => s.data?.planning?.handoffs)
+  const history = handoffs?.filter(h => h.requirementId === requirement.id)
   const [automating, setAutomating] = useState(false)
   const [summarizing, setSummarizing] = useState(false)
   const [editing, setEditing] = useState<RequirementEditTarget>()
@@ -53,6 +69,7 @@ export function RequirementDetail({
   const returnFocus = useRef<RequirementEditTarget>(undefined)
   const version = versions.find(item => item.id === requirement.versionId)
   const released = version?.state === 'released'
+  const editable = !released && !editing
   const parent = requirement.parentId ? requirements.find(item => item.id === requirement.parentId) : undefined
   const subIssues = requirement.parentId ? [] : requirements.filter(item => item.parentId === requirement.id)
   const { error: gitError, refresh: refreshGit } = useVersionGitOverview(
@@ -67,6 +84,7 @@ export function RequirementDetail({
   }, [editing])
 
   function beginEdit(target: RequirementEditTarget): void {
+    if (!editable) return
     editor.reset(requirement)
     onGit(undefined)
     returnFocus.current = target
@@ -75,7 +93,7 @@ export function RequirementDetail({
 
   function leave(run: () => void): void {
     if (editor.busy) return
-    if (editing && editor.dirty) setDiscard({ run })
+    if ((editing && editor.dirty) || handoffDirty.current) setDiscard({ run })
     else run()
   }
 
@@ -87,14 +105,25 @@ export function RequirementDetail({
   )
 
   return (
-    <article className="@container rm-enter">
-      <RequirementDetailHeader
-        requirement={requirement} parent={parent} released={released} editing={editing} busy={editor.busy}
-        backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
-        onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}
-      />
-      <div className="grid items-start gap-5 @min-[48rem]:grid-cols-[minmax(0,1fr)_clamp(17rem,24%,23rem)]">
-        <div className="min-w-0 max-w-[68rem] space-y-4">
+    <>
+      <DetailLayout queue={queue} onOpen={onOpenRequirement} aside={close => (
+        <div className="min-w-0 space-y-3">
+          <RequirementProperties requirement={requirement} version={version} editing={!!editing}
+            onEdit={() => { close(); beginEdit('request-title') }} />
+          {!requirement.parentId && !!history?.length && <>
+            <Separator isDecorative />
+            <HandoffHistory history={history} />
+          </>}
+          <Separator isDecorative />
+          <Activity key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />
+        </div>
+      )}>
+        {navigation => <div className="@container min-w-0 space-y-5">
+          <RequirementDetailHeader navigation={navigation}
+            requirement={requirement} parent={parent} released={released} editing={editing} busy={editor.busy}
+            backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
+            onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}
+          />
           {editing === 'request-title' && (
             <>
               <Card variant="transparent" className="p-0">
@@ -104,35 +133,35 @@ export function RequirementDetail({
               <Separator isDecorative />
             </>
           )}
+          {!requirement.parentId && (
+            <>
+              <HandoffPanel requirement={requirement} onDirty={dirty => { handoffDirty.current = dirty }} readOnly={released || !!editing} />
+              <SubIssueList parentId={requirement.id} squadId={requirement.squadId} readOnly={released || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />
+            </>
+          )}
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
                 <FileText aria-hidden="true" className="size-4 shrink-0 text-muted" />需求内容
               </CardTitle>
-              {!editing && (
+              {editable && (
                 <ProjectIconAction id="edit-request-background" label="编辑需求内容" className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-background')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
             <CardContent>
               {editing === 'request-background' ? inlineForm : (
-                <RequirementContent requirement={requirement} onEdit={editing ? undefined : () => beginEdit('request-background')} />
+                <RequirementContent requirement={requirement} onEdit={editable ? () => beginEdit('request-background') : undefined} />
               )}
             </CardContent>
           </Card>
-          {!requirement.parentId && (
-            <>
-              <Separator isDecorative />
-              <SubIssueList parentId={requirement.id} subIssues={subIssues} onOpen={onOpenRequirement} />
-            </>
-          )}
           <Separator isDecorative />
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
                 <FolderGit2 aria-hidden="true" className="size-4 shrink-0 text-muted" />关联项目
               </CardTitle>
-              {!editing && (
+              {editable && (
                 <ProjectIconAction id="edit-request-projects" label="管理关联项目" className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-projects')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
@@ -147,30 +176,25 @@ export function RequirementDetail({
               {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
                 <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects}
                   versionId={requirement.versionId} onProject={editing ? undefined : onProject}
-                  onGit={editing ? undefined : onGit} editable={!editing} />
+                  onGit={editing ? undefined : onGit} editable={editable} />
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2.5">
-                  <span className="text-xs text-muted">暂未关联本地项目，关联后可追踪仓库分支与 Git 状态。</span>
-                  <Button type="button" size="xs" variant="outline" onClick={() => beginEdit('request-projects')}>
+                  <span className="text-xs text-muted">尚未关联项目，可稍后补充交付信息。</span>
+                  <Button type="button" size="xs" variant="outline" disabled={!!editing || released} onClick={() => beginEdit('request-projects')}>
                     <Plus aria-hidden="true" className="size-3.5" />关联项目
                   </Button>
                 </div>
               )}
             </CardContent>
           </Card>
-        </div>
-        <aside className={`${styles.aside} min-w-0 space-y-3 border-t border-separator pt-4 @min-[48rem]:border-s @min-[48rem]:border-t-0 @min-[48rem]:ps-4 @min-[48rem]:pt-0`}>
-          <RequirementProperties requirement={requirement} version={version} />
-          <Separator isDecorative />
-          <Activity key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />
-        </aside>
-      </div>
-      {summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
-      {automating && <RequirementAutomation requirement={requirement} onClose={() => setAutomating(false)} />}
+        </div>}
+      </DetailLayout>
+      {!released && summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
+      {!released && automating && <RequirementAutomation requirement={requirement} onClose={() => setAutomating(false)} />}
       {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => {
         setDiscard(undefined)
         discard.run()
       }} />}
-    </article>
+    </>
   )
 }

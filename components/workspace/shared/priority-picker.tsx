@@ -39,18 +39,14 @@ export function PriorityPicker({ requirement, compact = false, pill = false, cla
   pill?: boolean
   className?: string
 }) {
-  const updateMeta = useWorkspace(state => state.updateRequirementMeta)
+  const saveEdit = useWorkspace(state => state.saveRequirementEdit)
   const { busy, error, run } = useAsyncAction()
   const current = requirement.priority || 'none'
   const meta = priorityMeta[current] ?? priorityMeta.none
 
   function save(next: string): void {
     if (next === current) return
-    void run(() => updateMeta(requirement.id, {
-      priority: next,
-      assignee: requirement.assignee ?? '',
-      labels: requirement.labels ?? [],
-    }))
+    void run(async () => { await saveEdit(requirement.id, { priority:next, revision:requirement.revision }) })
   }
 
   return (

@@ -1,8 +1,10 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { normalizeDirectionName } from '../../../lib/business-lines'
+import type { TeamSquad } from '../../../lib/cloud/types'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import { PRIORITIES, REQUIREMENT_STATES, priorityRank } from '../../../lib/constants'
 import type { GitChecksByDirectory } from '../../../lib/git-checks'
 import type { Requirement } from '../../../lib/mygo'
@@ -11,6 +13,7 @@ import { Button } from '../../ui/button'
 import { emptyOpenRows, useVersionLists, type VersionGroupBy } from '../version/version-list-state'
 import { DirectionDot } from '../shared/direction-badge'
 import { StateGlyph } from '../shared/status'
+import type { Selection } from './requirement-selection'
 import { RequirementListRow } from './requirement-list-row'
 
 interface ListProps {
@@ -19,15 +22,18 @@ interface ListProps {
   subIssuesByParent: Map<number, Requirement[]>
   groupBy: VersionGroupBy
   selectedId: number
+  selection?: Selection
+  versionNames?: ReadonlyMap<number, string>
+  expandMatches?: boolean
   checks: GitChecksByDirectory
-  onCreate?: () => void
+  onCreate?: (direction?: string, squadId?: number) => void
   onOpen: (requirement: Requirement) => void
   onProject: (id: number, triggerId: string) => void
   onGit: (request: GitRequest) => void
   onDirection?: (direction: string) => void
 }
 
-function groupRequirements(items: Requirement[], groupBy: VersionGroupBy): Array<{ key: string, label: string, state?: string, direction?: string, items: Requirement[] }> {
+function groupRequirements(items: Requirement[], groupBy: VersionGroupBy, squads: TeamSquad[]): Array<{ key: string, label: string, state?: string, direction?: string, isSquad?: boolean, squadId?: number, items: Requirement[] }> {
   if (groupBy === 'state') {
     return REQUIREMENT_STATES
       .map(s => ({ key: s.id, label: s.label, state: s.id, items: items.filter(r => r.state === s.id) }))
@@ -39,6 +45,15 @@ function groupRequirements(items: Requirement[], groupBy: VersionGroupBy): Array
       .map(p => ({ key: p.id, label: p.label, items: sorted.filter(r => (r.priority || 'none') === p.id) }))
       .filter(g => g.items.length > 0)
   }
+  if (groupBy === 'squad') {
+    const bySquad = Map.groupBy(items, item => (item.squadId > 0 ? item.squadId : 0))
+    const known = new Map(squads.map(s => [s.id, s]))
+    return [...bySquad].map(([id, rows]) => {
+      const squad = known.get(id)
+      const label = squad ? `${squad.issuePrefix} · ${squad.name}` : id ? `待核对小队 #${id}` : '未归属小队'
+      return { key: `sq-${id}`, label, isSquad: true, squadId: squad?.id ?? 0, items: rows }
+    })
+  }
   const map = Map.groupBy(items, item => normalizeDirectionName(item.direction) || '未设业务线')
   return [...map].map(([direction, groupItems]) => ({
     key: direction,
@@ -48,13 +63,24 @@ function groupRequirements(items: Requirement[], groupBy: VersionGroupBy): Array
   }))
 }
 
-export function RequirementList({ versionId, requirements, subIssuesByParent, groupBy, selectedId, checks, onCreate, onOpen, onProject, onGit, onDirection }: ListProps) {
+export function RequirementList({ versionId, requirements, subIssuesByParent, groupBy, selectedId, selection, versionNames, expandMatches, checks, onCreate, onOpen, onProject, onGit, onDirection }: ListProps) {
   const openRows = useVersionLists(state => state.openRows[versionId] ?? emptyOpenRows)
   const setOpen = useVersionLists(state => state.setOpen)
+  const squads = useTeamStore(state => state.squads)
   const [initialExpanded] = useState(requirements[0]?.id)
   const preferred = selectedId || initialExpanded
   const defaultExpanded = requirements.find(item => item.id === preferred)?.id ?? requirements[0]?.id
-  const groups = groupRequirements(requirements, groupBy)
+  const groups = groupRequirements(requirements, groupBy, squads)
+  const [limit, setLimit] = useState(50)
+  const selectedIndex = selectedId ? groups.flatMap(group => group.items).findIndex(item => item.id === selectedId) : -1
+  const visible = Math.max(limit, selectedIndex + 1)
+  let remaining = visible
+  const page = groups.flatMap(group => {
+    if (!remaining) return []
+    const items = group.items.slice(0, remaining)
+    remaining -= items.length
+    return [{ ...group, items, total: group.items.length }]
+  })
 
   useEffect(() => {
     if (selectedId) document.getElementById(`requirement-${selectedId}`)?.scrollIntoView({ block: 'nearest' })
@@ -62,17 +88,18 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
 
   return (
     <div className="rm-enter space-y-3.5">
-      {groups.map(group => (
+      {page.map(group => (
         <section key={group.key} className="overflow-hidden rounded-xl border border-border bg-surface">
           <h3 className="flex items-center justify-between gap-2 border-b border-separator bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-foreground wrap-anywhere">
             <span className="flex items-center gap-2">
               {group.state && <StateGlyph state={group.state} />}
               {group.direction && <DirectionDot direction={group.direction} />}
+              {group.isSquad && <Users aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
               <span>{group.label}</span>
-              <span className="font-mono font-normal tabular-nums text-muted">{group.items.length}</span>
+              <span className="font-mono font-normal tabular-nums text-muted">{group.total}</span>
             </span>
             {onCreate && (
-              <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${group.label}新建需求`} title="新建需求" onClick={onCreate}>
+              <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${group.label}新建需求`} title="新建需求" onClick={() => onCreate(group.direction, group.squadId)}>
                 <Plus aria-hidden="true" className="size-3.5" />
               </Button>
             )}
@@ -81,11 +108,13 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
             {group.items.map(item => {
               const childrenItems = subIssuesByParent.get(item.id) ?? []
               const hasDetails = childrenItems.length > 0 || item.projects.length > 0
-              const open = hasDetails && (openRows[item.id] ?? item.id === defaultExpanded)
+              const open = hasDetails && (openRows[item.id] ?? (expandMatches || item.id === defaultExpanded))
               return (
                 <RequirementListRow
                   key={item.id}
                   requirement={item}
+                  selection={selection}
+                  versionName={versionNames?.get(item.versionId)}
                   childrenItems={childrenItems}
                   open={open}
                   checks={checks}
@@ -100,6 +129,10 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
           </div>
         </section>
       ))}
+      {requirements.length > visible && <div className="flex items-center justify-center gap-2 text-xs text-muted">
+        已显示 {visible} / {requirements.length} 条
+        <Button size="sm" type="button" variant="outline" onClick={() => setLimit(visible + 50)}>显示更多需求</Button>
+      </div>}
     </div>
   )
 }

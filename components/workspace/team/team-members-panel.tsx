@@ -17,6 +17,7 @@ import { EmptyPanel } from '../shared/empty-panel'
 import { InviteMemberDialog } from './invite-member-dialog'
 import { MemberDirectoryRow } from './member-directory-row'
 import { MemberInvitesSection } from './member-invites-section'
+import { MemberWork } from './member-work'
 import { RemoveMemberDialog } from './remove-member-dialog'
 import styles from './team-members.module.scss'
 import { TeamPageHeader } from './team-page-header'
@@ -24,10 +25,13 @@ import { TeamPageHeader } from './team-page-header'
 type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
 export function TeamMembersPage() {
-  const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite, removeActor } = useTeamStore()
+  const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
+  const cloud = activeTeam?.source === 'cloud'
   const isAdmin = isTeamAdminRole(activeTeam?.role)
-  const humans = actors.filter(a => a.kind === 'human')
+  const humans = actors.filter(a => a.kind === 'human' && a.enabled)
+  const me = humans.find(a => a.userId && a.userId === (cloud ? user?.id : 'local-owner'))
+  const [person, setPerson] = useState<number>()
   const claimedCount = humans.filter(m => !!m.userId).length
   const unclaimedCount = humans.length - claimedCount
 
@@ -37,7 +41,7 @@ export function TeamMembersPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invitesOpen, setInvitesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [removingId, setRemovingId] = useState<number>()
+  const [updatingRoleId, setUpdatingRoleId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [error, setError] = useState('')
   const [copiedKey, setCopiedKey] = useState<string>()
@@ -66,7 +70,7 @@ export function TeamMembersPage() {
     if (filter === 'unclaimed' && !!m.userId) return false
     if (selectedSquad && !selectedSquad.actorIds.includes(m.id)) return false
     if (!keyword) return true
-    return m.displayName.toLowerCase().includes(keyword) || (m.email ?? '').toLowerCase().includes(keyword)
+    return [m.displayName, m.email, m.id, ...m.jobs ?? []].join(' ').toLowerCase().includes(keyword)
   })
 
   function restoreInviteFocus(): void {
@@ -108,50 +112,45 @@ export function TeamMembersPage() {
   }
 
   async function handleRoleChange(actorId: number, role: 'admin' | 'member'): Promise<void> {
+    if (updatingRoleId !== undefined) return
+    setUpdatingRoleId(actorId)
     setError('')
     try {
       await updateMemberRole(actorId, role)
     } catch (problem) {
       setError(readableError(problem))
+    } finally {
+      setUpdatingRoleId(undefined)
     }
   }
 
-  async function handleRemoveMember(actorId: number): Promise<void> {
-    if (removingId !== undefined) return
-    setRemovingId(actorId)
-    setError('')
-    try {
-      await removeActor(actorId)
-    } catch (problem) {
-      setError(readableError(problem))
-      throw problem
-    } finally {
-      setRemovingId(undefined)
-    }
-  }
+  const selected = humans.find(a => a.id === person)
+  if (person === 0 || selected) return <MemberWork actor={selected} onBack={() => setPerson(undefined)} />
 
   const hasFilters = keyword.length > 0 || filter !== 'all' || activeSquadFilter !== 'all'
 
   return (
-    <section aria-labelledby="team-members-title" className="@container rm-enter space-y-5">
+    <section aria-labelledby="team-members-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-members-title"
         title="成员"
-        meta={`${humans.length} 位成员 · ${claimedCount} 已绑定 · ${unclaimedCount} 待认领`}
-        actions={isAdmin ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={event => {
-              inviteTriggerRef.current = event.currentTarget
-              setInviteOpen(true)
-            }}
-          >
-            <UserPlus aria-hidden="true" />邀请 / 添加成员
-          </Button>
-        ) : (
-          <span className="text-xs text-muted">仅管理员可邀请成员与调整权限</span>
-        )}
+        meta={`${humans.length} 位成员 · ${claimedCount} 已绑定 · ${unclaimedCount} ${cloud ? '待认领' : '本地占位'}`}
+        actions={<>
+          {me && <Button type="button" size="sm" variant="outline" onClick={() => setPerson(me.id)}>我的工作</Button>}
+          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(0)}>人员与版本</Button>
+          {isAdmin && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={event => {
+                inviteTriggerRef.current = event.currentTarget
+                setInviteOpen(true)
+              }}
+            >
+              <UserPlus aria-hidden="true" />{cloud ? '邀请 / 添加成员' : '添加成员'}
+            </Button>
+          )}
+        </>}
       />
 
       <ErrorLine message={error} />
@@ -161,7 +160,7 @@ export function TeamMembersPage() {
           <TabsList aria-label="成员账号状态筛选" className="w-full @min-[48rem]:w-fit">
             <TabsTrigger value="all" className="flex-1 @min-[48rem]:flex-initial">全部 ({humans.length})</TabsTrigger>
             <TabsTrigger value="claimed" className="flex-1 @min-[48rem]:flex-initial">已绑定 ({claimedCount})</TabsTrigger>
-            <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">待认领 ({unclaimedCount})</TabsTrigger>
+            <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">{cloud ? '待认领' : '本地占位'} ({unclaimedCount})</TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[48rem]:justify-end">
@@ -178,27 +177,22 @@ export function TeamMembersPage() {
             <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
             <InputGroupInput
               aria-label="搜索成员"
-              placeholder="按姓名或邮箱筛选…"
+              placeholder="姓名、岗位、邮箱或编号"
               value={query}
               onChange={e => setQuery(e.target.value)}
             />
             {query.trim().length > 0 && (
               <InputGroupAddon align="inline-end">
-                <button
-                  type="button"
-                  aria-label="清空成员搜索"
-                  className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
-                  onClick={() => setQuery('')}
-                >
+                <Button type="button" size="icon-xs" variant="ghost" aria-label="清空成员搜索" onClick={() => setQuery('')}>
                   <X aria-hidden="true" className="size-3.5" />
-                </button>
+                </Button>
               </InputGroupAddon>
             )}
           </InputGroup>
         </div>
       </div>
 
-      <Card variant="default" className={cn(styles.directoryCard, 'gap-0 overflow-hidden border p-0')}>
+      <Card variant="default" className={cn(styles.directoryCard, 'max-w-[96rem] gap-0 overflow-hidden border p-0')}>
         {!visibleHumans.length ? (
           <div className="p-6">
             <EmptyPanel
@@ -206,7 +200,7 @@ export function TeamMembersPage() {
               surface="outline"
               icon={<Users className="size-4" />}
               title={humans.length ? '没有匹配的成员' : '还没有团队成员'}
-              body={humans.length ? '调整搜索词或筛选条件查看全部成员。' : '点击右上角「邀请 / 添加成员」生成邀请链接或创建占位成员。'}
+              body={humans.length ? '调整搜索词或筛选条件查看全部成员。' : '添加占位成员后，可以安排版本投入。'}
               action={humans.length && hasFilters ? (
                 <Button
                   type="button"
@@ -240,12 +234,15 @@ export function TeamMembersPage() {
                 <MemberDirectoryRow
                   key={member.id}
                   member={member}
+                  onOpen={() => setPerson(member.id)}
                   index={index}
                   squads={squads.filter(s => s.actorIds.includes(member.id))}
+                  cloud={cloud}
                   isAdmin={isAdmin}
                   isSelf={!!member.userId && member.userId === user?.id && !member.displayName.startsWith('我')}
                   busy={busy}
-                  removing={removingId === member.id}
+                  updatingRole={updatingRoleId === member.id}
+                  removing={removingTarget?.id === member.id}
                   copied={copiedKey === `claim:${member.id}`}
                   onRoleChange={(id, role) => void handleRoleChange(id, role)}
                   onExclusiveInvite={id => void issueExclusiveInvite(id)}
@@ -260,7 +257,7 @@ export function TeamMembersPage() {
         )}
       </Card>
 
-      {isAdmin && (
+      {isAdmin && cloud && (
         <MemberInvitesSection
           invites={invites}
           squads={squads}
@@ -273,14 +270,13 @@ export function TeamMembersPage() {
 
       <InviteMemberDialog open={inviteOpen} restoreFocus={restoreInviteFocus} onClose={() => setInviteOpen(false)} />
 
-      <RemoveMemberDialog
+      {removingTarget && isAdmin && <RemoveMemberDialog
         member={removingTarget}
-        memberSquads={removingTarget ? squads.filter(s => s.actorIds.includes(removingTarget.id)) : []}
-        pendingInvites={removingTarget ? invites.filter(inv => inv.targetActorId === removingTarget.id) : []}
-        onConfirm={handleRemoveMember}
+        memberSquads={squads.filter(s => s.actorIds.includes(removingTarget.id))}
+        pendingInvites={invites.filter(inv => inv.targetActorId === removingTarget.id)}
         restoreFocus={restoreRemoveFocus}
         onClose={() => setRemovingTarget(undefined)}
-      />
+      />}
     </section>
   )
 }

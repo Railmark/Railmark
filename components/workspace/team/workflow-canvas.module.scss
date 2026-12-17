@@ -18,7 +18,7 @@
   }
 
   @media (min-width: 48rem) {
-    block-size: clamp(400px, calc(100dvh - 185px), 880px);
+    block-size: clamp(340px, calc(100dvh - 235px), 840px);
   }
 
   :global(.dark) &,

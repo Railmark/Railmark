@@ -45,7 +45,7 @@ func TestRequirementFieldsSurviveMigrationAndEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 	input := SaveRequirementInput{
-		ID: 1, VersionID: 1, Title: "旧需求", Category: "technical", Direction: "订单管理", State: "todo",
+		ID: 1, Revision: data.Requirements[0].Revision, VersionID: 1, Title: "旧需求", Category: "technical", Direction: "订单管理", State: "todo",
 		Implementation: "  先检查订单状态\n再写入操作记录  ",
 		Projects:       []ProjectLink{{DirectoryID: dir.ID, Group: "backend", State: "todo"}},
 	}

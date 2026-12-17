@@ -14,6 +14,8 @@ export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
   restoreFocus: () => void
 }) {
   const count = useWorkspace(state => state.data?.requirements.filter(item => item.versionId === version.id).length ?? 0)
+  const planning = useWorkspace(s=>s.data?.planning)
+  const blocked = count>0 || version.state==='released' || planning?.goals.some(g=>g.versionId===version.id) || planning?.assignments.some(a=>a.versionId===version.id)
   const exists = useWorkspace(state => state.data?.versions.some(item => item.id === version.id && item.name === version.name))
   const deleteVersion = useWorkspace(state => state.deleteVersion)
   const reload = useWorkspace(state => state.reload)
@@ -22,7 +24,7 @@ export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
   const [error, setError] = useState('')
 
   async function remove(): Promise<void> {
-    if (saving.current || !exists) return
+    if (saving.current || !exists || blocked) return
     saving.current = true
     setBusy(true)
     setError('')
@@ -47,14 +49,14 @@ export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
         <DialogHeader className="min-w-0 text-left">
           <DialogTitle className="wrap-anywhere">删除版本「{version.name}」？</DialogTitle>
           <DialogDescription className="space-y-1">
-            <span className="block">{count > 0 ? `将一并删除该版本的 ${count} 条需求及其日志和交付记录。` : '该版本没有关联需求。'}</span>
-            <span className="block">本地项目和 Git 分支会保留。删除后无法撤销。</span>
+            <span className="block">{count > 0 ? `请先将 ${count} 条需求移回需求池或其他版本。` : '该版本没有关联需求。'}</span>
+            <span className="block">{blocked ? '仅可删除没有目标、人员和需求的进行中版本。' : '本地项目和 Git 分支会保留。删除后无法撤销。'}</span>
           </DialogDescription>
         </DialogHeader>
         <ErrorLine message={error} />
         <DialogFooter className="flex-row justify-end">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-          <Button type="button" variant="destructive" disabled={busy || !exists} onClick={() => void remove()}>
+          <Button type="button" variant="destructive" disabled={busy || !exists || blocked} onClick={() => void remove()}>
             {busy && <Spinner aria-hidden="true" />}
             {busy ? '正在删除…' : '删除版本'}
           </Button>

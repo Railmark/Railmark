@@ -1,0 +1,148 @@
+'use client'
+
+import { GitBranch, SlidersHorizontal } from 'lucide-react'
+import { UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
+import type { TeamActor } from '../../../lib/cloud/types'
+import { PRIORITIES, REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '../../../lib/constants'
+import { memberLabel } from '../team/staffing-data'
+import { cn } from '../../../lib/utils'
+import { Button } from '../../ui/button'
+import { OptionSelect } from '../../ui/option-select'
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
+import { Toggle } from '../../ui/toggle'
+import type { VersionControlBarProps } from './version-filters'
+import { emptyVersionFilters, type VersionGroupBy } from './version-list-state'
+
+export const dateOptions = [
+  { value: 'all', label: '全部日期' },
+  { value: 'missing', label: '未定日期' },
+  { value: 'outside', label: '超出版本窗口' },
+  { value: 'staffing', label: '人员缺排或超期' },
+]
+
+interface VersionExtraFiltersProps extends VersionControlBarProps {
+  actors: TeamActor[]
+  activeExtrasCount: number
+  mobileExtraCount: number
+}
+
+export function VersionExtraFilters(props: VersionExtraFiltersProps) {
+  const {
+    directions, hasUnassignedDirection, squads, projects, actors, onFilter,
+    attentionCount, hasGitErrors, activeExtrasCount, mobileExtraCount,
+  } = props
+  const { projectId, direction, squadId, state, priority, category, viewMode, groupBy,
+    actorId, dateStatus, waiting, showIssues } = props.filters
+
+  const groupOptions = [
+    { value: 'state', label: '按状态分组' },
+    { value: 'priority', label: '按优先级分组' },
+    { value: 'direction', label: '按业务线分组' },
+    { value: 'squad', label: '按小队分组' },
+  ]
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" size="xs" variant={mobileExtraCount ? 'secondary' : 'outline'}
+          aria-label="更多筛选与分组" className="h-9 gap-1 rounded-full px-3 text-xs">
+          <SlidersHorizontal aria-hidden="true" className="size-3" />
+          <span>筛选</span>
+          {activeExtrasCount > 0 && <span className="hidden font-mono tabular-nums sm:inline">({activeExtrasCount})</span>}
+          {mobileExtraCount > 0 && <span className="font-mono tabular-nums sm:hidden">({mobileExtraCount})</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 rounded-xl p-3 [&_[data-slot=popover-dialog]]:max-h-[65dvh] [&_[data-slot=popover-dialog]]:space-y-2 [&_[data-slot=popover-dialog]]:overflow-y-auto [&_[data-slot=popover-dialog]]:p-0">
+        {(directions.length > 0 || direction !== 'all') && (
+          <div className="space-y-1 sm:hidden">
+            <span className="block px-0.5 text-[11px] font-medium text-muted">业务线</span>
+            <OptionSelect label="按业务线筛选" value={direction} onChange={direction => onFilter({ direction })}
+              options={[
+                { value: 'all', label: '全部业务线' },
+                ...directions.map(item => ({ value: item.key, label: `${item.name} (${item.count})` })),
+                ...(hasUnassignedDirection ? [{ value: UNASSIGNED_DIRECTION, label: '未设业务线' }] : []),
+              ]} />
+          </div>
+        )}
+        <div className="space-y-1">
+          <span className="block px-0.5 text-[11px] font-medium text-muted">负责人</span>
+          <OptionSelect label="按负责人筛选" value={String(actorId)} onChange={value => onFilter({ actorId: Number(value) })}
+            options={[
+              { value: '0', label: '全部负责人' },
+              { value: '-1', label: '未指派' },
+              { value: '-2', label: '待认领关联' },
+              ...actors.map(a => ({ value: String(a.id), label: a.kind === 'human' ? memberLabel(a) : `${a.displayName} · Bot #${a.id}` })),
+            ]} />
+        </div>
+        <div className="space-y-1">
+          <span className="block px-0.5 text-[11px] font-medium text-muted">计划日</span>
+          <OptionSelect label="按计划日筛选" value={dateStatus} options={dateOptions}
+            onChange={dateStatus => onFilter({ dateStatus })} />
+        </div>
+        <Toggle size="sm" pressed={waiting} onPressedChange={waiting => onFilter({ waiting })}>待产品确认</Toggle>
+        {squads.length > 0 && (
+          <div className="space-y-1">
+            <span className="block px-0.5 text-[11px] font-medium text-muted">小队</span>
+            <OptionSelect label="按小队筛选" value={String(squadId)} onChange={value => onFilter({ squadId: Number(value) })}
+              options={[
+                { value: '0', label: '全部小队' },
+                ...squads.map(squad => ({ value: String(squad.id), label: `${squad.issuePrefix} · ${squad.name}` })),
+                { value: '-1', label: '未分配小队' },
+              ]} />
+          </div>
+        )}
+        {projects.length > 0 && (
+          <div className="space-y-1 sm:hidden">
+            <span className="block px-0.5 text-[11px] font-medium text-muted">仓库</span>
+            <OptionSelect label="按仓库筛选" value={String(projectId)} onChange={value => onFilter({ projectId: Number(value) })}
+              options={[{ value: '0', label: '全部仓库' }, ...projects.map(project => ({
+                value: String(project.id), label: project.name,
+              }))]} />
+          </div>
+        )}
+        {(attentionCount > 0 || showIssues) && (
+          <div className="sm:hidden">
+            <Toggle size="sm" pressed={showIssues} onPressedChange={showIssues => onFilter({ showIssues })}
+              className={cn('h-8 w-full justify-start gap-1.5 rounded-lg px-2.5 text-xs', showIssues && hasGitErrors && 'text-danger')}>
+              <GitBranch aria-hidden="true" className="size-3" />
+              <span>{hasGitErrors ? '仅看 Git 异常' : '仅看未合入分支'}</span>
+              <span className="ms-auto font-mono tabular-nums text-muted">({attentionCount})</span>
+            </Toggle>
+          </div>
+        )}
+        <div className="space-y-1">
+          <span className="block px-0.5 text-[11px] font-medium text-muted">状态</span>
+          <OptionSelect label="按状态筛选" value={state} onChange={state => onFilter({ state })}
+            options={[{ value: 'all', label: '全部状态' }, ...REQUIREMENT_STATES.map(item => ({
+              value: item.id, label: item.label,
+            }))]} />
+        </div>
+        <div className="space-y-1">
+          <span className="block px-0.5 text-[11px] font-medium text-muted">优先级</span>
+          <OptionSelect label="按优先级筛选" value={priority} onChange={priority => onFilter({ priority })}
+            options={[{ value: 'all', label: '全部优先级' }, ...PRIORITIES.map(item => ({
+              value: item.id, label: item.label,
+            }))]} />
+        </div>
+        <div className="space-y-1">
+          <span className="block px-0.5 text-[11px] font-medium text-muted">类型</span>
+          <OptionSelect label="按类型筛选" value={category} onChange={category => onFilter({ category })}
+            options={[{ value: 'all', label: '全部类型' }, ...REQUIREMENT_CATEGORIES]} />
+        </div>
+        {viewMode === 'list' && (
+          <div className="space-y-1">
+            <span className="block px-0.5 text-[11px] font-medium text-muted">分组方式</span>
+            <OptionSelect label="分组方式" value={groupBy} onChange={value => onFilter({ groupBy: value as VersionGroupBy })}
+              options={groupOptions} />
+          </div>
+        )}
+        {(mobileExtraCount > 0 || props.filters.query || props.filters.targetVersionId >= 0) && (
+          <Button type="button" size="xs" variant="ghost" className="w-full"
+            onClick={() => onFilter({ ...emptyVersionFilters, viewMode, groupBy })}>
+            清除筛选
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}

@@ -16,6 +16,7 @@ import { TeamBotsPage } from '../team/team-bots-panel'
 import { TeamMembersPage } from '../team/team-members-panel'
 import { TeamSquadsPage } from '../team/team-squads-panel'
 import { TeamWorkflowPage } from '../team/team-workflow-canvas'
+import { RequirementPool } from '../version/requirement-pool'
 import { VersionView } from '../version/version-view'
 import styles from './shell.module.scss'
 
@@ -39,7 +40,8 @@ interface WorkspaceContentProps {
   onChanged: () => void
   onCreateVersion: () => void
   onEditVersion: (id: number) => void
-  onCreateRequirement: (direction?: string) => void
+  onCreateRequirement: (direction?: string, versionId?: number, squadId?: number) => void
+  onCreateDirection?: () => void
   onEditDirection: (name: string) => void
   onShowDirection: (direction: string) => void
   onShowVersion: (id: number, highlightId?: number) => void
@@ -56,7 +58,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const {
     data, error, actionError, view, activeDirection, version, requirement, project, newRequirementId, git,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
-    onEditVersion, onCreateRequirement, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
+    onEditVersion, onCreateRequirement, onCreateDirection, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
     onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
   } = props
 
@@ -85,6 +87,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
             <Dashboard
               data={data}
               onCreate={onCreateVersion}
+              onCreateDirection={onCreateDirection}
               onVersion={onShowVersion}
               onDirection={onShowDirection}
               onRequirement={onShowRequirement}
@@ -101,7 +104,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               versionSortMode={data.versionSortMode}
               requirements={data.requirements}
               projects={data.projects}
-              onCreateRequirement={dir => onCreateRequirement(dir)}
+              onCreateRequirement={onCreateRequirement}
               onEditDirection={onEditDirection}
               onOpenRequirement={onShowRequirement}
               onOpenVersion={id => onShowVersion(id)}
@@ -109,6 +112,9 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onProject={onShowProject}
               onGit={onGit}
             />
+          )}
+          {view === 'version' && !props.versionId && (
+            <RequirementPool data={data} onCreate={onCreateRequirement} onOpen={onShowRequirement} />
           )}
           {(view === 'version' || view === 'requirement') && version && (
             <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
@@ -118,7 +124,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 projects={data.projects}
                 newRequirementId={newRequirementId}
                 onEdit={() => onEditVersion(version.id)}
-                onCreate={dir => onCreateRequirement(dir)}
+                onCreate={onCreateRequirement}
                 onOpen={onShowRequirement}
                 onDirection={onShowDirection}
                 onProject={onShowProject}
@@ -126,10 +132,9 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               />
             </Activity>
           )}
-          {view === 'requirement' && requirement && version && (
+          {view === 'requirement' && requirement && (
             <RequirementDetail
               ref={detailNavigation}
-              key={`requirement:${requirement.id}`}
               requirement={requirement}
               projects={data.projects}
               requirements={data.requirements}

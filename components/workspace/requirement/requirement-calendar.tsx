@@ -19,14 +19,22 @@ import zhCnLocale from '@fullcalendar/react/locales/zh-cn'
 import classicTheme from '@fullcalendar/react/themes/classic'
 import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
+import { addMonths, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GitChecksByDirectory } from '../../../lib/git-checks'
 import type { Requirement, Version } from '../../../lib/mygo'
+import { plan } from '../../../lib/planning/actions'
+import { useIsMobile } from '../../../lib/use-mobile'
+import { useWorkspace } from '../../../lib/workspace-store'
+import { ErrorLine } from '../../ui/form-parts'
+import { useAsyncAction } from '../shared/use-async-action'
 import { Button } from '../../ui/button'
 import { DirectionDot } from '../shared/direction-badge'
 import { StateGlyph } from '../shared/status'
-import { buildCalendarEvents, isoDatePrefix, readScheduleMap, saveScheduleDate } from './calendar-events'
+import { CalendarAgenda } from './calendar-agenda'
+import { CalendarImport } from './calendar-import'
+import { buildCalendarEvents, isoDatePrefix } from './calendar-events'
 import styles from './requirement-calendar.module.scss'
 
 export function RequirementCalendar({
@@ -34,6 +42,7 @@ export function RequirementCalendar({
   versions,
   requirements,
   checks,
+  readOnly = false,
   onCreate,
   onOpen,
 }: {
@@ -41,12 +50,16 @@ export function RequirementCalendar({
   versions?: Version[]
   requirements: Requirement[]
   checks: GitChecksByDirectory
+  readOnly?: boolean
   onCreate?: () => void
   onOpen: (requirement: Requirement) => void
 }) {
   const calendarRef = useRef<CalendarRef>(null)
-  const [scheduleMap, setScheduleMap] = useState<Record<number, string>>(() => readScheduleMap())
-  const [viewTitle, setViewTitle] = useState('')
+  const revision = useWorkspace(state => state.data?.planning?.revision)
+  const { busy, error, run } = useAsyncAction()
+  const [showAll, setShowAll] = useState(false)
+  const unscheduled = requirements.filter(req => !req.plannedDate)
+  const mobile = useIsMobile()
   const [calHeight, setCalHeight] = useState(560)
   const reqById = useMemo(() => new Map(requirements.map(item => [item.id, item])), [requirements])
 
@@ -60,12 +73,19 @@ export function RequirementCalendar({
   const firstVersion = versions?.[0] ?? version
   const initialDate = isoDatePrefix(firstVersion?.releaseDate)
     || isoDatePrefix(firstVersion?.startDate)
-    || isoDatePrefix(requirements[0]?.updatedAt)
-    || new Date().toISOString().slice(0, 10)
+    || isoDatePrefix(requirements.find(item => item.plannedDate)?.plannedDate)
+    || format(new Date(), 'yyyy-MM-dd')
+  const [month, setMonth] = useState(initialDate.slice(0, 7))
+  const monthDate = parseISO(month + '-01')
+  function step(amount: number) {
+    const target = amount ? addMonths(monthDate, amount) : new Date()
+    setMonth(format(target, 'yyyy-MM'))
+    calendarRef.current?.getApi().gotoDate(target)
+  }
 
   const events = useMemo(
-    () => buildCalendarEvents({ version, versions, requirements, scheduleMap, checks }),
-    [version, versions, requirements, scheduleMap, checks],
+    () => buildCalendarEvents({ version, versions, requirements, checks, readOnly }),
+    [version, versions, requirements, checks, readOnly],
   )
 
   function handleEventClick(arg: EventClickInfo): void {
@@ -77,8 +97,9 @@ export function RequirementCalendar({
   function handleEventDrop(arg: EventDropInfo): void {
     const reqId = Number(arg.event.extendedProps?.reqId)
     const nextDate = arg.event.startStr.slice(0, 10)
-    if (!reqId || !nextDate) return
-    setScheduleMap(saveScheduleDate(reqId, nextDate))
+    if (!reqId || !nextDate || readOnly || busy) return arg.revert()
+    void run(() => plan({ kind: 'batch', ids: [reqId], plannedDate: nextDate }, revision))
+      .then(saved => { if (!saved) arg.revert() })
   }
 
   function renderEvent(arg: EventContentInfo) {
@@ -94,6 +115,7 @@ export function RequirementCalendar({
     return (
       <div
         className={styles.eventPill}
+        data-planned-date={arg.event.startStr.slice(0, 10)}
         data-state={String(props.state ?? '')}
         data-priority={String(props.priority ?? '')}
         title={`${props.direction ? `[${String(props.direction)}] ` : ''}${props.key ? `${props.key} ` : ''}${arg.event.title}${props.versionName ? ` · ${String(props.versionName)}` : ''}${props.repoName ? ` · ${String(props.repoName)}` : ''}`}
@@ -119,21 +141,21 @@ export function RequirementCalendar({
           <div role="group" aria-label="日历翻页"
             className="inline-flex items-center overflow-hidden rounded-full border border-border bg-surface divide-x divide-separator">
             <Button type="button" size="xs" variant="ghost" aria-label="上一月" className="rounded-none px-2"
-              onClick={() => calendarRef.current?.getApi().prev()}>
+              onClick={() => step(-1)}>
               <ChevronLeft aria-hidden="true" className="size-3.5" />
             </Button>
             <Button type="button" size="xs" variant="ghost" className="rounded-none px-2.5"
-              onClick={() => calendarRef.current?.getApi().today()}>
+              onClick={() => step(0)}>
               今天
             </Button>
             <Button type="button" size="xs" variant="ghost" aria-label="下一月" className="rounded-none px-2"
-              onClick={() => calendarRef.current?.getApi().next()}>
+              onClick={() => step(1)}>
               <ChevronRight aria-hidden="true" className="size-3.5" />
             </Button>
           </div>
-          <h3 className="text-sm font-semibold tabular-nums text-foreground">{viewTitle || initialDate.slice(0, 7)}</h3>
+          <h3 className="text-sm font-semibold tabular-nums text-foreground">{format(monthDate, 'yyyy年M月')}</h3>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted" aria-label="日历图例">
+        <div className="hidden flex-wrap items-center gap-2.5 text-xs text-muted md:flex" aria-label="日历图例">
           <span className="inline-flex items-center gap-1">
             <Flag aria-hidden="true" className="size-3 text-accent" />
             <span>版本里程碑</span>
@@ -161,36 +183,56 @@ export function RequirementCalendar({
         </div>
       </div>
 
-      <div className={styles.calendarShell}>
-        <FullCalendar
-          ref={calendarRef}
-          plugins={[classicTheme, dayGridPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
-          initialDate={initialDate}
-          locale={zhCnLocale}
-          headerToolbar={false}
-          fixedWeekCount={false}
-          height={calHeight}
-          dayMaxEventRows={4}
-          editable
-          events={events}
-          datesSet={(info: DatesSetInfo) => setViewTitle(info.view.title)}
-          eventClick={handleEventClick}
-          eventDrop={handleEventDrop}
-          eventContent={renderEvent}
-          dateClick={onCreate ? () => onCreate() : undefined}
-          dayCellTopContent={(info: DayCellTopInfo) => (
-            <span className={styles.dayHeader}>
-              {onCreate && <Plus aria-hidden="true" className={styles.dayAddHint} />}
-              <span className={info.isToday
-                ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-accent-foreground'
-                : 'tabular-nums'}>
-                {info.text}
-              </span>
-            </span>
+      <ErrorLine message={error} />
+      {!readOnly && <CalendarImport requirements={unscheduled.filter(item =>
+        !item.versionId || (versions?.find(v => v.id === item.versionId) ?? version)?.state === 'open')} />}
+      {unscheduled.length > 0 && (
+        <section aria-label="未定日期" className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5">
+          <h4 className="me-2 text-xs font-medium text-muted">未定日期 · {unscheduled.length}</h4>
+          {(showAll ? unscheduled : unscheduled.slice(0, 8)).map(req => (
+            <Button key={req.id} type="button" size="xs" variant="ghost" className="max-w-full" onClick={() => onOpen(req)}>
+              <StateGlyph state={req.state} />
+              <span className="truncate">{req.title}</span>
+            </Button>
+          ))}
+          {unscheduled.length > 8 && (
+            <Button type="button" size="xs" variant="outline" onClick={() => setShowAll(!showAll)}>
+              {showAll ? '收起' : `另有 ${unscheduled.length - 8} 条`}
+            </Button>
           )}
-        />
-      </div>
+        </section>
+      )}
+      {mobile ? <CalendarAgenda month={month} events={events} tasks={reqById} onOpen={onOpen} readOnly={readOnly} /> :
+        <div className={styles.calendarShell} aria-busy={busy}>
+          <FullCalendar
+            ref={calendarRef}
+            plugins={[classicTheme, dayGridPlugin, interactionPlugin]}
+            initialView="dayGridMonth"
+            initialDate={monthDate}
+            locale={zhCnLocale}
+            headerToolbar={false}
+            fixedWeekCount={false}
+            height={calHeight}
+            dayMaxEventRows={4}
+            editable={!readOnly && !busy}
+            events={events}
+            datesSet={(info: DatesSetInfo) => setMonth(format(info.view.currentStart, 'yyyy-MM'))}
+            eventClick={handleEventClick}
+            eventDrop={handleEventDrop}
+            eventContent={renderEvent}
+            dateClick={onCreate && !readOnly ? () => onCreate() : undefined}
+            dayCellTopContent={(info: DayCellTopInfo) => (
+              <span className={styles.dayHeader}>
+                {onCreate && !readOnly && <Plus aria-hidden="true" className={styles.dayAddHint} />}
+                <span className={info.isToday
+                  ? 'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold tabular-nums text-accent-foreground'
+                  : 'tabular-nums'}>
+                  {info.text}
+                </span>
+              </span>
+            )}
+          />
+        </div>}
     </div>
   )
 }

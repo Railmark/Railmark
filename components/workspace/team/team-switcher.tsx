@@ -31,7 +31,11 @@ export function TeamSwitcher() {
     setBusy(true)
     setError('')
     try {
-      await createTeam(name, prefix)
+      const id = await createTeam(name, prefix)
+      if (id === undefined) {
+        setCreating(false)
+        return
+      }
       setName('')
       setPrefix('RM')
       setCreating(false)
