@@ -60,5 +60,6 @@ func (a *Automation) runCode(ctx context.Context, id, directory int64, group, br
 	task := automation.Task{Title: r.Title, Background: r.Background, Scope: r.Scope, Acceptance: r.Acceptance,
 		Project: d.ProjectName, Directory: d.Path, Branch: d.Branch, Group: d.Group,
 		RequirementID: r.ID, Items: append([]evidence.Item(nil), first.Items...), Check: guard}
+	loadCodeSettings(dir).configure(&task)
 	return automation.RunCode(ctx, provider, filepath.Join(dir, "automation"), task, progress)
 }
