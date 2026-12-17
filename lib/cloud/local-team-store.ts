@@ -1,6 +1,6 @@
 'use client'
 
-import { desktopProfile, legacyRosterKey as STORAGE_KEY } from './desktop-profile'
+import { desktopProfile, visibleRoster, legacyRosterKey as STORAGE_KEY } from './desktop-profile'
 import { isMyGo } from 'mygo-runtime'
 import { normalizeBotConfig } from './bot-skills-catalog'
 import type { SaveBotInput, SaveSquadInput, Team, TeamActor, TeamInvite, TeamSquad, TeamWorkflow } from './types'
@@ -97,11 +97,12 @@ export function initialLocalTeam(): LocalTeamSnapshot {
 // The roster is shared; only this browsing context owns the active selection.
 // The legacy activeTeamId is a first-load fallback, never a mutation result.
 export function selectLocalTeam(teamId?: number, snap = loadLocalTeamSnapshot()) {
-  const selection = snap.profile ? SELECTION_KEY + ':' + snap.profile : SELECTION_KEY
+  if (snap.profile) return sliceLocalSnapshot(snap, teamId ?? snap.activeTeamId)
+  const selection = SELECTION_KEY
   const session = typeof window === 'undefined' ? undefined : window.sessionStorage
   const desktop = session && isMyGo() ? window.localStorage : undefined
   const remembered = Number(session?.getItem(selection) ?? desktop?.getItem(selection))
-  const preferred = teamId ?? (snap.profile ? snap.activeTeamId : remembered || snap.activeTeamId)
+  const preferred = teamId ?? (remembered || snap.activeTeamId)
   const state = sliceLocalSnapshot(snap, preferred)
   session?.setItem(selection, String(state.activeTeamId))
   desktop?.setItem(selection, String(state.activeTeamId))
@@ -123,8 +124,8 @@ export function createLocalTeam(name: string, prefix: string): { snap: LocalTeam
   const starterWorkflow = buildStarterWorkflow(teamId, bots, nextId())
   const starterSquad = buildStarterSquad(teamId, teamActors, [starterWorkflow], nextId())
   const next = writeLocal({
+    ...snap,
     nextId: seq + 1,
-    activeTeamId: snap.activeTeamId,
     teams: [...snap.teams, { id: teamId, name, issuePrefix: prefix, role: 'owner', source: 'local' }],
     actors: [...snap.actors, ...teamActors],
     squads: [...snap.squads, starterSquad],
@@ -248,6 +249,7 @@ export function removeLocalSquad(squadId: number): LocalTeamSnapshot {
 
 export function sliceLocalSnapshot(snap: LocalTeamSnapshot, teamId: number) {
   const active = snap.teams.some(t => t.id === teamId) ? teamId : snap.teams[0].id
+  snap = visibleRoster(snap, active)
   return {
     initialized: true,
     teams: snap.teams,

@@ -35,9 +35,10 @@ type Snapshot struct {
 	Workflows []json.RawMessage `json:"workflows"`
 }
 type Choice struct {
-	Profile string `json:"profile"`
-	Names   string `json:"names"`
-	Created string `json:"created"`
+	Recoverable bool   `json:"recoverable"`
+	Profile     string `json:"profile"`
+	Names       string `json:"names"`
+	Created     string `json:"created"`
 }
 
 var mismatch = errors.New("工作区身份或名册不一致，已停止打开。请重启并核对本地资料")
@@ -62,6 +63,9 @@ func catalog(dir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`PRAGMA busy_timeout=4000;
  CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY,revision INTEGER NOT NULL, snapshot TEXT NOT NULL,created TEXT NOT NULL,legacy INTEGER UNIQUE);`)
+	if err == nil {
+		err = attach(db, dir)
+	}
 	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("打开桌面名册失败，保留原文件后重试：%w", err)
@@ -74,16 +78,15 @@ func Load(dir, key string) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	defer db.Close()
-	var raw string
-	var s Snapshot
-	var revision int64
-	if err = db.QueryRow("SELECT revision,snapshot FROM profiles WHERE id=?", key).Scan(&revision, &raw); err != nil {
-		return s, err
+	all, err := records(db)
+	if err != nil {
+		return Snapshot{}, err
 	}
-	if json.Unmarshal([]byte(raw), &s) != nil || s.Profile != key || s.Revision != revision || validate(s, nil) != nil {
+	r, repair := all[key].best()
+	if !r.valid || repair {
 		return Snapshot{}, mismatch
 	}
-	return s, nil
+	return r.snap, nil
 }
 
 func Create(dir string, s Snapshot) (Snapshot, error) {
@@ -139,7 +142,8 @@ func persist(dir string, s Snapshot, prior *Snapshot, legacy map[int64]string) (
 		_, err = tx.Exec("INSERT INTO profiles VALUES(?,?,?,?,?)", s.Profile, s.Revision, string(raw), time.Now().Format(time.RFC3339), imported)
 	} else {
 		var result sql.Result
-		result, err = tx.Exec("UPDATE profiles SET revision=?,snapshot=? WHERE id=? AND revision=?", s.Revision, string(raw), s.Profile, prior.Revision)
+		result, err = tx.Exec(`UPDATE main.profiles AS p SET revision=?,snapshot=? WHERE id=? AND revision=? AND EXISTS(
+ SELECT 1 FROM recovery.profiles b WHERE b.id=p.id AND b.revision=p.revision AND b.snapshot=p.snapshot)`, s.Revision, string(raw), s.Profile, prior.Revision)
 		if err == nil {
 			if n, e := result.RowsAffected(); e != nil || n != 1 {
 				return Snapshot{}, mismatch
@@ -147,6 +151,9 @@ func persist(dir string, s Snapshot, prior *Snapshot, legacy map[int64]string) (
 		}
 	}
 	if err != nil {
+		return Snapshot{}, err
+	}
+	if _, err = tx.Exec("INSERT OR REPLACE INTO recovery.profiles SELECT * FROM main.profiles WHERE id=?", s.Profile); err != nil {
 		return Snapshot{}, err
 	}
 	return s, tx.Commit()

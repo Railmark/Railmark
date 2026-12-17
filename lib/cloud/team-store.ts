@@ -1,5 +1,5 @@
 'use client'
-import { commitLocal } from './desktop-profile'
+import { commitLocal, desktopProfile, rememberSpace } from './desktop-profile'
 import { create } from 'zustand'
 import { readableError } from '../utils'
 import {
@@ -20,7 +20,7 @@ import type { TeamStoreState } from './team-state'
 async function publishLocal(snap: Parameters<typeof commitLocal>[0], set: (state: Partial<TeamStoreState>) => void,
   get: () => TeamStoreState) {
   const epoch = selection
-  const saved = snap.profile ? await commitLocal(snap) : snap
+  const saved = desktopProfile() ? await commitLocal(snap) : snap
   if (epoch === selection) set(sliceLocalSnapshot(saved, get().activeTeamId))
 }
 function canLeaveWorkspace() {
@@ -84,7 +84,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     const id = ++selection
     if (team.source === 'local') {
       const snap = loadLocalTeamSnapshot()
-      const saved = snap.profile ? await commitLocal({ ...snap, activeTeamId: teamId }) : snap
+      const saved = desktopProfile() ? await rememberSpace(teamId) : snap
       if (id === selection) set(selectLocalTeam(teamId, saved))
       return
     }
@@ -114,7 +114,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       return teamId
     }
     const { snap, teamId } = createLocalTeam(cleanName, cleanPrefix)
-    const saved = snap.profile ? await commitLocal({ ...snap, activeTeamId: teamId }) : snap
+    const saved = desktopProfile() ? await commitLocal({ ...snap, activeTeamId: teamId }) : snap
     if (selection === token) set(selectLocalTeam(teamId, saved))
     return teamId
   },

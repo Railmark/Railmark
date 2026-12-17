@@ -1,11 +1,14 @@
 import type { LocalTeamSnapshot } from './local-team-store'
+import type { Profiles } from '../planning/roster'
+
 const desk = async () => (await import('../mygo')).Desk
 
 export const profileKey = 'railmark.desktop.profile.v1'
 export const legacyRosterKey = 'railmark.teams.v1'
 export interface ProfileList {
-  choices: { profile: string, names: string, created: string }[]
+  choices: { profile: string, names: string, created: string, recoverable?: boolean }[]
   legacy: boolean
+  damaged?: boolean
   running: string
 }
 
@@ -14,10 +17,12 @@ export function desktopProfile() {
   return snapshot
 }
 
-export async function startProfile(action: 'create' | 'recover' | 'open', input: string) {
+export async function startProfile(action: 'create' | 'recover' | 'repair' | 'open', input: string) {
   const saved = JSON.parse(await (await desk()).startProfile(action, input)) as LocalTeamSnapshot
   if (!saved.profile || !saved.teams.every(t => t.spaceKey)) throw new Error('本地资料缺少工作区身份')
-  window.localStorage.setItem(profileKey, saved.profile)
+  try { window.localStorage.setItem(profileKey, saved.profile) } catch (e) {
+    console.warn('无法保存桌面资料选择，下次启动时请重新选择', e)
+  }
   snapshot = saved
 }
 
@@ -44,4 +49,41 @@ export function openDesktopSpace(id: number, check: () => void) {
   })
   selections = result.catch(() => {})
   return result.then(() => key)
+}
+
+
+export function profileHint(key: string) {
+  try { return localStorage.getItem(key) } catch (e) {
+    console.warn('无法读取本地资料选择', e)
+    return null
+  }
+}
+
+let selecting = Promise.resolve()
+export function rememberSpace(id: number) {
+  const next = selecting.then(() => {
+    if (!snapshot) throw Error('请先选择本地资料')
+    return commitLocal({ ...snapshot, activeTeamId: id })
+  })
+  selecting = next.then(() => {}, () => {})
+  return next
+}
+
+const overrides = new Map<string, Profiles>()
+export function rememberProfiles(id: number, profiles: Profiles) {
+  const key = snapshot?.teams.find(t => t.id === id)?.spaceKey
+  if (key) overrides.set(key, structuredClone(profiles))
+}
+
+export function visibleRoster(snap: LocalTeamSnapshot, id: number) {
+  const key = snap.teams.find(t => t.id === id)?.spaceKey
+  const profiles = key && overrides.get(key)
+  if (!profiles) return snap
+  const keep = (actor: number) => profiles[actor]?.enabled !== false
+  return {
+    ...snap,
+    actors: snap.actors.map(a => a.teamId === id ? { ...a, ...profiles[a.id] } : a),
+    squads: snap.squads.map(s => s.teamId === id ? { ...s, actorIds: s.actorIds.filter(keep) } : s),
+    invites: snap.invites.filter(i => i.teamId !== id || keep(i.targetActorId ?? 0)),
+  }
 }

@@ -188,6 +188,9 @@ export const Desk = {
   pinVersion(id: number, pinned: boolean): Promise<Workspace> {
     return call("Desk.PinVersion", id, pinned);
   },
+  preserveDamagedCatalog(): Promise<void> {
+    return call("Desk.PreserveDamagedCatalog");
+  },
   profiles(): Promise<string> {
     return call("Desk.Profiles");
   },

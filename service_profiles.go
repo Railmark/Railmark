@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 
 	"github.com/egoist/mygo"
 	"railmark/internal/spaces"
@@ -15,6 +16,9 @@ func (d *Desk) Profiles() (string, error) {
 	defer s.mu.Unlock()
 	choices, legacy, err := spaces.List(s.dir)
 	if err != nil {
+		if s.profile.Profile == "" && spaces.HasDamage(s.dir) {
+			return `{"damaged":true,"choices":[]}`, nil
+		}
 		return "", err
 	}
 	data, err := json.Marshal(map[string]any{"choices": choices, "legacy": legacy, "running": s.profile.Profile})
@@ -26,7 +30,23 @@ func (d *Desk) Profiles() (string, error) {
 func (d *Desk) StartProfile(action, input string) (string, error) {
 	s := &d.spaces
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	data, err := s.start(action, input)
+	var mode string
+	if err == nil {
+		var prefErr error
+		mode, prefErr = s.stores[1].Appearance(context.Background())
+		if prefErr != nil {
+			log.Printf("读取外观设置：%v", prefErr)
+		}
+	}
+	s.mu.Unlock()
+	// Theme.SetSource waits for the main thread, which also serves the tray.
+	if mode != "" && mygo.App.IsReady() {
+		mygo.Theme.SetSource(mygo.ThemeSource(mode))
+	}
+	return data, err
+}
+func (s *localSpaces) start(action, input string) (string, error) {
 	if s.profile.Profile != "" {
 		if action != "open" || input != s.profile.Profile {
 			return "", errors.New("请完全退出 Railmark，再选择其他本地资料")
@@ -36,6 +56,8 @@ func (d *Desk) StartProfile(action, input string) (string, error) {
 	var p spaces.Snapshot
 	var err error
 	switch action {
+	case "repair":
+		p, err = spaces.Repair(s.dir, input)
 	case "open":
 		p, err = spaces.Load(s.dir, input)
 	case "recover":
@@ -54,11 +76,6 @@ func (d *Desk) StartProfile(action, input string) (string, error) {
 	if err = s.selectLocked(1, p.Key(1)); err != nil {
 		s.profile = spaces.Snapshot{}
 		return "", err
-	}
-	if mygo.App.IsReady() {
-		if mode, err := s.stores[1].Appearance(context.Background()); err == nil {
-			mygo.Theme.SetSource(mygo.ThemeSource(mode))
-		}
 	}
 	return s.encode()
 }
@@ -80,4 +97,14 @@ func (d *Desk) SaveProfile(snapshot string) (string, error) {
 func (s *localSpaces) encode() (string, error) {
 	data, err := json.Marshal(s.profile)
 	return string(data), err
+}
+
+func (d *Desk) PreserveDamagedCatalog() error {
+	s := &d.spaces
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.profile.Profile != "" || s.dir == "" {
+		return errors.New("请完全退出后重新检查本地资料")
+	}
+	return spaces.PreserveDamaged(s.dir)
 }
