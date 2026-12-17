@@ -35,7 +35,8 @@ begin
  if c is not null then perform 1 from teams where id=t for share; end if;
  me:=private.discussion_actor(t);
  select * into item from requirements where team_id=t and id=r;
- if me is null or not found then raise exception '无权访问讨论' using errcode='42501'; end if;
+ if me is null then raise exception '无权访问讨论' using errcode='42501'; end if;
+ if item.id is null then raise exception '讨论不可用'; end if;
  if c is not null then
   perform 1 from requirements where team_id=t and id=r for update;
   select coalesce(array_agg(distinct x::bigint order by x::bigint),'{}') into recipients

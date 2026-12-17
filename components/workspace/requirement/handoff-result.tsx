@@ -4,6 +4,7 @@ import { ChevronDown, CircleCheck } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { Handoff, Question } from '../../../lib/planning/types'
 import { displayDate } from '../../../lib/workspace-data'
+import { Sources } from '../discussion/sources'
 import { Button } from '../../ui/button'
 import { HandoffDiff, QuestionDiff } from './handoff-diff'
 
@@ -19,8 +20,6 @@ export function InvalidAnswer({ item, archived = false }: { item: Question, arch
     </p>
   )
 }
-
-import { Sources } from '../discussion/sources'
 
 export function QuestionContext({ item, before }: { item: Question, before?: Question }) {
   return (

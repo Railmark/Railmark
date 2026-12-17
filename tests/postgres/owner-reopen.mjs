@@ -66,34 +66,72 @@ try {
     sourceUrl: '',
   }
   await as(1)
-  const v={id:0,name:'结算V1',state:'open',health:'on_track',description:'',startDate:'',releaseDate:'',ownerId:5}
-  const vid=await send({kind:'version',version:v})
-  const current=async()=> (await read()).versions.find(x=>x.id===vid)
-  const change=async state=>{
-    const row=await current()
-    return send({kind:'version',version:{...v,id:vid,state,ownerId:row.owner_id,revision:row.revision}})
+  const v = {
+    id: 0,
+    name: '结算V1',
+    state: 'open',
+    health: 'on_track',
+    description: '',
+    startDate: '',
+    releaseDate: '',
+    ownerId: 5,
+  }
+  const vid = await send({ kind: 'version', version: v })
+  const current = async () => (await read()).versions.find((x) => x.id === vid)
+  const change = async (state) => {
+    const row = await current()
+    return send({ kind: 'version', version: { ...v, id: vid, state, ownerId: row.owner_id, revision: row.revision } })
   }
   await as(2)
-  const rid=await send({kind:'issue',input:{...req,versionId:vid}})
-  const q={id:'q',question:'重试次数',required:true,revision:0}
-  await send({kind:'handoff',action:'submit',requirementId:rid,expectedRound:0,summary:'核对重试规则',questions:[q]})
+  const rid = await send({ kind: 'issue', input: { ...req, versionId: vid } })
+  const q = { id: 'q', question: '重试次数', required: true, revision: 0 }
+  await send({
+    kind: 'handoff',
+    action: 'submit',
+    requirementId: rid,
+    expectedRound: 0,
+    summary: '核对重试规则',
+    questions: [q],
+  })
   await as(1)
-  await send({kind:'handoff',action:'confirm',requirementId:rid,expectedRound:1,questions:[{...q,revision:1,answer:'国内三次'}]})
+  await send({
+    kind: 'handoff',
+    action: 'confirm',
+    requirementId: rid,
+    expectedRound: 1,
+    questions: [{ ...q, revision: 1, answer: '国内三次' }],
+  })
   await change('released')
-  await send({kind:'depart',actorId:5,replacementId:1,date:'2026-12-17',transferAssignments:false})
-  const last=async()=> (await read()).planning.handoffs.at(-1)
+  await send({ kind: 'depart', actorId: 5, replacementId: 1, date: '2026-12-17', transferAssignments: false })
+  const last = async () => (await read()).planning.handoffs.at(-1)
   await db.exec('begin')
-  let errors=0
-  try{await change('open');console.log('editor ok',await current())}
-  catch(e){console.log('editor rejected:',e.message);errors++}
+  let errors = 0
+  try {
+    await change('open')
+    console.log('editor ok', await current())
+  } catch (e) {
+    console.log('editor rejected:', e.message)
+    errors++
+  }
   await db.exec('rollback')
-  console.log('before order', (await current()).state,(await current()).owner_id)
-  await send({kind:'order',placements:[{id:vid,state:'open'}]})
-  const row=await current(),h=await last()
-  console.log('after order',{versionState:row.state,owner:row.owner_id,receiver:h.engineerId,disabled:5,confirmedBy:h.questions[0].answerActorId})
-  assert.equal(h.engineerId,1)
-  assert.equal(h.status,'confirmed')
-  if(row.owner_id===5) errors++
-  assert.equal(errors,0,'inconsistent version owner on reopen')
-} catch(e){console.error(e.message, e.where??'');process.exitCode=1}
-finally{await db.close()}
+  console.log('before order', (await current()).state, (await current()).owner_id)
+  await send({ kind: 'order', placements: [{ id: vid, state: 'open' }] })
+  const row = await current(),
+    h = await last()
+  console.log('after order', {
+    versionState: row.state,
+    owner: row.owner_id,
+    receiver: h.engineerId,
+    disabled: 5,
+    confirmedBy: h.questions[0].answerActorId,
+  })
+  assert.equal(h.engineerId, 1)
+  assert.equal(h.status, 'confirmed')
+  if (row.owner_id === 5) errors++
+  assert.equal(errors, 0, 'inconsistent version owner on reopen')
+} catch (e) {
+  console.error(e.message, e.where ?? '')
+  process.exitCode = 1
+} finally {
+  await db.close()
+}

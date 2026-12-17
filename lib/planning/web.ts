@@ -1,12 +1,11 @@
 import { localRows } from '../discussion/types'
-import { check } from './workspace'
 import { rosterPatch, syncRoster } from './roster'
 import { readWebSnapshot, writeWebSnapshot } from '../cloud/web-workspace-store'
 import { scopeKey, generation, ensureCurrent } from '../cloud/scope'
 import type { Command } from './types'
 import { onWebReopen } from './handoff-ownership'
 import { apply } from './apply'
-import { prepare } from './workspace'
+import { check, prepare } from './workspace'
 
 export async function locked<T>(run: () => T) {
   const token = generation()
@@ -26,12 +25,17 @@ export function webPlan(command: Command, expected: number, key: string) {
     const prev = new Map(data.requirements.map((r) => [r.id, r.revision]))
     const reopen = command.kind === 'version' || command.kind === 'order' ? onWebReopen(data) : undefined
     if (command.kind==='handoff' && command.action==='submit') {
+      const cached = new Map<number, Set<string>>()
+      function hasComment(id:number, key:string) {
+        if (!cached.has(id)) cached.set(id,new Set(localRows(id).map(r=>r.id)))
+        return cached.get(id)!.has(key)
+      }
       for (const q of command.questions??[]) {
         const seen = new Set<string>()
         for (const ref of q.sources??[]) {
           const source=data.requirements.find(r=>r.id===ref.requirementId)
           check(source && source.state!=='canceled' && (source.parentId || source.id)===command.requirementId &&
-            !seen.has(ref.commentId) && localRows(source.id).some(row=>row.id===ref.commentId),'评论已失效或不属于该需求')
+            !seen.has(ref.commentId) && hasComment(source.id,ref.commentId),'评论已失效或不属于该需求')
           seen.add(ref.commentId)
         }
       }
