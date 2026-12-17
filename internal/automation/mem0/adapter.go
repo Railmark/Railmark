@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
-	"strings"
+
 	"time"
 
 	"railmark/internal/automation/evidence"
@@ -65,7 +65,7 @@ func (s *session) rank(ctx context.Context, j journal, ns string, req evidence.R
 			continue
 		}
 		text := content(v)
-		if len(text) > 2048 || evidence.Sensitive(text) || strings.Contains(text, "```") {
+		if len(text) > 2048 || evidence.PrivateText(text) {
 			r.Rejected++
 			continue
 		}
@@ -104,6 +104,9 @@ func (s *session) rank(ctx context.Context, j journal, ns string, req evidence.R
 		}
 	}
 	if len(keys) == 0 {
+		if r.Rejected > 0 && r.Reason == "" {
+			r.Reason = "内容受限"
+		}
 		return nil, r
 	}
 	writes := 0
@@ -136,7 +139,7 @@ func (s *session) rank(ctx context.Context, j journal, ns string, req evidence.R
 		records[key] = entry{Remote: added[0].ID}
 	}
 	query := req.Title
-	if len(query) > 512 || evidence.Sensitive(query) || strings.Contains(query, "```") {
+	if len(query) > 512 || evidence.PrivateText(query) {
 		r.Reason = "查询内容受限"
 		return nil, r
 	}

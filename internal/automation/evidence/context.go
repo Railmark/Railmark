@@ -36,7 +36,12 @@ type Location struct {
 	Calls                  string `json:",omitempty"`
 }
 
+type Transition struct {
+	RequirementID, EventID, Round int64
+	Action                        string
+}
 type Request struct {
+	History                                                      []Transition `json:"-"`
 	RequirementID                                                int64
 	Title, Background, Scope, Acceptance, Project, Branch, Group string
 }
@@ -57,6 +62,7 @@ type Memory interface {
 
 type packet struct {
 	Current                    Request
+	History                    []Transition
 	Decisions, Pending, Review []Item
 	Code                       []Location
 	Differences                []string `json:",omitempty"`
@@ -113,6 +119,22 @@ func Prompt(req Request, items []Item, rank []int, code []Location) string {
 		}
 		remaining -= n
 		p.Code = append(p.Code, v)
+		if d := difference(p.Decisions, v); d != "" && len(p.Differences) == 0 {
+			if cost := size(d) + 3; cost <= remaining {
+				remaining -= cost
+				p.Differences = append(p.Differences, d)
+			} else {
+				p.Omitted++
+			}
+		}
+	}
+	for _, e := range req.History {
+		if cost := size(e) + 1; cost <= remaining {
+			p.History = append(p.History, e)
+			remaining -= cost
+		} else {
+			p.Omitted++
+		}
 	}
 	if size(background) <= remaining {
 		p.Current.Background = background
@@ -137,6 +159,7 @@ func Related(items []Item) {
 		if j, ok := byText[key]; ok {
 			items[i].Related = items[j].ID
 		} else {
+			items[i].Related = candidate(items[:i], key)
 			byText[key] = i
 		}
 		if v.State != Valid {
@@ -159,4 +182,34 @@ func Related(items []Item) {
 			items[i].Source = "同范围结论冲突"
 		}
 	}
+}
+
+// Similarity is only a link to inspect. Bound both the history window and
+// the number of characters compared so large imports cannot monopolize a run.
+func candidate(prior []Item, text string) string {
+	if len(text) > 768 {
+		return ""
+	}
+	a := []rune(text)
+	if len(a) < 8 {
+		return ""
+	}
+	for i := len(prior) - 1; i >= max(0, len(prior)-32); i-- {
+		if len(prior[i].Question) > 768 {
+			continue
+		}
+		b := []rune(normalized(prior[i].Question))
+		left := 0
+		for left < min(len(a), len(b)) && a[left] == b[left] {
+			left++
+		}
+		right := 0
+		for left+right < min(len(a), len(b)) && a[len(a)-1-right] == b[len(b)-1-right] {
+			right++
+		}
+		if (left+right)*4 >= max(len(a), len(b))*3 {
+			return prior[i].ID
+		}
+	}
+	return ""
 }

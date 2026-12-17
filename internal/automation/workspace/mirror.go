@@ -15,7 +15,7 @@ import (
 
 type manifest map[string][32]byte
 
-var unsafePart = regexp.MustCompile(`(?i)(^\.|secret|private|credential|config|password|\.env|(^|[-_.])keys?([-_.]|$)|^(build|dist|out|coverage|target|deps|third_party|generated|bin|obj|packages-cache|bower_components)$|[\x00-\x1f])`)
+var unsafePart = regexp.MustCompile(`(?i)(^\.|secret|private|credential|api[-_]?key|access[-_]?token|config|password|\.env|(^|[-_.])keys?([-_.]|$)|^(build|dist|out|coverage|target|deps|third_party|generated|bin|obj|packages-cache|bower_components)$|[\x00-\x1f])`)
 
 func mirrorFiles(ctx context.Context, root *os.Root, dir string) (manifest, error) {
 	allowed := manifest{}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"runtime"
 
 	"railmark/internal/automation"
+	"railmark/internal/automation/evidence"
 	"railmark/internal/automation/mem0"
 	"railmark/internal/automation/workspace"
 )
@@ -42,7 +44,7 @@ func loadCodeSettings(dir string) codeSettings {
 func (c codeSettings) configure(t *automation.Task, memory mem0.Adapter) {
 	if c.Mem0.Enabled {
 		memory.Config = c.Mem0
-		t.Memory = memory
+		t.Memory = func(check func(context.Context) error) evidence.Memory { memory.Check = check; return memory }
 	}
 	if c.TokenSave.Enabled {
 		t.Code = workspace.TokenSave{Repository: t.Directory, Binary: c.TokenSave.Binary}

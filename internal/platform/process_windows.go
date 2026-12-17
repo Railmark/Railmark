@@ -26,6 +26,7 @@ func Configure(cmd *exec.Cmd) {
 			defer cancel()
 			kill := exec.CommandContext(ctx, filepath.Join(dir, "taskkill.exe"), "/T", "/F", "/PID", strconv.Itoa(cmd.Process.Pid))
 			kill.SysProcAttr = background()
+			kill.Env = ChildEnv()
 			if kill.Run() == nil {
 				return nil
 			}

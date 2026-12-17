@@ -58,9 +58,9 @@ func (a *Automation) runCode(ctx context.Context, id, directory int64, group, br
 		return ctx.Err()
 	}
 	r, d := first.Requirement, first.Delivery
-	task := automation.Task{Title: r.Title, Background: r.Background, Scope: r.Scope, Acceptance: r.Acceptance,
+	task := automation.Task{History: first.History, Title: r.Title, Background: r.Background, Scope: r.Scope, Acceptance: r.Acceptance,
 		Project: d.ProjectName, Directory: d.Path, Branch: d.Branch, Group: d.Group,
 		RequirementID: r.ID, Items: append([]evidence.Item(nil), first.Items...), Check: guard}
-	loadCodeSettings(dir).configure(&task, mem0.Adapter{Team: team, Space: key, Profile: profile.Profile, Dir: dir, Check: guard, Retired: store.CodeTargetRetired})
+	loadCodeSettings(dir).configure(&task, mem0.Adapter{Team: team, Space: key, Profile: profile.Profile, Dir: dir, Retired: store.CodeTargetRetired})
 	return automation.RunCode(ctx, provider, filepath.Join(dir, "automation"), task, progress)
 }
