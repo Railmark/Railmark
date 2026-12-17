@@ -17,5 +17,5 @@ export interface Comment extends Message {
 
 export const commentKey = (id: number) => 'railmark.discussion.v1:' + scopeKey() + ':' + id
 export function localRows(id: number): Comment[] {
-  return JSON.parse(localStorage.getItem(commentKey(id)) ?? '[]')
+  return JSON.parse(window.localStorage.getItem(commentKey(id)) ?? '[]')
 }

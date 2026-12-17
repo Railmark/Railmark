@@ -145,7 +145,7 @@ export function HandoffReview({ round, previous, signature, revision, canAnswer,
         {!signed && !stale && previous && previous.snapshot !== round.snapshot && (
           <HandoffDiff round={previous} snapshot={round.snapshot} stale={false} />
         )}
-        {!signed && <p className="whitespace-pre-wrap text-sm">{round.summary}</p>}
+        {!signed && !(round.questions.length===1 && round.questions[0].question===round.summary) && <p className="whitespace-pre-wrap text-sm">{round.summary}</p>}
         {round.reason && <p className="text-sm text-warning-soft-foreground">{round.action === 'return' ? '退回原因' : '转交说明'}　{round.reason}</p>}
         <fieldset disabled={busy} className="min-w-0 space-y-2.5">
           {detached && (

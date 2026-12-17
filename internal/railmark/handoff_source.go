@@ -16,6 +16,7 @@ const liveSource = `select json_object('title',p.title,'implementation',p.implem
  from requirements p left join versions v on v.id=p.version_id where p.id=? and p.parent_id is null`
 
 type planningEvent struct {
+	ActorID                                int64
 	ProductActorID, EngineerID             int64
 	Questions                              []map[string]any
 	Summary                                string
@@ -130,9 +131,46 @@ func validateRecipients(ctx context.Context, tx *sql.Tx, body string) error {
 }
 
 func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous planningEvent) error {
+	prior := make(map[string]map[string]any)
+	for _, q := range previous.Questions {
+		if id, ok := q["id"].(string); ok && q["sources"] != nil {
+			prior[id] = q
+		}
+	}
+	seen := map[string]bool{}
 	for _, q := range event.Questions {
+		id, _ := q["id"].(string)
+		old := prior[id]
+		if old != nil || q["sources"] != nil {
+			if id == "" || seen[id] {
+				return errors.New("引用问题编号无效")
+			}
+			seen[id] = true
+			if event.Action != "submit" {
+				if old == nil {
+					return errors.New("问题来源无效")
+				}
+				for _, field := range []string{"sources", "question", "impact", "suggestion", "required", "revision", "clause"} {
+					if !reflect.DeepEqual(q[field], old[field]) {
+						return errors.New("正式交接不得改写问题或引用")
+					}
+				}
+				if event.Action == "confirm" {
+					answer, _ := q["answer"].(string)
+					if event.ActorID != event.ProductActorID || (q["required"] == true && strings.TrimSpace(answer) == "") ||
+						(answer != "" && (q["answerActorId"] != float64(event.ActorID) || q["answerState"] != "confirmed")) {
+						return errors.New("仅指定产品确认人可以签署有效结论")
+					}
+				}
+				if (event.Action == "draft" || event.Action == "return") && q["answerState"] == "confirmed" {
+					return errors.New("暂存或退回不能生成签名")
+				}
+			} else if q["answerState"] == "confirmed" {
+				return errors.New("提交问题不能代签")
+			}
+		}
 		for _, old := range previous.Questions {
-			if old["id"] == q["id"] && (!reflect.DeepEqual(q["sources"], old["sources"]) || (event.Action != "submit" && !reflect.DeepEqual(old["clause"], q["clause"]))) {
+			if old["id"] == id && (!reflect.DeepEqual(q["sources"], old["sources"]) || (event.Action != "submit" && !reflect.DeepEqual(old["clause"], q["clause"]))) {
 				return errors.New("原评论引用不能更换或移除")
 			}
 		}
@@ -156,7 +194,8 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 			continue
 		}
 		sources, ok := refs.([]any)
-		if !ok || len(sources) == 0 || q["impact"] == "" || q["impact"] == nil {
+		impact, _ := q["impact"].(string)
+		if !ok || len(sources) == 0 || strings.TrimSpace(impact) == "" {
 			return errors.New("请核对原评论和适用范围")
 		}
 		if event.Action != "submit" {
@@ -177,6 +216,9 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 		if count != len(sources) {
 			return errors.New("评论已失效或不属于该主需求")
 		}
+	}
+	if event.Action != "submit" && len(prior) != len(seen) {
+		return errors.New("交接中缺少引用问题")
 	}
 	return nil
 }

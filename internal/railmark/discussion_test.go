@@ -123,9 +123,20 @@ func TestDiscussionSourceAfterUpgrade(t *testing.T) {
 	q["answer"] = "三次"
 	q["answerState"] = "confirmed"
 	q["answerActorId"] = 2
+	event["actorId"] = 1
+	if commit("confirm", "confirmed") == nil {
+		t.Fatal("wrong signer accepted")
+	}
+	event["actorId"] = 2
+	q["impact"] = "跨境"
+	if commit("confirm", "confirmed") == nil {
+		t.Fatal("changed impact accepted")
+	}
+	q["impact"] = "国内"
 	if err = commit("confirm", "confirmed"); err != nil {
 		t.Fatal(err)
 	}
+	event["actorId"] = 1
 	if err = commit("continue", "continued"); err != nil {
 		t.Fatal(err)
 	}
