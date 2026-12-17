@@ -3,6 +3,13 @@ package sqlite
 // All desktop reopening paths (save, reorder and planning commit) update versions.
 // Reconcile only the latest open round. The immutable signed source stays on the event.
 const reopenHandoffs = `
+CREATE TRIGGER IF NOT EXISTS reopen_version_owner AFTER UPDATE OF state ON versions
+WHEN old.state='released' AND new.state='open' AND coalesce(new.owner_id,0)<>0
+ AND NOT EXISTS(SELECT 1 FROM local_actors WHERE id=new.owner_id AND body->>'enabled'=1 AND body->>'kind'='human')
+BEGIN
+ SELECT CASE WHEN new.owner_id IS NOT old.owner_id THEN raise(ABORT,'版本负责人不可用') END;
+ UPDATE versions SET owner_id=NULL WHERE id=new.id;
+END;
 CREATE TRIGGER IF NOT EXISTS reopen_handoffs AFTER UPDATE OF state ON versions
 WHEN old.state='released' AND new.state='open'
 BEGIN

@@ -83,7 +83,7 @@ export function saveWebVersion(input: Version): number {
   admin()
   const p = prepare(snap).planning
   p.revision++
-  validateVersion(snap,input)
+  if (!input.id) validateVersion(snap,input)
   const cleanName = input.name.trim()
   if (!cleanName) throw new Error('请输入版本名称')
   if (input.id > 0) {
