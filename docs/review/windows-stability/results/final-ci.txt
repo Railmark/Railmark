@@ -1,0 +1,92 @@
+npm notice run railmark@0.1.2 ci
+npm notice run npm run check:source && npm run typecheck && npm run audit:windows-git && npm run test && go test ./...
+npm notice run railmark@0.1.2 check:source
+npm notice run node scripts/check-source-length.mjs
+Longest source file: 300/300 lines
+npm notice run railmark@0.1.2 typecheck
+npm notice run tsc --noEmit
+npm notice run railmark@0.1.2 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+
+ RUN  v5.1.2 .
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  17:13:20
+   Duration  188ms (import 59%, transform 37%, tests 2%, worker 1%)
+
+npm notice run railmark@0.1.2 test
+npm notice run vitest run
+
+ RUN  v5.1.2 .
+
+
+ Test Files  54 passed (54)
+      Tests  223 passed (223)
+   Start at  17:13:21
+   Duration  21.72s (tests 83%, import 10%, worker 6%, setup 2%)
+
+ok  	railmark	(cached)
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	(cached)
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	(cached)
+ok  	railmark/internal/automation/document	(cached)
+ok  	railmark/internal/automation/workspace	(cached)
+ok  	railmark/internal/gitops	(cached)
+ok  	railmark/internal/instance	(cached)
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	(cached)
+ok  	railmark/internal/railmark	(cached)
+ok  	railmark/internal/spaces	(cached)
+ok  	railmark/internal/store/project	(cached)
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	(cached)
+ok  	railmark/internal/store/sqlite	(cached)
+ok  	railmark/internal/store/version	(cached)
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+npm notice run railmark@0.1.2 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+
+ RUN  v5.1.2 .
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  17:13:45
+   Duration  185ms (import 69%, transform 27%, tests 2%, worker 1%)
+
+ok  	railmark	7.430s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	3.778s
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	2.048s
+ok  	railmark/internal/automation/document	7.323s
+ok  	railmark/internal/automation/workspace	1.145s
+ok  	railmark/internal/gitops	4.955s
+ok  	railmark/internal/instance	1.532s
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	1.259s
+ok  	railmark/internal/railmark	9.620s
+ok  	railmark/internal/spaces	1.568s
+ok  	railmark/internal/store/project	2.192s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	1.415s
+ok  	railmark/internal/store/sqlite	1.303s
+ok  	railmark/internal/store/version	1.467s
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+npm notice run railmark@0.1.2 test:browser
+npm notice run vitest run --project browser owner-reopen discussion handoff desktop-recovery windows.browser workspace-settings git-binding
+
+ RUN  v5.1.2 .
+
+
+ Test Files  13 passed (13)
+      Tests  60 passed (60)
+   Start at  17:13:57
+   Duration  12.65s (tests 65%, import 19%, worker 12%, setup 5%)

@@ -1,0 +1,44 @@
+npm notice run railmark@0.1.2 test:windows
+npm notice run node tests/browser/discussion-e2e.mjs --windows
+Reviewing 1280x720-125-frame
+Reviewing 1366x768-125-frame
+Reviewing 1366x768-150-frame
+Reviewing 1920x1080-150-frame
+Reviewing 1920x1080-175-frame
+Reviewing 1920x1080-200-frame
+Reviewing 2560x1440-150-frame
+Reviewing 3840x2160-200-frame
+Reviewing 1366x768-100
+Reviewing 1920x1080-100
+Reviewing 1920x1080-125
+Reviewing 1920x1080-150
+Reviewing 2560x1440-125
+Reviewing 2560x1440-150
+Reviewing 3840x2160-175
+Reviewing 3840x2160-200
+Reviewing 1440x900-css
+Reviewing 1280x720-css
+Reviewing 1024x768-css
+Reviewing 900x650-css
+Reviewing 840x590-css
+Reviewing 390x844-css
+Reviewing 320x700-css
+Viewport passed 1440 900
+Viewport passed 1280 720
+Viewport passed 390 844
+Viewport passed 320 700
+Draft, mention, reply, two citations, draft answer, return, revise, confirm, continue, two-way links and concurrent tabs passed
+npm notice run railmark@0.1.2 test:desktop-profile
+npm notice run go test -tags desktopintegration -count=1 -v -run TestDesktopProfileFlow .
+=== RUN   TestDesktopProfileFlow
+Desktop profile create, reopen, replace damaged cache, isolate new team and recover original comments passed
+--- PASS: TestDesktopProfileFlow (3.69s)
+PASS
+ok  	railmark	4.346s
+before save 工作空间：个人研发空间 工作空间：团队B支付中心
+after save 工作空间：个人研发空间 工作空间：团队B支付中心
+record belongs to 个人研发空间
+after reload 工作空间：个人研发空间 工作空间：团队B支付中心
+before 工作空间：个人研发空间 未提交的标题变更
+after 工作空间：个人研发空间 prompts [ '有未保存的草稿，仍要切换并放弃更改吗？' ]
+back 工作空间：个人研发空间 未提交的标题变更

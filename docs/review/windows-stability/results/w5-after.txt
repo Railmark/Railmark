@@ -1,0 +1,14 @@
+=== RUN   TestWorkAreaDIPs
+    window_fit_test.go:35: 1280x720 125% area 1024x528 frame 1008x512 minimum 840x512
+    window_fit_test.go:35: 1366x768 125% area 1093x566 frame 1077x550 minimum 840x550
+    window_fit_test.go:35: 1366x768 150% area 911x464 frame 895x448 minimum 840x448
+    window_fit_test.go:35: 1920x1080 150% area 1280x672 frame 1180x656 minimum 840x590
+    window_fit_test.go:35: 1920x1080 175% area 1097x569 frame 1081x553 minimum 840x553
+    window_fit_test.go:35: 1920x1080 200% area 960x492 frame 944x476 minimum 840x476
+    window_fit_test.go:35: 2560x1440 150% area 1707x912 frame 1180x810 minimum 840x590
+    window_fit_test.go:35: 3840x2160 200% area 1920x1032 frame 1180x810 minimum 840x590
+--- PASS: TestWorkAreaDIPs (0.00s)
+=== RUN   TestWindowProfiles
+--- PASS: TestWindowProfiles (0.00s)
+PASS
+ok  	railmark	0.566s

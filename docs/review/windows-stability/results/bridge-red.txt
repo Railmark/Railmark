@@ -1,0 +1,52 @@
+=== RUN   TestDesktopProfileFlow
+Railmark
+切换侧栏
+版本工作台
+需求池
+本地项目
+组织与 Bot
+小团队
+1
+成员
+1
+Bot 机器
+3
+编排流
+1
+业务线
+新建业务线归拢跨版本需求
+版本
+
+暂无版本，点右侧 + 新建
+
+RM
+支付研发
+所有者
+版本工作台
+需求池
+搜索或命令
+Ctrl + K
+工作区身份不匹配，已阻止切换
+重试读取
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 5000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: '新建需求', exact: true }).first() to be visible
+
+    at create (./tests/browser/desktop-bridge.mjs:39:24)
+    at async file://./tests/browser/desktop-bridge.mjs:55:3 {
+  log: [
+    "  - waiting for getByRole('button', { name: '新建需求', exact: true }).first() to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.18.0
+    desktop_bridge_test.go:68: exit status 1
+--- FAIL: TestDesktopProfileFlow (6.66s)
+FAIL
+FAIL	railmark	7.402s
+FAIL

@@ -1,0 +1,8 @@
+=== RUN   TestIndependentSingleInstance
+    independent_instance_test.go:64: temp exists true exit 11=primary, 0=second [11 0]
+    independent_instance_test.go:64: temp exists false exit 11=primary, 0=second [11 11]
+    independent_instance_test.go:66: both processes treated as primary
+--- FAIL: TestIndependentSingleInstance (3.06s)
+FAIL
+FAIL	railmark	3.392s
+FAIL

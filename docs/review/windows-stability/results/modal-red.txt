@@ -1,0 +1,52 @@
+npm notice run railmark@0.1.2 test:browser
+npm notice run vitest run --project browser windows.browser
+
+ RUN  v5.1.2 .
+
+ ❯ |browser (chromium)| tests/browser/windows.browser.test.tsx (4 tests | 2 failed) 531ms
+   × shows matching keys on Win32 212ms
+   × shows matching keys on MacIntel 174ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |browser (chromium)| tests/browser/windows.browser.test.tsx > shows matching keys on Win32
+ FAIL  |browser (chromium)| tests/browser/windows.browser.test.tsx > shows matching keys on MacIntel
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+
+Failure screenshots:
+  - .vitest/attachments/failure-screenshots/windows.browser.test.tsx/browser--chromium--shows-matching-keys-on-Win32.png
+  - .vitest/attachments/failure-screenshots/windows.browser.test.tsx/browser--chromium--shows-matching-keys-on-MacIntel.png
+
+ ❯ tests/browser/windows.browser.test.tsx:39:18
+     37|   await page.getByLabelText('待确认问题').click()
+     38|   await userEvent.keyboard('{' + key + '>}k,{/' + key + '}')
+     39|   expect(search).toHaveBeenCalledTimes(1)
+       |                  ^
+     40|   expect(settings).toHaveBeenCalledTimes(1)
+     41|   await overlay.unmount()
+
+
+Trace:
+  step          locator              start  duration  location
+  react.render  page                 +10ms         -  tests/browser/windows.browser.test.tsx:30:3
+  keyboard      -                    +10ms      15ms  tests/browser/windows.browser.test.tsx:33:19
+  react.render  page                 +26ms         -  tests/browser/windows.browser.test.tsx:36:19
+  click         getByLabel('待确认问题')  +26ms      66ms  tests/browser/windows.browser.test.tsx:37:38
+  keyboard      -                    +92ms       2ms  tests/browser/windows.browser.test.tsx:38:19
+
+
+Trace:
+  step          locator              start  duration  location
+  react.render  page                  +3ms         -  tests/browser/windows.browser.test.tsx:30:3
+  keyboard      -                     +3ms      26ms  tests/browser/windows.browser.test.tsx:33:19
+  react.render  page                 +30ms         -  tests/browser/windows.browser.test.tsx:36:19
+  click         getByLabel('待确认问题')  +31ms      49ms  tests/browser/windows.browser.test.tsx:37:38
+  keyboard      -                    +80ms       2ms  tests/browser/windows.browser.test.tsx:38:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  17:11:40
+   Duration  2.21s (tests 31%, setup 29%, worker 25%, import 15%)

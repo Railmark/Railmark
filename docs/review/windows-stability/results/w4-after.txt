@@ -1,0 +1,10 @@
+=== RUN   TestPrimary
+=== RUN   TestPrimary/false
+=== RUN   TestPrimary/true
+--- PASS: TestPrimary (0.05s)
+    --- PASS: TestPrimary/false (0.03s)
+    --- PASS: TestPrimary/true (0.03s)
+=== RUN   TestUnavailableLock
+--- PASS: TestUnavailableLock (0.00s)
+PASS
+ok  	railmark/internal/instance	0.614s

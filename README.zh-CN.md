@@ -85,12 +85,15 @@ npm run dev
 | `npm run build:windows` | 构建静态资源和 x64 桌面程序 |
 | `npm run package:windows` | 在 `dist/windows/x64/` 生成应用、NSIS 安装包、ZIP、元数据和 SHA-256 |
 | `npm run verify:windows` | 复核程序内嵌提交、PE 资源、压缩包和摘要 |
+| `npm run audit:windows-git` | 独立核对 SSH 路径身份和发布检查 |
+| `npm run package:windows:test` | 在 dist/windows/test-x64/ 单独生成离线、未签名的测试包，只在一次性系统用户下使用 |
+| `npm run test:desktop-profile` | 在正式静态页面与临时 Desk、SQLite 之间回放桌面资料恢复 |
 | `npm run test:windows` | 在无云静态导出上运行 Chromium 布局与交互回归 |
 | `npm run build:web` | 导出前端静态产物到 `out/` |
 | `npm run check:source` | 检查全部源码文件是否满足 `<= 300` 行限制 |
 | `npm run typecheck` | 执行 `tsc --noEmit` 类型检查 |
 | `npm run test` | 运行 Vitest 单元测试与 Chromium 浏览器测试 |
-| `npm run ci` | 依次执行 `check:source`、`typecheck`、`test` 与 `go test ./...` |
+| `npm run ci` | 依次执行 `check:source`、`typecheck`、`audit:windows-git`、`test` 与 `go test ./...` |
 
 ---
 
@@ -139,7 +142,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
 
 ## 打包与 CI
 
-- **本地打包 Windows**　在安装 NSIS 后依次执行 `npm ci`、`npm run generate`、`npm run package:windows`。核对可信来源的摘要后，以当前用户运行安装程序。覆盖前请退出 Railmark，卸载默认保留数据。
+- **本地打包 Windows**　在安装 NSIS 后依次执行 `npm ci`、`npm run generate`、`npm run package:windows`。核对可信来源的摘要后，以当前用户运行安装程序。覆盖前请退出 Railmark 并完整备份 Data。升级时选择“恢复旧版工作区”可从数字旧库复制迁移。WebView 资料丢失后请选择原资料，“新建空白资料”会另建独立数据库。卸载默认保留数据。
 - **本地打包 macOS 安装包**：
   ```sh
   npm run build
@@ -147,7 +150,7 @@ https://your-project-ref.supabase.co/auth/v1/callback
   Apple Silicon 安装镜像生成在 `build/darwin-arm64/`。打开 DMG 后将 `Railmark.app` 拖入「应用程序」即可。
 - **GitHub Actions（`.github/workflows/ci.yml`）**：
   - 每次 `push` 和 `pull_request` 会在 `ubuntu-latest` 上运行 `npm run ci` 与 `npm run build:web`（本地 `npm run ci` 不包含前端构建，不会覆盖本机 `out/`）。
-  - Windows 同步执行原生检查。手动打开 **Actions → CI → Run workflow**，选择 `windows-x64`（默认）、`macos-arm64` 或 `both`。成功后在该次运行下载相应的 `railmark-windows-x64-unsigned` 或 `railmark-darwin-arm64` 附件。工作流不发布 Release。
+  - Windows 同步执行原生检查。手动打开 **Actions → CI → Run workflow**，选择 `windows-x64`（默认）、`macos-arm64` 或 `both`。成功后在该次运行下载相应的 `railmark-windows-x64-unsigned-candidate` 或 `railmark-darwin-arm64` 附件。工作流不发布 Release。
 
 ---
 

@@ -1,0 +1,10 @@
+0360284 fix(storage): bind desktop profiles to registered UUID databases and recover legacy copies explicitly
+cee83dc fix(git): preserve SSH root semantics and flag unverified release evidence
+0818b82 ci(windows): gate candidates on Git checks and isolate unsigned test packages
+b0c31e1 fix(git): preserve exact worktree paths and reject stale or aliased previews
+af9a811 fix(windows): lock the data root before startup and signal the owner without a temp socket
+7a83c34 fix(windows): fit native frames to the active work area across DPI changes and restores
+15f3a16 fix(storage): recover damaged profile registrations and preserve historical member identities
+97e3987 test(storage): exercise the production UI with disposable Go and SQLite workspaces
+c41e547 fix(ui): shorten the content fade on low-height Windows viewports
+93f3643 fix(shortcuts): keep workspace commands out of active dialogs and drawers

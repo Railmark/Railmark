@@ -1,0 +1,51 @@
+npm notice run railmark@0.1.2 test:browser
+npm notice run vitest run --project browser desktop-recovery
+
+ RUN  v5.1.2 .
+
+ ❯ |browser (chromium)| tests/browser/desktop-recovery.browser.test.tsx (4 tests | 2 failed) 410ms
+   × retains departures, identity and squad removal across later roster edits 120ms
+   × serializes rapid selections against the latest saved revision with no storage quota 71ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |browser (chromium)| tests/browser/desktop-recovery.browser.test.tsx > retains departures, identity and squad removal across later roster edits
+AssertionError: expected { id: 104, teamId: 1, …(5) } to match object { displayName: '旧成员', enabled: false }
+(5 matching properties omitted from actual)
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/desktop-recovery.browser.test.tsx/browser--chromium--retains-departures--identity-and-squad-removal-across-later-roster-edits.png
+
+- Expected
++ Received
+
+  {
+-   "displayName": "旧成员",
+-   "enabled": false,
++   "displayName": "我（本地管理员）",
++   "enabled": true,
+  }
+
+ ❯ tests/browser/desktop-recovery.browser.test.tsx:68:69
+     66|   syncRoster({ [member]: { displayName: '旧成员', enabled: false } })
+     67|   await useTeamStore.getState().addPlaceholderMember('小陈')
+     68|   expect(useTeamStore.getState().actors.find(a => a.id === member)).to…
+       |                                                                     ^
+     69|   expect(useTeamStore.getState().squads[0].actorIds).not.toContain(mem…
+     70| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |browser (chromium)| tests/browser/desktop-recovery.browser.test.tsx > serializes rapid selections against the latest saved revision with no storage quota
+QuotaExceededError: quota
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/desktop-recovery.browser.test.tsx/browser--chromium--serializes-rapid-selections-against-the-latest-saved-revision-with-no-storage-quota.png
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 2 passed (4)
+   Start at  17:05:18
+   Duration  1.55s (tests 37%, setup 27%, import 21%, worker 15%)
