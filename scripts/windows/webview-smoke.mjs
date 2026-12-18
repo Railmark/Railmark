@@ -32,8 +32,12 @@ try {
     await page.click('新建需求')
     await page.fill('#request-title', title)
     await page.click('创建需求')
+    await waitFor('new requirement in review pane', () =>
+      page.evaluate(`Array.from(document.querySelectorAll('h2')).some(h => h.textContent === ${JSON.stringify(title)} && h.getClientRects().length)`))
+    await page.click('打开详情')
+  } else {
+    await page.click(title)
   }
-  await page.click(title)
   await page.field('#comment-input')
   console.log(reopen ? 'Reopened persisted requirement' : 'Created test requirement')
   const current = await page.evaluate('window.mygo.windowId')
