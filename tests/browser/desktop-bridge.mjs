@@ -65,7 +65,9 @@ try {
   await button('新建需求').click()
   await page.locator('#request-title').fill(title)
   await button('创建需求').click()
-  await button(title).click()
+  // A narrow pool shows the selected review pane in place of the queue after creation.
+  await page.getByRole('heading', { name: title, exact: true }).waitFor()
+  await button('打开详情').click()
   await page.locator('#comment-input').fill('支付团队原评论')
   await button('发送评论').click()
   await page.getByText('支付团队原评论', { exact: true }).waitFor()
