@@ -11,16 +11,18 @@ import (
 )
 
 type localSpaces struct {
-	mu      sync.Mutex
-	dir     string
-	stores  map[int64]*railmark.Store
-	active  int64
-	profile spaces.Snapshot
+	mu         sync.Mutex
+	dir        string
+	stores     map[int64]*railmark.Store
+	active     int64
+	profile    spaces.Snapshot
+	cancelCode context.CancelFunc
 }
 
 func (s *localSpaces) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.stopCode()
 	for _, db := range s.stores {
 		if err := db.Close(); err != nil {
 			log.Printf("关闭本地数据库：%v", err)
@@ -57,6 +59,9 @@ func (s *localSpaces) selectLocked(id int64, key string) error {
 			return err
 		}
 		s.stores[id] = store
+	}
+	if s.active != id {
+		s.stopCode()
 	}
 	s.active = id
 	return nil

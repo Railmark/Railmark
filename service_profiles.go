@@ -91,6 +91,7 @@ func (d *Desk) SaveProfile(snapshot string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	s.stopCode()
 	s.profile = updated
 	return s.encode()
 }
