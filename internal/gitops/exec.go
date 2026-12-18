@@ -50,7 +50,7 @@ func Command(ctx context.Context, path string, args ...string) *exec.Cmd {
 		cmd.Err = err
 	}
 	platform.Configure(cmd)
-	for _, entry := range os.Environ() {
+	for _, entry := range platform.ChildEnv() {
 		name, _, _ := strings.Cut(entry, "=")
 		if !strings.HasPrefix(strings.ToUpper(name), "GIT_") && !strings.EqualFold(name, "LC_ALL") {
 			cmd.Env = append(cmd.Env, entry)

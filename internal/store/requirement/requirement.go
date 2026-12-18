@@ -166,6 +166,10 @@ func AutomationTarget(ctx context.Context, db *sql.DB, id, directoryID int64, gr
 		return model.Requirement{}, model.Delivery{}, err
 	}
 	defer tx.Rollback()
+	return ReadAutomationTarget(ctx, tx, id, directoryID, group, expectedBranch)
+}
+
+func ReadAutomationTarget(ctx context.Context, tx *sql.Tx, id, directoryID int64, group, expectedBranch string) (model.Requirement, model.Delivery, error) {
 	req, err := workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.Requirement{}, model.Delivery{}, errors.New("需求已删除")
@@ -183,9 +187,6 @@ func AutomationTarget(ctx context.Context, db *sql.DB, id, directoryID int64, gr
 	}
 	if strings.TrimSpace(delivery.Branch) == "" || delivery.Branch != expectedBranch {
 		return model.Requirement{}, model.Delivery{}, errors.New("请核对关联项目的开发分支后重试")
-	}
-	if err := tx.Commit(); err != nil {
-		return model.Requirement{}, model.Delivery{}, err
 	}
 	return req, delivery, nil
 }

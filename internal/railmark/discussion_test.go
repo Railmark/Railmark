@@ -144,6 +144,27 @@ func TestDiscussionSourceAfterUpgrade(t *testing.T) {
 	if err = s.db.QueryRow("select json_extract(body,'$.questions[0].sources[0].requirementId') from planning_events order by id desc limit 1").Scan(&got); err != nil || got != child {
 		t.Fatal(got, err)
 	}
+	read := func() string {
+		tx, err := s.db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback()
+		items, err := readItems(ctx, tx, id, id, snap)
+		if err != nil || len(items) != 1 {
+			t.Fatal(items, err)
+		}
+		return items[0].Answer
+	}
+	if read() != "三次" {
+		t.Fatal("continued decision missing")
+	}
+	if _, err = s.db.Exec("update requirements set state='canceled' where id=?", child); err != nil {
+		t.Fatal(err)
+	}
+	if read() != "" {
+		t.Fatal("canceled citation retained")
+	}
 	if _, err = s.db.Exec("update versions set state='released'"); err != nil {
 		t.Fatal(err)
 	}
