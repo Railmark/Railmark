@@ -29,7 +29,6 @@
 
   @media (min-width: 48rem) {
     padding: var(--workspace-gap) var(--workspace-gap) var(--workspace-gap) 0;
-    transition: padding-inline-start var(--dur-panel) var(--ease-workspace);
   }
 }
 
@@ -59,6 +58,11 @@
   }
 }
 
+.canvasIsland[data-dashboard=true] {
+  .canvasHeader { border-block-end-color: transparent; }
+  .areaTitle:first-child { padding-inline-start: 0; }
+}
+
 .canvasHeader {
   --app-region: drag;
   display: flex;
@@ -69,7 +73,6 @@
   gap: 12px;
   border-block-end: 1px solid var(--separator);
   padding-inline: var(--workspace-pad-x) calc(var(--mygo-titlebar-inset-right, 0px) + var(--workspace-pad-x));
-  transition: padding-inline-start var(--dur-panel) var(--ease-workspace);
 
   :is(button, a, input, kbd) {
     --app-region: no-drag;
@@ -80,6 +83,18 @@
   @media (min-width: 48rem) {
     padding-inline-start: max(14px, calc(var(--mygo-titlebar-inset-left, 0px) - var(--workspace-gap) + 12px));
   }
+}
+
+.areaTitle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 24px;
+  padding-inline: 2px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--foreground);
 }
 
 .canvasBreadcrumbs {
@@ -165,6 +180,16 @@
   }
 }
 
+.poolContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-inline-size: 0;
+  padding: 0 var(--workspace-pad-x) 16px;
+}
+
+.content.dashboardContent { padding-block-start: 0; }
+
 .contentFull {
   min-inline-size: 0;
   padding: 12px var(--workspace-pad-x);
@@ -224,11 +249,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .insetWrap,
-  .canvasHeader {
-    transition: none;
-  }
-
   .canvasExpandEnter {
     animation: canvasExpandFade 140ms ease-out both;
   }

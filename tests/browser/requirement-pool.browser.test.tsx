@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { emptyVersionFilters, useVersionLists } from '../../components/workspace/version/version-list-state'
 import { BatchPlanning } from '../../components/workspace/version/batch-planning'
-import { RequirementPool } from '../../components/workspace/version/requirement-pool'
+import { RequirementPool } from '../../components/workspace/pool/requirement-pool'
 import { VersionView } from '../../components/workspace/version/version-view'
 import { useTeamStore } from '../../lib/cloud/team-store'
 import type { Requirement, Version, Workspace } from '../../lib/mygo'
@@ -45,10 +45,11 @@ test('按失效小队分组保留需求，切看板仍沿用工作状态筛选',
 })
 
 test('需求池空团队仅需标题即可进入新建，无需先建版本', async () => {
-  const onCreate = vi.fn()
-  await render(<RequirementPool data={{ ...data, versions: [], requirements: [] }} onCreate={onCreate} onOpen={vi.fn()} />)
+  await render(<RequirementPool data={{ ...data, versions: [], requirements: [] }} onOpen={vi.fn()} />)
   await page.getByRole('button', { name: '新建需求' }).click()
-  expect(onCreate).toHaveBeenCalledWith(undefined, 0, undefined)
+  expect(page.getByRole('dialog').elements()).toHaveLength(0)
+  await expect.element(page.getByRole('textbox', { name: '需求标题' })).toHaveFocus()
+  await expect.element(page.getByRole('button', { name: '创建需求' })).toBeDisabled()
 })
 
 test('未排期按版本筛选，保留已排期的 backlog，子任务搜索命中主项', async () => {
@@ -56,14 +57,14 @@ test('未排期按版本筛选，保留已排期的 backlog，子任务搜索命
   const unplanned = { ...item, id: 3, key: 'RM-3', title: '暂未排期', state: 'in_progress', versionId: 0 }
   const child = { ...unplanned, id: 4, key: 'RM-4', title: '重复提交保护', parentId: 3 }
   const next = { ...data, requirements: [...data.requirements, unplanned, child] }
-  await render(<RequirementPool data={next} onCreate={vi.fn()} onOpen={vi.fn()} />)
+  await render(<RequirementPool data={next} onOpen={vi.fn()} />)
   await expect.element(page.getByText(item.title)).toBeVisible()
   await page.getByRole('button', { name: /按版本筛选/ }).click()
   await page.getByRole('option', { name: '待排期' }).click()
   await expect.element(page.getByText(item.title)).not.toBeInTheDocument()
-  await expect.element(page.getByText(unplanned.title)).toBeVisible()
+  await expect.element(page.getByRole('region', { name: '需求队列' }).getByText(unplanned.title)).toBeVisible()
   await page.getByRole('textbox', { name: '搜索需求池' }).fill('重复提交保护')
-  await expect.element(page.getByText(unplanned.title)).toBeVisible()
+  await expect.element(page.getByRole('region', { name: '需求队列' }).getByText(unplanned.title)).toBeVisible()
 })
 
 test('勾选父子项移版只提交一次，越界日期要明确选择，预览无写入', async () => {
@@ -74,7 +75,7 @@ test('勾选父子项移版只提交一次，越界日期要明确选择，预�
   ] }
   try {
     useWorkspace.setState({ data: next, plan })
-    await render(<RequirementPool data={next} onCreate={vi.fn()} onOpen={vi.fn()} />)
+    await render(<RequirementPool data={next} onOpen={vi.fn()} />)
     expect(document.body.textContent).toContain('批量调整')
     await page.getByRole('button', { name: '批量调整' }).click()
     for (const key of ['RM-1', 'RM-2']) {
@@ -112,7 +113,7 @@ test('列表能清空计划日，失败时保留当前日期和提示', async ()
   const next = { ...data, requirements: [{ ...item, plannedDate: '2026-12-19' }] }
   try {
     useWorkspace.setState({ data: next, plan })
-    await render(<RequirementPool data={next} onCreate={vi.fn()} onOpen={vi.fn()} />)
+    await render(<RequirementPool data={next} onOpen={vi.fn()} />)
     expect(document.body.textContent).toContain('12-19')
     await page.getByRole('button', { name: /RM-1 计划日/ }).click()
     await page.getByRole('button', { name: '清空日期' }).click()
@@ -135,16 +136,17 @@ test('产品确认筛选按最新一轮状态计算，跨视图可清除', async
     reason: '', snapshot: handoffSnapshot(item, data.requirements), createdAt: '', local: true }
   const next = { ...data, planning: { ...data.planning!, handoffs: [round, { ...round, requirementId: 2 },
     { ...round, requirementId: 2, status: 'confirmed' as const }] } }
-  await render(<RequirementPool data={next} onCreate={vi.fn()} onOpen={vi.fn()} />)
+  useVersionLists.getState().setFilters(0, { ...emptyVersionFilters, groupBy: 'membership' })
+  await render(<RequirementPool data={next} onOpen={vi.fn()} />)
   await page.getByRole('button', { name: '更多筛选与分组' }).click()
   expect(document.body.textContent).toContain('待产品确认')
   await page.getByRole('button', { name: '待产品确认' }).click()
   await userEvent.keyboard('{Escape}')
   await expect.element(page.getByText('收款')).not.toBeInTheDocument()
-  await expect.element(page.getByText(item.title)).toBeVisible()
-  await page.getByRole('tab', { name: '看板视图' }).click()
+  await expect.element(page.getByRole('region', { name: '需求队列' }).getByText(item.title)).toBeVisible()
+  await page.getByRole('tab', { name: '状态看板' }).click()
   await page.getByRole('button', { name: '清除待产品确认' }).click()
-  await expect.element(page.getByText('收款')).toBeVisible()
+  await expect.element(page.getByRole('region', { name: '状态看板' }).getByText('收款')).toBeVisible()
 })
 
 test('千条需求只渲染首批，能搜索未渲染的最后一条', async () => {
@@ -162,14 +164,14 @@ test('千条需求只渲染首批，能搜索未渲染的最后一条', async ()
     const fetches = vi.spyOn(window, 'fetch')
     const plan = vi.spyOn(useWorkspace.getState(), 'plan')
     const start = performance.now()
-    await render(<RequirementPool data={{ ...data, versions, requirements }} onCreate={vi.fn()} onOpen={vi.fn()} />)
+    await render(<RequirementPool data={{ ...data, versions, requirements }} onOpen={vi.fn()} />)
     const count = document.querySelectorAll('article').length
     console.info('需求池 1000 × 100 × 20', performance.now() - start, 'ms', count, 'rows', fetches.mock.calls.length, 'fetch', plan.mock.calls.length, 'writes')
     expect(count).toBeLessThanOrEqual(60)
     expect(fetches).not.toHaveBeenCalled()
     expect(plan).not.toHaveBeenCalled()
     await page.getByRole('textbox', { name: '搜索需求池' }).fill('需求 1000')
-    await expect.element(page.getByText('需求 1000')).toBeVisible()
+    await expect.element(page.getByRole('region', { name: '需求队列' }).getByText('需求 1000')).toBeVisible()
   } finally {
     useTeamStore.setState(previous)
   }
@@ -188,7 +190,7 @@ test('无云 Web 通过批量调整携带子任务入版，重新读取保留状
     await WorkspaceAdapter.quickCreateSubIssue(id, '重试入口', 'medium', '')
     await useWorkspace.getState().reload()
     const loaded = useWorkspace.getState().data!
-    await render(<RequirementPool data={loaded} onCreate={vi.fn()} onOpen={vi.fn()} />)
+    await render(<RequirementPool data={loaded} onOpen={vi.fn()} />)
     await page.getByRole('button', { name: '批量调整' }).click()
     await page.getByRole('button', { name: '选择筛选结果中的主需求' }).click()
     await page.getByRole('button', { name: /目标版本/ }).click()
@@ -224,7 +226,7 @@ test('按负责人筛选时，日历仅显示实际命中的子任务计划日',
   const tasks = [{ ...item, plannedDate: '2026-12-18', assigneeActorId: 11 },
     { ...item, id: 3, key: 'RM-3', parentId: 1, title: '防止重复提交', plannedDate: '2026-12-22', assigneeActorId: 12 }]
   useVersionLists.getState().setFilters(0, { ...emptyVersionFilters, viewMode: 'calendar', actorId: 12 })
-  await render(<RequirementPool data={{ ...data, requirements: tasks }} onCreate={vi.fn()} onOpen={vi.fn()} />)
+  await render(<RequirementPool data={{ ...data, requirements: tasks }} onOpen={vi.fn()} />)
   expect(document.querySelector('[data-planned-date="2026-12-22"]')?.textContent).toContain('防止重复提交')
   expect(document.querySelector('[data-planned-date="2026-12-18"]')).toBeNull()
 })

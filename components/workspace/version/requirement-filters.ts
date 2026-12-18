@@ -4,7 +4,7 @@ import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '../../../lib/busin
 import type { TeamActor } from '../../../lib/cloud/types'
 import type { Requirement, Version, Workspace } from '../../../lib/mygo'
 import { outside } from '../../../lib/planning/workspace'
-import { requirementMatches } from '../../../lib/workspace-data'
+import { matchesQuery, requirementMatches } from '../../../lib/workspace-data'
 import type { VersionFilters } from './version-list-state'
 
 export function lineKey(req: Requirement) {
@@ -39,7 +39,7 @@ export function staffingStatus(data: Workspace | null, actors: TeamActor[]) {
 
 export function filterRequirements(
   items: Requirement[], children: Map<number, Requirement[]>, filters: VersionFilters,
-  attention: Set<number>, versions: Version[], data: Workspace | null, actors: TeamActor[],
+  attention: Set<number>, versions: Version[], data: Workspace | null, actors: TeamActor[], searchVersions = false,
 ) {
   const byId = new Map(versions.map(version => [version.id, version]))
   const staffing = staffingStatus(data, actors)
@@ -57,8 +57,8 @@ export function filterRequirements(
     if (dateStatus === 'missing' && req.plannedDate) return false
     if (dateStatus === 'outside' && !(v && outside(req.plannedDate ?? '', v))) return false
     if (dateStatus === 'staffing' && !staffing(req, v)) return false
-    return requirementMatches(req, filters.query)
-      && (state === 'all' || state === req.state)
+    return (requirementMatches(req, filters.query) || (searchVersions && matchesQuery(filters.query, v?.name ?? '')))
+      && (state === 'open' ? !['done', 'canceled'].includes(req.state) : state === 'all' || state === req.state)
       && (priority === 'all' || priority === (req.priority || 'none'))
       && (category === 'all' || category === (req.category || 'uncategorized'))
       && (!projectId || req.projects.some(project => project.projectId === projectId))

@@ -1,6 +1,6 @@
 export type ThemePolarity = 'light' | 'dark'
 export type AppearanceMode = 'system' | ThemePolarity
-export type ThemeId = 'github-light' | 'linear-dark'
+export type ThemeId = 'github-light' | 'mist-light' | 'linear-dark' | 'mist-dark'
 
 export interface ThemeSwatches {
   canvas: string
@@ -44,6 +44,18 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
     },
   },
   {
+    id: 'mist-light',
+    name: '雾白亮色',
+    shortName: '雾白',
+    polarity: 'light',
+    description: '柔和的灰白背景、墨灰文字与低饱和靛蓝',
+    swatches: {
+      canvas: '#f5f6f8',
+      surface: '#ffffff',
+      accent: '#555e93',
+    },
+  },
+  {
     id: 'linear-dark',
     name: 'Linear 暗色',
     shortName: '暗色',
@@ -53,6 +65,18 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
       canvas: '#18191d',
       surface: '#1f2125',
       accent: '#5768d6',
+    },
+  },
+  {
+    id: 'mist-dark',
+    name: '雾黑暗色',
+    shortName: '雾黑',
+    polarity: 'dark',
+    description: '雾灰黑背景、柔白文字与浅靛蓝高亮',
+    swatches: {
+      canvas: '#191c22',
+      surface: '#21252d',
+      accent: '#aab8ef',
     },
   },
 ] as const
@@ -85,7 +109,7 @@ export function resolveActiveTheme(pref: ThemePreference, systemPrefersDark: boo
     polarity === 'dark' ? pref.darkThemeId : pref.lightThemeId,
     polarity,
   )
-  return getThemeById(themeId) ?? THEME_COLLECTION[polarity === 'dark' ? 1 : 0]
+  return getThemeById(themeId)!
 }
 
 export function getSystemPrefersDark(): boolean {

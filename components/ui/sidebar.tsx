@@ -83,11 +83,11 @@ function Sidebar({
         data-side={side}
         data-slot="sidebar"
       >
-        {/* This is what handles the sidebar gap on desktop */}
+        {/* Reserve space once per toggle. Only the visible sidebar slides. */}
         <div
           data-slot="sidebar-gap"
           className={cn(
-            "relative w-(--sidebar-width) bg-transparent transition-[width] duration-220 ease-[var(--ease-workspace)] motion-reduce:transition-none",
+            "relative w-(--sidebar-width) bg-transparent transition-none",
             "group-data-[collapsible=offcanvas]:w-0",
             "group-data-[side=right]:rotate-180",
             variant === "floating"
@@ -100,7 +100,7 @@ function Sidebar({
           aria-hidden={isOffcanvasCollapsed || undefined}
           inert={isOffcanvasCollapsed || undefined}
           className={cn(
-            "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[transform,translate,width] duration-220 ease-[var(--ease-workspace)] motion-reduce:transition-none md:flex",
+            "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-transform duration-220 ease-[var(--ease-workspace)] motion-reduce:transition-none md:flex",
             "group-data-[collapsible=offcanvas]:pointer-events-none",
             side === "left"
               ? "left-0 group-data-[collapsible=offcanvas]:-translate-x-full"

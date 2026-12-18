@@ -11,7 +11,7 @@ import { OptionSelect } from '../../ui/option-select'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { Toggle } from '../../ui/toggle'
 import type { VersionControlBarProps } from './version-filters'
-import { emptyVersionFilters, type VersionGroupBy } from './version-list-state'
+import { emptyVersionFilters, poolFilters, type VersionGroupBy } from './version-list-state'
 
 export const dateOptions = [
   { value: 'all', label: '全部日期' },
@@ -20,7 +20,9 @@ export const dateOptions = [
   { value: 'staffing', label: '人员缺排或超期' },
 ]
 
-interface VersionExtraFiltersProps extends VersionControlBarProps {
+interface VersionExtraFiltersProps extends Pick<VersionControlBarProps, 'directions' | 'hasUnassignedDirection' | 'squads' | 'projects'
+  | 'onFilter' | 'attentionCount' | 'hasGitErrors' | 'filters'> {
+  pool?: boolean
   actors: TeamActor[]
   activeExtrasCount: number
   mobileExtraCount: number
@@ -35,6 +37,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
     actorId, dateStatus, waiting, showIssues } = props.filters
 
   const groupOptions = [
+    ...(props.pool ? [{ value: 'membership', label: '按是否入版分组' }] : []),
     { value: 'state', label: '按状态分组' },
     { value: 'priority', label: '按优先级分组' },
     { value: 'direction', label: '按业务线分组' },
@@ -45,16 +48,19 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" size="xs" variant={mobileExtraCount ? 'secondary' : 'outline'}
-          aria-label="更多筛选与分组" className="h-9 gap-1 rounded-full px-3 text-xs">
+          aria-label="更多筛选与分组" className={cn('gap-1 rounded-full text-xs', !props.pool && 'h-9 px-3')}>
           <SlidersHorizontal aria-hidden="true" className="size-3" />
           <span>筛选</span>
           {activeExtrasCount > 0 && <span className="hidden font-mono tabular-nums sm:inline">({activeExtrasCount})</span>}
           {mobileExtraCount > 0 && <span className="font-mono tabular-nums sm:hidden">({mobileExtraCount})</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 rounded-xl p-3 [&_[data-slot=popover-dialog]]:max-h-[65dvh] [&_[data-slot=popover-dialog]]:space-y-2 [&_[data-slot=popover-dialog]]:overflow-y-auto [&_[data-slot=popover-dialog]]:p-0">
-        {(directions.length > 0 || direction !== 'all') && (
-          <div className="space-y-1 sm:hidden">
+      <PopoverContent align={props.pool ? 'end' : 'start'} className={cn(
+        'rounded-xl p-3 [&_[data-slot=popover-dialog]]:max-h-[65dvh] [&_[data-slot=popover-dialog]]:overflow-y-auto [&_[data-slot=popover-dialog]]:p-0',
+        props.pool ? 'w-[min(23rem,calc(100vw-32px))] [&_[data-slot=popover-dialog]]:grid [&_[data-slot=popover-dialog]]:grid-cols-2 [&_[data-slot=popover-dialog]]:items-end [&_[data-slot=popover-dialog]]:gap-2.5 [&_.select__trigger]:min-h-8 [&_.select__trigger]:py-1 [&_.select__value]:text-sm'
+          : 'w-64 [&_[data-slot=popover-dialog]]:space-y-2')}>
+        {(directions.length > 0 || direction !== 'all' || hasUnassignedDirection) && (
+          <div className={cn('space-y-1', !props.pool && 'sm:hidden')}>
             <span className="block px-0.5 text-[11px] font-medium text-muted">业务线</span>
             <OptionSelect label="按业务线筛选" value={direction} onChange={direction => onFilter({ direction })}
               options={[
@@ -92,7 +98,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
           </div>
         )}
         {projects.length > 0 && (
-          <div className="space-y-1 sm:hidden">
+          <div className={cn('space-y-1', !props.pool && 'sm:hidden')}>
             <span className="block px-0.5 text-[11px] font-medium text-muted">仓库</span>
             <OptionSelect label="按仓库筛选" value={String(projectId)} onChange={value => onFilter({ projectId: Number(value) })}
               options={[{ value: '0', label: '全部仓库' }, ...projects.map(project => ({
@@ -101,7 +107,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
           </div>
         )}
         {(attentionCount > 0 || showIssues) && (
-          <div className="sm:hidden">
+          <div className={props.pool ? undefined : "sm:hidden"}>
             <Toggle size="sm" pressed={showIssues} onPressedChange={showIssues => onFilter({ showIssues })}
               className={cn('h-8 w-full justify-start gap-1.5 rounded-lg px-2.5 text-xs', showIssues && hasGitErrors && 'text-danger')}>
               <GitBranch aria-hidden="true" className="size-3" />
@@ -113,7 +119,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
         <div className="space-y-1">
           <span className="block px-0.5 text-[11px] font-medium text-muted">状态</span>
           <OptionSelect label="按状态筛选" value={state} onChange={state => onFilter({ state })}
-            options={[{ value: 'all', label: '全部状态' }, ...REQUIREMENT_STATES.map(item => ({
+            options={[...(props.pool ? [{ value: 'open', label: '未完成' }] : []), { value: 'all', label: '全部状态' }, ...REQUIREMENT_STATES.map(item => ({
               value: item.id, label: item.label,
             }))]} />
         </div>
@@ -137,8 +143,8 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
           </div>
         )}
         {(mobileExtraCount > 0 || props.filters.query || props.filters.targetVersionId >= 0) && (
-          <Button type="button" size="xs" variant="ghost" className="w-full"
-            onClick={() => onFilter({ ...emptyVersionFilters, viewMode, groupBy })}>
+          <Button type="button" size="xs" variant="ghost" className="col-span-full w-full"
+            onClick={() => onFilter({ ...(props.pool ? poolFilters : emptyVersionFilters), viewMode, groupBy })}>
             清除筛选
           </Button>
         )}

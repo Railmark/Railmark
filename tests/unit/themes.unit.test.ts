@@ -79,8 +79,8 @@ describe('Base theme collection & preference resolution', () => {
     dom = installDom(false)
   })
 
-  it('registers github-light and linear-dark base themes', () => {
-    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual(['github-light', 'linear-dark'])
+  it('registers the light and dark palette pairs', () => {
+    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual(['github-light', 'mist-light', 'linear-dark', 'mist-dark'])
     expect(THEME_COLLECTION.every(theme => Boolean(theme.swatches.canvas && theme.swatches.accent))).toBe(true)
   })
 
@@ -101,6 +101,17 @@ describe('Base theme collection & preference resolution', () => {
       darkThemeId: 'removed-legacy-dark' as typeof DEFAULT_DARK_THEME_ID,
     }
     expect(resolveActiveTheme(legacy, false).id).toBe('github-light')
+  })
+
+  it('keeps both mist palettes when system mode switches between light and dark', () => {
+    saveThemePreference({ mode: 'system', lightThemeId: 'mist-light', darkThemeId: 'mist-dark' })
+    const pref = readThemePreference()
+    expect(resolveActiveTheme(pref, false).id).toBe('mist-light')
+    expect(resolveActiveTheme(pref, true).id).toBe('mist-dark')
+    expect(applyThemeToDocument(pref, true).id).toBe('mist-dark')
+    expect(dom.dataset.theme).toBe('dark')
+    expect(applyThemeToDocument(pref, false).id).toBe('mist-light')
+    expect(dom.dataset.palette).toBe('mist-light')
   })
 
   it('applies data-theme, data-palette, and root polarity classes consistently', () => {

@@ -1,0 +1,233 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { RequirementPool } from '../../components/workspace/pool/requirement-pool'
+import { useVersionLists } from '../../components/workspace/version/version-list-state'
+import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
+import type { Workspace } from '../../lib/mygo'
+import { useTeamStore } from '../../lib/cloud/team-store'
+import { WorkspaceAdapter } from '../../lib/workspace-adapter'
+import { useWorkspace } from '../../lib/workspace-store'
+import { makeReq, makeVersion } from './dashboard-fixture'
+
+const versions = [
+  makeVersion({ id: 1, name: 'v2.8 支付', startDate: '2026-12-04', releaseDate: '2026-12-18' }),
+  makeVersion({ id: 2, name: 'v2.9 交易', startDate: '2026-12-10', releaseDate: '2026-12-24' }),
+  makeVersion({ id: 3, name: 'v2.7 已发', state: 'released' }),
+]
+const requirements = [
+  makeReq({ id: 1, title: '退款超时', direction: '', versionId: 0, plannedDate: '2026-12-21' }),
+  makeReq({ id: 2, title: '渠道筛选', direction: '', versionId: 0, plannedDate: '2026-12-18' }),
+  makeReq({ id: 3, title: '发货通知', direction: '', versionId: 3, state: 'done' }),
+]
+const data: Workspace = { requirements, versions, projects: [], projectGrouping: false, versionSortMode: 'manual', lastVersionId: 0,
+  planning: { revision: 5, lines: [], assignments: [], handoffs: [], goals: [] } }
+const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
+const tab = (name: string) => page.getByRole('tab', { name })
+const mount = () => render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
+const title = () => page.getByRole('textbox', { name: '需求标题' })
+
+beforeEach(async ({ onTestFinished }) => {
+  const original = useWorkspace.getState()
+  const team = useTeamStore.getState()
+  const lists = useVersionLists.getState()
+  onTestFinished(() => {
+    useTeamStore.setState(team)
+    useWorkspace.setState(original)
+    useVersionLists.setState(lists)
+  })
+  useVersionLists.setState({ filters: {}, openRows: {} })
+  useWorkspace.setState({ data, error: '', view: 'version', versionId: 0 })
+  await page.viewport(1440, 900)
+})
+
+test('原地新建保留草稿，越界先确认，再保存到真实本地工作区，撤销创建须经删除确认', async () => {
+  useTeamStore.setState({ activeTeamId: 1, teams: [{ id: 1, name: '测试', issuePrefix: 'RM', role: 'owner', source: 'local' }], user: null })
+  const target = await WorkspaceAdapter.saveVersion({ ...versions[0], id: 0 })
+  await useWorkspace.getState().reload()
+  function Live() {
+    const workspace = useWorkspace(s => s.data)
+    return workspace && <div className="h-dvh"><RequirementPool data={workspace} onOpen={vi.fn()} /></div>
+  }
+  await render(<Live />)
+  await button('新建需求').click()
+  await title().fill('跨端补发通知')
+  await page.getByLabelText('计划日', { exact: true }).fill('2026-12-21')
+  await button(/^选择 v2.8/).click()
+  await expect.element(button('创建需求')).toBeDisabled()
+  await userEvent.keyboard('{Escape}')
+  await tab('双周日历').click()
+  await button('继续新建').click()
+  await expect.element(title()).toHaveValue('跨端补发通知')
+  await expect.element(button('查看越界选项')).toBeVisible()
+  await button('移到最近边界').click()
+  await button('创建需求').click()
+  await expect.element(button('撤销创建')).toBeVisible()
+  expect((await WorkspaceAdapter.loadWorkspace()).requirements).toMatchObject([
+    { title: '跨端补发通知', plannedDate: '2026-12-18', versionId: target, state: 'backlog' },
+  ])
+  await button('撤销创建').click()
+  await expect.element(page.getByRole('alertdialog')).toBeVisible()
+  await button('删除需求').click()
+  await expect.element(title()).toHaveValue('跨端补发通知')
+  expect((await WorkspaceAdapter.loadWorkspace()).requirements).toHaveLength(0)
+  await expect.element(button('创建需求')).toBeEnabled()
+})
+
+test('从看板按状态新建，切去另一条审阅后能继续填写，未提交不写入', async () => {
+  const save = vi.spyOn(WorkspaceAdapter, 'saveRequirement')
+  await mount()
+  await tab('状态看板').click()
+  await button('在开发中新建需求').click()
+  await title().fill('退款进度')
+  await button(/^审阅 RM-2/).click()
+  await expect.element(page.getByRole('heading', { name: '渠道筛选' })).toBeVisible()
+  await button('继续新建').click()
+  await expect.element(title()).toHaveValue('退款进度')
+  await expect.element(button(/需求状态/)).toHaveTextContent('开发中')
+  await button('放弃草稿').click()
+  await expect.element(tab('状态看板')).toHaveAttribute('aria-selected', 'true')
+  expect(save).not.toHaveBeenCalled()
+})
+
+test('批量安排切换日历能继续，计划日处理仅作用于已选范围', async () => {
+  const plan = vi.fn().mockResolvedValue(undefined)
+  useWorkspace.setState({ plan })
+  await mount()
+  await button('批量调整').click()
+  await button(/^切换选择 RM-1/).click()
+  await button(/^选择 v2.8/).click()
+  await button('移到最近边界').click()
+  await tab('双周日历').click()
+  await button('继续调整 1').click()
+  await expect.element(button('确认调整')).toBeEnabled()
+  await button(/^切换选择 RM-2/).click()
+  await expect.element(button('确认调整')).toBeDisabled()
+  await page.getByRole('textbox', { name: '搜索需求池' }).fill('渠道')
+  await expect.element(page.getByText(/有 1 条已选需求不在筛选范围内/)).toBeVisible()
+  await button('保留并标记').click()
+  await button('确认调整').click()
+  expect(plan).toHaveBeenCalledWith({ kind: 'batch', ids: [1, 2], versionId: 1, dates: 'keep' }, 5)
+})
+
+test('超宽屏相邻排期行的悬停背景间隔为 4px，点击范围连续且不移动', async () => {
+  await page.viewport(2347, 1127)
+  await mount()
+  const first = button(/^选择 v2.8/).element()
+  const second = button(/^选择 v2.9/)
+  const rect = second.element().getBoundingClientRect()
+  await second.hover()
+  const style = (node: Element) => getComputedStyle(node, '::before')
+  const gap = rect.top - first.getBoundingClientRect().bottom
+  expect(Math.abs(gap)).toBeLessThan(0.1)
+  expect(parseFloat(style(first).bottom) + parseFloat(style(second.element()).top)).toEqual(4)
+  expect(second.element().getBoundingClientRect().top).toEqual(rect.top)
+  await second.click()
+  await expect.element(second).toHaveAttribute('aria-pressed', 'true')
+  await expect.element(button(/^移入 v2.9/)).toBeEnabled()
+})
+
+test('手机从底栏定位越界选项，返回后仍能在同一队列操作', async () => {
+  await page.viewport(390, 844)
+  await mount()
+  await button(/^审阅 RM-1/).click()
+  await button('查看越界选项').click()
+  await expect.element(button('保留并标记')).toHaveFocus()
+  expect(button('保留并标记').element().getBoundingClientRect().bottom).toBeLessThan(844)
+  await button('返回队列').click()
+  await expect.element(button(/^审阅 RM-1/)).toBeVisible()
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+})
+
+test('需求池中按 C 原地新建，保存后再次按 C 是全新草稿', async () => {
+  await render(<div className="h-dvh"><WorkspaceApp /></div>)
+  await expect.poll(() => !!useWorkspace.getState().data).toBe(true)
+  await button('需求池').click()
+  await expect.element(tab('评审队列')).toBeVisible()
+  await userEvent.keyboard('c')
+  await title().fill('授权回调')
+  expect(page.getByRole('dialog').elements()).toHaveLength(0)
+  await button('创建需求').click()
+  await expect.element(button('撤销创建')).toBeVisible()
+  await userEvent.keyboard('c')
+  await expect.element(title()).toHaveValue('')
+  await expect.element(button('创建需求')).toBeDisabled()
+})
+
+test('单条安排版本并撤销时同时恢复原计划日，回读一致', async () => {
+  useTeamStore.setState({ activeTeamId: 1, teams: [{ id: 1, name: '测试', issuePrefix: 'RM', role: 'owner', source: 'local' }], user: null })
+  const target = await WorkspaceAdapter.saveVersion({ ...versions[0], id: 0 })
+  const issue = await WorkspaceAdapter.saveRequirement({ ...requirements[0], id: 0 })
+  await useWorkspace.getState().reload()
+  function Live() {
+    const workspace = useWorkspace(s => s.data)
+    return workspace && <div className="h-dvh"><RequirementPool data={workspace} onOpen={vi.fn()} /></div>
+  }
+  await render(<Live />)
+  await button('移到最近边界').click()
+  await button(/^移入 v2.8/).click()
+  await expect.element(button('撤销调整')).toBeVisible()
+  expect((await WorkspaceAdapter.loadWorkspace()).requirements[0]).toMatchObject({
+    id: issue, versionId: target, plannedDate: '2026-12-18',
+  })
+  await button('撤销调整').click()
+  await expect.element(page.getByText('已撤销调整')).toBeVisible()
+  expect((await WorkspaceAdapter.loadWorkspace()).requirements[0]).toMatchObject({
+    id: issue, versionId: 0, plannedDate: '2026-12-21',
+  })
+})
+
+test('HeroUI 视图支持键盘切换，从双周日历返回时保留当前日期区间', async () => {
+  await mount()
+  tab('评审队列').element().focus()
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(tab('状态看板')).toHaveAttribute('aria-selected', 'true')
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.element(tab('双周日历')).toHaveAttribute('aria-selected', 'true')
+  const entry = document.querySelector('[data-planned-date="2026-12-21"]')
+  if (!entry) await button('下两周').click()
+  const date = page.getByRole('region', { name: '2026-12-21' })
+  await date.getByRole('button', { name: /退款超时/ }).click()
+  await button('审阅需求').click()
+  await button('返回双周日历').click()
+  await expect.element(date).toBeVisible()
+})
+
+test('保存失败保留草稿，修复前不会报成功或自动关闭', async () => {
+  const save = vi.spyOn(WorkspaceAdapter, 'saveRequirement').mockRejectedValue(new Error('写入失败，请重试'))
+  await mount()
+  await button('新建需求').click()
+  await title().fill('回调失败提示')
+  await button('创建需求').click()
+  await expect.element(page.getByText('写入失败，请重试')).toBeVisible()
+  await expect.element(title()).toHaveValue('回调失败提示')
+  await expect.element(button('创建需求')).toBeEnabled()
+  expect(button('撤销创建').elements()).toHaveLength(0)
+  expect(save).toHaveBeenCalledOnce()
+})
+
+test('筛入已发布版本能查阅已完成内容，版本和需求只读', async () => {
+  await mount()
+  await button(/按版本筛选/).click()
+  await page.getByRole('option', { name: 'v2.7 已发' }).click()
+  await expect.element(page.getByRole('heading', { name: '发货通知' })).toBeVisible()
+  expect(button(/选择 v2|新建需求|批量调整|修改优先级|修改「发货通知」/).elements()).toHaveLength(0)
+  await tab('状态看板').click()
+  await expect.element(page.getByRole('region', { name: '状态看板' }).getByText('发货通知')).toBeVisible()
+  expect(button(/新建需求/).elements()).toHaveLength(0)
+})
+
+test('窄屏新建收起多余工具保留唯一返回入口，切回队列保留关键词和草稿', async () => {
+  await page.viewport(390, 844)
+  await mount()
+  const search = page.getByRole('textbox', { name: '搜索需求池' })
+  await search.fill('退款')
+  await button('新建需求').click()
+  await title().fill('测试草稿恢复')
+  await expect.element(button('收起并保留草稿')).toBeVisible()
+  expect(search.elements()).toHaveLength(0)
+  await button('收起并保留草稿').click()
+  await expect.element(search).toHaveValue('退款')
+  await button('继续新建').click()
+  await expect.element(title()).toHaveValue('测试草稿恢复')
+})

@@ -37,6 +37,7 @@ export default defineConfig({
       '@heroui/react/popover',
       '@heroui/react/scroll-shadow',
       '@heroui/react/select',
+      '@heroui/react/skeleton',
       '@heroui/react/separator',
       '@heroui/react/switch',
       '@heroui/react/tabs',

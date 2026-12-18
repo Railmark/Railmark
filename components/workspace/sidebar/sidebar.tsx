@@ -116,7 +116,7 @@ export function Sidebar({
           </SidebarGroup>
         </SidebarHeader>
         <SidebarSeparator />
-        <SidebarContent className="overscroll-none">
+        <SidebarContent className={view === 'dashboard' ? 'gap-1 overscroll-none' : 'overscroll-none'}>
           <SidebarDirections
             requirements={requirements}
             activeDirection={activeDirection}

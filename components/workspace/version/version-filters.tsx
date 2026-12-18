@@ -6,7 +6,7 @@ import { UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamSquad } from '../../../lib/cloud/types'
 import { priorityLabel, requirementCategoryLabel, requirementStateLabel } from '../../../lib/constants'
-import type { Project, Version } from '../../../lib/mygo'
+import type { Project } from '../../../lib/mygo'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group'
@@ -17,7 +17,6 @@ import { dateOptions, VersionExtraFilters } from './version-extra-filters'
 import type { VersionFilters, VersionViewMode } from './version-list-state'
 
 export interface VersionControlBarProps {
-  poolVersions?: Version[]
   filters: VersionFilters
   onFilter: (value: Partial<VersionFilters>) => void
   directions: Array<{ key: string, name: string, count: number }>
@@ -78,18 +77,12 @@ export function VersionControlBar(props: VersionControlBarProps) {
               <CalendarDays aria-hidden="true" className="size-3.5" />
               <span className="hidden sm:inline">日历</span>
             </TabsTrigger>
-            {!props.poolVersions && <TabsTrigger value="scope">范围</TabsTrigger>}
-            {!props.poolVersions && <TabsTrigger value="staffing">人员</TabsTrigger>}
+            <TabsTrigger value="scope">范围</TabsTrigger>
+            <TabsTrigger value="staffing">人员</TabsTrigger>
           </TabsList>
         </Tabs>
 
         {!planning && <>
-          {props.poolVersions && (
-            <OptionSelect label="按版本筛选" className="w-auto max-w-44 [&_.select__trigger]:h-9 [&_.select__trigger]:text-xs"
-              value={String(filters.targetVersionId)} onChange={value => onFilter({ targetVersionId: Number(value) })}
-              options={[{ value: '-1', label: '全部版本' }, { value: '0', label: '待排期' },
-                ...props.poolVersions.map(v => ({ value: String(v.id), label: v.name }))]} />
-          )}
           {viewMode === 'board' && (
             <Toggle size="sm" pressed={!!showAllBoardColumns} onPressedChange={showAllBoardColumns => onFilter({ showAllBoardColumns })}
               className="h-9 gap-1 rounded-full px-3 text-xs">
@@ -144,7 +137,7 @@ export function VersionControlBar(props: VersionControlBarProps) {
 
       {!planning && <div className="flex min-w-0 basis-full items-center justify-end gap-1.5 sm:basis-auto">
         <InputGroup variant="secondary" className="h-9 min-w-0 flex-1 sm:w-48 sm:flex-initial">
-          <InputGroupInput ref={searchRef} aria-label={props.poolVersions ? '搜索需求池' : '搜索当前版本需求'} className="min-w-0 text-xs" placeholder="搜索编号、需求或分支"
+          <InputGroupInput ref={searchRef} aria-label="搜索当前版本需求" className="min-w-0 text-xs" placeholder="搜索编号、需求或分支"
             value={query} onChange={event => onFilter({ query: event.target.value })} />
           <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
         </InputGroup>

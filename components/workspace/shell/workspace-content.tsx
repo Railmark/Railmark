@@ -1,13 +1,14 @@
 'use client'
 
-import { Activity } from 'react'
+import { Activity, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { Project, Requirement, Version, Workspace } from '../../../lib/mygo'
 import type { GitRequest, TeamView, View } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Spinner } from '../../ui/spinner'
-import { Dashboard } from '../dashboard/dashboard'
+import { Dashboard, type DashboardSession } from '../dashboard/dashboard'
+import { DashboardLoading } from '../dashboard/dashboard-loading'
 import { DirectionView } from '../direction/direction-view'
 import { ProjectDetail } from '../project/project-detail'
 import { ProjectLibrary } from '../project/project-library'
@@ -16,11 +17,14 @@ import { TeamBotsPage } from '../team/team-bots-panel'
 import { TeamMembersPage } from '../team/team-members-panel'
 import { TeamSquadsPage } from '../team/team-squads-panel'
 import { TeamWorkflowPage } from '../team/team-workflow-canvas'
-import { RequirementPool } from '../version/requirement-pool'
+import { RequirementPool, type PoolActions } from '../pool/requirement-pool'
 import { VersionView } from '../version/version-view'
 import styles from './shell.module.scss'
 
 interface WorkspaceContentProps {
+  poolRef?: RefObject<PoolActions | null>
+  fromPool?: boolean
+  onBrowserSettings?: () => void
   data: Workspace | null
   error: string
   actionError: string
@@ -55,6 +59,7 @@ interface WorkspaceContentProps {
 }
 
 export function WorkspaceContent(props: WorkspaceContentProps) {
+  const dashboardSession = useRef<DashboardSession | null>(null)
   const {
     data, error, actionError, view, activeDirection, version, requirement, project, newRequirementId, git,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
@@ -62,8 +67,10 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
     onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
   } = props
 
+  const pool = view === 'version' && !props.versionId
   return (
-    <div className={view === 'team-workflow' ? styles.contentFull : styles.content}>
+    <div className={pool ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
+      : view === 'dashboard' && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && (
         <div className="mb-4 space-y-2">
           <ErrorLine message={error} />
@@ -75,28 +82,31 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
           <ErrorLine message={actionError} />
         </div>
       )}
-      {!data && !error && (
+      {!data && !error && view !== 'dashboard' && (
         <p role="status" className="flex items-center gap-2 text-muted">
           <Spinner aria-hidden="true" />
           正在读取工作区…
         </p>
       )}
-      {data && (
-        <div className="text-sm">
-          {view === 'dashboard' && (
-            <Dashboard
-              data={data}
-              onCreate={onCreateVersion}
-              onCreateDirection={onCreateDirection}
-              onVersion={onShowVersion}
-              onDirection={onShowDirection}
-              onRequirement={onShowRequirement}
-              onProjects={onShowProjects}
-              onProject={onShowProject}
-              onPickProject={() => onPickProject()}
-              onTeamSection={onTeamSection}
-            />
-          )}
+      {view === 'dashboard' && (data || !error) && (
+        <DashboardLoading loading={!data}>
+          {data && <Dashboard
+            session={dashboardSession}
+            data={data}
+            onCreate={onCreateVersion}
+            onCreateDirection={onCreateDirection}
+            onVersion={onShowVersion}
+            onDirection={onShowDirection}
+            onRequirement={onShowRequirement}
+            onProjects={onShowProjects}
+            onProject={onShowProject}
+            onPickProject={() => onPickProject()}
+            onTeamSection={onTeamSection}
+          />}
+        </DashboardLoading>
+      )}
+      {data && view !== 'dashboard' && (
+        <div className={pool ? 'min-h-0 min-w-0 flex-1 text-sm' : 'text-sm'}>
           {view === 'direction' && (
             <DirectionView
               direction={activeDirection}
@@ -113,10 +123,12 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onGit={onGit}
             />
           )}
-          {view === 'version' && !props.versionId && (
-            <RequirementPool data={data} onCreate={onCreateRequirement} onOpen={onShowRequirement} />
+          {(pool || (view === 'requirement' && props.fromPool)) && (
+            <Activity mode={pool ? 'visible' : 'hidden'}>
+              <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings} onOpen={onShowRequirement} />
+            </Activity>
           )}
-          {(view === 'version' || view === 'requirement') && version && (
+          {(view === 'version' || view === 'requirement') && version && !props.fromPool && (
             <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
               <VersionView
                 version={version}

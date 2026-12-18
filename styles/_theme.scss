@@ -1,6 +1,8 @@
 /* 主题集合入口：各主题只定义语义 Token，次级表单仅覆写凹槽底色并交由 HeroUI 原生处理 hover/focus/invalid 边框 */
 @use './themes/github-light';
+@use './themes/_mist-light.scss' as mist-light;
 @use './themes/linear-dark';
+@use './themes/_mist-dark.scss' as mist-dark;
 
 .input--secondary {
   --input-bg: var(--field-well);

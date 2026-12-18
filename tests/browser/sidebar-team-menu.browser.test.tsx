@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Sidebar as UISidebar } from '../../components/ui/sidebar'
 import { SidebarProvider } from '../../components/ui/sidebar-provider'
 import { SidebarTeamMenu } from '../../components/workspace/sidebar/sidebar-team-menu'
+import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
 import { useTeamStore } from '../../lib/cloud/team-store'
+import { useWorkspace } from '../../lib/workspace-store'
 
 describe('SidebarTeamMenu (browser)', () => {
   beforeEach(async () => {
@@ -67,6 +69,40 @@ describe('SidebarTeamMenu (browser)', () => {
     await expect.element(item).toBeVisible()
     await item.click()
     expect(onSelect).toHaveBeenCalledWith('team-workflow')
+  })
+
+  it('resizes the desktop workspace once per toggle and transfers keyboard focus', async () => {
+    await page.viewport(1440, 900)
+    useWorkspace.setState(useWorkspace.getInitialState())
+    await render(<div className="h-dvh"><WorkspaceApp /></div>)
+    const collapse = page.getByRole('button', { name: '收起侧栏' })
+    const expand = page.getByRole('button', { name: '展开侧栏' })
+    await expect.element(collapse).toBeVisible()
+    const inset = document.querySelector<HTMLElement>('[data-slot=sidebar-inset]')!
+    const gap = document.querySelector<HTMLElement>('[data-slot=sidebar-gap]')!
+    const sidebar = document.querySelector<HTMLElement>('[data-slot=sidebar-container]')!
+    const header = inset.querySelector('header')!
+    const transitions: string[] = []
+    for (const el of [inset, gap, sidebar, header]) {
+      el.addEventListener('transitionrun', event => {
+        if (event.target === el) transitions.push(event.propertyName)
+      })
+    }
+    const full = gap.offsetWidth
+    expect(full).toBeGreaterThan(0)
+    const original = [inset.clientWidth, header.getBoundingClientRect().left]
+    collapse.element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(expand).toHaveFocus()
+    expect(gap.offsetWidth).toBe(0)
+    expect(inset.clientWidth).toBe(original[0] + full)
+    expect(sidebar.inert).toBe(true)
+    await userEvent.keyboard('{Enter}')
+    await expect.element(collapse).toHaveFocus()
+    await Promise.allSettled(sidebar.getAnimations().map(animation => animation.finished))
+    expect([inset.clientWidth, header.getBoundingClientRect().left]).toEqual(original)
+    expect(sidebar.inert).toBe(false)
+    expect(transitions.filter(property => /width|padding|margin/.test(property))).toEqual([])
   })
 
   it('keeps expanded button layout and marks container inert when collapsed in offcanvas mode', async () => {

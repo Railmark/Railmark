@@ -1,5 +1,6 @@
 .sidebarChrome {
-  background: transparent;
+  // The canvas already occupies the released space while the sidebar slides out.
+  background: var(--background);
   border: 0;
 
   [data-slot='sidebar-inner'] {

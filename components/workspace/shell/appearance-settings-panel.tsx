@@ -7,7 +7,9 @@ import { useEffect, useState } from 'react'
 import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { Desk } from '../../../lib/mygo'
 import {
-  type AppearanceMode,
+  THEME_COLLECTION,
+  type ThemeDefinition,
+  type ThemeId,
   type ThemePreference,
   applyThemeToDocument,
   normalizeAppearanceMode,
@@ -19,80 +21,39 @@ import { cn, readableError } from '../../../lib/utils'
 import { Card } from '../../ui/card'
 import { SectionHeader } from '../shared/section-header'
 
+type OptionId = 'system' | ThemeId
 interface ThemeOption {
-  mode: AppearanceMode
+  id: OptionId
   title: string
   subtitle: string
-  preview: 'system' | 'light' | 'dark'
-  badge?: string
+  theme?: ThemeDefinition
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
-  {
-    mode: 'system',
-    title: '跟随系统',
-    subtitle: '随系统外观在亮色与暗色之间自动切换',
-    preview: 'system',
-  },
-  {
-    mode: 'light',
-    title: 'GitHub 亮色',
-    subtitle: '标准 GitHub Primer 亮色阶梯、冷灰边框与高对比蓝主色',
-    preview: 'light',
-  },
-  {
-    mode: 'dark',
-    title: 'Linear 暗色 · 深邃炭石',
-    subtitle: '炭石墨五层表面阶梯、低眩光柔白文字与清晰边框',
-    preview: 'dark',
-  },
+  { id: 'system', title: '跟随系统', subtitle: '按系统外观切换上次选择的亮色和暗色主题' },
+  ...THEME_COLLECTION.map(theme => ({ id: theme.id, title: theme.name, subtitle: theme.description, theme })),
 ]
 
-function ThemePreviewThumb({ variant }: { variant: ThemeOption['preview'] }) {
-  if (variant === 'system') {
-    return (
-      <div aria-hidden="true" className="grid h-[4.5rem] w-full grid-cols-2 overflow-hidden rounded-lg border border-border/80">
-        <div className="flex flex-col gap-1.5 bg-[#f6f8fa] p-2">
-          <div className="h-2 w-8 rounded-xs bg-[#d1d9e0]" />
-          <div className="flex-1 rounded-sm border border-[#d1d9e0] bg-white p-1.5">
-            <div className="h-1.5 w-10 rounded-xs bg-[#0969da]/80" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5 bg-[#0f1014] p-2">
-          <div className="h-2 w-8 rounded-xs bg-[#2b2f3b]" />
-          <div className="flex-1 rounded-sm border border-[#2b2f3b] bg-[#1b1d23] p-1.5">
-            <div className="h-1.5 w-10 rounded-xs bg-[#5c6ce0]/85" />
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  const isDark = variant === 'dark'
+function ThemePreviewThumb({ theme }: { theme: ThemeDefinition }) {
+  const { canvas, surface, accent } = theme.swatches
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'flex h-[4.5rem] w-full gap-1.5 overflow-hidden rounded-lg border p-2',
-        isDark ? 'border-[#2b2f3b] bg-[#0f1014]' : 'border-[#d1d9e0] bg-[#f6f8fa]',
-      )}
-    >
-      <div className="flex w-7 shrink-0 flex-col gap-1 pt-0.5">
-        <span className={cn('h-1.5 w-full rounded-xs', isDark ? 'bg-[#2b2f3b]' : 'bg-[#d1d9e0]')} />
-        <span className={cn('h-1.5 w-4/5 rounded-xs', isDark ? 'bg-[#22252e]' : 'bg-[#dce3ea]')} />
-        <span className={cn('h-1.5 w-5/6 rounded-xs', isDark ? 'bg-[#22252e]' : 'bg-[#dce3ea]')} />
-      </div>
-      <div
-        className={cn(
-          'flex flex-1 flex-col gap-1.5 rounded-md border p-2',
-          isDark ? 'border-[#2b2f3b] bg-[#15161b]' : 'border-[#d1d9e0] bg-white',
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <span className={cn('h-1.5 w-12 rounded-xs', isDark ? 'bg-[#f1f2f6]/80' : 'bg-[#1f2328]/80')} />
-          <span className={cn('h-2.5 w-6 rounded-xs', isDark ? 'bg-[#4e5ed0]' : 'bg-[#0969da]')} />
-        </div>
-        <div className={cn('flex-1 rounded-sm border', isDark ? 'border-[#2b2f3b] bg-[#1b1d23]' : 'border-[#d1d9e0] bg-[#f6f8fa]')} />
+    <div aria-hidden="true" className="flex h-[4.5rem] w-full gap-2 overflow-hidden rounded-lg border border-border p-2"
+      style={{ backgroundColor: canvas, color: accent }}>
+      <span className="flex w-1/5 flex-col gap-1 pt-1">
+        <span className="h-1.5 rounded-xs bg-current opacity-40" />
+        <span className="h-1.5 w-4/5 rounded-xs bg-current opacity-20" />
+        <span className="h-1.5 rounded-xs bg-current opacity-20" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="flex items-center justify-between">
+          <span className="h-1.5 w-2/5 rounded-xs bg-current opacity-60" />
+          <span className="h-2.5 w-1/4 rounded-xs bg-current" />
+        </span>
+        <span className="flex flex-1 flex-col justify-center gap-1.5 rounded-sm border border-current/15 px-2"
+          style={{ backgroundColor: surface }}>
+          <span className="h-1 w-2/3 rounded-xs bg-current opacity-60" />
+          <span className="h-1 w-1/2 rounded-xs bg-current opacity-25" />
+        </span>
       </div>
     </div>
   )
@@ -100,7 +61,8 @@ function ThemePreviewThumb({ variant }: { variant: ThemeOption['preview'] }) {
 
 export function AppearanceSettingsPanel({ onError }: { onError: (message: string) => void }) {
   const [pref, setPref] = useState<ThemePreference>(() => readThemePreference())
-  const [savingMode, setSavingMode] = useState<AppearanceMode | null>(null)
+  const [savingMode, setSavingMode] = useState<OptionId | null>(null)
+  const current = pref.mode === 'system' ? 'system' : pref.mode === 'light' ? pref.lightThemeId : pref.darkThemeId
 
   useEffect(() => {
     let ignore = false
@@ -124,10 +86,15 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
     return () => { ignore = true }
   }, [onError])
 
-  async function selectMode(mode: AppearanceMode): Promise<void> {
-    if (savingMode || pref.mode === mode) return
-    const next: ThemePreference = { ...pref, mode }
-    setSavingMode(mode)
+  async function selectMode({ id, theme }: ThemeOption): Promise<void> {
+    if (savingMode || current === id) return
+    const mode = theme?.polarity ?? 'system'
+    const next: ThemePreference = {
+      mode,
+      lightThemeId: theme?.polarity === 'light' ? theme.id : pref.lightThemeId,
+      darkThemeId: theme?.polarity === 'dark' ? theme.id : pref.darkThemeId,
+    }
+    setSavingMode(id)
     onError('')
     try {
       if (isDesktopRuntime()) {
@@ -151,51 +118,51 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
         actions={
           <Chip size="sm" variant="soft" color="default">
             <Chip.Label className="text-[11px]">
-              当前：{THEME_OPTIONS.find(item => item.mode === pref.mode)?.title ?? '跟随系统'}
+              当前：{THEME_OPTIONS.find(item => item.id === current)?.title ?? '跟随系统'}
             </Chip.Label>
           </Chip>
         }
       />
       <p className="text-xs text-muted">
-        选择工作区的明暗表面层次；设置会即时生效并持久化保留。
+        选择后立即生效，下次打开工作区时沿用。
       </p>
 
-      <div role="radiogroup" aria-label="外观模式选择" className="grid grid-cols-1 gap-3 @min-[36rem]:grid-cols-3">
+      <div role="radiogroup" aria-label="外观模式选择" className="grid grid-cols-1 gap-3 @min-[25rem]:grid-cols-2 @min-[52rem]:grid-cols-4">
         {THEME_OPTIONS.map(option => {
-          const selected = pref.mode === option.mode
-          const ModeIcon = option.mode === 'system' ? Monitor : option.mode === 'light' ? Sun : Moon
+          const selected = current === option.id
+          const ModeIcon = !option.theme ? Monitor : option.theme.polarity === 'light' ? Sun : Moon
           return (
             <button
-              key={option.mode}
+              key={option.id}
               type="button"
               role="radio"
               aria-checked={selected}
               disabled={savingMode !== null}
-              onClick={() => void selectMode(option.mode)}
-              className="group min-w-0 text-start outline-none"
+              onClick={() => void selectMode(option)}
+              className={cn('group min-w-0 rounded-xl text-start', !option.theme && 'col-span-full')}
             >
               <Card
                 variant="default"
                 className={cn(
-                  'h-full gap-2.5 p-3 transition-[border-color,background-color,box-shadow,transform] duration-150 group-active:scale-[0.985] motion-reduce:transition-opacity motion-reduce:group-active:scale-none',
-                  selected
-                    ? 'border-accent bg-surface shadow-[0_0_0_2px_var(--accent-soft)]'
-                    : 'border-border bg-surface shadow-[var(--surface-shadow)] hover:border-[var(--border-hover)] hover:bg-[var(--surface-card-hover)]',
+                  'h-full gap-2.5 rounded-xl border p-3 shadow-none transition-[border-color,background-color] duration-150',
+                  !option.theme && 'flex-row items-center',
+                  selected ? 'border-focus bg-surface' : 'border-border bg-surface hover:border-[var(--border-hover)] hover:bg-[var(--surface-card-hover)]',
                 )}
               >
-                <ThemePreviewThumb variant={option.preview} />
-                <div className="flex items-center justify-between gap-2">
+                {option.theme && <ThemePreviewThumb theme={option.theme} />}
+                <div className={cn('flex items-center justify-between gap-2', !option.theme && 'flex-1')}>
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-foreground">
                     <ModeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                     <span className="truncate">{option.title}</span>
                   </span>
+                  {!option.theme && <span className="flex-1 text-xs text-muted">{option.subtitle}</span>}
                   {selected && (
                     <span className="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
                       <Check aria-hidden="true" className="size-2.5" />
                     </span>
                   )}
                 </div>
-                <p className="text-[11.5px] leading-relaxed text-muted">{option.subtitle}</p>
+                {option.theme && <p className="text-xs leading-relaxed text-muted">{option.subtitle}</p>}
               </Card>
             </button>
           )

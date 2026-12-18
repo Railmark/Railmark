@@ -45,3 +45,22 @@
 - **工程实现（Agent 推断）**　`components/workspace/requirement/detail-layout.tsx` 按可用宽度放置队列和属性栏，在窄屏切换为 HeroUI 抽屉。保留现有工作区外壳与可编辑属性。
 - **工程实现（Agent 推断）**　`components/workspace/requirement/requirement-queue.tsx` 按同一版本、同一父级组织需求。每页最多 50 项，搜索覆盖整个队列。
 - **工程实现（Agent 推断）**　`components/workspace/requirement/handoff-timeline.tsx` 按版次定位快照。交接记录逐条保留，旧版只读，回看期间保留当前版未提交的输入。
+
+## 首页版本工作台 · F 稿
+
+- **用户确认**　保留工作区导航，工作台在同一行提供版本列表、发布排期和业务看板。默认进入发布排期，页面采用比 F 稿原型更紧凑的字号和间距。
+- **用户确认**　三个视图共享可折叠风险区。风险卡列出版本负责人、需求经办人、未完成项与进度。定位到相应版本后，可切换视图继续核对同一范围。
+- **工程实现（Agent 推断）**　仅对工作台采用 12px 正文、11px 辅助信息、13–15px 标题和 40–44px 排期行。手机固定版本列，风险区默认收起。面板和控件跟随当前 HeroUI 主题。
+- **工程实现（Agent 推断）**　按本机账号和空间记住视图偏好。筛选、月份、版本选择和风险区开合保留在当前工作区会话。完整需求详情沿用工作区的返回与焦点恢复逻辑。
+- **工程实现（Agent 推断）**　完成数与总数按所选业务的主需求计算。未完成清单排除已完成与已取消项。只有标记为有风险或延期的进行中版本进入风险区。缺少一端日期时仅绘制已知节点，两端缺失时保留未排期行。
+
+对应组件位于 `components/workspace/dashboard/`。日期区间、跨月裁剪和业务范围计算见 `components/workspace/dashboard/dashboard-data.ts`，行为测试见 `tests/browser/dashboard.browser.test.tsx` 与 `tests/unit/dashboard.unit.test.ts`。
+
+## 需求池 · 融合稿
+
+- **用户确认**　沿用 B 的评审队列与右侧审阅区。C 的版本时间轴同时用于单条安排、批量调整和新建。D 的状态看板与 E 的双周日历共享当前筛选。
+- **用户确认**　新建需求复用审阅区域，保留队列上下文。相邻版本选中和悬停时底色相隔 4px，行内文字、刻度和连续点击范围保持不变。
+- **工程实现（Agent 推断）**　需求池与版本工作台同级。默认查看未完成需求，按待排期、已入版分组。所属版本取自版本关联，日历取自需求计划日，版本发布日期只作为里程碑。
+- **工程实现（Agent 推断）**　窄屏在队列和审阅之间切换，底部的「查看越界选项」定位到处理区。保存前确认越界日期的处理方式。只有在修订未变化且能一次恢复原值时提供调整撤销。
+
+实现见 `components/workspace/pool/`。交互回归见 `tests/browser/pool-fusion.browser.test.tsx` 与 `tests/browser/requirement-pool.browser.test.tsx`。
