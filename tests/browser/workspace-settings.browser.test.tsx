@@ -64,9 +64,32 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await lightCard.click()
     expect(document.documentElement.dataset.theme).toBe('light')
 
+    const mist = page.getByRole('radio', { name: /雾白亮色/ })
+    await mist.click()
+    expect(document.documentElement.dataset.palette).toBe('mist-light')
+    await expect.element(mist).toHaveAttribute('aria-checked', 'true')
+    await expect.element(lightCard).toHaveAttribute('aria-checked', 'false')
+    const pair = JSON.parse(localStorage.getItem('railmark.theme-collection.v1')!)
+    expect(pair.lightThemeId).toBe('mist-light')
+    await lightCard.click()
+    expect(document.documentElement.dataset.palette).toBe('github-light')
+
     const darkCard = page.getByRole('radio', { name: /Linear 暗色/ })
     await darkCard.click()
     expect(document.documentElement.dataset.theme).toBe('dark')
+    const mistDark = page.getByRole('radio', { name: /雾黑暗色/ })
+    await mistDark.click()
+    await expect.element(mistDark).toHaveAttribute('aria-checked', 'true')
+    await expect.element(darkCard).toHaveAttribute('aria-checked', 'false')
+    expect(document.documentElement.dataset.palette).toBe('mist-dark')
+    expect(getComputedStyle(document.documentElement).colorScheme).toBe('dark')
+    await mist.click()
+    await page.getByRole('radio', { name: /跟随系统/ }).click()
+    expect(JSON.parse(localStorage.getItem('railmark.theme-collection.v1')!)).toEqual({
+      lightThemeId: 'mist-light', darkThemeId: 'mist-dark',
+    })
+    await mistDark.click()
+    await page.screenshot({ path: '../../.vitest/review/appearance-mist-dark.png' })
 
     await page.getByRole('navigation', { name: '设置导航' }).getByRole('button', { name: 'AI 引擎与模型' }).click()
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()

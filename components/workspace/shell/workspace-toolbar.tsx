@@ -58,9 +58,11 @@ export function WorkspaceToolbar({
           </span>
         )}
         {!area && <span className="font-semibold select-none">Railmark</span>}
-        {area && (
+        {area && !context && !details && <span className={styles.areaTitle} aria-current="page" role={area === '需求池' ? 'heading' : undefined}
+          aria-level={area === '需求池' ? 1 : undefined}>{area}</span>}
+        {area && (context || details) && (
           <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
-            <Breadcrumbs.Item id="area" onPress={context ? onHome : undefined}>{area}</Breadcrumbs.Item>
+            <Breadcrumbs.Item id="area" onPress={onHome}>{area}</Breadcrumbs.Item>
             {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
             {details && <Breadcrumbs.Item id="detail">需求详情</Breadcrumbs.Item>}
           </Breadcrumbs>

@@ -14,3 +14,6 @@
 .env*
 
 /dist/
+
+examples
+docs

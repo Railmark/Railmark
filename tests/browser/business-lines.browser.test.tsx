@@ -197,8 +197,10 @@ describe('Multi-business-line views and inline picker (browser)', () => {
       </div>,
     )
 
-    const dirGroup = page.getByRole('listbox', { name: '按业务线筛选' })
-    await dirGroup.getByRole('option', { name: /核心交易/ }).click()
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await page.getByRole('region', { name: '版本工作台' }).getByRole('button', { name: /按业务线筛选/ }).click()
+    await page.getByRole('option', { name: /核心交易/ }).click()
+    expect(document.querySelectorAll('ol[aria-label="版本进度时间线"] > li')).toHaveLength(1)
     await expect.element(page.getByText('统一购物车结算').first()).toBeVisible()
     await expect.element(page.getByRole('button', { name: 'v2.6.0 · 增长专项' })).not.toBeInTheDocument()
 

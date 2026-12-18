@@ -86,6 +86,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       const activeView = latestRef.current.view
       const trigger = activeView === 'project' ? `project-requirement-${item.id}`
         : activeView === 'version' ? `requirement-link-${sourceGit?.requirementId ?? item.id}`
+        : activeView === 'dashboard' ? document.activeElement?.id || undefined
         : activeView === 'requirement' ? 'requirement-detail-title' : undefined
       recordVisit({ view: 'requirement', id: item.id }, trigger, sourceGit)
       useWorkspace.getState().openRequirement(item.id, item.versionId)
@@ -117,7 +118,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       setRoute(undefined)
       if (newRequirementId) {
         const { setFilters, setOpen } = useVersionLists.getState()
-        setFilters(id, emptyVersionFilters)
+        setFilters(id, id ? emptyVersionFilters : { ...emptyVersionFilters, groupBy: 'membership' })
         setOpen(id, newRequirementId, true)
       }
       useWorkspace.getState().openVersion(id, newRequirementId)
@@ -198,6 +199,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       : view === 'project' && !target ? '返回本地项目' : '返回版本'
 
   return {
+    fromPool: target?.view === 'version' && !target.id,
     viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),

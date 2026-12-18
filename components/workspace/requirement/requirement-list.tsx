@@ -33,7 +33,13 @@ interface ListProps {
   onDirection?: (direction: string) => void
 }
 
-function groupRequirements(items: Requirement[], groupBy: VersionGroupBy, squads: TeamSquad[]): Array<{ key: string, label: string, state?: string, direction?: string, isSquad?: boolean, squadId?: number, items: Requirement[] }> {
+export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy, squads: TeamSquad[]): Array<{ key: string, label: string, state?: string, direction?: string, isSquad?: boolean, squadId?: number, items: Requirement[] }> {
+  if (groupBy === 'membership') {
+    return [
+      { key: 'pending', label: '待排期', items: items.filter(r => !r.versionId) },
+      { key: 'assigned', label: '已入版', items: items.filter(r => r.versionId) },
+    ].filter(g => g.items.length)
+  }
   if (groupBy === 'state') {
     return REQUIREMENT_STATES
       .map(s => ({ key: s.id, label: s.label, state: s.id, items: items.filter(r => r.state === s.id) }))

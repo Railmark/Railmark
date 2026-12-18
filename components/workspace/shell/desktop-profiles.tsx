@@ -8,6 +8,7 @@ import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
+import { DashboardStartup } from '../dashboard/dashboard-loading'
 
 export function DesktopProfiles({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
@@ -41,19 +42,21 @@ export function DesktopProfiles({ children }: { children: ReactNode }) {
     void Desk.profiles().then(async raw => {
       const saved: ProfileList = JSON.parse(raw)
       const selected = saved.running || profileHint(profileKey)
+      if (!saved.damaged) {
+        if (selected && saved.choices.some(item => item.profile === selected && !item.recoverable)) await choose('open', selected)
+        else if (!selected && !saved.choices.length && !saved.legacy && !profileHint(legacyRosterKey))
+          await choose('create')
+      }
       setList(saved)
-      if (saved.damaged) return
-      if (selected && saved.choices.some(item => item.profile === selected && !item.recoverable)) await choose('open', selected)
-      else if (!selected && !saved.choices.length && !saved.legacy && !profileHint(legacyRosterKey))
-        await choose('create')
     }).catch(e => setError(readableError(e)))
   }, [])
 
   if (ready) return children
+  if (!list && !error) return <DashboardStartup />
   return (
     <main className="grid h-dvh overflow-y-auto bg-background p-4">
       <Card className="m-auto w-full max-w-md gap-4 p-5">
-        <h1 className="text-base font-semibold">{list || error ? '选择本地资料' : '正在打开 Railmark…'}</h1>
+        <h1 className="text-base font-semibold">选择本地资料</h1>
         {error && <p role="alert" className="wrap-anywhere text-danger">{error}</p>}
         {list?.damaged && <>
           <p>检测到本地登记文件损坏。可以将损坏的登记文件移入单独的备份目录，再检查可恢复的资料。工作区数据库会留在原处。</p>

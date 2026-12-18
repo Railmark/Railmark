@@ -5,7 +5,7 @@ import type { TeamActor } from '../../../lib/cloud/types'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement, Workspace } from '../../../lib/mygo'
 import { plan } from '../../../lib/planning/actions'
-import type { Command } from '../../../lib/planning/types'
+import { resolveDate, type Batch } from '../pool/planning'
 import { outside } from '../../../lib/planning/workspace'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
@@ -17,9 +17,8 @@ import { useAsyncAction } from '../shared/use-async-action'
 import { memberLabel } from '../team/staffing-data'
 import { staffingStatus } from './requirement-filters'
 
-const fields = { versionId: '版本', assigneeActorId: '负责人', businessLineId: '业务线', squadId: '小队' }
+export const fields = { versionId: '版本', assigneeActorId: '负责人', businessLineId: '业务线', squadId: '小队' }
 type Field = keyof typeof fields
-type Batch = Extract<Command, { kind: 'batch' }>
 const choices = { keep: '保留并标记', clear: '清空越界日期', clamp: '移到最近边界' } as const
 
 function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Field, value: number, dates: Batch['dates']) {
@@ -36,12 +35,8 @@ function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Fie
     const version = versions.get(req.versionId)
     const invalidDate = !!target && outside(req.plannedDate ?? '', target)
     const prior = req.plannedDate ?? ''
-    let plannedDate = prior
-    if (invalidDate && target) {
-      if (dates === 'clear') plannedDate = ''
-      if (dates === 'clamp') plannedDate = prior < target.startDate ? target.startDate : target.releaseDate
-      if (dates) command.dates = dates
-    }
+    const plannedDate = resolveDate(prior, target, dates)
+    if (invalidDate && dates) command.dates = dates
     const changed = (req[field] ?? 0) !== value || prior !== plannedDate ||
       (field === 'assigneeActorId' && value === 0 && !!req.assignee)
     const block = req.versionId && version?.state !== 'open' ? '版本已发布或不存在'
@@ -52,16 +47,21 @@ function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Fie
   return { command, details, roots: roots.length, missing: selected.size !== items.length }
 }
 
-export function BatchPlanning({ data, ids, initialVersionId = -1, onClose }: {
+interface BatchProps {
   data: Workspace
   ids: number[]
   initialVersionId?: number
-  onClose: (gapVersionId?: number) => void
-}) {
+  onClose: (gapVersionId: number | undefined, command: Batch) => void
+}
+
+export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: BatchProps) {
   const [base, setBase] = useState(data)
   const [field, setField] = useState<Field>('versionId')
   const [value, setValue] = useState(initialVersionId)
-  const [dates, setDates] = useState<Batch['dates']>()
+  const [dateChoice, setDateChoice] = useState<{ ids: string, method: Batch['dates'] }>()
+  const scope = ids.join(',')
+  const dates = dateChoice?.ids === scope ? dateChoice.method : undefined
+  const setDates = (method: Batch['dates']) => setDateChoice({ ids: scope, method })
   const { busy, error, run } = useAsyncAction()
   const actors = useTeamStore(state => state.actors)
   const squads = useTeamStore(state => state.squads)
@@ -89,17 +89,45 @@ export function BatchPlanning({ data, ids, initialVersionId = -1, onClose }: {
     return squads.find(s => s.id === req.squadId)?.name ?? (req.squadId ? '待核对' : '未归属')
   }
 
+  function changeValue(id: number) {
+    setValue(id)
+    setDates(undefined)
+  }
+  function changeField(next: string) {
+    setField(next as Field)
+    changeValue(-1)
+  }
+  function refresh() {
+    void run(async () => {
+      if (!stale) await useWorkspace.getState().reload()
+      setBase(useWorkspace.getState().data ?? data)
+      setDates(undefined)
+    })
+  }
+  function submit() {
+    if (blocked || busy) return
+    void run(() => plan(command, base.planning?.revision)).then(saved => {
+      if (saved) onClose(details.some(row => row.gap) ? command.versionId : undefined, command)
+    })
+  }
+  return { field, value, dates, setDates, busy, error, options, target, details, roots, missing, changed,
+    outsideCount, stale, original, blocked, source, changeValue, changeField, refresh, submit, command }
+}
+
+export function BatchPlanning(props: Omit<BatchProps, 'onClose'> & { onClose: (gapVersionId?: number) => void }) {
+  const { field, value, dates, setDates, busy, error, options, target, details, roots, missing, changed,
+    outsideCount, stale, original, blocked, source, changeValue, changeField, refresh, submit } = useBatchPlan(props)
   return (
     <section aria-label="批量调整预览" className="mb-3 min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs value={field} onValueChange={next => { setField(next as Field); setValue(-1); setDates(undefined) }}>
+        <Tabs value={field} onValueChange={changeField}>
           <TabsList aria-label="调整字段" className="[&_.tabs__tab]:h-8 [&_.tabs__tab]:text-xs">
             {Object.entries(fields).map(([key, text]) => <TabsTrigger key={key} value={key}>{text}</TabsTrigger>)}
           </TabsList>
         </Tabs>
         <OptionSelect label={`目标${fields[field]}`} value={String(value)}
           className="w-auto max-w-full [&_.select__trigger]:h-9 [&_.select__trigger]:text-xs"
-          onChange={id => { setValue(Number(id)); setDates(undefined) }} disabled={busy}
+          onChange={id => changeValue(Number(id))} disabled={busy}
           options={[{ value: '-1', label: `选择目标${fields[field]}` }, ...options]} />
         <span className="text-muted">{roots} 条主需求 · {details.length - roots} 条子任务</span>
       </div>
@@ -134,16 +162,9 @@ export function BatchPlanning({ data, ids, initialVersionId = -1, onClose }: {
       <ErrorLine message={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {target && <span className="me-auto text-muted">变更 {changed} 条 · 不变 {details.length - changed} 条</span>}
-        <Button size="xs" type="button" variant="ghost" onClick={() => onClose()} disabled={busy}>取消</Button>
-        {stale || error ? <Button size="xs" type="button" variant="outline" disabled={busy} onClick={() => void run(async () => {
-          if (!stale) await useWorkspace.getState().reload()
-          setBase(useWorkspace.getState().data ?? data)
-          setDates(undefined)
-        })}>重新预览</Button> : null}
-        <Button size="xs" type="button" isPending={busy} disabled={blocked || busy} onClick={() =>
-          void run(() => plan(command, base.planning?.revision)).then(saved => {
-            if (saved) onClose(details.some(row => row.gap) ? command.versionId : undefined)
-          })}>确认调整</Button>
+        <Button size="xs" type="button" variant="ghost" onClick={() => props.onClose()} disabled={busy}>取消</Button>
+        {stale || error ? <Button size="xs" type="button" variant="outline" disabled={busy} onClick={refresh}>重新预览</Button> : null}
+        <Button size="xs" type="button" isPending={busy} disabled={blocked || busy} onClick={submit}>确认调整</Button>
       </div>
     </section>
   )

@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 
 export type VersionViewMode = 'list' | 'board' | 'calendar' | 'scope' | 'staffing'
-export type VersionGroupBy = 'state' | 'priority' | 'direction' | 'squad'
+export type VersionGroupBy = 'membership' | 'state' | 'priority' | 'direction' | 'squad'
 
 export const emptyVersionFilters = {
   query: '',
@@ -22,6 +22,8 @@ export const emptyVersionFilters = {
   viewMode: 'list' as VersionViewMode,
   groupBy: 'state' as VersionGroupBy,
 }
+
+export const poolFilters = { ...emptyVersionFilters, groupBy: 'membership' as VersionGroupBy, state: 'open' }
 
 export type VersionFilters = typeof emptyVersionFilters
 type OpenRows = Record<number, boolean>

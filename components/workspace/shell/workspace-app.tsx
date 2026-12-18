@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { useCloudRealtime } from '../../../lib/cloud/use-cloud-realtime'
@@ -14,6 +14,7 @@ import type { ProjectEditorInput } from '../../editors/project-editor'
 import { ScrollArea } from '../../ui/scroll-area'
 import { SidebarInset } from '../../ui/sidebar'
 import { SidebarProvider } from '../../ui/sidebar-provider'
+import type { PoolActions } from '../pool/requirement-pool'
 import { Sidebar } from '../sidebar/sidebar'
 import { InviteClaimDialog } from '../team/invite-claim-dialog'
 import { SettingsIsland } from './settings-island'
@@ -41,6 +42,8 @@ export function WorkspaceApp() {
 function WorkspaceSession({ ready }: { ready: boolean }) {
   const { data, error, view, activeDirection, versionId, requirementId, projectId,
     newRequirementId, git: gitRequest, setGit, reload } = useWorkspace()
+  const pool = useRef<PoolActions>(null)
+  const inPool = view === 'version' && !versionId
   const teamError = useTeamStore(s=>s.error)
   const catalog = useBusinessLines(state => state.catalog)
   useCloudRealtime()
@@ -65,7 +68,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const teamView = view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
   const { viewport, detailNavigation, showDashboard, showDirection, showVersion, showRequirement,
-    showProjects, showProject, showTeam, back, backLabel } =
+    showProjects, showProject, showTeam, back, backLabel, fromPool } =
     useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data })
 
   useEffect(() => {
@@ -82,6 +85,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     onSearch: () => setSearching(true),
     onSettings: settings.toggle,
     onCreateRequirement: () => {
+      if (inPool && pool.current) return pool.current.create()
       setRequirementDirection(directionView && activeDirection !== UNASSIGNED_DIRECTION ? activeDirection : undefined)
       setCreatingRequirement(true)
     },
@@ -126,6 +130,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   }
 
   function openCreateRequirement(dir?: string, target?: number, squadId?: number): void {
+    if (inPool && pool.current && !target) return pool.current.create()
     setPreset({ versionId: target, squadId })
     setRequirementDirection(dir || undefined)
     setCreatingRequirement(true)
@@ -136,8 +141,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     setDirectionEditor({ open: true, editing: summary })
   }
 
-  const breadcrumb = teamView ? '组织与 Bot' : projectView ? '本地项目' : directionView ? '业务线' : '版本工作台'
-  const context = projectView
+  const poolArea = inPool || (view === 'requirement' && (fromPool || !versionId))
+  const breadcrumb = poolArea ? '需求池' : teamView ? '组织与 Bot' : projectView ? '本地项目' : directionView ? '业务线' : '版本工作台'
+  const context = poolArea ? undefined : projectView
     ? (view === 'project' ? project?.name : undefined)
     : teamView
       ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
@@ -151,9 +157,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
         <Sidebar
           versions={data?.versions ?? []}
           requirements={data?.requirements ?? []}
-          versionId={versionId}
+          versionId={poolArea ? 0 : versionId}
           activeDirection={activeDirection}
-          view={settingsOpen ? undefined : view}
+          view={settingsOpen ? undefined : poolArea ? 'version' : view}
           onDashboard={() => showWorkspace(showDashboard)}
           onDirection={dir => showWorkspace(() => showDirection(dir))}
           onNewDirection={() => setDirectionEditor({ open: true })}
@@ -164,13 +170,13 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           onTeamSection={section => showWorkspace(() => showTeam(section))}
         />
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
-          <div className={styles.canvasIsland}>
+          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || inPool) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={breadcrumb}
               context={settingsOpen ? '工作区设置' : context}
               details={!settingsOpen && view === 'requirement'}
-              onHome={settingsOpen ? () => settings.close(false) : (teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard)}
+              onHome={settingsOpen ? () => settings.close(false) : poolArea ? (fromPool ? back : () => showVersion(0)) : (teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard)}
               onContext={settingsOpen ? undefined : (view === 'requirement' ? () => showVersion(versionId) : undefined)}
               onSearch={() => setSearching(true)}
               loaded={!!data}
@@ -190,9 +196,10 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                style: { '--scroll-shadow-size': view === 'dashboard' || inPool ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
+                  poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
                   data={data} error={teamError || error} actionError={actionError} view={view} activeDirection={activeDirection}
                   version={version} versionId={versionId} requirement={requirement} project={project}
                   newRequirementId={newRequirementId} git={git} picking={picking}

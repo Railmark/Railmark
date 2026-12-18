@@ -15,12 +15,13 @@ export function SheetClose({ children }: { children: ReactNode, asChild?: boolea
   const child = Children.only(children)
   return isValidElement(child) ? cloneElement(child as ReactElement<{ slot?: string }>, { slot: 'close' }) : null
 }
-export function SheetContent({ children, className, overlayClassName, side = 'right', showCloseButton = true,
+export function SheetContent({ children, className, overlayClassName, overlayState, side = 'right', showCloseButton = true,
   onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onEscapeKeyDown, ...props }: Omit<ComponentProps<'div'>, 'role'> & OverlayEvents & { role?: 'dialog' | 'alertdialog' } & {
   side?: 'left' | 'right' | 'top' | 'bottom', showCloseButton?: boolean, overlayClassName?: string,
+  overlayState?: Pick<ComponentProps<typeof Drawer.Backdrop>, 'isOpen' | 'onOpenChange'>,
 }) {
   const lateral = side === 'left' || side === 'right'
-  return <Drawer.Backdrop isDismissable={!onInteractOutside} className={overlayClassName}>
+  return <Drawer.Backdrop {...overlayState} isDismissable={!onInteractOutside} className={overlayClassName}>
     <Drawer.Content placement={side} className={lateral ? 'p-(--workspace-gap)' : undefined}>
       <SheetSurface className={cn(lateral && 'data-[placement]:rounded-3xl', className)} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>
         <div className="contents" onKeyDownCapture={event => {

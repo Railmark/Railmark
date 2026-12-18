@@ -8,7 +8,7 @@ import { directions, filterRequirements } from './requirement-filters'
 import { VERSION_HEALTHS } from '../../../lib/constants'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { useDeliveryGit } from '../../../lib/delivery-git'
-import type { Project, Requirement, Version, Workspace } from '../../../lib/mygo'
+import type { Project, Requirement, Version } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
 import { hasBoundLocalGit } from '../../../lib/workspace-adapter'
 import { buildSubIssueMap, deliveryIssues, topLevelRequirements, versionDates } from '../../../lib/workspace-data'
@@ -30,7 +30,6 @@ import styles from './version.module.scss'
 
 interface VersionProps {
   version?: Version
-  pool?: Workspace
   requirements: Requirement[]
   projects: Project[]
   newRequirementId: number
@@ -43,12 +42,10 @@ interface VersionProps {
 }
 
 export function VersionView(props: VersionProps) {
-  const { pool, version, requirements, projects, newRequirementId, onEdit, onCreate, onOpen, onDirection, onProject, onGit } = props
+  const { version, requirements, projects, newRequirementId, onEdit, onCreate, onOpen, onDirection, onProject, onGit } = props
   const viewId = version?.id ?? 0
-  const workspace = useWorkspace(s => s.data)
-  const data = pool ?? workspace
-  const versions = pool?.versions ?? (version ? [version] : [])
-  const versionNames = pool && new Map([[0, '待排期'] as const, ...versions.map(v => [v.id, v.name] as const)])
+  const data = useWorkspace(s => s.data)
+  const versions = version ? [version] : []
   const [gapVersionId, setGapVersionId] = useState<number>()
   const [selected, setSelected] = useState<Set<number>>()
   const filters = useVersionLists(state => state.filters[viewId] ?? emptyVersionFilters)
@@ -142,9 +139,7 @@ export function VersionView(props: VersionProps) {
         {(topRequirements.length > 0 || subIssues.length > 0 || dates || version?.description) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
             {topRequirements.length > 0 && (
-              <span className="font-mono tabular-nums">{pool
-                ? `${topRequirements.length} 条主需求 · ${topRequirements.filter(r => !r.versionId).length} 条待排期`
-                : validCount ? `${doneCount} / ${validCount} 已完成` : '暂无有效需求'}</span>
+              <span className="font-mono tabular-nums">{validCount ? `${doneCount} / ${validCount} 已完成` : '暂无有效需求'}</span>
             )}
             {subIssues.length > 0 && (
               <span className="font-mono tabular-nums">· 子任务 {subDoneCount} / {subIssues.length}</span>
@@ -164,7 +159,6 @@ export function VersionView(props: VersionProps) {
 
       {(topRequirements.length > 0 || version) && (
         <VersionControlBar
-          poolVersions={pool?.versions}
           filters={{ ...filters, direction: line?.key ?? direction }}
           onFilter={patch => {
             if (patch.targetVersionId !== undefined || patch.viewMode !== undefined) setSelected(undefined)
@@ -222,7 +216,6 @@ export function VersionView(props: VersionProps) {
         viewMode === 'board' ? (
           <RequirementBoard
             versionId={targetId}
-            versionNamesById={versionNames}
             defaultSquadId={Math.max(squadId, 0)}
             readOnly={readOnly}
             requirements={filtered}
@@ -233,7 +226,7 @@ export function VersionView(props: VersionProps) {
             onOpen={onOpen}
           />
         ) : viewMode === 'calendar' ? (
-          <RequirementCalendar version={version} versions={pool && versions.filter(v => filters.targetVersionId < 0 || v.id === filters.targetVersionId)}
+          <RequirementCalendar version={version}
             requirements={calendar} checks={checks}
             onCreate={readOnly ? undefined : () => create()} readOnly={readOnly} onOpen={onOpen} />
         ) : (
@@ -245,12 +238,12 @@ export function VersionView(props: VersionProps) {
               setSelected(next)
             } } : undefined}
             groupBy={groupBy} checks={checks} selectedId={newRequirementId}
-            versionNames={versionNames} expandMatches={!!query || !!filters.actorId || filters.waiting || filters.dateStatus !== 'all'}
+            expandMatches={!!query || !!filters.actorId || filters.waiting || filters.dateStatus !== 'all'}
             onCreate={readOnly ? undefined : create} onOpen={onOpen} onProject={onProject} onGit={onGit} onDirection={onDirection} />
         )
       ) : (
         <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}
-          title={topRequirements.length ? showIssues && error ? '当前筛选下暂无可显示的异常结果' : '没有符合条件的需求' : pool ? '需求池还是空的' : '当前版本还没有需求'}
+          title={topRequirements.length ? showIssues && error ? '当前筛选下暂无可显示的异常结果' : '没有符合条件的需求' : '当前版本还没有需求'}
           body={topRequirements.length ? '尝试放宽筛选条件或清空搜索关键词。' : readOnly ? '重新打开版本后可以调整范围。' : '只需标题就能记录需求，版本和负责人可以稍后安排。'}
           action={topRequirements.length ? (
             <Button type="button" size="sm" variant="outline" onClick={() => setFilters(viewId, { ...emptyVersionFilters, viewMode, groupBy })}>

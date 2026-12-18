@@ -1,32 +1,27 @@
 'use client'
 
-import { ArrowRight, Plus } from 'lucide-react'
-import { useState } from 'react'
-import {
-  deriveBusinessLines,
-  normalizeDirectionName,
-  UNASSIGNED_DIRECTION,
-  useBusinessLines,
-} from '../../../lib/business-lines'
+import { format } from 'date-fns'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement, Workspace } from '../../../lib/mygo'
 import type { TeamView } from '../../../lib/types'
-import { cn } from '../../../lib/utils'
-import { dashboardVersions, isVersionSortMode } from '../../../lib/version-order'
-import { topLevelRequirements } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
-import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
-import { DirectionDot } from '../shared/direction-badge'
-import { DashboardBusinessDirectory, type DashboardHealthFilter } from './dashboard-business-directory'
+import { DashboardToolbar } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
+import { boardData, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
 import { DashboardGroupedStream } from './dashboard-grouped-stream'
-import { DashboardVersions } from './dashboard-versions'
+import { readDashboardView, useDashboardKey } from './dashboard-preference'
+import { DashboardPreview } from './dashboard-preview'
+import { DashboardRisks } from './dashboard-risks'
+import { DashboardSchedule } from './dashboard-schedule'
+import { DashboardGuide, DashboardVersions } from './dashboard-versions'
 import styles from './dashboard.module.scss'
-
-type DashboardStreamMode = 'timeline' | 'grouped'
+import stream from './dashboard-stream.module.scss'
 
 interface DashboardProps {
   data: Workspace
+  session?: RefObject<DashboardSession | null>
   onCreate: () => void
   onCreateDirection?: () => void
   onVersion: (id: number) => void
@@ -38,176 +33,172 @@ interface DashboardProps {
   onTeamSection?: (section: TeamView) => void
 }
 
-export function Dashboard({
-  data, onCreate, onCreateDirection, onVersion, onDirection, onRequirement, onProjects, onProject, onPickProject, onTeamSection,
-}: DashboardProps) {
-  const { versions, requirements, projects } = data
-  const catalog = useBusinessLines(state => state.catalog)
-  const canManage = useTeamStore(state => state.teams.find(team => team.id === state.activeTeamId)?.role !== 'member')
-  const [healthFilter, setHealthFilter] = useState<DashboardHealthFilter>('all')
-  const [selectedDirection, setSelectedDirection] = useState<string>('all')
-  const [streamMode, setStreamMode] = useState<DashboardStreamMode>('timeline')
+export interface DashboardSession {
+  key: string
+  view: BoardView
+  direction: string
+  status: HealthFilter
+  month: string
+  selected: number
+  expanded: boolean
+  ongoing: boolean
+  archived: boolean
+  byDate: boolean
+  riskOpen: boolean
+  selectedDirection: string
+}
 
-  const topReqs = topLevelRequirements(requirements)
-  const { lines: businessLines, unassignedCount } = deriveBusinessLines(requirements, catalog)
-  const activeDirection =
-    selectedDirection === 'all'
-    || selectedDirection === UNASSIGNED_DIRECTION
-    || businessLines.some(line => line.name === selectedDirection)
-      ? selectedDirection
-      : 'all'
-
-  const directionMatchesReq = (req: Requirement) => {
-    if (activeDirection === 'all') return true
-    const clean = normalizeDirectionName(req.direction)
-    return activeDirection === UNASSIGNED_DIRECTION ? !clean : clean === activeDirection
+function initial(key: string): DashboardSession {
+  const view = readDashboardView(key)
+  return {
+    key, view, direction: '', status: 'all', month: '', selected: 0, expanded: true, ongoing: true, archived: false, byDate: false,
+    riskOpen: typeof window !== 'undefined' && window.innerWidth > 880, selectedDirection: '',
   }
-  const scopedRequirements = activeDirection === 'all' ? requirements : requirements.filter(directionMatchesReq)
-  const scopedVersionIds = new Set(topReqs.filter(directionMatchesReq).map(item => item.versionId))
+}
 
-  const sortedVersions = dashboardVersions(versions, isVersionSortMode(data.versionSortMode) ? data.versionSortMode : 'custom')
-  const directionVersions = activeDirection === 'all' ? sortedVersions : sortedVersions.filter(v => scopedVersionIds.has(v.id))
-  const openVersions = directionVersions.filter(version => version.state === 'open')
-  const releasedVersions = directionVersions.filter(version => version.state === 'released')
-  const attentionVersions = openVersions.filter(version => version.health === 'at_risk' || version.health === 'off_track')
+function useToday() {
+  const [today, setToday] = useState(() => format(new Date(), 'yyyy-MM-dd'))
+  useEffect(() => {
+    const update = () => setToday(format(new Date(), 'yyyy-MM-dd'))
+    const interval = window.setInterval(update, 60_000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
+  return today
+}
 
-  const filteredVersions = healthFilter === 'open'
-    ? openVersions
-    : healthFilter === 'attention'
-      ? attentionVersions
-      : healthFilter === 'released'
-        ? releasedVersions
-        : directionVersions
+export function Dashboard(props: DashboardProps) {
+  const key = useDashboardKey()
+  return <Workbench {...props} key={key} storageKey={key} />
+}
 
-  const activeDirectionLabel = activeDirection === 'all'
-    ? '全部业务'
-    : activeDirection === UNASSIGNED_DIRECTION ? '未归属业务线' : activeDirection
-  const headingTitle = `${activeDirectionLabel} · 关联版本推进`
-  const hintText = sortedVersions.length === 0
-    ? '先建立业务线或创建首个迭代版本'
-    : activeDirection === 'all'
-      ? `展示全部 ${businessLines.length} 条业务线的推进版本`
-      : `已聚焦「${activeDirectionLabel}」关联版本与本地仓库`
+function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onVersion, onDirection,
+  onRequirement, onProjects, onProject, onPickProject, onTeamSection }: DashboardProps & { storageKey: string }) {
+  const today = useToday()
+  const [state, setState] = useState(() => session?.current?.key === storageKey ? session.current : initial(storageKey))
+  const { view, status, byDate, expanded } = state
+  const month = state.month || today.slice(0, 7)
+  const [target, setTarget] = useState<Preview>()
+  const [focusRequest, setFocusRequest] = useState(0)
+  const board = useRef<HTMLDivElement>(null)
+  const workspace = useRef<HTMLElement>(null)
+  const catalog = useBusinessLines(s => s.catalog)
+  const canManage = useTeamStore(s => s.teams.find(t => t.id === s.activeTeamId)?.role !== 'member')
+  const names = useMemo(() => {
+    const { lines, unassignedCount } = deriveBusinessLines(data.requirements, catalog)
+    const result = lines.map(l => l.name)
+    if (unassignedCount) result.push(UNASSIGNED_DIRECTION)
+    return result
+  }, [data.requirements, catalog])
+  const direction = names.includes(state.direction) ? state.direction : ''
+  const model = useMemo(() => boardData(data, direction, status), [data, direction, status])
+  const { rows, groups } = model
+  const selected = rows.find(r => r.version.id === state.selected)?.version.id ?? rows[0]?.version.id ?? 0
+  const active = target?.direction ? groups.get(target.direction) : rows
+  const row = active?.find(r => r.version.id === target?.versionId)
+  const showRisks = !!model.risks.length && state.riskOpen
 
-  function resetAllFilters(): void {
-    setHealthFilter('all')
-    setSelectedDirection('all')
+  useLayoutEffect(() => {
+    if (session) session.current = state
+  }, [state, session])
+  useEffect(() => {
+    if (direction !== state.direction) setState(prev => ({ ...prev, direction }))
+  }, [direction, state.direction])
+  useLayoutEffect(() => {
+    if (!focusRequest) return
+    const button = board.current?.querySelector<HTMLElement>(`[data-version="${selected}"]`)
+    if (!button) return
+    button.focus({ preventScroll: true })
+    // A risk card or the destination group can still be changing the row's position.
+    const folds = workspace.current?.getAnimations({ subtree: true }).filter(animation =>
+      'transitionProperty' in animation && animation.transitionProperty === 'grid-template-rows') ?? []
+    let canceled = false
+    function reveal() {
+      if (!canceled && document.activeElement === button) button?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    }
+    if (folds.length) void Promise.allSettled(folds.map(animation => animation.finished)).then(reveal)
+    else reveal()
+    return () => { canceled = true }
+  }, [focusRequest])
+
+  function update(patch: Partial<DashboardSession>) {
+    setState(prev => ({ ...prev, ...patch }))
   }
 
-  const streamTabs = sortedVersions.length > 0 ? (
-    <Tabs
-      aria-label="交付视图切换"
-      value={streamMode}
-      onValueChange={next => setStreamMode(next as DashboardStreamMode)}
-    >
-      <TabsList>
-        <TabsTrigger value="timeline">按版本时间线</TabsTrigger>
-        <TabsTrigger value="grouped">按业务分组</TabsTrigger>
-      </TabsList>
-    </Tabs>
-  ) : undefined
+  function scrollToTop() {
+    workspace.current?.closest('[data-slot="scroll-area-viewport"]')?.scrollTo({ top: 0 })
+  }
+  function changeView(next: BoardView, id?: number) {
+    if (view !== next) scrollToTop()
+    const version = rows.find(r => r.version.id === (id ?? selected))?.version
+    const date = version?.releaseDate || version?.startDate
+    const outsideMonth = date && ((version?.startDate || date).slice(0, 7) > month || date.slice(0, 7) < month)
+    update({
+      view: next, expanded: true,
+      ...(id !== undefined && { selected: id, selectedDirection: '' }),
+      ongoing: state.ongoing || (next === 'list' && version?.state === 'open'),
+      archived: state.archived || (next === 'list' && version?.state === 'released'),
+      month: next === 'schedule' && outsideMonth ? date.slice(0, 7) : state.month,
+    })
+    try { localStorage.setItem(storageKey, next) } catch { /* In-memory selection remains usable. */ }
+  }
 
-  return (
-    <section className={styles.workbenchOuter}>
-      <div className={cn('@container rm-enter', styles.workbenchInner)}>
-        <header className={styles.topActionBar}>
-          <div className={styles.topBarTitleRow}>
-            <div className="flex min-w-0 items-center gap-2">
-              {activeDirection === 'all' ? (
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-              ) : (
-                <DirectionDot direction={activeDirection} />
-              )}
-              <h1 tabIndex={-1} className="truncate text-[15.5px] font-semibold tracking-tight text-foreground outline-none">
-                {headingTitle}
-              </h1>
-            </div>
+  function locate(id: number, next: BoardView = view) {
+    // Empty versions have no business lane to focus.
+    if (next === 'business' && !rows.find(row => row.version.id === id)?.total) next = 'list'
+    changeView(next, id)
+    setFocusRequest(n => n + 1)
+  }
+  function choose(name: string) {
+    scrollToTop()
+    update({ direction: name === direction ? '' : name, expanded: true })
+  }
+  function toggleRisk() {
+    setState(prev => ({ ...prev, riskOpen: !prev.riskOpen }))
+  }
+  function preview(next: Preview) {
+    setTarget(direction ? { ...next, direction } : next)
+    if (!next.list) update({ selected: next.versionId, selectedDirection: next.direction ?? '' })
+  }
 
-            <span className="hidden text-xs text-muted @min-[52rem]:inline">{hintText}</span>
-          </div>
-
-          <div className={styles.topBarActions}>
-            {activeDirection !== 'all' && onDirection && (
-              <Button type="button" size="sm" variant="outline" onClick={() => onDirection(activeDirection)}>
-                <span>进入业务看板</span>
-                <ArrowRight aria-hidden="true" className="size-3.5" />
-              </Button>
-            )}
-            {canManage && onCreateDirection && (
-              <Button type="button" size="sm" variant="outline" onClick={onCreateDirection}>
-                <Plus aria-hidden="true" />新建业务线
-              </Button>
-            )}
-            <Button type="button" size="sm" onClick={onCreate}>
-              <Plus aria-hidden="true" />新建版本
-            </Button>
-          </div>
-        </header>
-
-        <div className={styles.mainGrid}>
-          <DashboardBusinessDirectory
-            lines={businessLines}
-            unassignedCount={unassignedCount}
-            totalReqCount={topReqs.length}
-            openVersionCount={openVersions.length}
-            scopedVersionCount={directionVersions.length}
-            attentionCount={attentionVersions.length}
-            releasedCount={releasedVersions.length}
-            activeDirection={activeDirection}
-            healthFilter={healthFilter}
-            onSelectDirection={setSelectedDirection}
-            onSelectHealth={setHealthFilter}
-            onCreateDirection={onCreateDirection}
-          />
-
-          <div className="min-w-0">
-            {streamMode === 'grouped' && sortedVersions.length > 0 ? (
-              <DashboardGroupedStream
-                versions={filteredVersions}
-                requirements={scopedRequirements}
-                businessLines={businessLines}
-                activeDirection={activeDirection}
-                streamTabs={streamTabs}
-                onVersion={onVersion}
-                onDirection={onDirection}
-                onRequirement={onRequirement}
-                onSwitchTimeline={() => setStreamMode('timeline')}
-                onResetFilter={resetAllFilters}
-              />
-            ) : (
-              <DashboardVersions
-                versions={filteredVersions}
-                allVersionCount={sortedVersions.length}
-                projectCount={projects.length}
-                healthFilter={healthFilter}
-                activeDirection={activeDirection}
-                requirements={scopedRequirements}
-                streamTabs={streamTabs}
-                onVersion={onVersion}
-                onDirection={onDirection}
-                onRequirement={onRequirement}
-                onCreate={onCreate}
-                onProjects={onProjects}
-                onPickProject={onPickProject}
-                onResetFilter={resetAllFilters}
-              />
-            )}
-          </div>
-
-          <DashboardContextRail
-            projects={projects}
-            versions={sortedVersions}
-            summaryVersions={directionVersions}
-            requirements={requirements}
-            activeDirection={activeDirection}
-            onProjects={onProjects}
-            onProject={onProject}
-            onVersion={onVersion}
-            onPickProject={onPickProject}
-            onTeamSection={onTeamSection}
-          />
-        </div>
+  return <section ref={workspace} className={styles.workspace} aria-label="版本工作台">
+    <h1 className="sr-only" tabIndex={-1}>版本工作台</h1>
+    <DashboardToolbar view={view} direction={direction} status={status} directions={names} counts={model.counts}
+      onView={changeView} onDirection={choose} onStatus={status => {
+        scrollToTop()
+        update({ status, expanded: true })
+      }}
+      onCreate={onCreate} onCreateDirection={canManage ? onCreateDirection : undefined} />
+    {!data.versions.length ? <DashboardGuide onCreate={onCreate} onProjects={onProjects} projectCount={data.projects.length}
+      onPickProject={onPickProject} /> : !rows.length ? <div className={styles.empty} role="status">
+      当前筛选下没有版本
+      <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>清除筛选</Button>
+      {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>进入业务看板</Button>}
+    </div> : <>
+      <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
+        toggle={toggleRisk} locate={locate} preview={preview} />
+      <div ref={board} key={view} className={styles.board}>
+        {view === 'schedule' && <DashboardSchedule rows={rows} today={today} month={month} selected={state.selected}
+          expanded={showRisks} toggle={model.risks.length ? toggleRisk : undefined}
+          focusRequest={focusRequest} changeMonth={month => update({ month })}
+          onSelect={id => update({ selected: id, selectedDirection: '' })} preview={preview} />}
+        {view === 'list' && <div className={stream.layout}>
+          <DashboardVersions rows={rows} today={today} selected={selected} byDate={byDate} expanded={expanded}
+            ongoing={state.ongoing} onOngoing={() => update({ ongoing: !state.ongoing })}
+            archived={state.archived} showAll={status === 'all'} onArchive={() => update({ archived: !state.archived })}
+            onSort={() => update({ byDate: !byDate })} onVersion={onVersion} preview={preview}
+            onToggle={id => update({ selected: id, selectedDirection: '', expanded: selected !== id || !expanded })} />
+          <DashboardContextRail groups={groups} projects={data.projects} rows={rows} choose={choose}
+            onProject={onProject} onProjects={onProjects} onPickProject={onPickProject} onTeamSection={onTeamSection} />
+        </div>}
+        {view === 'business' && <DashboardGroupedStream names={names} groups={groups} rows={rows}
+          showList={() => changeView('list')} selected={state.selected} selectedDirection={state.selectedDirection}
+          preview={preview} choose={choose} onDirection={onDirection} />}
       </div>
-    </section>
-  )
+    </>}
+    {target && <DashboardPreview target={target} row={row} change={setTarget} locate={locate} onVersion={onVersion} onRequirement={onRequirement} />}
+  </section>
 }

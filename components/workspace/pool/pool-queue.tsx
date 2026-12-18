@@ -1,0 +1,127 @@
+import { ArrowDownWideNarrow, CalendarDays, ChevronDown, ChevronRight, LockKeyhole } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { Requirement, Version } from '../../../lib/mygo'
+import { Button } from '../../ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { directionOf } from '../dashboard/dashboard-data'
+import { Direction, Person } from '../dashboard/dashboard-parts'
+import { groupRequirements } from '../requirement/requirement-list'
+import { RequirementSelection, type Selection } from '../requirement/requirement-selection'
+import { PriorityLabel } from '../shared/priority-picker'
+import styles from './pool.module.scss'
+
+export function PoolSort({ byDate, onSort }: { byDate: boolean, onSort: (value: boolean) => void }) {
+  return <Select aria-label="排序" value={byDate ? 'date' : 'priority'} onValueChange={value => onSort(value === 'date')}>
+    <SelectTrigger className={styles.sort}><ArrowDownWideNarrow size={13} aria-hidden />
+      <SelectValue>{byDate ? '计划日' : '优先级'}</SelectValue>
+    </SelectTrigger>
+    <SelectContent align="end"><SelectItem value="priority" textValue="优先级从高到低">优先级从高到低</SelectItem>
+      <SelectItem value="date" textValue="计划日从早到晚">计划日从早到晚</SelectItem></SelectContent>
+  </Select>
+}
+
+export function Ticket({ item, version, compact, today }: {
+  item: Requirement, version?: Version, compact?: boolean, today?: string
+}) {
+  const date = item.plannedDate
+  const overdue = date && today && date < today && !['done', 'canceled'].includes(item.state)
+  return <span className={styles.ticket}>
+    <span><span className="font-mono">{item.key}</span><Direction name={directionOf(item)} />
+      <span className="ms-auto shrink-0"><PriorityLabel priority={item.priority} /></span></span>
+    <strong title={item.title}>{item.title}</strong>
+    <span>{!compact && <Person name={item.assignee} />}
+      {(version || compact) && <span className="truncate" title={version?.name}>{version?.name.split(' ')[0] || '待排期'}</span>}
+      <span className={compact ? 'shrink-0' : 'ms-auto shrink-0'} data-late={!!overdue}>
+        {version?.state === 'released' ? <><LockKeyhole size={12} aria-hidden />已发布</>
+          : <><CalendarDays aria-hidden size={12} />{date ? date === today ? '今天' : date.slice(5).replace('-', '/') : '未定日期'}</>}
+      </span>
+      {compact && <span className="ms-auto min-w-0"><Person name={item.assignee} /></span>}
+    </span>
+  </span>
+}
+
+export function PoolQueue({ groups, versions, childrenById, selection, onSelectAll, selected, onRead, onOpen,
+  byDate, onSort, onClear, empty }: {
+  groups: ReturnType<typeof groupRequirements>, versions: Map<number, Version>, childrenById: Map<number, Requirement[]>,
+  selection?: Selection, onSelectAll: (ids: number[]) => void, selected: number, onRead: (item: Requirement) => void,
+  onOpen: (item: Requirement) => void, byDate: boolean, onSort: (value: boolean) => void, onClear: () => void, empty: boolean
+}) {
+  const [limit, setLimit] = useState(50)
+  const [folded, setFolded] = useState(new Set<string>())
+  const container = useRef<HTMLElement>(null)
+  const visible = groups.filter(g => !folded.has(g.key)).flatMap(g => g.items)
+  const all = groups.flatMap(g => g.items).filter(r => versions.get(r.versionId)?.state !== 'released')
+  const current = visible.findIndex(r => r.id === selected)
+  let remaining = Math.max(limit, current + 1)
+  useLayoutEffect(() => {
+    if (selected) container.current?.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [selected, current])
+  const checked = all.length > 0 && all.every(i => selection?.ids.has(i.id))
+  const toggleAll = () => {
+    const next = new Set(selection?.ids)
+    for (const row of all) {
+      if (checked) next.delete(row.id)
+      else next.add(row.id)
+    }
+    onSelectAll([...next])
+  }
+  return <section className={styles.queue} aria-label="需求队列" ref={container}>
+    {selection && <div className={styles.batchBar}>
+      <span className="me-auto">已选择 {selection.ids.size} 条</span>
+      <Button size="xs" variant="ghost" disabled={!all.length} onClick={toggleAll}
+        aria-label={checked ? '取消全选' : '选择筛选结果中的主需求'}>{checked ? '取消全选' : '全选主需求'}</Button>
+    </div>}
+    {groups.map((group, i) => {
+      const foldedHere = folded.has(group.key)
+      const items = foldedHere ? [] : group.items.slice(0, remaining)
+      remaining -= items.length
+      if (!items.length && !foldedHere) return null
+      return <section key={group.key}>
+        <div className={styles.group}>
+          <button type="button" aria-expanded={!foldedHere} onClick={() => {
+            const next = new Set(folded)
+            if (foldedHere) next.delete(group.key)
+            else next.add(group.key)
+            setFolded(next)
+          }}>{foldedHere ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+            <strong className="truncate text-foreground">{group.label}</strong>{group.items.length}</button>
+          {!i && !selection && <PoolSort byDate={byDate} onSort={onSort} />}
+        </div>
+        {items.map(item => {
+          const version = versions.get(item.versionId)
+          const disabled = !!selection && version?.state === 'released'
+          const selectedHere = selection ? selection.ids.has(item.id) : selected === item.id
+          return <article key={item.id} id={`requirement-${item.id}`}>
+            <div className={styles.row} data-current={selectedHere}>
+              {selection && !disabled && <RequirementSelection item={item} selection={selection} />}
+              <button type="button" aria-current={!selection && selectedHere} disabled={disabled}
+                id={`requirement-link-${item.id}`} aria-label={`${selection ? '切换选择' : '审阅'} ${item.key} ${item.title}`}
+                onClick={() => selection ? selection.toggle(item.id, !selectedHere) : onRead(item)}
+                onKeyDown={event => {
+                  if (selection || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+                  event.preventDefault()
+                  const next = visible[visible.indexOf(item) + (event.key === 'ArrowUp' ? -1 : 1)]
+                  if (!next) return
+                  onRead(next)
+                  requestAnimationFrame(() => document.getElementById('requirement-link-' + next.id)?.focus())
+                }}>
+                <Ticket item={item} version={version} />
+              </button>
+              {!selection && <button type="button" className={styles.direct} aria-label={item.title}
+                title="打开详情" onClick={() => { onRead(item); onOpen(item) }}><ChevronRight size={14} aria-hidden /></button>}
+            </div>
+            {selection && !disabled && childrenById.get(item.id)?.map(child => <div className={styles.child} key={child.id}>
+              <RequirementSelection item={child} selection={selection} />
+              <span className="font-mono">{child.key}</span><span className="truncate">{child.title}</span>
+            </div>)}
+          </article>
+        })}
+      </section>
+    })}
+    {remaining === 0 && visible.length > Math.max(limit, current + 1) &&
+      <Button size="xs" variant="ghost" onClick={() => setLimit(Math.max(limit, current + 1) + 50)}>显示更多需求</Button>}
+    {!groups.length && <div className={styles.empty}>
+      {empty ? '需求池还是空的' : <>没有符合条件的需求<Button size="xs" variant="outline" onClick={onClear}>清除筛选</Button></>}
+    </div>}
+  </section>
+}

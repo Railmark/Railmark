@@ -1,75 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Dashboard } from '../../components/workspace/dashboard/dashboard'
 import { useTeamStore } from '../../lib/cloud/team-store'
-import type { Delivery, Project, Requirement, Version, Workspace } from '../../lib/mygo'
-
-function makeProject(id: number, name: string): Project {
-  return {
-    id,
-    name,
-    sortOrder: id,
-    defaultGroup: 'frontend',
-    defaultBaseBranch: 'main',
-    branchPrefix: 'feat/',
-    verifyCommand: '',
-    directories: [{ id: id * 10, projectId: id, path: `/repo/${name}`, remote: 'origin' }],
-  }
-}
-
-function makeDelivery(projectId: number, projectName: string): Delivery {
-  return {
-    directoryId: projectId * 10,
-    projectId,
-    projectName,
-    path: `/repo/${projectName}`,
-    group: 'frontend',
-    state: 'in_progress',
-    branch: 'feat/ui',
-    baseBranch: 'main',
-    pushTarget: 'origin/feat/ui',
-    conflicts: [],
-  }
-}
-
-function makeVersion(partial: Partial<Version> & { id: number, name: string }): Version {
-  return {
-    state: 'open',
-    startDate: '',
-    releaseDate: '2026-12-20',
-    description: '',
-    sortOrder: 0,
-    pinned: false,
-    health: 'on_track',
-    ...partial,
-  }
-}
-
-function makeReq(partial: Partial<Requirement> & { id: number, versionId: number, title: string }): Requirement {
-  return {
-    key: `RM-${partial.id}`,
-    parentId: 0,
-    category: 'business',
-    direction: 'up',
-    state: 'todo',
-    priority: 'medium',
-    assignee: '',
-    labels: [],
-    sortOrder: partial.id,
-    squadId: 0,
-    workflowId: 0,
-    background: '',
-    implementation: '',
-    scope: '',
-    acceptance: '',
-    sourceUrl: '',
-    updatedAt: '',
-    latestLog: '',
-    projects: [],
-    ...partial,
-  }
-}
+import type { Workspace } from '../../lib/mygo'
+import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
 describe('Dashboard Business -> Version Workbench (browser)', () => {
   beforeEach(async () => {
@@ -77,7 +12,7 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
     await useTeamStore.getState().bootstrap()
   })
 
-  it('renders 3-column workbench, switches timeline/grouped modes, filters health, and dispatches rail actions', async () => {
+  it('opens the schedule, previews risks and keeps filters across list and business views', async () => {
     const projects = [makeProject(1, 'Railmark'), makeProject(2, 'Bridge')]
     const versions = [
       makeVersion({ id: 201, name: 'v2.3 · 稳定版', state: 'open', releaseDate: '2026-12-18' }),
@@ -121,12 +56,29 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
       />,
     )
 
-    await expect.element(page.getByText('业务线目录')).toBeVisible()
-    await expect.element(page.getByText('版本健康概览')).toBeVisible()
-    await expect.element(page.getByText('近期发布与风险摘要')).toBeVisible()
-
+    await expect.element(page.getByRole('tab', { name: '发布排期' })).toHaveAttribute('aria-selected', 'true')
+    await expect.element(page.getByRole('button', { name: '收起风险区' })).toBeVisible()
+    await page.getByRole('button', { name: '定位 v2.4 · 编排工作台' }).click()
+    const selectedRow = page.getByRole('button', { name: /v2.4 · 编排工作台 · 发布/ })
+    await expect.element(selectedRow).toHaveAttribute('aria-pressed', 'true')
+    await selectedRow.hover()
+    const fixed = selectedRow.element().firstElementChild!
+    const other = document.querySelector('button[data-version="201"]')!.firstElementChild!
+    await Promise.allSettled(fixed.getAnimations().map(animation => animation.finished))
+    expect(getComputedStyle(fixed).backgroundColor).not.toBe(getComputedStyle(other).backgroundColor)
+    expect(getComputedStyle(fixed).boxShadow).toBe('none')
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await expect.element(page.getByRole('button', { name: '收起风险区' })).toBeVisible()
+    await page.getByRole('button', { name: '收起风险区' }).click()
     const timeline = document.querySelector('ol[aria-label="版本进度时间线"]')
-    expect(timeline?.querySelectorAll(':scope > li').length).toBe(3)
+    expect(timeline?.querySelectorAll(':scope > li').length).toBe(2)
+    await page.getByRole('button', { name: /已发布版本 1/ }).click()
+    const ongoing = page.getByRole('button', { name: /进行中版本 2/ })
+    await ongoing.click()
+    await expect.element(ongoing).toHaveAttribute('aria-expanded', 'false')
+    expect(document.getElementById('dashboard-ongoing')?.hasAttribute('inert')).toBe(true)
+    await expect.element(page.getByRole('button', { name: 'v2.2 · 已归档' })).toBeVisible()
+    await ongoing.click()
 
     const previewToggle = page.getByRole('button', { name: '收起 v2.4 · 编排工作台 需求预览' })
     await expect.element(previewToggle).toHaveAttribute('aria-expanded', 'true')
@@ -138,23 +90,24 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
 
     await page.getByRole('button', { name: '展开 v2.4 · 编排工作台 需求预览' }).click()
     await page.getByRole('button', { name: /重构版本时间线/ }).click()
-    expect(onRequirement).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('button', { name: '打开需求详情' }).click()
+    await vi.waitFor(() => expect(onRequirement).toHaveBeenCalledWith(expect.objectContaining({ id: 1 })))
 
-    const healthList = page.getByRole('listbox', { name: '按版本健康筛选' })
-    await healthList.getByRole('option', { name: /需关注风险/ }).click()
+    await page.getByRole('button', { name: /按版本健康筛选/ }).click()
+    await page.getByRole('option', { name: /需关注/ }).click()
     expect(timeline?.querySelectorAll(':scope > li').length).toBe(1)
-
-    await healthList.getByRole('option', { name: /需关注风险/ }).click()
-    expect(timeline?.querySelectorAll(':scope > li').length).toBe(3)
-
-    await page.getByRole('tab', { name: '按业务分组' }).click()
-    await expect.element(page.getByText(/按业务分组交付/)).toBeVisible()
-    await page.getByRole('tab', { name: '按版本时间线' }).click()
-
+    await page.getByRole('tab', { name: '业务看板' }).click()
+    await expect.element(page.getByRole('button', { name: '展开风险区' })).toBeVisible()
+    await expect.element(page.getByText(/2 条业务线 · 1 个版本 · 3 项需求/)).toBeVisible()
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await page.getByRole('button', { name: /按版本健康筛选/ }).click()
+    await page.getByRole('option', { name: /全部状态/ }).click()
+    expect(document.querySelectorAll('ol[aria-label="版本进度时间线"] > li')).toHaveLength(2)
     await page.getByRole('button', { name: 'v2.4 · 编排工作台' }).first().click()
     expect(onVersion).toHaveBeenCalledWith(202)
 
-    await page.getByRole('option', { name: /Railmark/ }).click()
+    await page.getByRole('button', { name: /Railmark.*版本/ }).click()
     expect(onProject).toHaveBeenCalledWith(1)
 
     await page.getByRole('button', { name: /标准研发三段流/ }).click()
@@ -164,7 +117,31 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
     expect(onCreateDirection).toHaveBeenCalled()
   })
 
-  it('renders clean empty states across all 3 columns when workspace has zero versions and projects', async () => {
+  it('aligns business cards across uneven lanes and previews only the selected business', async () => {
+    await page.viewport(1440, 900)
+    const data: Workspace = {
+      versions: [makeVersion({ id: 1, name: '第一期' }), makeVersion({ id: 2, name: '第二期', sortOrder: 1 })],
+      requirements: ['前端', '前端', '前端', '后端', '前端', '后端'].map((direction, i) =>
+        makeReq({ id: i + 1, versionId: i < 4 ? 1 : 2, title: '需求' + i, direction, state: i === 5 ? 'done' : 'todo' })),
+      projects: [], lastVersionId: 1, projectGrouping: false, versionSortMode: 'custom',
+    }
+    await render(<Dashboard data={data} onCreate={vi.fn()} onProject={vi.fn()} onVersion={vi.fn()} onProjects={vi.fn()} />)
+    await page.getByRole('tab', { name: '业务看板' }).click()
+    const cards = (id: number) => [...document.querySelectorAll(`article:has([data-version="${id}"])`)]
+      .map(el => el.getBoundingClientRect())
+    const [left, right] = cards(2)
+    expect(left.top).toBe(right.top)
+    expect(left.height).toBe(right.height)
+    expect(left.top - cards(1)[0].bottom).toBeGreaterThanOrEqual(8)
+    await page.getByRole('button', { name: '筛选业务线 前端' }).click()
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await page.getByRole('button', { name: /查看全部 3 项需求/ }).click()
+    const dialog = page.getByRole('dialog')
+    await expect.element(dialog.getByText('前端', { exact: true })).toBeVisible()
+    await expect.element(dialog.getByText('全部业务')).not.toBeInTheDocument()
+  })
+
+  it('renders the onboarding guide when workspace has zero versions and projects', async () => {
     const data: Workspace = {
       versions: [],
       requirements: [],
@@ -186,9 +163,9 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
 
     const guide = document.querySelector('ol[aria-label="版本启航时间线"]')
     expect(guide?.querySelectorAll(':scope > li').length).toBe(2)
-    await expect.element(page.getByText('暂未建立业务线')).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '导入项目目录' })).toBeVisible()
     await expect.element(page.getByText('暂无本地项目')).toBeVisible()
-    await expect.element(page.getByText('当前无风险预警或历史归档版本。')).toBeVisible()
+    expect(document.querySelector('[aria-label="需关注的版本"]')).toBeNull()
     await page.getByRole('button', { name: '新建版本' }).last().click()
     expect(onCreate).toHaveBeenCalled()
   })
@@ -216,8 +193,52 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
         onProject={vi.fn()}
       />,
     )
-    const titles = [...document.querySelectorAll('ol[aria-label="版本进度时间线"] > li button[class*="timelineTitleBtn"]')]
-      .map(el => el.textContent?.trim())
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await page.getByRole('button', { name: /已发布版本 1/ }).click()
+    const titles = [...document.querySelectorAll('ol > li button[data-version]')]
+      .map(el => el.getAttribute('aria-label'))
     expect(titles).toEqual(['v2.1 · 置顶版本', 'v2.2 · 普通版本', 'v2.0 · 已发布'])
+  })
+
+  it('restores the last view in the same scope without leaking it to a different workspace', async () => {
+    const data: Workspace = {
+      versions: [makeVersion({ id: 501, name: '本期' })], requirements: [], projects: [],
+      lastVersionId: 501, projectGrouping: false, versionSortMode: 'custom',
+    }
+    const props = { data, onCreate: vi.fn(), onVersion: vi.fn(), onProject: vi.fn(), onProjects: vi.fn() }
+    const first = await render(<Dashboard {...props} />)
+    await page.getByRole('tab', { name: '版本列表' }).click()
+    await first.unmount()
+    const second = await render(<Dashboard {...props} />)
+    await expect.element(page.getByRole('tab', { name: '版本列表' })).toHaveAttribute('aria-selected', 'true')
+    const { activeTeamId } = useTeamStore.getState()
+    try {
+      useTeamStore.setState({ activeTeamId: activeTeamId + 1 })
+      await expect.element(page.getByRole('tab', { name: '发布排期' })).toHaveAttribute('aria-selected', 'true')
+    } finally {
+      await second.unmount()
+      useTeamStore.setState({ activeTeamId })
+    }
+  })
+
+  it('keeps risk cards collapsed on entry to mobile and restores the trigger after preview', async () => {
+    await page.viewport(390, 844)
+    const data: Workspace = {
+      versions: [makeVersion({ id: 502, name: '移动支付', health: 'off_track', releaseDate: '' })],
+      requirements: [makeReq({ id: 100, versionId: 502, title: '核对退款回调', assignee: '小林' })],
+      projects: [], lastVersionId: 502, projectGrouping: false, versionSortMode: 'custom',
+    }
+    await render(<Dashboard data={data} onCreate={vi.fn()} onVersion={vi.fn()} onProject={vi.fn()} onProjects={vi.fn()} />)
+    await page.getByRole('button', { name: '展开风险区' }).click()
+    const ticket = page.getByRole('region', { name: '需关注的版本' }).getByRole('button', { name: /核对退款回调/ })
+    await ticket.click()
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(ticket).toHaveFocus()
+    await page.getByRole('button', { name: '定位 移动支付' }).click()
+    await expect.element(page.getByRole('button', { name: /移动支付 · 未排期/ })).toHaveFocus()
+    await expect.element(page.getByRole('button', { name: '收起风险区' })).toBeVisible()
+    await expect.element(page.getByRole('region', { name: '排期选中版本' }).getByText('小林')).toBeVisible()
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
   })
 })
