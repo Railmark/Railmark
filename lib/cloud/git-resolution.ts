@@ -1,5 +1,5 @@
 import type { Directory, Project } from '../mygo'
-import { gitBindingKey, scpReviewAddress } from './git-remote'
+import { displayRemote, gitBindingKey, scpReviewAddress } from './git-remote'
 
 export interface LocalDirectoryOption {
   projectName: string
@@ -39,7 +39,7 @@ export const bindingLabels: Record<BindingState, string> = {
 
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {
   const { id, path, remote } = entry.directory
-  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target), confirmedSCP: scpReviewAddress(target) }
+  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) || displayRemote(target), confirmedSCP: scpReviewAddress(target) }
 }
 
 export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = gitBindingKey) {
@@ -80,7 +80,7 @@ export function resolveProject(remote: string, index: ReturnType<typeof buildDir
       row.identity !== choice.identity ||
       row.directory.path !== choice.path ||
       row.directory.remote !== choice.remote ||
-      choice.target !== target
+      choice.target !== (target || displayRemote(remote))
     )
       return { state: 'stale', previous: choice }
     return { state: 'manual', match: { ...row, source: 'manual' } }
