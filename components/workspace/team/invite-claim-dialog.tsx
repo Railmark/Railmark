@@ -12,7 +12,6 @@ import { Card } from '../../ui/card'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine, Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
-import { Spinner } from '../../ui/spinner'
 import { AuthDialog } from './auth-dialog'
 
 export function InviteClaimDialog({ onJoined }: { onJoined: () => void }) {
@@ -115,8 +114,8 @@ export function InviteClaimDialog({ onJoined }: { onJoined: () => void }) {
               </DialogBody>
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={busy} onClick={dismiss}>{t('忽略')}</Button>
-                <Button type="submit" disabled={busy}>
-                  {busy && <Spinner />}{t('接受邀请并加入')}
+                <Button type="submit" disabled={busy} isPending={busy}>
+                  {t('接受邀请并加入')}
                 </Button>
               </DialogFooter>
             </form>

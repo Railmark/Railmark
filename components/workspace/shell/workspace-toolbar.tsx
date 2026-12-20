@@ -73,10 +73,10 @@ export function WorkspaceToolbar({
       <div className="flex shrink-0 items-center gap-1.5">
         <Button type="button" variant="outline" size="xs" disabled={!loaded} onClick={onSearch}
           aria-label={searchLabel} title={searchLabel}
-          className={`${styles.searchTrigger} gap-1.5 px-2 font-normal`}>
+          className={`${styles.searchTrigger} gap-1.5 ps-2 pe-2 sm:pe-[3px] font-normal`}>
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="hidden sm:inline">{t('搜索或命令')}</span>
-          <Kbd className="hidden text-[11px] sm:inline-flex">{chord('K')}</Kbd>
+          <Kbd className="hidden h-5 rounded-full text-[11px] sm:inline-flex">{chord('K')}</Kbd>
         </Button>
         {messages}
         <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('工作区设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>

@@ -12,7 +12,6 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { ErrorLine, Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { OptionSelect } from '../../ui/option-select'
-import { Spinner } from '../../ui/spinner'
 
 export function CreateBranchDialog({ directoryId, branches, currentBranch, defaultStartRef, hasDirtyWorktree, onClose, onCreated }: {
   directoryId: number
@@ -90,9 +89,8 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {busy && <Spinner aria-hidden="true" />}
-              {busy ? t('创建中…') : checkoutAfter ? t('创建并切换') : t('创建分支')}
+            <Button type="submit" disabled={!canSubmit} isPending={busy}>
+              {checkoutAfter ? t('创建并切换') : t('创建分支')}
             </Button>
           </DialogFooter>
         </form>
@@ -146,14 +144,12 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>{t('取消')}</Button>
           {needsForce ? (
-            <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove(true)}>
-              {busy && <Spinner aria-hidden="true" />}
-              {busy ? t('删除中…') : t('强制删除分支')}
+            <Button type="button" variant="destructive" disabled={busy} isPending={busy} onClick={() => void remove(true)}>
+              {t('强制删除分支')}
             </Button>
           ) : (
-            <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove(false)}>
-              {busy && <Spinner aria-hidden="true" />}
-              {busy ? t('删除中…') : t('确认删除')}
+            <Button type="button" variant="destructive" disabled={busy} isPending={busy} onClick={() => void remove(false)}>
+              {t('确认删除')}
             </Button>
           )}
         </DialogFooter>

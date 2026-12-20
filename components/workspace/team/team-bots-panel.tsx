@@ -46,6 +46,11 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   const [togglingId, setTogglingId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [editing, setEditing] = useState<{ open: boolean, bot?: TeamActor }>({ open: false })
+  const [animateCards, setAnimateCards] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimateCards(false), 700)
+    return () => clearTimeout(timer)
+  }, [])
   const [runnerSnapshot, setRunnerSnapshot] = useState<BotRunnerSnapshot>({ runtime: 'web', runners: [] })
   const [refreshingRunners, setRefreshingRunners] = useState(false)
   const [error, setError] = useState('')
@@ -229,6 +234,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
               key={bot.id}
               bot={bot}
               index={index}
+              animate={animateCards}
               botSquads={squads.filter(s => s.actorIds.includes(bot.id))}
               botWorkflows={workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === bot.id))}
               isAdmin={isAdmin}

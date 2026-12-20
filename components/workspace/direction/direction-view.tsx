@@ -44,7 +44,7 @@ export function DirectionView({
   versionSortMode: string
   requirements: Requirement[]
   projects: Project[]
-  onCreateRequirement: (direction: string, versionId?: number, squadId?: number) => void
+  onCreateRequirement: (direction: string, versionId?: number, squadId?: number, plannedDate?: string) => void
   onEditDirection: (name: string) => void
   onOpenRequirement: (requirement: Requirement) => void
   onOpenVersion: (id: number) => void
@@ -113,9 +113,11 @@ export function DirectionView({
   const doneCount = lineRequirements.filter(item => item.state === 'done').length
   const validCount = lineRequirements.filter(item => item.state !== 'canceled').length
   const selectedVersion = versionById.get(Number(versionFilter))
-  const create = archived ? undefined : (versionId?: number) => {
-    if (versionId !== undefined) onCreateRequirement(cleanDirection, versionId)
-    else if (selectedVersion?.state === 'open') onCreateRequirement(cleanDirection, selectedVersion.id)
+  const create = archived ? undefined : (versionId?: number, plannedDate?: string) => {
+    const target = versionId !== undefined ? versionId
+      : selectedVersion?.state === 'open' ? selectedVersion.id : undefined
+    if (plannedDate) onCreateRequirement(cleanDirection, target, undefined, plannedDate)
+    else if (target !== undefined) onCreateRequirement(cleanDirection, target)
     else onCreateRequirement(cleanDirection)
   }
 
@@ -215,11 +217,11 @@ export function DirectionView({
           />
         ) : viewMode === 'calendar' ? (
           <RequirementCalendar
-            readOnly={archived}
+            readOnly={archived || selectedVersion?.state === 'released'}
             versions={coveredVersions.length > 0 ? coveredVersions : orderedVersions}
             requirements={filtered}
             checks={checks}
-            onCreate={create}
+            onCreate={create ? plannedDate => create(undefined, plannedDate) : undefined}
             onOpen={onOpenRequirement}
           />
         ) : (

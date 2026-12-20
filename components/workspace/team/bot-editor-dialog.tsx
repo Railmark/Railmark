@@ -8,11 +8,11 @@ import type { FormEvent } from 'react'
 import type { BotRunnerSnapshot } from '../../../lib/bot-assist-client'
 import type { SaveBotInput, TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
 import { cn, readableError } from '../../../lib/utils'
+import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
 import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
 import { Separator } from '../../ui/separator'
-import { Spinner } from '../../ui/spinner'
 import { BotAiAssistBar } from './bot-ai-assist'
 import { BotBlueprintStrip, BotPromptStep } from './bot-editor-parts'
 import { BotRunnerFields } from './bot-runner-fields'
@@ -51,8 +51,10 @@ export function BotEditorDialog({
   const [aiOpen, setAiOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const {
     form,
+    dirty,
     patch,
     currentConfig,
     defaultPrompt,
@@ -78,7 +80,14 @@ export function BotEditorDialog({
     setDirection(1)
     setAiOpen(false)
     setError('')
+    setConfirming(false)
   }, [open, bot])
+
+  function requestClose(): void {
+    if (busy) return
+    if (dirty) setConfirming(true)
+    else onClose()
+  }
 
   function goToStep(next: BotEditorStep): void {
     if (next === step) return
@@ -118,7 +127,8 @@ export function BotEditorDialog({
   ].filter(Boolean)
 
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
+    <>
+    <Dialog open={open} onOpenChange={next => { if (!next) requestClose() }}>
       <DialogContent
         scroll="inside"
         className="sm:max-w-2xl"
@@ -249,8 +259,8 @@ export function BotEditorDialog({
                 </Button>
               ) : null}
               {bot || step === 2 ? (
-                <Button type="submit" disabled={busy || !form.name.trim()}>
-                  {busy && <Spinner />}{bot ? t('保存 Bot') : t('创建 Bot')}
+                <Button type="submit" disabled={busy || !form.name.trim()} isPending={busy}>
+                  {bot ? t('保存 Bot') : t('创建 Bot')}
                 </Button>
               ) : null}
             </div>
@@ -258,5 +268,10 @@ export function BotEditorDialog({
         </form>
       </DialogContent>
     </Dialog>
+    {confirming && <DiscardChangesDialog onKeep={() => setConfirming(false)} onDiscard={() => {
+      setConfirming(false)
+      onClose()
+    }} />}
+    </>
   )
 }

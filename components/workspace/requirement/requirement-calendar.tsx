@@ -52,7 +52,7 @@ export function RequirementCalendar({
   requirements: Requirement[]
   checks: GitChecksByDirectory
   readOnly?: boolean
-  onCreate?: () => void
+  onCreate?: (plannedDate?: string) => void
   onOpen: (requirement: Requirement) => void
 }) {
   const calendarRef = useRef<CalendarRef>(null)
@@ -221,7 +221,7 @@ export function RequirementCalendar({
             eventClick={handleEventClick}
             eventDrop={handleEventDrop}
             eventContent={renderEvent}
-            dateClick={onCreate && !readOnly ? () => onCreate() : undefined}
+            dateClick={onCreate && !readOnly ? arg => onCreate(arg.dateStr) : undefined}
             dayCellTopContent={(info: DayCellTopInfo) => (
               <span className={styles.dayHeader}>
                 {onCreate && !readOnly && <Plus aria-hidden="true" className={styles.dayAddHint} />}

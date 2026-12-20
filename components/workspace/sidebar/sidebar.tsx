@@ -126,7 +126,8 @@ export function Sidebar({
     <>
       <UISidebar variant="inset" collapsible="offcanvas" aria-label={t('工作区导航')} className={`${styles.sidebarChrome} absolute h-full`}>
         <SidebarBrand onSearch={onSearch && (() => navigate(onSearch))} />
-        <SidebarContent key={layout} ref={content} className={`${styles.content} ${motion.content}`} data-layout={layout} data-loading={loading}>
+        <SidebarContent key={layout} ref={content} className={`${styles.content} ${motion.content}`} data-layout={layout} data-loading={loading}
+          aria-busy={loading || undefined}>
           {activity && (loading ? <div aria-hidden="true"><ContentSkeleton rows={6} label="" /></div>
             : <ActivityHeatmap activity={activity} />)}
           {layout === 'atrium' && <WorkspaceIdentity count={loading ? undefined : projects.length} />}

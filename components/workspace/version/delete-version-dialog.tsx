@@ -6,7 +6,6 @@ import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 import { useVersionLists } from './version-list-state'
 
 export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
@@ -57,9 +56,8 @@ export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
         <ErrorLine message={error} />
         <DialogFooter className="flex-row justify-end">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-          <Button type="button" variant="destructive" disabled={busy || !exists || blocked} onClick={() => void remove()}>
-            {busy && <Spinner aria-hidden="true" />}
-            {busy ? t('正在删除…') : t('删除版本')}
+          <Button type="button" variant="destructive" disabled={busy || !exists || blocked} isPending={busy} onClick={() => void remove()}>
+            {t('删除版本')}
           </Button>
         </DialogFooter>
       </DialogContent>

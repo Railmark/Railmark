@@ -3,7 +3,6 @@
 import { t } from '../../../lib/i18n'
 import { AppearanceChoices } from './appearance-choices'
 import { ProfileSwitch } from './desktop-profiles'
-import { Chip } from '@heroui/react/chip'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isDesktopRuntime } from '../../../lib/cloud/runtime'
@@ -21,7 +20,6 @@ import {
 } from '../../../lib/themes'
 import { cn, readableError } from '../../../lib/utils'
 import { Card } from '../../ui/card'
-import { SectionHeader } from '../shared/section-header'
 
 type OptionId = 'system' | ThemeId
 interface ThemeOption {
@@ -114,24 +112,27 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
 
   return (
     <section aria-labelledby="appearance-settings-heading" className="@container space-y-4">
-      <SectionHeader
-        id="appearance-settings-heading"
-        title={t('外观与主题')}
-        actions={
-          <Chip size="sm" variant="soft" color="default">
-            <Chip.Label className="text-[11px]">
-              {t('当前：')}{THEME_OPTIONS.find(item => item.id === current)?.title ?? t('跟随系统')}
-            </Chip.Label>
-          </Chip>
-        }
-      />
-      <p className="text-xs text-muted">
-        {t('选择后立即生效，下次打开工作区时沿用。')}
-      </p>
+      <h2 id="appearance-settings-heading" className="sr-only">{t('外观与主题')}</h2>
 
       <AppearanceChoices onError={onError} />
-      <div role="radiogroup" aria-label={t('外观模式选择')} className="grid grid-cols-2 gap-2 @min-[29rem]:grid-cols-3">
-        <h3 className="col-span-full text-sm font-semibold">{t('基础主题')}</h3>
+      <div className="space-y-2">
+        <h3 id="appearance-mode-heading" className="text-sm font-semibold">{t('基础主题')}</h3>
+        <div role="radiogroup" aria-labelledby="appearance-mode-heading"
+          className="grid grid-cols-2 gap-2 @min-[29rem]:grid-cols-3"
+          onKeyDown={event => {
+            if (savingMode !== null) return
+            const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1
+              : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+            if (!delta) return
+            event.preventDefault()
+            const index = THEME_OPTIONS.findIndex(option => option.id === current)
+            const next = THEME_OPTIONS[(index + delta + THEME_OPTIONS.length) % THEME_OPTIONS.length]
+            const group = event.currentTarget
+            void selectMode(next)
+            requestAnimationFrame(() => {
+              group.querySelectorAll<HTMLButtonElement>('[role="radio"]')[THEME_OPTIONS.indexOf(next)]?.focus()
+            })
+          }}>
         {THEME_OPTIONS.map(option => {
           const selected = current === option.id
           const ModeIcon = !option.theme ? Monitor : option.theme.polarity === 'light' ? Sun : Moon
@@ -141,6 +142,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
               disabled={savingMode !== null}
               title={option.subtitle}
               onClick={() => void selectMode(option)}
@@ -171,6 +173,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
             </button>
           )
         })}
+        </div>
       </div>
       <ProfileSwitch />
     </section>

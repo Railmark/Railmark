@@ -25,6 +25,7 @@
   --surface-lane: color-mix(in oklab, var(--default) 36%, transparent);
   --surface-row-hover: color-mix(in oklab, var(--default) 42%, transparent);
   --surface-card-hover: color-mix(in oklab, var(--default) 22%, var(--surface));
+  --git-highlight: light-dark(var(--accent-hover), var(--accent-soft-foreground));
   --border-hover: color-mix(in oklab, var(--border) 72%, var(--foreground) 28%);
   --border-subtle: color-mix(in oklab, var(--border) 72%, transparent);
   --surface-sidebar: transparent;

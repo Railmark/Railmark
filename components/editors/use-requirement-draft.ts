@@ -9,7 +9,7 @@ import type { LinkDraft } from './link-draft'
 export type RequirementFieldsDraft = Omit<SaveRequirementInput, 'projects'>
 
 export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement, initialDirection = '', initialSquadId = 0,
-  defaults?: Partial<Pick<RequirementFieldsDraft, 'state' | 'priority' | 'category' | 'assignee' | 'assigneeActorId' | 'businessLineId'>>) {
+  defaults?: Partial<Pick<RequirementFieldsDraft, 'state' | 'priority' | 'category' | 'assignee' | 'assigneeActorId' | 'businessLineId' | 'plannedDate'>>) {
   const toDraftLink = (delivery: Delivery) => fromDelivery(
     delivery,
     projects.find(p => p.id === delivery.projectId)?.branchPrefix ?? '',

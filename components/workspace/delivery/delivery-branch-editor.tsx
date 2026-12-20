@@ -12,7 +12,6 @@ import { fromDelivery } from '../../editors/link-draft'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 
 export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, directoryHint = '' }: {
   requirementId: number, delivery: Delivery, currentBranch?: string, directoryHint?: string,
@@ -117,9 +116,8 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
           <ErrorLine message={error} />
           <DialogFooter className="flex-row flex-wrap justify-end">
             <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t('取消')}</Button>
-            <Button type="submit" variant={removing ? 'destructive' : 'default'} disabled={busy || branch === savedBranch}>
-              {busy && <Spinner aria-hidden="true" />}
-              {busy ? t('保存中…') : removing ? t('解除绑定') : t('保存分支')}
+            <Button type="submit" variant={removing ? 'destructive' : 'default'} disabled={busy || branch === savedBranch} isPending={busy}>
+              {removing ? t('解除绑定') : t('保存分支')}
             </Button>
           </DialogFooter>
         </form>

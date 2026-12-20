@@ -7,7 +7,6 @@ import { VERSION_HEALTHS } from '../../../lib/constants'
 import type { Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
-import { Spinner } from '../../ui/spinner'
 import { useAsyncAction } from '../shared/use-async-action'
 
 const healthColors: Record<string, 'success' | 'warning' | 'danger'> = {
@@ -31,13 +30,11 @@ export function VersionHealthPicker({ version }: { version: Version }) {
   return (
     <div className="inline-flex items-center gap-1.5">
       <Dropdown>
-        <Button type="button" variant="ghost" size="xs" disabled={busy} aria-label={t('版本健康度：{0}', label)}
+        <Button type="button" variant="ghost" size="xs" disabled={busy} isPending={busy} aria-label={t('版本健康度：{0}', label)}
           className="h-auto px-0 py-0">
-          {busy ? <Spinner /> : (
-            <Chip size="sm" variant="soft" color={color}>
-              <Chip.Label>{label}</Chip.Label>
-            </Chip>
-          )}
+          <Chip size="sm" variant="soft" color={color}>
+            <Chip.Label>{label}</Chip.Label>
+          </Chip>
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu aria-label={t('版本健康度')} selectionMode="single" selectedKeys={[current]}

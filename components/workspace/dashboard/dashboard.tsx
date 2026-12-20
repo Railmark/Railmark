@@ -178,7 +178,7 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
       onCreate={onCreate} onCreateDirection={canManage ? onCreateDirection : undefined} />
     {showRiskArea && <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
       single={riskCount === 1} reset={() => choose('')} toggle={toggleRisk} locate={locate} preview={preview} />}
-    {!data.versions.length ? <DashboardGuide onCreate={onCreate} onProjects={onProjects} projectCount={data.projects.length}
+    {!data.versions.length ? <DashboardGuide onProjects={onProjects} projectCount={data.projects.length}
       onPickProject={onPickProject} /> : !rows.length ? <div className={styles.empty} role="status">
       {t('当前筛选下没有版本')}
       <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>

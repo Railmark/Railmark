@@ -8,6 +8,15 @@ export interface OverlayEvents {
   onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
+export function interactOutsideGuard(onInteractOutside?: (event: Event) => void) {
+  if (!onInteractOutside) return undefined
+  return () => {
+    const event = new Event('interactoutside', { cancelable: true })
+    onInteractOutside(event)
+    return !event.defaultPrevented
+  }
+}
+
 export function useOverlayLifecycle({ onOpenAutoFocus, onCloseAutoFocus }: OverlayEvents) {
   const close = useRef(onCloseAutoFocus)
   close.current = onCloseAutoFocus

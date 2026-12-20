@@ -76,7 +76,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
   return (
     <div className="@container/deliveries min-w-0">
       <div className="hidden @min-[34rem]/deliveries:block">{tableNode}</div>
-      <div className="divide-y divide-border-subtle overflow-hidden rounded-lg border border-border bg-surface @min-[34rem]/deliveries:hidden dark:bg-[var(--surface-lane)]">
+      <div className={`divide-y divide-border-subtle overflow-hidden rounded-lg border border-border @min-[34rem]/deliveries:hidden ${styles.mobileList}`}>
         {groups.flatMap(group => {
           const directoryLabels = deliveryDirectoryLabels(group.projects)
           return [
@@ -125,11 +125,11 @@ function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, dir
   return (
     <ProjectIconAction
       label={delivery.directoryId <= 0 ? t('云端仓库「{0}」尚未绑定本机目录', delivery.projectName) : t('核对 {0} 的 Git 状态{1}{2}', delivery.projectName, issues.length ? t('（{0} 项异常）', issues.length) : notices.length ? t('（提示：{0}）', notices.join('；')) : '', directoryHint)}
-      size={issues.length ? 'xs' : 'icon-sm'} disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
+      size="icon-sm" disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
       aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
-      className={issues.length ? 'gap-1 px-1.5 text-xs tabular-nums text-danger' : 'text-muted'}
+      className={issues.length ? 'relative text-danger' : 'text-muted'}
       onClick={event => { event.currentTarget.focus({ preventScroll: true }); openGit() }}>
-      {issues.length ? <><AlertTriangle aria-hidden="true" /><span className="max-w-5 truncate">{issues.length}</span></>
+      {issues.length ? <><AlertTriangle aria-hidden="true" /><span className="absolute -end-0.5 -top-0.5 min-w-3.5 rounded-full bg-danger px-0.5 text-center text-[10px] font-medium leading-3.5 tabular-nums text-[var(--danger-foreground)]">{issues.length}</span></>
         : notices.length ? <Info aria-hidden="true" /> : <GitCompareArrows aria-hidden="true" />}
     </ProjectIconAction>
   )

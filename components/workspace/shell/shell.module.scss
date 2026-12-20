@@ -66,13 +66,13 @@
 .canvasHeader {
   --app-region: drag;
   display: flex;
-  min-block-size: max(2.25rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+  min-block-size: max(3rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border-block-end: 1px solid var(--separator);
-  padding-inline: var(--workspace-pad-x) calc(var(--mygo-titlebar-inset-right, 0px) + var(--workspace-pad-x));
+  padding-inline: var(--workspace-pad-x) calc(var(--mygo-titlebar-inset-right, 0px) + 0.5rem);
 
   :is(button, a, input, kbd) {
     --app-region: no-drag;

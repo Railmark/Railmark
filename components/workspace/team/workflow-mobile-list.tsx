@@ -63,6 +63,7 @@ export function WorkflowMobileList({
             >
               <button
                 type="button"
+                id={`workflow-mobile-node-${node.id}`}
                 className="flex w-full items-start gap-2.5 text-start"
                 onClick={() => onSelectNode(node.id)}
               >

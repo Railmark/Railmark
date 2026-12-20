@@ -59,7 +59,7 @@
 
 .selector :global(.select__indicator) { position: static; }
 .selector[data-focus-visible=true] { outline: 2px solid var(--focus); }
-.selector:hover { color: var(--foreground); }
+@media (hover: hover) { .selector:hover { color: var(--foreground); } }
 
 .directories { width: max-content; max-width: min(32rem, 88vw); }
 .first .branch {
@@ -74,7 +74,7 @@
   flex-shrink: 0;
   color: var(--muted);
   button { color: inherit; padding-inline: 0.5rem; }
-  button:hover { color: var(--foreground); }
+  @media (hover: hover) { button:hover { color: var(--foreground); } }
 }
 
 .second { justify-content: space-between; }

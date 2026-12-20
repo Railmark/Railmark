@@ -135,7 +135,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
               <Tooltip delay={400} isDisabled={!canSubmit}>
                 <Button type="submit" variant={canSubmit || busy ? 'default' : 'secondary'} isPending={busy}
                   disabled={!canSubmit && !busy}>
-                  {busy ? (submitLabel.startsWith(t('正在')) ? submitLabel : t('正在保存…')) : submitLabel}
+                  {submitLabel}
                 </Button>
                 <Tooltip.Content>{t('快捷提交（{0}）', chord('Enter'))}</Tooltip.Content>
               </Tooltip>
