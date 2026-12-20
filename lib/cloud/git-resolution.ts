@@ -62,9 +62,9 @@ export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = git
 }
 
 export function resolveProject(remote: string, index: ReturnType<typeof buildDirectoryIndex>, choice?: Choice): Resolution {
-  if (choice?.mode === 'off') return { state: 'off' }
   const target = index.key(remote)
   const address = scpReviewAddress(remote)
+  if (choice?.mode === 'off') return { state: 'off', needsConfirmation: !!address }
   if (address && choice?.confirmedSCP !== address) {
     return {
       state: choice ? 'stale' : 'unmatched',
@@ -82,7 +82,7 @@ export function resolveProject(remote: string, index: ReturnType<typeof buildDir
       row.directory.remote !== choice.remote ||
       choice.target !== (target || displayRemote(remote))
     )
-      return { state: 'stale', previous: choice }
+      return { state: 'stale', previous: choice, needsConfirmation: !!address }
     return { state: 'manual', match: { ...row, source: 'manual' } }
   }
   const matches = index.byRemote.get(target)

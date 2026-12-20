@@ -206,15 +206,32 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
   return result
 }
 
-export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto') {
+type BindingReview = { identity: string }
+const pending = new WeakMap<BindingReview, string>()
+function reviewKey(project: Project, row: LocalDirectoryOption) {
+  return JSON.stringify([gitScope(), epoch, project.id, project.canonicalRemote, row.identity,
+    row.directory.id, row.directory.path, row.directory.remote])
+}
+export function beginBindingReview(project: Project, row: LocalDirectoryOption) {
+  const review = { identity: row.identity }
+  pending.set(review, reviewKey(project, row))
+  return review
+}
+
+export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto', review?: BindingReview) {
   const t = useTeamStore.getState().activeTeamId
   const token = generation()
   let choice: Choice | undefined
   if (typeof selection !== 'string') {
+    const key = review && pending.get(review)
+    if (review) pending.delete(review)
+    if ((review || scpReviewAddress(project.canonicalRemote ?? '')) && key !== reviewKey(project, selection))
+      throw new Error('仓库地址或工作区需要重新核对，请重新选择目录')
     const rows = await listLocalDirectoriesForBinding(true)
     ensureCurrent(token)
     const item = rows.find((row) => row.identity === selection.identity && row.directory.id === selection.directory.id)
     if (!item?.identity || item.issue || item.directory.path !== selection.directory.path || item.directory.remote !== selection.directory.remote) throw new Error('目录已发生变化，请刷新后重新选择')
+    if (key && key !== reviewKey(project, item)) throw new Error('目录已发生变化，请刷新后重新选择')
     choice = choiceFor(item, project.canonicalRemote ?? '')
   } else if (selection === 'off') choice = { mode: 'off' }
   saveChoice(t, project.id, choice)
