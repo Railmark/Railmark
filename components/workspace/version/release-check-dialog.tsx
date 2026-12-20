@@ -91,8 +91,9 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
     { label: '未指派', value: reqs.filter(r=>!r.assigneeActorId && r.state!=='done').length, unit: '条' },
     { label: '投入超配', value: conflicts.length, unit: '段' },
     { label: '未排时间', value: mine.filter(a=>!a.startDate).length, unit: '人' },
+    { label: '有未提交改动的项目',value:facts.dirtyProjects,unit:'个',git:true },
     { label: 'Git 异常项目', value: facts.gitIssues, unit: '个', git: true },
-    { label: '未合并的项目', value: facts.unmerged, unit: '个', git: true },
+    { label: '未合入的项目', value: facts.unmerged, unit: '个', git: true },
     { label: '需求已完成但交付未完成', value: facts.doneButUndelivered, unit: '条' },
   ].filter(row => row.value > 0) : []
   const gitShown = !!facts?.checks.length
@@ -146,7 +147,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
             {conflicts.map(c=><p key={c.actorId + c.startDate} className="text-xs text-warning">#{c.actorId} · {c.startDate} 至 {c.endDate} · {c.percent}%</p>)}
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">Git 核对失败，数字可能不全。{facts.gitError}</p>}
             {fetchError && <p role="alert" className="text-xs text-danger wrap-anywhere">{fetchError}</p>}
-            {gitShown && !unchecked && <p className="text-xs text-muted">{fetchedAtLabel(facts)}</p>}
+            {gitShown && !unchecked && <p className="text-xs text-muted">{fetchedAtLabel(facts)}。仅比较本地提交，PR 合并、CI 和部署状态需另行核对。</p>}
           </div>
         )}
         <DialogFooter className="mt-1 flex-row flex-wrap items-center justify-end gap-2">
