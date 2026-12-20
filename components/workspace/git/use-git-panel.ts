@@ -175,6 +175,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
       refreshCachedDeliveryGit()
+      window.dispatchEvent(new CustomEvent('railmark:git-changed', { detail: directoryId }))
     } catch (error) {
       setActionError(readableError(error))
     } finally {
@@ -204,6 +205,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     onMutated: () => {
       setRefresh(value => value + 1)
       refreshCachedDeliveryGit()
+      window.dispatchEvent(new CustomEvent('railmark:git-changed', { detail: directoryId }))
     },
     resumeRequest, close, openDirectory, refreshGit, copyBranch, showBranch,
     runBranchAction, requestBranchAction,

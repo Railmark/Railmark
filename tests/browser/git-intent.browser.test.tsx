@@ -1,50 +1,109 @@
-import { expect, it,vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { GitPanelContent } from '../../components/workspace/git/git-panel-content'
-import { GitOps,type GitSnapshot } from '../../lib/mygo-git'
+import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
 import { useWorkspace } from '../../lib/workspace-store'
-import { makeDelivery,makeProject,makeReq } from './dashboard-fixture'
-vi.mock('../../lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
+import { makeDelivery, makeProject, makeReq } from './dashboard-fixture'
+vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
-const btn=(name:RegExp|string)=>page.getByRole('button',{name,exact:typeof name==='string'})
-const head='a'.repeat(40)
-const remote='https://forge.example/team/web'
-function setup(current:string,target:string){
- const project=makeProject(1,'desktop')
- const delivery={...makeDelivery(1,'desktop'),branch:'feature/a',pushTarget:target,path:project.directories[0].path}
- const item=makeReq({id:3,versionId:1,title:'改进交付',projects:[delivery]})
- useWorkspace.setState({data:{requirements:[item],projects:[project],versions:[],lastVersionId:0,projectGrouping:false,versionSortMode:'custom'}})
- const snapshot={directoryId:10,branch:current,head,remote,upstream:'origin/'+current,trackingKnown:true,ahead:1,behind:0,issue:'',
-  branches:['feature/a','feature/b'].map(name=>({name,ref:'refs/heads/'+name,remote:false})),commits:[],releaseCommits:[],checkedAt:new Date().toISOString(),
-  staged:0,unstaged:0,untracked:0,conflicted:0,inProgressOp:'',stashCount:0} as unknown as GitSnapshot
- for(const method of ['reviewGit','reviewDeliveryGit'] as const) vi.spyOn(GitOps,method).mockResolvedValue({snapshot,token:'review'})
- vi.spyOn(GitOps,'gitHistory').mockResolvedValue({head,commits:[],more:false})
- vi.spyOn(GitOps,'applyGit').mockResolvedValue('')
- vi.spyOn(GitOps,'preparePush').mockResolvedValue({token:'confirmation',path:delivery.path,address:remote,remote:'origin',target:'feature/a',head,source:current})
- return render(<div style={{height:550}}><GitPanelContent request={{requirementId:3,directoryId:10,name:project.name,path:delivery.path,delivery}} onClose={vi.fn()} onConflict={vi.fn()} onProject={vi.fn()} maximized={false} onMaximize={vi.fn()}/></div>)
+const btn = (name: RegExp | string) => page.getByRole('button', { name, exact: typeof name === 'string' })
+const head = 'a'.repeat(40)
+const remote = 'https://forge.example/team/web'
+function setup(current: string, target: string) {
+  const project = makeProject(1, 'desktop')
+  const delivery = {
+    ...makeDelivery(1, 'desktop'),
+    branch: 'feature/a',
+    pushTarget: target,
+    path: project.directories[0].path,
+  }
+  const item = makeReq({ id: 3, versionId: 1, title: '改进交付', projects: [delivery] })
+  useWorkspace.setState({
+    data: {
+      requirements: [item],
+      projects: [project],
+      versions: [],
+      lastVersionId: 0,
+      projectGrouping: false,
+      versionSortMode: 'custom',
+    },
+  })
+  const snapshot = {
+    directoryId: 10,
+    branch: current,
+    head,
+    remote,
+    upstream: 'origin/' + current,
+    trackingKnown: true,
+    ahead: 1,
+    behind: 0,
+    issue: '',
+    branches: ['feature/a', 'feature/b'].map((name) => ({ name, ref: 'refs/heads/' + name, remote: false })),
+    commits: [],
+    releaseCommits: [],
+    checkedAt: new Date().toISOString(),
+    staged: 0,
+    unstaged: 0,
+    untracked: 0,
+    conflicted: 0,
+    inProgressOp: '',
+    stashCount: 0,
+  } as unknown as GitSnapshot
+  for (const method of ['reviewGit', 'reviewDeliveryGit'] as const)
+    vi.spyOn(GitOps, method).mockResolvedValue({ snapshot, token: 'review' })
+  vi.spyOn(GitOps, 'gitHistory').mockResolvedValue({ head, commits: [], more: false })
+  vi.spyOn(GitOps, 'applyGit').mockResolvedValue('')
+  vi.spyOn(GitOps, 'preparePush').mockResolvedValue({
+    token: 'confirmation',
+    path: delivery.path,
+    address: remote,
+    remote: 'origin',
+    target: 'feature/a',
+    head,
+    source: current,
+  })
+  return render(
+    <div style={{ height: 550 }}>
+      <GitPanelContent
+        request={{ requirementId: 3, directoryId: 10, name: project.name, path: delivery.path, delivery }}
+        onClose={vi.fn()}
+        onConflict={vi.fn()}
+        onProject={vi.fn()}
+        maximized={false}
+        onMaximize={vi.fn()}
+      />
+    </div>,
+  )
 }
-it('G1 mismatched requirements cannot send a push even while browsing the bound branch',async()=>{
- await setup('feature/b','feature/a')
- await expect.element(btn('切换到需求分支')).toBeVisible()
- const old=btn(/推送到 origin/)
- if(old.query()) await old.click()
- expect(GitOps.applyGit).not.toHaveBeenCalled()
- await expect.element(page.getByText(/检出分支与需求绑定不一致/)).toBeVisible()
+it('G1 mismatched requirements cannot send a push even while browsing the bound branch', async () => {
+  await setup('feature/b', 'feature/a')
+  await expect.element(btn('切换到需求分支')).toBeVisible()
+  const old = btn(/推送到 origin/)
+  if (old.query()) await old.click()
+  expect(GitOps.applyGit).not.toHaveBeenCalled()
+  await expect.element(page.getByText(/检出分支与需求绑定不一致/)).toBeVisible()
 })
-it('G1 explicit legacy resolution requires a confirmation and uses the server destination',async()=>{
- await page.viewport(390,844)
- await setup('feature/a','origin/feature/a')
- await btn('核对推送').click()
- await btn('按远端跟踪引用解释').click()
- await expect.element(page.getByText(head)).toBeVisible()
- expect(GitOps.applyGit).not.toHaveBeenCalled()
- const dialog=page.getByRole('dialog')
- await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
- for(let node:Element|null=dialog.element();node;node=node.parentElement){
-   await Promise.allSettled(node.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations===1).map(a=>a.finished))
- }
- await page.screenshot({path:'../../.vitest/foundation/push-narrow.png'})
- await btn('确认推送').click()
- await expect.poll(()=>vi.mocked(GitOps.applyGit).mock.calls).toEqual([['confirmation',{kind:'push',name:'feature/a',ref:'feature/a',force:false}]])
+it('G1 explicit legacy resolution requires a confirmation and uses the server destination', async () => {
+  await page.viewport(390, 844)
+  await setup('feature/a', 'origin/feature/a')
+  await btn('核对推送').click()
+  await btn('按远端跟踪引用解释').click()
+  await expect.element(page.getByText(head)).toBeVisible()
+  expect(GitOps.applyGit).not.toHaveBeenCalled()
+  const dialog = page.getByRole('dialog')
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  for (let node: Element | null = dialog.element(); node; node = node.parentElement) {
+    await Promise.allSettled(
+      node
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === 1)
+        .map((a) => a.finished),
+    )
+  }
+  await page.screenshot({ path: '../../.vitest/foundation/push-narrow.png' })
+  await btn('确认推送').click()
+  await expect
+    .poll(() => vi.mocked(GitOps.applyGit).mock.calls)
+    .toEqual([['confirmation', { kind: 'push', name: 'feature/a', ref: 'feature/a', force: false }]])
 })
