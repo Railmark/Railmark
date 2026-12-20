@@ -45,6 +45,12 @@ func (g *GitOps) Comparison(ctx context.Context, scope string, projectID, direct
 		return empty, staleGit
 	}
 	remote := gitops.RemoteURL(ctx, path)
+	// Changing origin leaves stale tracking refs in place. Require the
+	// registered repository even when every local object ID still matches.
+	registered, e := db.Directory(ctx, directoryID)
+	if e != nil || registered.Remote != remote {
+		return empty, staleGit
+	}
 	current, store, err := g.target(ctx, scope, projectID, directoryID, path)
 	if err != nil || current.target != v.target || current.profile != v.profile || store != db || remote == "" {
 		return empty, staleGit

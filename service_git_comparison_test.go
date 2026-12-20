@@ -37,6 +37,9 @@ func TestR5Comparison(t *testing.T) {
 	check("review/a", false)
 	f.git("push", "origin", "feature/a")
 	check("", true)
+	f.git("remote", "set-url", "origin", f.bare+"-other")
+	check("", false)
+	f.git("remote", "set-url", "origin", f.bare)
 	f.git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/wrong/*")
 	check("", false)
 }
