@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { Desk } from '../../lib/mygo'
 import { GitOps } from '../../lib/mygo-git'
 import { startProfile } from '../../lib/cloud/desktop-profile'
-import { saveChoice, readChoice, resolveCloudLocalBindings, changeBinding } from '../../lib/cloud/local-git-bridge'
+import { beginBindingReview, saveChoice, readChoice, resolveCloudLocalBindings, changeBinding } from '../../lib/cloud/local-git-bridge'
 import { sharedRemote } from '../../lib/cloud/git-remote'
 import { buildDirectoryIndex, choiceFor, resolveProject } from '../../lib/cloud/git-resolution'
 import { useTeamStore } from '../../lib/cloud/team-store'
@@ -47,7 +47,11 @@ it('R3 only explicit selection authorizes a directory on reload in this profile,
     saveChoice(7,5)
     expect((await load())?.match).toBeUndefined()
     expect(configure.mock.calls.at(-1)?.[3]).toEqual([])
-    await changeBinding(mapCloudProject({id:5,canonical_remote:stored}),literal)
+    const project = mapCloudProject({id:5,canonical_remote:stored})
+    await expect(changeBinding(project,literal)).rejects.toThrow(/核对/)
+    const review = beginBindingReview(project,literal)
+    await changeBinding(project,literal,review)
+    await expect(changeBinding(project,literal,review)).rejects.toThrow(/核对/)
     expect((await load())?.match?.identity).toBe(literal.identity)
     expect(configure.mock.calls.at(-1)?.[3]).toEqual([{projectId:5,directoryId:2,identity:'repo1'}])
     useTeamStore.setState({activeTeamId:8})
@@ -61,7 +65,13 @@ it('R3 only explicit selection authorizes a directory on reload in this profile,
     expect((await load())?.match?.identity).toBe(literal.identity)
     saveChoice(7,5,{mode:'off'})
     expect(readChoice(7,5)).toEqual({mode:'off'})
+    const old = beginBindingReview(project,literal)
+    await startProfile('open','two')
+    await startProfile('open','one')
+    await expect(changeBinding(project,literal,old)).rejects.toThrow(/核对/)
     expect((await load())?.state).toBe('off')
+    await changeBinding(project,'auto')
+    expect((await load())?.needsConfirmation).toBe(true)
     expect(configure.mock.calls.at(-1)?.[3]).toEqual([])
   }finally{useTeamStore.setState(initial);vi.unstubAllGlobals()}
 })
