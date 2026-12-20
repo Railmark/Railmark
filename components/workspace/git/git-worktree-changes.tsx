@@ -9,6 +9,7 @@ import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
+import { useFileSelection } from './git-index-actions'
 import { GitScrollArea } from './git-scroll-area'
 
 const GitPatchView = lazy(() => import('./git-patch-view'))
@@ -34,14 +35,24 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
   onSelect: (file: GitWorktreeFile, button: HTMLButtonElement, keyboard: boolean) => void
 }) {
   const [files, setFiles] = useState<GitWorktreeFile[]>()
+  const selection=useFileSelection(files)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let active = true
     setError('')
+    setFiles(undefined)
     GitOps.worktreeFiles(directoryId).then(items => {
-      if (active) setFiles(items)
+      if (!active)return
+      // A staged deletion followed by a new untracked file has two porcelain records at one path.
+      const grouped=new Map<string,GitWorktreeFile>()
+      for(const item of items){
+        const prior=grouped.get(item.path)
+        grouped.set(item.path,prior?{...item,indexStatus:prior.indexStatus||item.indexStatus,
+          worktreeStatus:prior.worktreeStatus||item.worktreeStatus,untracked:prior.untracked||item.untracked}:item)
+      }
+      setFiles([...grouped.values()])
     }).catch(problem => {
       if (active) setError(readableError(problem))
     })
@@ -66,15 +77,15 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
   }
 
   return (
-    <ul className="divide-y divide-border/60 px-1.5 py-1">
+    <>{selection.bar}<ul className="divide-y divide-border/60 px-1.5 py-1">
       {files.map(file => {
         const meta = worktreeStatusMeta(file)
         const selected = selectedPath === file.path
         const folder = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : ''
         return (
-          <li key={file.path} className="py-0.5">
+          <li key={file.path} className="flex min-w-0 items-center gap-1 py-0.5">{selection.checkbox(file.path)}
             <Button type="button" size="sm" variant={selected ? 'secondary' : 'ghost'}
-              className="h-auto min-h-9 w-full justify-start gap-2 px-2 py-1 text-start text-xs"
+              className="h-auto min-h-9 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start text-xs"
               aria-pressed={selected} aria-label={`${meta.label} ${file.path}`} title={`${meta.label} · ${file.path}`}
               onClick={event => onSelect(file, event.currentTarget, event.detail === 0)}>
               <Chip size="sm" variant="soft" color={meta.color} aria-hidden="true">{meta.code}</Chip>
@@ -88,11 +99,11 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
               {file.indexStatus && !file.worktreeStatus && (
                 <span className="shrink-0 text-[11px] text-muted-foreground">{t('已暂存')}</span>
               )}
-            </Button>
+            </Button>{selection.tools(file)}
           </li>
         )
       })}
-    </ul>
+    </ul></>
   )
 }
 
@@ -102,7 +113,7 @@ export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: 
   refreshKey: number
   onClose: () => void
 }) {
-  const hasBoth = Boolean(file.indexStatus && file.worktreeStatus && !file.untracked)
+  const hasBoth = Boolean(file.indexStatus && (file.worktreeStatus || file.untracked))
   const defaultStaged = Boolean(file.indexStatus && !file.worktreeStatus && !file.untracked)
   const [stagedTab, setStagedTab] = useState<'worktree' | 'staged'>(defaultStaged ? 'staged' : 'worktree')
   const staged = hasBoth ? stagedTab === 'staged' : defaultStaged
@@ -119,7 +130,7 @@ export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: 
     let active = true
     setError('')
     setData(undefined)
-    GitOps.worktreeFilePatch(directoryId, file.path, file.untracked, staged).then(result => {
+    GitOps.worktreeFilePatch(directoryId, file.path, !staged && file.untracked, staged).then(result => {
       if (active) setData(result)
     }).catch(problem => {
       if (active) setError(readableError(problem))

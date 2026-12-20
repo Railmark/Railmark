@@ -4,6 +4,27 @@ import { call, event } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface CommitPreview {
+  committer: string;
+  token: string;
+  branch: string;
+  head: string;
+  author: string;
+  files: string[];
+}
+
+export interface ComparisonRef {
+  ref: string;
+  oid: string;
+}
+
+export interface DeliveryContext {
+  requirementId: number;
+  group: string;
+  branch: string;
+  target: string;
+}
+
 export interface DeliveryGit {
   requirementId: number;
   directoryId: number;
@@ -110,6 +131,8 @@ export interface GitSnapshot {
   untracked: number;
   conflicted: number;
   inProgressOp: string;
+  abortAllowed?: boolean;
+  abortIssue?: string;
   stashCount: number;
   remote: string;
   baseIssue: string;
@@ -138,6 +161,26 @@ export interface GitWorktreeFile {
   untracked: boolean;
 }
 
+/** This only attests to local refs, never to the current state of a forge. */
+export interface LocalComparison {
+  base: string;
+  source: string;
+  target: string;
+  head: string;
+  remote: string;
+  refs: ComparisonRef[];
+}
+
+export interface PushPreview {
+  token: string;
+  source: string;
+  target: string;
+  head: string;
+  remote: string;
+  address: string;
+  path: string;
+}
+
 export interface Repository {
   directory: Directory;
   projectName: string;
@@ -162,6 +205,9 @@ export const GitOps = {
   },
   checkDelivery(scope: string, projectID: number, dirID: number, path: string, branch: string, base: string): Promise<DeliveryGit> {
     return call("GitOps.CheckDelivery", scope, projectID, dirID, path, branch, base);
+  },
+  comparison(scope: string, projectID: number, directoryID: number, path: string, input: DeliveryContext): Promise<LocalComparison> {
+    return call("GitOps.Comparison", scope, projectID, directoryID, path, input);
   },
   /**
    * A workspace switch or a changed binding revokes previously displayed actions.
@@ -194,8 +240,20 @@ export const GitOps = {
   localRepositories(): Promise<Repository[]> {
     return call("GitOps.LocalRepositories");
   },
+  prepareCommit(token: string): Promise<CommitPreview> {
+    return call("GitOps.PrepareCommit", token);
+  },
+  preparePush(token: string, choice: string): Promise<PushPreview> {
+    return call("GitOps.PreparePush", token, choice);
+  },
+  reviewDeliveryGit(scope: string, projectID: number, dirID: number, path: string, base: string, input: DeliveryContext): Promise<GitReview> {
+    return call("GitOps.ReviewDeliveryGit", scope, projectID, dirID, path, base, input);
+  },
   reviewGit(scope: string, projectID: number, dirID: number, path: string, base: string): Promise<GitReview> {
     return call("GitOps.ReviewGit", scope, projectID, dirID, path, base);
+  },
+  stagePaths(token: string, paths: string[], undo: boolean): Promise<void> {
+    return call("GitOps.StagePaths", token, paths, undo);
   },
   worktreeFilePatch(directoryID: number, filePath: string, untracked: boolean, staged: boolean): Promise<GitFilePatch> {
     return call("GitOps.WorktreeFilePatch", directoryID, filePath, untracked, staged);

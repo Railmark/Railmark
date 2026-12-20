@@ -5,7 +5,7 @@ import { t } from '../../../lib/i18n'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
-import { buildCompareUrl } from '../../../lib/git-remote-links'
+import { useGitComparisons } from './use-git-comparisons'
 import { Desk } from '../../../lib/mygo'
 import { Tracker, type GitDeliverySummary } from '../../../lib/mygo-tracker'
 import { readableError } from '../../../lib/utils'
@@ -24,19 +24,11 @@ export function GitSummaryDialog({ requirementId, onClose }: {
   const [copied, setCopied] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const workspace = useWorkspace(state => state.data)
-  const prLinks = (() => {
-    const req = workspace?.requirements.find(item => item.id === requirementId)
-    if (!req) return []
-    const seen = new Set<string>()
-    return req.projects.flatMap(delivery => {
-      const remote = workspace?.projects.find(p => p.id === delivery.projectId)
-        ?.directories.find(d => d.id === delivery.directoryId)?.remote ?? ''
-      const link = buildCompareUrl(remote, delivery.baseBranch, delivery.branch)
-      if (!link || seen.has(link.url)) return []
-      seen.add(link.url)
-      return [{ name: delivery.projectName, ...link }]
-    })
-  })()
+  const req = workspace?.requirements.find(item => item.id === requirementId)
+  const { links: prLinks, open } = useGitComparisons((req?.projects ?? []).map(d => ({
+    projectId: d.projectId, directoryId: d.directoryId, path: d.path, name: d.projectName, base: d.baseBranch,
+    delivery: { requirementId, group: d.group, branch: d.branch, target: d.pushTarget },
+  })), attempt)
 
   useEffect(() => {
     let active = true
@@ -90,9 +82,9 @@ export function GitSummaryDialog({ requirementId, onClose }: {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {prLinks.map(link => (
                     <Button key={link.url} type="button" size="xs" variant="outline"
-                      onClick={() => void Desk.openLink(link.url).catch(problem => setError(readableError(problem)))}>
+                      onClick={() => void open(link).catch(problem => setError(readableError(problem)))}>
                       <ExternalLink aria-hidden="true" />
-                      {prLinks.length === 1 ? t('打开 {0}', link.hostLabel) : `${link.name} · ${link.hostLabel}`}
+                      {prLinks.length === 1 ? t('打开 {0}', link.hostLabel) : `${link.name} · ${link.hostLabel}`} · {t('本机跟踪记录')}
                     </Button>
                   ))}
                 </div>

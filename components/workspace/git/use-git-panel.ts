@@ -1,8 +1,9 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t, displayError } from '../../../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { applyGit, reviewGit, type Review } from '../../../lib/git-operations'
+import { gitScope } from '../../../lib/cloud/local-git-bridge'
 import { generation } from '../../../lib/cloud/scope'
 import { recordFetch, refreshCachedDeliveryGit, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
@@ -12,7 +13,7 @@ import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
-import { gitActionLabels, gitInProgressLabels } from './git-branch-actions'
+import { gitActionLabels, gitInProgressLabels, externalAbortHint } from './git-branch-actions'
 import type { GitBranchAction } from './git-branch-actions'
 import { gitCommitGroups, resolveMergeTarget, resolveUpstreamBranch } from './git-panel-groups'
 
@@ -44,6 +45,12 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const status = latest?.status ?? snapshot
   const checking = data?.refresh !== refresh
   const operationsDisabled = checking || fetching || !data?.review || Boolean(pending || data?.error)
+  const review = data?.review
+  const abortReview = !operationsDisabled && review && review.generation === generation() &&
+    review.target.path === request.path && review.target.directoryId === directoryId &&
+    review.snapshot.abortAllowed && review.snapshot.inProgressOp === status?.inProgressOp &&
+    latest?.order === requested.current ? review : undefined
+
   const bound = localBranchName(delivery?.branch ?? '')
   const boundBranch = bound ? snapshot?.branches.find(item => !item.remote && item.name === bound) : undefined
   const boundRef = boundBranch?.ref
@@ -57,11 +64,13 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const history = branchData?.ref === branch?.ref ? branchData : undefined
   const loading = checking || Boolean(branch && history?.refresh !== refresh)
 
-  const issues = delivery ? deliveryIssues(delivery, status) : status?.issue ? [status.issue] : []
+  const issues = delivery ? deliveryIssues(delivery, status) : status?.issue ? [displayError(status.issue)] : []
   if (!delivery && status?.conflicted) issues.push(t('工作区有 {0} 个冲突项', status.conflicted))
   if (status?.inProgressOp) {
     const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
-    issues.push(t('当前正在进行{0}，可先解决冲突提交或直接中止{1}', label, label))
+    const abortIssue = snapshot?.inProgressOp === status.inProgressOp ? snapshot.abortIssue : undefined
+    const hint = abortReview ? t('可解决冲突后提交，或中止合并。') : abortIssue ? displayError(abortIssue) : externalAbortHint
+    issues.push(t('当前正在进行{0}。{1}', label, hint))
   }
   const missingBound = Boolean(bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch)
   const notices = (delivery ? deliveryNotices(delivery, status) : [])
@@ -69,7 +78,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   if (missingBound) {
     issues.push(t('本地尚未创建需求分支 {0}（当前检出 {1}）', bound, snapshot?.branch || t('分离 HEAD')))
   }
-  const groups = gitCommitGroups({ snapshot, base, branch, history, boundRef, branchLabel })
+  const groups = gitCommitGroups({ snapshot, base: snapshot?.issue ? '' : base, branch, history, boundRef, branchLabel })
 
   useEffect(() => {
     const active = document.activeElement
@@ -84,17 +93,28 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     let ignore = false
     const order = beginGitCheck()
     requested.current = order
-    void reviewGit({directoryId,projectId,path:request.path},base).then(review => {
+    const epoch = generation()
+    void reviewGit({directoryId,projectId,path:request.path},base,delivery || request.requirementId ? {
+      requirementId:request.requirementId??0,group:delivery?.group??'',branch:delivery?.branch??'',target:delivery?.pushTarget??'',
+    } : undefined).then(review => {
       const value=review.snapshot
       if (!ignore) {
         publishGitChecks(order, [value])
         setData({ refresh, snapshot: value, review })
       }
-    }).catch(error => {
-      if (!ignore) setData({ refresh, error: readableError(error) })
+    }).catch(async error => {
+      if (ignore || epoch !== generation()) return
+      // Native inspection can return branch/history evidence even when no write ticket is safe.
+      const snapshot = projectId ? await GitOps.inspectGit(gitScope(), projectId, directoryId, request.path)
+        .catch(() => undefined) : undefined
+      if (ignore || epoch !== generation()) return
+      if (snapshot?.issue && (snapshot.head || snapshot.branches.length)) {
+        publishGitChecks(order, [snapshot])
+        setData({ refresh, snapshot })
+      } else setData({ refresh, error: readableError(error) })
     })
     return () => { ignore = true }
-  }, [directoryId, projectId, request.path, base, refresh])
+  }, [directoryId, projectId, request.path, request.requirementId, delivery?.group, delivery?.branch, delivery?.pushTarget, base, refresh])
 
   useEffect(() => {
     if (latest && latest.order > requested.current && !checking) setRefresh(value => value + 1)
@@ -174,6 +194,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
       refreshCachedDeliveryGit()
+      window.dispatchEvent(new CustomEvent('railmark:git-changed', { detail: directoryId }))
     } catch (error) {
       setActionError(readableError(error))
     } finally {
@@ -195,7 +216,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       : fetchError || (snapshot ? displayDate(snapshot.checkedAt, 'time') : ''))
 
   return {
-    review:data?.review, base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
+    review, abortReview, base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
     currentRef, selectedRef, mergeTarget, upstreamBranch, branch, branchLabel, groups, issues, notices,
     actionError, setActionError, dataError: data?.error, setNotice, pending, merge, setMerge, deleteBranch, setDeleteBranch,
     heading, historyViewport, footerStatus, refreshKey: refresh,
@@ -203,6 +224,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     onMutated: () => {
       setRefresh(value => value + 1)
       refreshCachedDeliveryGit()
+      window.dispatchEvent(new CustomEvent('railmark:git-changed', { detail: directoryId }))
     },
     resumeRequest, close, openDirectory, refreshGit, copyBranch, showBranch,
     runBranchAction, requestBranchAction,

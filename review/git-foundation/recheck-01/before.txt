@@ -1,0 +1,73 @@
+[red-go]
+=== RUN   TestIndependentSelect
+    independent_test.go:24: before  D a
+        ?? a/one
+        ?? a/two
+    independent_test.go:27: stage a/one -> <nil> cached "D\ta\nA\ta/one"
+    independent_test.go:29: included unchecked deletion
+--- FAIL: TestIndependentSelect (0.80s)
+=== RUN   TestIndependentAuthor
+    independent_test.go:42: preview "Railmark Test <qa@example.invalid>" actual "Other Author <other@example.invalid>"
+--- FAIL: TestIndependentAuthor (1.12s)
+=== RUN   TestIndependentLFS
+    independent_test.go:51: attributes sample.bin: filter: lfs
+    independent_test.go:52: policy <nil>
+    independent_test.go:63: LFS path committed original data "sample binary body"
+--- FAIL: TestIndependentLFS (1.80s)
+=== RUN   TestIndependentStaleCompare
+    independent_test.go:73: local ddd622fa9003c3f4cdfc277e152f5f6eff4c75a5 remote 9995860864eff8c351c1ab1b7f0002f82a8a3642 refs/heads/review/a refs exposed to UI [{refs/heads/feature/a feature/a false} {refs/heads/main main false} {refs/remotes/origin/review/a origin/review/a true}]
+--- PASS: TestIndependentStaleCompare (0.56s)
+=== RUN   TestIndependentLFSRead
+    independent_test.go:81: read panel  仓库使用外部过滤器、LFS 或自定义工具，请在受信任的 Git 客户端操作
+--- PASS: TestIndependentLFSRead (0.20s)
+=== RUN   TestIndependentSelectIDE
+    independent_test.go:102: stage a/one -> <nil> index before "100644 7abe93788586ffef9b14ca05374389ffee656712 0\ta" after "100644 3e5126c4e761fd09582fc517918a1601b218dff0 0\ta/one"
+    independent_test.go:104: lost the IDE staged edit at a
+--- FAIL: TestIndependentSelectIDE (0.82s)
+FAIL
+FAIL	railmark	6.018s
+FAIL
+
+[red-ts]
+stdout | tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy
+legacy git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git resolution auto git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git
+  url: 'https://github.com/example/rail/compare/main...review/a?expand=1'
+   × legacy SCP project should not silently select a different local copy 3ms
+ FAIL  |unit| tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy
+AssertionError: expected 'git@forge.example:/Srv/%E9%A1%B9%E7%9…' not to be 'git@forge.example:/Srv/%E9%A1%B9%E7%9…' // Object.is equality
+AssertionError: expected { hostLabel: 'GitHub PR', …(1) } to be null
+      Tests  2 failed | 1 passed (3)
+
+[importred]
+--- FAIL: TestR2ImportInspection (0.21s)
+    service_git_filters_test.go:66: import inspection ran filter=true count=2
+FAIL
+FAIL	railmark	0.746s
+FAIL
+
+[r5origred]
+    service_git_comparison_test.go:41: target="" head=29da1cf50fa40f067ae38721ab26b7a6a05f43b0 bare="29da1cf50fa40f067ae38721ab26b7a6a05f43b0 refs/heads/feature/a\n44deb4abc4b835cdcccd9c317877c294a5eec05d refs/heads/review/a" proof=[{Ref:refs/heads/feature/a OID:29da1cf50fa40f067ae38721ab26b7a6a05f43b0} {Ref:refs/remotes/origin/feature/a OID:29da1cf50fa40f067ae38721ab26b7a6a05f43b0}] err=<nil>
+    service_git_comparison_test.go:41: incorrect eligibility or side effect
+--- FAIL: TestR5Comparison (2.46s)
+
+[r2uired]
+Error: expect.poll() function didn't resolve in time.
+Caused by: Error: Matcher did not succeed in time.
+      Tests  1 failed | 2 skipped (3)
+
+[r3uired]
+VitestBrowserElementError: Cannot find element with locator: getByText('远端地址待核对')
+Caused by: Error: Matcher did not succeed in time.
+      Tests  1 failed | 1 skipped (2)
+
+[r4uired]
+VitestBrowserElementError: Cannot find element with locator: getByRole('dialog').getByText(/提交者 李悦/)
+Caused by: Error: Matcher did not succeed in time.
+      Tests  1 failed | 2 skipped (3)
+
+[r5uired]
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: /GitHub PR.*本机跟踪/ })
+Caused by: Error: Matcher did not succeed in time.
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: /GitHub PR.*本机跟踪/ })
+Caused by: Error: Matcher did not succeed in time.
+      Tests  2 failed | 3 skipped (5)

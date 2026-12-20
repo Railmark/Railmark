@@ -1,0 +1,188 @@
+[red-g1]
+    service_git_foundation_test.go:105: unconfirmed checkout feature/b ea8fb3f113fcf48c442a098f1ff63ff1817934e3 wrote ea8fb3f113fcf48c442a098f1ff63ff1817934e3 refs/heads/feature/a
+    service_git_foundation_test.go:105: unconfirmed checkout feature/b 123305a82da068d17b179fcf52c8715fa1efc62f wrote 123305a82da068d17b179fcf52c8715fa1efc62f refs/heads/origin/feature/a
+    service_git_foundation_test.go:105: unconfirmed checkout feature/b 72dba912b46febd4cfb7ebf4f81b31764080213a wrote 72dba912b46febd4cfb7ebf4f81b31764080213a refs/heads/feature/b
+
+[red-ui1]
+ FAIL  |browser (chromium)| tests/browser/git-intent.browser.test.tsx > G1 mismatched requirements cannot send a push even while browsing the bound branch
+AssertionError: expected "applyGit" to not be called at all, but actually been called 1 times
+      Tests  1 failed | 1 skipped (2)
+
+[red-g2]
+ FAIL  |unit| tests/unit/git-profile.unit.test.ts > G2 SCP literal percent survives storage and cannot borrow the Unicode binding
+AssertionError: expected 'scp-root:forge.example//Srv/%E9%A1%B9…' to not deeply equal 'scp-root:forge.example//Srv/%E9%A1%B9…'
+ FAIL  |unit| tests/unit/git-profile.unit.test.ts > G2 A → B → A separates choices, scopes and cached inventories; legacy preferences cannot authorize a write
+AssertionError: expected 'manual' to be 'stale' // Object.is equality
+      Tests  2 failed (2)
+
+[red-g3]
+ FAIL  |unit| tests/unit/git-release-facts.unit.test.ts > G3 #1 groups the same failure per directory, preserving detail and suppressing cascading errors
+AssertionError: expected '2 项检查失败' to contain '1 项'
+ FAIL  |unit| tests/unit/git-release-facts.unit.test.ts > G3 #2 two dirty directories count once, retaining a separate failure
+AssertionError: expected undefined to be 1 // Object.is equality
+ FAIL  |unit| tests/unit/git-release-facts.unit.test.ts > G3 #3 five deliveries two projects plus merged, canceled and child issues
+AssertionError: expected 5 to be 2 // Object.is equality
+      Tests  3 failed (3)
+
+[red-g4]
+./service_git_index_test.go:14:16: f.g.StagePaths undefined (type *GitOps has no field or method StagePaths)
+./service_git_index_test.go:18:25: undefined: CommitPreview
+./service_git_index_test.go:20:16: f.g.PrepareCommit undefined (type *GitOps has no field or method PrepareCommit)
+./service_git_index_test.go:26:27: undefined: CommitPreview
+./service_git_index_test.go:47:17: f.g.StagePaths undefined (type *GitOps has no field or method StagePaths)
+./service_git_index_test.go:74:18: f.g.PrepareCommit undefined (type *GitOps has no field or method PrepareCommit)
+./service_git_index_test.go:94:16: f.g.StagePaths undefined (type *GitOps has no field or method StagePaths)
+./service_git_index_test.go:141:18: f.g.PrepareCommit undefined (type *GitOps has no field or method PrepareCommit)
+./service_git_index_test.go:150:18: f.g.PrepareCommit undefined (type *GitOps has no field or method PrepareCommit)
+./service_git_index_test.go:155:18: f.g.PrepareCommit undefined (type *GitOps has no field or method PrepareCommit)
+
+[red-index-ui]
+ FAIL  |browser (chromium)| tests/browser/git-index.browser.test.tsx > G4 project checks the entire index, previews both sides and recovers a failed commit
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: '暂存 src/订单.ts' })
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-index.browser.test.tsx > G4 requirement entry supports keyboard staging in a narrow dark window
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: '暂存 src/订单.ts' })
+Caused by: Error: Matcher did not succeed in time.
+      Tests  2 failed (2)
+
+[red-sync]
+ FAIL  |browser (chromium)| tests/browser/git-index.browser.test.tsx > G3 version facts update when Git operations refresh the same directory
+VitestBrowserElementError: Cannot find element with locator: getByText('改动项目 0')
+Caused by: Error: Matcher did not succeed in time.
+      Tests  1 failed | 2 skipped (3)
+
+[native]
+--- PASS: TestG1NoGenericPush (1.73s)
+--- PASS: TestG4LiteralAndInitial (6.87s)
+--- PASS: TestG4ReviewedContentAndPartialFile (5.25s)
+--- PASS: TestG4WorktreeAndPolicy (2.44s)
+--- PASS: TestG4RejectUntrustedFilters (0.21s)
+--- PASS: TestG4ConflictAndSwitchedScope (1.35s)
+--- PASS: TestG4SigningAndLock (1.63s)
+    service_git_push_test.go:67: source=feature/退款 commit=272b8a955d0a5381ec7d9beb784c4d163281b2cb bare=272b8a955d0a5381ec7d9beb784c4d163281b2cb refs/heads/审核/a
+--- PASS: TestG1IntentAndRef (5.68s)
+--- PASS: TestG1Targets (0.22s)
+--- PASS: TestG1TicketScopeAndCloud (2.01s)
+--- PASS: TestGitDeliveryRoundTrip (4.82s)
+--- PASS: TestGitGuard (6.69s)
+ok  	railmark	39.535s
+--- PASS: TestPullRechecksScopeAfterFetch (0.44s)
+--- PASS: TestGitHistoryPageKeepsOriginalHeadAndBase (1.28s)
+--- PASS: TestGitWindowsOutput (0.00s)
+--- PASS: TestReadWorktreeFilesAndPatches (0.24s)
+ok  	railmark/internal/gitops	2.151s
+--- PASS: TestAutomationTargetRequiresSavedDeliveryAndCurrentBranch (0.02s)
+--- PASS: TestBranchLifecycleAbortAndBatchFetch (1.00s)
+--- PASS: TestOperateGitBranch (2.08s)
+--- PASS: TestCreateGitBranchFromSelectedRef (0.36s)
+--- PASS: TestGitCatalogWorktrees (0.58s)
+--- PASS: TestDeliveryGitComparesBoundBranchWithOriginTarget (1.07s)
+--- PASS: TestGitExtraOperationsAndSummary (0.92s)
+--- PASS: TestStashPushListAndPop (0.58s)
+--- PASS: TestInspectGitAndReuseLinkedWorktree (0.65s)
+ok  	railmark/internal/railmark	7.607s
+
+[finalflow]
+{"source":"feature/退款","commit":"9eab90902b97cd20adc06b36b67154943ab27ada","destination":"refs/heads/review/退款","remote":"9eab90902b97cd20adc06b36b67154943ab27ada","files":["ide.txt","review me.txt"],"remaining":"later.txt","checks":[{"name":"RM-1 · 支付 · frontend","directoryId":1,"projectId":1,"requirementId":1,"group":"frontend","dirty":true,"unmerged":1,"state":"risk","reason":"推送目标待确认，预期为 refs/remotes/origin/review/退款，有未提交改动，1 个提交未合入"}]}
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+
+[final-unit]
+ Test Files  11 passed (11)
+      Tests  37 passed (37)
+
+[final-browser]
+ Test Files  4 passed (4)
+      Tests  9 passed (9)
+
+[generate]
+npm notice run railmark@0.0.1 generate
+npm notice run go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  3.3s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-automation.ts is up to date  1.4s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-tracker.ts is up to date  1.4s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-git.ts is up to date  1.4s
+
+[ci]
+Longest source file: 300/300 lines
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+ Test Files  72 passed (72)
+      Tests  298 passed (298)
+ok  	railmark	41.773s
+ok  	railmark/internal/automation/bot	(cached)
+ok  	railmark/internal/automation/direct	(cached)
+ok  	railmark/internal/automation/document	(cached)
+ok  	railmark/internal/automation/evidence	(cached)
+ok  	railmark/internal/automation/mem0	(cached)
+ok  	railmark/internal/automation/workspace	(cached)
+ok  	railmark/internal/gitops	(cached)
+ok  	railmark/internal/instance	(cached)
+ok  	railmark/internal/platform	(cached)
+ok  	railmark/internal/railmark	(cached)
+ok  	railmark/internal/spaces	(cached)
+ok  	railmark/internal/store/project	(cached)
+ok  	railmark/internal/store/settings	(cached)
+ok  	railmark/internal/store/sqlite	(cached)
+ok  	railmark/internal/store/version	(cached)
+
+[build]
+npm notice run railmark@0.0.1 build:web
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 79ms
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.6s
+  Running TypeScript ...
+  Finished TypeScript in 6.3s ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/4) ...
+  Generating static pages using 5 workers (1/4)
+  Generating static pages using 5 workers (2/4)
+  Generating static pages using 5 workers (3/4)
+✓ Generating static pages using 5 workers (4/4) in 295ms
+  Finalizing page optimization ...
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /icon.svg
+○  (Static)  prerendered as static content
+
+[windows]
+desktop.test.exe:  PE32+ executable (console) x86-64, for MS Windows
+gitops.test.exe:   PE32+ executable (console) x86-64, for MS Windows
+railmark.test.exe: PE32+ executable (console) x86-64, for MS Windows
+
+[race]
+ok  	railmark	43.776s
+ok  	railmark/internal/gitops	2.604s
+ok  	railmark/internal/railmark	3.263s
+
+[fresh-go]
+ok  	railmark	42.741s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	8.162s
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	2.671s
+ok  	railmark/internal/automation/document	11.741s
+ok  	railmark/internal/automation/evidence	1.669s
+ok  	railmark/internal/automation/mem0	3.851s
+ok  	railmark/internal/automation/workspace	4.713s
+ok  	railmark/internal/gitops	7.009s
+ok  	railmark/internal/instance	4.150s
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	3.667s
+ok  	railmark/internal/railmark	11.099s
+ok  	railmark/internal/spaces	3.432s
+ok  	railmark/internal/store/project	3.290s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	2.863s
+ok  	railmark/internal/store/sqlite	2.951s
+ok  	railmark/internal/store/version	2.814s
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]

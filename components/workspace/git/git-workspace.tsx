@@ -40,7 +40,7 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
   const [open, setOpen] = useState(false)
   const { openFolder } = usePlatform()
   const { snapshot, branch, branchLabel } = panel
-  const ready = snapshot && !snapshot.issue
+  const ready = snapshot && (!snapshot.issue || !!snapshot.head || snapshot.branches.length > 0)
   const { directories, onDirectory, onEdit, onRequirement } = options
   const current = snapshot?.branch || t('分离 HEAD')
   const message = panel.footerStatus !== displayDate(snapshot?.checkedAt ?? '', 'time') ? panel.footerStatus : ''

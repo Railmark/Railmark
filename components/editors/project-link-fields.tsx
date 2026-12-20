@@ -71,9 +71,15 @@ export function ProjectLinkFields({ link, onChange, onRemove, invalid }: {
                 placeholder={t('例如 origin/release-5.27.0')}
                 value={link.baseBranch} onChange={baseBranch => onChange({ ...link, baseBranch })} />
               <BranchNameField id={`${id}-push`} label={t('预期推送目标')}
-                description={t('远端推送分支（选填），留空时默认推送到同名远端分支。')}
-                placeholder={t('例如 origin/feature-5.27.0/order-detail')}
+                description={t('远端固定为 origin。留空推到同名分支，也可填写 refs/heads/分支名。')}
+                placeholder={t('例如 feature-5.27.0/order-detail')}
                 value={link.pushTarget} onChange={pushTarget => onChange({ ...link, pushTarget })} />
+              {link.pushTarget.trim().startsWith('origin/') && <div className="space-y-1 text-xs wrap-anywhere">
+                <p>{t('请选择实际的远端分支名，原值可能包含字面前缀。')}</p>
+                {['refs/remotes/'+link.pushTarget.trim(),'refs/heads/'+link.pushTarget.trim()].map(value=>
+                  <Button key={value} type="button" variant="outline" size="xs" className="h-auto max-w-full whitespace-normal"
+                    onClick={()=>onChange({...link,pushTarget:value})}>{value}</Button>)}
+              </div>}
             </CollapsibleContent>
           </Collapsible>
         </CollapsibleContent>

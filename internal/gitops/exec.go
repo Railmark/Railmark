@@ -197,9 +197,16 @@ func InspectDirectory(ctx context.Context, path string) (ScannedDirectory, error
 	return result, nil
 }
 
+// -1 means status is unavailable. Even read-only status can invoke a clean filter.
 func CountDirty(ctx context.Context, root string) int {
+	if CheckFilters(ctx, root) != nil {
+		return -1
+	}
 	out, err := Run(ctx, root, "status", "--porcelain=v1")
-	if err != nil || strings.TrimSpace(out) == "" {
+	if err != nil {
+		return -1
+	}
+	if strings.TrimSpace(out) == "" {
 		return 0
 	}
 	return len(strings.Split(strings.TrimRight(out, "\r\n"), "\n"))

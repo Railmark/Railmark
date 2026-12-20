@@ -65,7 +65,10 @@ func CreateBranch(ctx context.Context, dir model.Directory, locker *Locker, name
 		return errors.New("找不到所选起点，请重新打开分支列表")
 	}
 
-	_, err = Run(ctx, dir.Path, "-c", "core.hooksPath=/dev/null", "-c", "submodule.propagateBranches=false",
+	if err := CheckHooks(ctx, dir.Path, "reference-transaction"); err != nil {
+		return err
+	}
+	_, err = Run(ctx, dir.Path, "-c", "submodule.propagateBranches=false",
 		"branch", "--no-track", "--", name, Line(hash))
 	if err == nil {
 		return nil
@@ -78,9 +81,17 @@ func CreateBranch(ctx context.Context, dir model.Directory, locker *Locker, name
 
 // ResolveTargetBranch 先找 origin/目标分支，找不到再退回本地目标分支。
 func ResolveTargetBranch(ctx context.Context, path, base string) (string, string) {
-	name := strings.TrimPrefix(base, "refs/heads/")
-	name = strings.TrimPrefix(name, "refs/remotes/")
-	name = strings.TrimPrefix(name, "origin/")
+	name := strings.TrimSpace(base)
+	switch {
+	case strings.HasPrefix(name, "refs/heads/"):
+		name = strings.TrimPrefix(name, "refs/heads/")
+	case strings.HasPrefix(name, "refs/remotes/origin/"):
+		name = strings.TrimPrefix(name, "refs/remotes/origin/")
+	case strings.HasPrefix(name, "refs/"):
+		return "", ""
+	default:
+		name = strings.TrimPrefix(name, "origin/")
+	}
 	if name == "" {
 		return "", ""
 	}
@@ -91,4 +102,32 @@ func ResolveTargetBranch(ctx context.Context, path, base string) (string, string
 		return name, local
 	}
 	return "", ""
+}
+
+type ComparisonRef struct {
+	Ref string `json:"ref"`
+	OID string `json:"oid"`
+}
+
+// Only the standard origin mapping is supported. Custom mappings, symbolic
+// aliases and non-commit objects do not establish this correspondence.
+func ComparisonRefs(ctx context.Context, path, source, target, head string) []ComparisonRef {
+	mapping, err := Run(ctx, path, "config", "--get-all", "remote.origin.fetch")
+	if err != nil || strings.TrimPrefix(Line(mapping), "+") != "refs/heads/*:refs/remotes/origin/*" {
+		return nil
+	}
+	local, tracking := "refs/heads/"+source, "refs/remotes/origin/"+target
+	rows, err := Run(ctx, path, "for-each-ref", "--format=%(refname)%09%(objectname)%09%(objecttype)%09%(symref)", local, tracking)
+	if err != nil {
+		return nil
+	}
+	var refs []ComparisonRef
+	for line := range strings.Lines(rows) {
+		fields := strings.Split(Line(line), "\t")
+		if len(fields) != 4 || fields[0] != local && fields[0] != tracking || fields[1] != head || fields[2] != "commit" || fields[3] != "" {
+			return nil
+		}
+		refs = append(refs, ComparisonRef{fields[0], fields[1]})
+	}
+	return refs
 }

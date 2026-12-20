@@ -14,7 +14,11 @@ import { isCloudWorkspaceActive } from './workspace-adapter'
 import { deliveryIssues, localBranchName } from './workspace-data'
 
 export interface ReleaseFacts {
-  checks: { name: string; path: string; state: 'passed' | 'risk' | 'failed' | 'unchecked'; reason: string }[]
+  dirtyProjects: number
+  unmergedRequirements: number[]
+  issueRequirements: number[]
+  failures: {directoryId:number;reason:string}[]
+  checks: { name: string; path: string; directoryId:number; projectId:number; requirementId:number; group:string; dirty:boolean;unmerged:number; state: 'passed' | 'risk' | 'failed' | 'unchecked'; reason: string }[]
   unfinished: number
   gitIssues: number
   unmerged: number
@@ -27,12 +31,13 @@ export interface ReleaseFacts {
 
 // 发布前核对：Git 数字只读本地已有记录（git status 和远程跟踪分支），不访问远端。
 export async function checkRelease(versionId: number, requirements: Requirement[]): Promise<ReleaseFacts> {
+  requirements=requirements.filter(r=>(r.versionId===undefined||r.versionId===versionId)&&r.state!=='canceled')
   const facts: ReleaseFacts = {
     unfinished: requirements.filter((item) => item.state !== 'done' && item.state !== 'canceled').length,
     doneButUndelivered: requirements.filter(
       (item) => item.state === 'done' && item.projects.some((link) => link.state !== 'done'),
     ).length,
-    checks: [],
+    checks: [], dirtyProjects:0, unmergedRequirements:[], issueRequirements:[], failures:[],
     gitIssues: 0,
     unmerged: 0,
     gitError: '',
@@ -56,21 +61,26 @@ export async function checkRelease(versionId: number, requirements: Requirement[
   }
   const checked = new Map<number, Promise<GitSnapshot>>()
   const results = new Map<string, ReturnType<typeof GitOps.checkDelivery>>()
-  const issues = new Set<number>()
+  const issues = new Set<number>(), dirtyProjects=new Set<number>(), unmerged=new Set<number>()
+  const affected=new Set<number>(), failed=new Map<string,{directoryId:number; reason:string}>(), pending=new Set<number>()
+
   for (const item of requirements) {
     if (item.state === 'canceled') continue
     for (const link of item.projects) {
       ensureCurrent(token)
       const { directoryId: id, projectId, path } = link
       const project = projects.get(projectId)
+      let dirty=false, unmergedCount=0
+      const top=item.parentId||item.id
+      const risks:string[]=[]
       const add = (state: ReleaseFacts['checks'][number]['state'], reason: string) => {
         facts.checks.push({
           name: [item.key, link.projectName, link.group].filter(Boolean).join(' · '),
-          path,
-          state,
-          reason,
+          path, directoryId:id,projectId,requirementId:item.id,group:link.group,dirty,unmerged:unmergedCount,
+          state,reason:[reason,...risks,dirty?t('有未提交改动'):'',unmergedCount?t('{0} 个提交未合入', unmergedCount):''].filter(Boolean).join(appLocale === 'zh-CN' ? '，' : ', '),
         })
-        if (state === 'risk' || state === 'failed') issues.add(projectId)
+        if(state==='failed') failed.set(JSON.stringify([id||'project-'+projectId,reason]),{directoryId:id,reason})
+        if (risks.length||state==='failed') {issues.add(projectId);affected.add(top)}
       }
       if (!desktop) {
         add('unchecked', t('网页端无法访问本机仓库'))
@@ -96,45 +106,41 @@ export async function checkRelease(versionId: number, requirements: Requirement[
           continue
         }
       }
-      if (!link.branch?.trim()) {
-        add('unchecked', t('需求未绑定开发分支'))
-        continue
-      }
       const base = link.baseBranch || project?.defaultBaseBranch || ''
       try {
         if (!checked.has(id)) checked.set(id, GitOps.inspectGit(gitScope(), projectId, id, path))
         const s = await checked.get(id)!
         ensureCurrent(token)
         if (s.directoryId !== id || s.issue) {
-          add('failed', s.issue || t('目录不一致'))
+          add('failed', s.issue ? readableError(s.issue) : t('目录不一致'))
           continue
         }
         publishGitChecks(order, [s])
+        dirty=!!(s.staged||s.unstaged||s.untracked)
+        if(dirty)dirtyProjects.add(projectId)
+        risks.push(...deliveryIssues(link,s))
+        if(s.inProgressOp)risks.push(t('正在进行 {0}', s.inProgressOp))
+        if(!s.branch||!s.head)risks.push(t('未检出有效分支'))
+        if(s.upstream&&!s.trackingKnown)risks.push(t('无法核实上游分支 ')+s.upstream)
+        if(s.ahead||s.behind)risks.push(t('本地与上游进度不同'))
+        if(!link.branch?.trim()){add('unchecked',t('需求未绑定开发分支'));continue}
+        if(s.branch!==localBranchName(link.branch))risks.push(t('当前 {0}，需求绑定 {1}', s.branch, link.branch))
+        if(!base){add('unchecked',t('未核对合入目标'));continue}
         const key = JSON.stringify([id, projectId, path, link.branch, base])
         if (!results.has(key)) results.set(key, GitOps.checkDelivery(gitScope(), projectId, id, path, link.branch, base))
         const delivery = await results.get(key)!
         ensureCurrent(token)
-        const error = delivery.issue || useDeliveryGit.getState().fetchErrors[id]
-        if (error) {
-          add('failed', error)
-          continue
-        }
         if (!delivery.fetchedAt) facts.neverFetched = true
         else if (!facts.fetchedAt || delivery.fetchedAt < facts.fetchedAt) facts.fetchedAt = delivery.fetchedAt
-        const risks = deliveryIssues(link, s)
-        if (s.inProgressOp) risks.push(t('正在进行 ') + s.inProgressOp)
-        if (s.staged || s.unstaged || s.untracked) risks.push(t('有未提交或未跟踪的文件'))
-        if (!s.branch || !s.head) risks.push(t('未检出有效分支'))
-        if (link.branch && s.branch !== localBranchName(link.branch))
-          risks.push(t('当前 ') + s.branch + t('，需求绑定 ') + link.branch)
-        if (s.upstream && !s.trackingKnown) risks.push(t('无法核实上游分支 ') + s.upstream)
-        if (s.ahead || s.behind) risks.push(t('本地与上游进度不同'))
-        if (delivery.unmergedCount) {
-          facts.unmerged++
-          risks.push(delivery.unmergedCount + t(' 个提交未合入'))
+        if(delivery.unmergedBase && delivery.unmergedCount>0){
+          unmergedCount=delivery.unmergedCount
+          unmerged.add(projectId)
+          pending.add(top)
         }
-        if (risks.length) add('risk', risks.join('，'))
-        else if (!base || !delivery.unmergedBase) add('unchecked', t('未核对合入目标'))
+        const error=delivery.issue||useDeliveryGit.getState().fetchErrors[id]
+        if(error)add('failed',readableError(error))
+        else if(!delivery.unmergedBase)add('unchecked',t('未核对合入目标'))
+        else if(risks.length||dirty||unmergedCount)add('risk','')
         else add('passed', s.branch + ' → ' + delivery.unmergedBase + t('（本地记录）'))
       } catch (e) {
         ensureCurrent(token)
@@ -143,8 +149,12 @@ export async function checkRelease(versionId: number, requirements: Requirement[
     }
   }
   facts.gitIssues = issues.size
-  const failures = facts.checks.filter((check) => check.state === 'failed')
-  if (failures.length) facts.gitError = failures.length + t(' 项检查失败')
+  facts.dirtyProjects=dirtyProjects.size
+  facts.unmerged=unmerged.size
+  facts.unmergedRequirements=[...pending]
+  facts.issueRequirements=[...affected]
+  facts.failures=[...failed.values()]
+  if (failed.size) facts.gitError = t('{0} 项检查失败（按目录和原因合并）', failed.size)
   return facts
 }
 

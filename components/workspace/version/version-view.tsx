@@ -61,22 +61,23 @@ export function VersionView(props: VersionProps) {
   const subIssuesByParent = useMemo(() => buildSubIssueMap(requirements), [requirements])
   const subIssues = useMemo(() => requirements.filter(item => item.parentId > 0), [requirements])
   const openProjects = useWorkspace(state => state.openProjects)
-  const { checks, checking, fetchingRemote, recentlyChecked, error, refresh, fetchRemote } = useVersionGitOverview(viewId, version ? requirements : [])
+  const { facts,checks, checking, fetchingRemote, recentlyChecked, error, refresh, fetchRemote } = useVersionGitOverview(viewId, version ? requirements : [],true)
   const dates = version && versionDates(version)
   const reloadError = useDeliveryGit(state => state.reloadErrors[viewId])
 
   const problemProjects = new Set<number>()
   const versionProjects = new Set<number>()
-  const issueRequirements = new Set<number>()
-  const unmergedRequirements = new Set<number>()
+  const issueRequirements = new Set<number>(facts?.issueRequirements)
+  const unmergedRequirements = new Set<number>(facts?.unmergedRequirements)
   for (const item of requirements) {
+    if(item.state==="canceled")continue
     const topId = item.parentId || item.id
     for (const delivery of item.projects) {
       versionProjects.add(delivery.projectId)
-      if (!delivery.branch || (delivery.state !== 'done' && delivery.state !== 'merged')) {
+      if (!facts && (!delivery.branch || (delivery.state !== 'done' && delivery.state !== 'merged'))) {
         unmergedRequirements.add(topId)
       }
-      if (deliveryIssues(delivery, checks[delivery.directoryId]?.status).length) {
+      if (!facts && deliveryIssues(delivery, checks[delivery.directoryId]?.status).length) {
         problemProjects.add(delivery.projectId)
         issueRequirements.add(topId)
       }
@@ -112,9 +113,12 @@ export function VersionView(props: VersionProps) {
             {version && (canManage && !readOnly
               ? <VersionHealthPicker version={version} />
               : <span className="text-xs text-muted">{VERSION_HEALTHS.find(h => h.id === version.health)?.label}</span>)}
-            {problemProjects.size > 0 && (
+            {!!facts?.dirtyProjects && <span className="text-xs text-warning-soft-foreground">{t('{0} 个项目有未提交改动', facts.dirtyProjects)}</span>}
+            {!!facts?.unmerged && <span className="text-xs text-muted">{t('{0} 个项目未合入', facts.unmerged)}</span>}
+            {!!facts?.failures.length && <span className="text-xs text-danger">{t('{0} 项检查失败', facts.failures.length)}</span>}
+            {(facts?.gitIssues??problemProjects.size) > 0 && (
               <Chip size="sm" variant="soft" color="danger">
-                <Chip.Label className="text-[11px] tabular-nums">{problemProjects.size} {t('仓 Git 异常')}</Chip.Label>
+                <Chip.Label className="text-[11px] tabular-nums">{t('{0} 个项目有 Git 异常', facts?.gitIssues??problemProjects.size)}</Chip.Label>
               </Chip>
             )}
           </div>

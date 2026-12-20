@@ -1,4 +1,5 @@
-import { t, appLocale } from './i18n'
+import { t, appLocale, displayError } from './i18n'
+import { plannedTarget } from './git-push'
 import { requirementCategoryLabel } from './constants'
 import type { Delivery, Requirement, Version, Workspace } from './mygo'
 import type { GitRequest, GitStatus } from './types'
@@ -76,11 +77,13 @@ export function resolveGitRequest(data: Workspace | null, request?: GitRequest):
 // 需要处理的异常：计入异常数，按警告样式显示。
 export function deliveryIssues(delivery: Delivery, git?: GitStatus): string[] {
   if (!git) return []
-  if (git.issue) return [git.issue]
+  if (git.issue) return [displayError(git.issue)]
   const issues: string[] = []
   if (pushTargetNeedsReview(delivery, git)) {
     issues.push(t('推送目标待确认，预期为 {0}', delivery.pushTarget))
-  } else if (delivery.pushTarget && git.pushTarget && delivery.pushTarget !== git.pushTarget) {
+  } else if (delivery.pushTarget && !plannedTarget(delivery.branch,delivery.pushTarget)) {
+    issues.push(t('推送目标含歧义，请核对远端和分支名'))
+  } else if (delivery.pushTarget && git.pushTarget && 'origin/'+plannedTarget(delivery.branch,delivery.pushTarget) !== git.pushTarget) {
     issues.push(t('默认推送目标为 {0}，预期为 {1}', git.pushTarget, delivery.pushTarget))
   }
   if (git.conflicted) issues.push(t('工作区有 {0} 个冲突项', git.conflicted))

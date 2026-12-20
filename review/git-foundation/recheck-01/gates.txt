@@ -1,0 +1,162 @@
+[final/status]
+winroot 0
+generate 0
+wingit 0
+length 0
+winstore 0
+types 0
+windows-audit 0
+unit 0
+browser 0
+race 0
+green-go 0
+green-ts 0
+ci 0
+web 0
+
+[final/generate]
+npm notice run railmark@0.0.1 generate
+npm notice run go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  5.2s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-automation.ts is up to date  2.9s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-tracker.ts is up to date  2.2s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-git.ts is up to date  1.7s
+
+[final/length]
+npm notice run railmark@0.0.1 check:source
+npm notice run node scripts/check-source-length.mjs
+Longest source file: 300/300 lines
+
+[final/types]
+npm notice run railmark@0.0.1 typecheck
+npm notice run tsc --noEmit
+
+[final/windows-audit]
+npm notice run railmark@0.0.1 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  14:26:08
+   Duration  196ms (import 67%, transform 29%, tests 3%, worker 2%)
+
+[final/unit]
+npm notice run railmark@0.0.1 test:unit
+npm notice run vitest run --project unit git ssh-boundary windows-remotes
+ Test Files  12 passed (12)
+      Tests  40 passed (40)
+   Start at  14:26:09
+   Duration  1.09s (import 39%, tests 36%, transform 23%, worker 2%)
+
+[final/browser]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser git-binding project-git git-intent git-index
+ Test Files  4 passed (4)
+      Tests  13 passed (13)
+   Start at  14:26:10
+   Duration  6.78s (tests 54%, import 29%, setup 9%, worker 8%)
+
+[final/ci]
+npm notice run railmark@0.0.1 ci
+npm notice run npm run check:source && npm run typecheck && npm run audit:windows-git && npm run test && go test ./...
+npm notice run railmark@0.0.1 check:source
+npm notice run node scripts/check-source-length.mjs
+Longest source file: 300/300 lines
+npm notice run railmark@0.0.1 typecheck
+npm notice run tsc --noEmit
+npm notice run railmark@0.0.1 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  14:26:20
+   Duration  182ms (import 59%, transform 36%, tests 3%, worker 2%)
+npm notice run railmark@0.0.1 test
+npm notice run vitest run
+ Test Files  73 passed (73)
+      Tests  305 passed (305)
+   Start at  14:26:20
+   Duration  43.03s (tests 86%, import 8%, worker 5%, setup 1%)
+ok  	railmark	93.582s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	(cached)
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	(cached)
+ok  	railmark/internal/automation/document	(cached)
+ok  	railmark/internal/automation/evidence	(cached)
+ok  	railmark/internal/automation/mem0	(cached)
+ok  	railmark/internal/automation/workspace	(cached)
+ok  	railmark/internal/gitops	(cached)
+ok  	railmark/internal/instance	(cached)
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	(cached)
+ok  	railmark/internal/railmark	(cached)
+ok  	railmark/internal/spaces	(cached)
+ok  	railmark/internal/store/project	1.977s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	(cached)
+ok  	railmark/internal/store/sqlite	(cached)
+ok  	railmark/internal/store/version	(cached)
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+
+[final/web]
+npm notice run railmark@0.0.1 build:web
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 71ms
+  Creating an optimized production build ...
+✓ Compiled successfully in 807ms
+  Running TypeScript ...
+  Finished TypeScript in 1607ms ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/4) ...
+  Generating static pages using 5 workers (1/4)
+  Generating static pages using 5 workers (2/4)
+  Generating static pages using 5 workers (3/4)
+✓ Generating static pages using 5 workers (4/4) in 281ms
+  Finalizing page optimization ...
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /icon.svg
+○  (Static)  prerendered as static content
+
+[goall]
+ok  	railmark	135.147s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	7.928s
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	1.520s
+ok  	railmark/internal/automation/document	12.765s
+ok  	railmark/internal/automation/evidence	1.018s
+ok  	railmark/internal/automation/mem0	2.888s
+ok  	railmark/internal/automation/workspace	4.205s
+ok  	railmark/internal/gitops	7.338s
+ok  	railmark/internal/instance	0.414s
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	3.905s
+ok  	railmark/internal/railmark	15.827s
+ok  	railmark/internal/spaces	3.915s
+ok  	railmark/internal/store/project	5.149s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	3.592s
+ok  	railmark/internal/store/sqlite	3.317s
+ok  	railmark/internal/store/version	3.425s
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+
+[flow]
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  14:28:07
+   Duration  9.13s (tests 97%, transform 2%, import 1%)
+
+[final/windows]
+desktop.exe:  PE32+ executable (console) x86-64, for MS Windows
+gitops.exe:   PE32+ executable (console) x86-64, for MS Windows
+railmark.exe: PE32+ executable (console) x86-64, for MS Windows

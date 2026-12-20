@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useRef, useState } from 'react'
 import { useBusinessLines } from '../../lib/business-lines'
 import type { Delivery, Project, Requirement, SaveRequirementInput } from '../../lib/mygo'
@@ -50,6 +51,10 @@ export function useRequirementDraft(versionId: number, projects: Project[], requ
     setBusy(true)
     setError('')
     try {
+      for(const link of links) {
+        if(link.pushTarget.trim().startsWith('origin/') && !initial.links.some(old=>old.draftId===link.draftId&&old.pushTarget===link.pushTarget))
+          throw new Error(t('请在项目的推送目标中明确选择分支名'))
+      }
       return await commit({ ...draft, projects: links })
     } catch (error) {
       setError(readableError(error))

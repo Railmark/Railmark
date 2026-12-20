@@ -1,0 +1,152 @@
+[independent-go]
+=== RUN   TestRecheckTargetAttributes
+    followup_test.go:23: checkout err=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 original head=25dd63863879d8f97b52fe505b97d3ac96e29b4e new branch=main worktree="" subsequent review=<nil>
+--- PASS: TestRecheckTargetAttributes (1.89s)
+=== RUN   TestRecheckIntentToAdd
+    followup_test.go:36: before=" A draft\n?? wanted" after=" A draft\nA  wanted" err=<nil>
+--- PASS: TestRecheckIntentToAdd (1.35s)
+=== RUN   TestIndependentSelect
+    independent_test.go:24: before  D a
+        ?? a/one
+        ?? a/two
+    independent_test.go:27: stage a/one -> 文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 cached ""
+--- PASS: TestIndependentSelect (1.10s)
+=== RUN   TestIndependentAuthor
+--- PASS: TestIndependentAuthor (1.93s)
+=== RUN   TestIndependentLFS
+    independent_test.go:51: attributes sample.bin: filter: lfs
+    independent_test.go:52: policy 仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作
+    service_git_selection_test.go:30: blocked=仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作 before="362e9e4e3ecb3684b7560b78b95b3752a5802220 100644 4edd5acb13dba6a9f44a206fa1b6a1789fbcc50a 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="362e9e4e3ecb3684b7560b78b95b3752a5802220 100644 4edd5acb13dba6a9f44a206fa1b6a1789fbcc50a 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+--- PASS: TestIndependentLFS (0.52s)
+=== RUN   TestIndependentStaleCompare
+    independent_test.go:68: local 37e71cd54f48e2c110794f0d25a8e9d36ad58a1d remote d193871e7ecef02deea124d1c3526ed310b01bac refs/heads/review/a
+--- PASS: TestIndependentStaleCompare (0.83s)
+=== RUN   TestIndependentLFSRead
+    independent_test.go:86: read panel 2930d406bd349f37333d725122a74473751bf11a 仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作
+--- PASS: TestIndependentLFSRead (0.37s)
+=== RUN   TestIndependentSelectIDE
+    independent_test.go:107: stage a/one -> 文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 index before "100644 7abe93788586ffef9b14ca05374389ffee656712 0\ta" after "100644 7abe93788586ffef9b14ca05374389ffee656712 0\ta"
+--- PASS: TestIndependentSelectIDE (1.11s)
+=== RUN   TestAudit3AbortCherryPick
+    review3_abort_test.go:22: operation "cherry-pick", has review=true
+    service_git_selection_test.go:30: blocked=无法安全核对恢复来源，请使用受信任的外部 Git 客户端处理中止 before="abe9d5ea0a5b7acc4487b7252991be7b52d8a575 100644 8a96ceb839959b10f3e46e974c1a28fb91e2868f 2\tconflict\x00100644 63fa4ef8e8b260a67c351e8528c5185592d35166 3\tconflict\x00conflict=<<<<<<< HEAD\nour version\n=======\ntheir version\n>>>>>>> 94b2805 (change)\n\x00" after="abe9d5ea0a5b7acc4487b7252991be7b52d8a575 100644 8a96ceb839959b10f3e46e974c1a28fb91e2868f 2\tconflict\x00100644 63fa4ef8e8b260a67c351e8528c5185592d35166 3\tconflict\x00conflict=<<<<<<< HEAD\nour version\n=======\ntheir version\n>>>>>>> 94b2805 (change)\n\x00"
+--- PASS: TestAudit3AbortCherryPick (1.04s)
+PASS
+ok  	railmark	10.776s
+
+[independent-unit]
+npm notice run railmark@0.0.1 test:unit
+npm notice run vitest run --project unit independent.unit.test.ts recheck2.unit.test.ts --reporter=verbose
+ RUN  v5.1.2 frozen-probes
+stdout | tests/unit/recheck2.unit.test.ts > R3 HTTPS Unicode project never selects literal percent SCP
+stored https://gitlab.example/team/%E9%A1%B9%E7%9B%AE.git keys [
+  'gitlab.example/team/项目',
+  'gitlab.example/team/项目',
+  'gitlab.example/team/%E9%A1%B9%E7%9B%AE'
+] result {
+  state: 'auto',
+  match: {
+    directory: {
+      id: 1,
+      projectId: 1,
+      path: '/repo0',
+      remote: 'git@gitlab.example:team/项目.git'
+    },
+    identity: 'repo0',
+    branch: 'main',
+    issue: '',
+    projectName: 'QA',
+    source: 'remote'
+  }
+}
+stdout | tests/unit/recheck2.unit.test.ts > R5 full origin base should link to main
+{
+  hostLabel: 'GitHub PR',
+  url: 'https://github.com/example/app/compare/main...review/a?expand=1'
+}
+stdout | tests/unit/recheck2.unit.test.ts > R5 literal SCP percent remains literal on GitLab
+{
+  hostLabel: 'GitLab MR',
+  url: 'https://gitlab.example/team/%25E9%25A1%25B9%25E7%259B%25AE/-/merge_requests/new?merge_request[source_branch]=feature&merge_request[target_branch]=main'
+}
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R3 HTTPS Unicode project never selects literal percent SCP 2ms
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R5 full origin base should link to main 0ms
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R5 literal SCP percent remains literal on GitLab 0ms
+stdout | tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy
+legacy git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git resolution unmatched undefined
+stdout | tests/unit/independent.unit.test.ts > do not offer an unrelated compare destination for an unpublished delivery
+compare null
+stdout | tests/unit/independent.unit.test.ts > unverified delivery is visible in version-level facts
+no development branch: {
+  unfinished: 0,
+  doneButUndelivered: 0,
+  checks: [
+    {
+      name: 'RM-1',
+      path: '/repo',
+      directoryId: 1,
+      projectId: 1,
+      requirementId: 1,
+      group: undefined,
+      dirty: false,
+      unmerged: 0,
+      state: 'unchecked',
+      reason: '需求未绑定开发分支'
+    }
+  ],
+  dirtyProjects: 0,
+  unmergedRequirements: [],
+  issueRequirements: [],
+  failures: [],
+  gitIssues: 0,
+  unmerged: 0,
+  gitError: '',
+  fetchedAt: '',
+  neverFetched: false
+}
+ ✓ |unit| tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy 2ms
+ ✓ |unit| tests/unit/independent.unit.test.ts > do not offer an unrelated compare destination for an unpublished delivery 0ms
+ ✓ |unit| tests/unit/independent.unit.test.ts > unverified delivery is visible in version-level facts 1ms
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  15:22:26
+   Duration  320ms (transform 64%, import 32%, tests 2%, worker 1%)
+
+[independent-browser]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser recheck2 review3 --reporter=verbose
+ RUN  v5.1.2 frozen-probes
+stdout | tests/browser/recheck2.browser.test.tsx > HTTPS Unicode project must not register percent-literal SSH directory
+selected auto git@gitlab.example:team/项目.git registered [{"projectId":85,"directoryId":1,"identity":"repo0"}]
+ ✓ |browser (chromium)| tests/browser/recheck2.browser.test.tsx > HTTPS Unicode project must not register percent-literal SSH directory 5ms
+stderr | tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects
+<Focusable> child must be focusable. Please ensure the tabIndex prop is passed through.
+stdout | tests/browser/recheck2.browser.test.tsx > SCP ambiguity survives a prior off preference until user confirms
+after one click off []
+ ✓ |browser (chromium)| tests/browser/recheck2.browser.test.tsx > SCP ambiguity survives a prior off preference until user confirms 333ms
+stdout | tests/browser/review3.browser.test.tsx > changing a confirmed ambiguous SCP project to a second checkout must let the user confirm the new copy
+second confirmation offered: true error: undefined registered: [{"projectId":85,"directoryId":1,"identity":"copy1"}]
+stdout | tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects
+shows unsupported confirmation: false
+ ✓ |browser (chromium)| tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects 81ms
+ ✓ |browser (chromium)| tests/browser/review3.browser.test.tsx > changing a confirmed ambiguous SCP project to a second checkout must let the user confirm the new copy 409ms
+ Test Files  3 passed (3)
+      Tests  4 passed (4)
+   Start at  15:22:27
+   Duration  3.33s (import 46%, setup 21%, worker 17%, tests 16%)
+
+[g7-green]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser git-binding
+ Test Files  3 passed (3)
+      Tests  7 passed (7)
+   Start at  15:03:46
+   Duration  3.77s (tests 45%, import 30%, setup 14%, worker 10%)
+
+[browser]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser git-binding project-git git-intent git-index
+ Test Files  7 passed (7)
+      Tests  31 passed (31)
+   Start at  15:18:04
+   Duration  9.75s (tests 53%, import 31%, worker 9%, setup 7%)

@@ -1,6 +1,6 @@
 import { t } from '../i18n'
 import type { Directory, Project } from '../mygo'
-import { gitBindingKey } from './git-remote'
+import { displayRemote, gitBindingKey, scpReviewAddress } from './git-remote'
 
 export interface LocalDirectoryOption {
   projectName: string
@@ -10,7 +10,7 @@ export interface LocalDirectoryOption {
   issue: string
 }
 export type Choice =
-  { mode: 'off' } | { mode: 'manual'; id: number; path?: string; identity?: string; remote?: string; target?: string }
+  { mode: 'off' } | { mode: 'manual'; id: number; path?: string; identity?: string; remote?: string; target?: string; confirmedSCP?: string }
 export type CloudLocalBinding = { directory: Directory; source: 'manual' | 'remote'; identity?: string; branch?: string }
 export type BindingState = 'unmatched' | 'auto' | 'manual' | 'ambiguous' | 'stale' | 'off'
 export interface Resolution {
@@ -18,6 +18,7 @@ export interface Resolution {
   match?: CloudLocalBinding
   previous?: Choice
   issue?: string
+  needsConfirmation?: boolean
 }
 declare module '../mygo' {
   interface Project {
@@ -37,9 +38,16 @@ export const bindingLabels: Record<BindingState, string> = {
   off: t('已选择不绑定'),
 }
 
+// A valid binding only confirms its current checkout. A candidate gets its own review.
+export function bindingReviewReason(projectRemote: string, candidateRemote: string) {
+  if (scpReviewAddress(projectRemote)) return 'scp'
+  const target = gitBindingKey(projectRemote)
+  if (target && gitBindingKey(candidateRemote) !== target) return 'different-remote'
+}
+
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {
   const { id, path, remote } = entry.directory
-  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) }
+  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) || displayRemote(target), confirmedSCP: scpReviewAddress(target) }
 }
 
 export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = gitBindingKey) {
@@ -62,8 +70,17 @@ export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = git
 }
 
 export function resolveProject(remote: string, index: ReturnType<typeof buildDirectoryIndex>, choice?: Choice): Resolution {
-  if (choice?.mode === 'off') return { state: 'off' }
   const target = index.key(remote)
+  const address = scpReviewAddress(remote)
+  if (choice?.mode === 'off') return { state: 'off', needsConfirmation: !!address }
+  if (address && choice?.confirmedSCP !== address) {
+    return {
+      state: choice ? 'stale' : 'unmatched',
+      needsConfirmation: true,
+      issue: t('SCP 地址含百分号，旧版可能转义过路径。请核对实际远端和本机目录，再确认绑定。'),
+      previous: choice,
+    }
+  }
   if (choice) {
     const row = index.byId.get(choice.id)
     if (
@@ -71,9 +88,9 @@ export function resolveProject(remote: string, index: ReturnType<typeof buildDir
       row.identity !== choice.identity ||
       row.directory.path !== choice.path ||
       row.directory.remote !== choice.remote ||
-      choice.target !== target
+      choice.target !== (target || displayRemote(remote))
     )
-      return { state: 'stale', previous: choice }
+      return { state: 'stale', previous: choice, needsConfirmation: !!address }
     return { state: 'manual', match: { ...row, source: 'manual' } }
   }
   const matches = index.byRemote.get(target)

@@ -23,6 +23,23 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	if state.Issue = DirectoryIssue(ctx, d.Path); state.Issue != "" {
 		return state
 	}
+	state.InProgressOp = detectInProgressOp(ctx, d.Path)
+	if err := CheckFilters(ctx, d.Path); err != nil {
+		state.Issue = err.Error()
+		// No status, worktree diff or clean/smudge invocation in this mode.
+		state.Branches, state.BranchesIssue = ListBranches(ctx, d.Path)
+		if name, e := Run(ctx, d.Path, "symbolic-ref", "--quiet", "HEAD"); e == nil {
+			state.Branch = strings.TrimPrefix(Line(name), "refs/heads/")
+		}
+		if oid, e := Run(ctx, d.Path, "rev-parse", "--verify", "HEAD^{commit}"); e == nil {
+			state.Head = Line(oid)
+			state.Commits, state.MoreCommits, err = commits(ctx, d.Path, state.Head, HistoryLimit, 0)
+			if err != nil {
+				state.HistoryIssue = "无法读取提交历史"
+			}
+		}
+		return state
+	}
 	status, err := Run(ctx, d.Path, "status", "--branch", "--porcelain=v2", "--no-renames", "--untracked-files=normal", "-z")
 	if err != nil {
 		state.Issue = "无法读取 Git 工作区状态"
@@ -30,7 +47,6 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	}
 
 	parseGitStatus(status, &state)
-	state.InProgressOp = detectInProgressOp(ctx, d.Path)
 	if state.Branch != "" {
 		if out, err := Run(ctx, d.Path, "rev-parse", "--symbolic-full-name", "@{push}"); err == nil {
 			target := Line(out)
@@ -41,6 +57,13 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 		return state
 	}
 
+	if state.InProgressOp != "" {
+		if err := checkAbortOperation(ctx, d.Path, state.InProgressOp); err != nil {
+			state.AbortIssue = err.Error()
+		} else {
+			state.AbortAllowed = true
+		}
+	}
 	state.StashCount = countGitStashes(ctx, d.Path)
 	state.Remote = RemoteURL(ctx, d.Path)
 	state.Branches, state.BranchesIssue = ListBranches(ctx, d.Path)
@@ -122,11 +145,11 @@ func detectInProgressOp(ctx context.Context, path string) string {
 	}
 	gitDir := Line(out)
 	checks := []struct{ marker, op string }{
-		{"MERGE_HEAD", "merge"},
 		{"rebase-merge", "rebase"},
 		{"rebase-apply", "rebase"},
 		{"CHERRY_PICK_HEAD", "cherry-pick"},
 		{"REVERT_HEAD", "revert"},
+		{"MERGE_HEAD", "merge"},
 	}
 	for _, item := range checks {
 		if _, err := os.Lstat(filepath.Join(gitDir, item.marker)); err == nil {
@@ -154,7 +177,7 @@ func countGitStashes(ctx context.Context, path string) int {
 }
 
 func commits(ctx context.Context, path, revision string, limit, offset int) ([]model.GitCommit, bool, error) {
-	out, err := Run(ctx, path, "log", "-n", strconv.Itoa(limit+1), "--skip="+strconv.Itoa(offset), "-z",
+	out, err := Run(ctx, path, "log", "--no-show-signature", "--no-ext-diff", "--no-textconv", "-n", strconv.Itoa(limit+1), "--skip="+strconv.Itoa(offset), "-z",
 		"--format=%H%x00%h%x00%aI%x00%an%x00%s%x00%b%x00%p", revision, "--")
 	items := []model.GitCommit{}
 	if err != nil {
