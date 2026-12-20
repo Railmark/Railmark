@@ -1,0 +1,3 @@
+5e01d46106073e63a5e11b2de636e9cf0afb8a3e G7 fix(git): 修复歧义仓库重新选择本地副本时的二次确认
+22fef847e9aaf1a98a98fb48019c2aaa59fd5a50 G8 fix(git): 统一 Git 中止操作能力和界面提示
+G9 freeze  git log -1 --format=%H -- review/git-foundation/final
