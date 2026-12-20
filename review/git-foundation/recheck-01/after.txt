@@ -1,0 +1,34 @@
+[final/green-go]
+=== RUN   TestIndependentSelect
+    independent_test.go:24: before  D a
+        ?? a/one
+        ?? a/two
+    independent_test.go:27: stage a/one -> 文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 cached ""
+--- PASS: TestIndependentSelect (1.16s)
+=== RUN   TestIndependentAuthor
+--- PASS: TestIndependentAuthor (1.79s)
+=== RUN   TestIndependentLFS
+    independent_test.go:51: attributes sample.bin: filter: lfs
+    independent_test.go:52: policy 仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作
+    service_git_selection_test.go:30: blocked=仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作 before="2532baae9df4addff01342086714a6cad9af078c 100644 4edd5acb13dba6a9f44a206fa1b6a1789fbcc50a 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="2532baae9df4addff01342086714a6cad9af078c 100644 4edd5acb13dba6a9f44a206fa1b6a1789fbcc50a 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+--- PASS: TestIndependentLFS (0.33s)
+=== RUN   TestIndependentStaleCompare
+    independent_test.go:68: local 5590af7c7a84ceba4c4a6291a9ab8eb6320d0a30 remote 54a308d7c027a7f52530cfff7f571eee22e548b9 refs/heads/review/a
+--- PASS: TestIndependentStaleCompare (0.80s)
+=== RUN   TestIndependentLFSRead
+    independent_test.go:86: read panel 54a308d7c027a7f52530cfff7f571eee22e548b9 仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作
+--- PASS: TestIndependentLFSRead (0.38s)
+=== RUN   TestIndependentSelectIDE
+    independent_test.go:107: stage a/one -> 文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 index before "100644 7abe93788586ffef9b14ca05374389ffee656712 0\ta" after "100644 7abe93788586ffef9b14ca05374389ffee656712 0\ta"
+--- PASS: TestIndependentSelectIDE (1.08s)
+PASS
+ok  	railmark	6.081s
+
+[final/green-ts]
+npm notice run railmark@0.0.1 test:unit
+npm notice run vitest run --project unit independent.unit.test.ts
+ RUN  v5.1.2 green
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  14:28:29
+   Duration  256ms (transform 67%, import 30%, tests 3%, worker 1%)
