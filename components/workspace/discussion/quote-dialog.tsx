@@ -1,3 +1,4 @@
+import { t as translate } from '../../../lib/i18n'
 import { useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Checkbox } from '@heroui/react/checkbox'
@@ -152,18 +153,18 @@ export function QuoteDialog({
         showCloseButton={!busy}
       >
         <DialogHeader>
-          <DialogTitle>转为待确认事项</DialogTitle>
+          <DialogTitle>{translate('转为待确认事项')}</DialogTitle>
         </DialogHeader>
         <DialogBody className="gap-3">
           <p className="mb-3 text-sm text-muted">
             {root.key}　{root.title}
-            {source.requirementId !== root.id && ' · 来自子任务'}
+            {source.requirementId !== root.id && translate(' · 来自子任务')}
           </p>
           <fieldset className="min-w-0 space-y-3 text-sm" disabled={busy}>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <HumanField
                 id="quote-dev"
-                label="研发接收人"
+                label={translate('研发接收人')}
                 value={draft.engineer}
                 claimed={cloud}
                 versionId={root.versionId}
@@ -172,20 +173,20 @@ export function QuoteDialog({
               />
               <HumanField
                 id="quote-product"
-                label="产品确认人"
+                label={translate('产品确认人')}
                 value={draft.product}
                 claimed={cloud}
                 versionId={root.versionId}
                 onChange={(product) => update({ product })}
               />
             </div>
-            {(!valid(draft.engineer)||!valid(draft.product)) && <p className="text-xs text-muted">请选择有效的研发接收人和产品确认人。</p>}
-            <p className="text-xs text-muted">引用的评论 {draft.selected.length} 条</p>
+            {(!valid(draft.engineer)||!valid(draft.product)) && <p className="text-xs text-muted">{translate('请选择有效的研发接收人和产品确认人。')}</p>}
+            <p className="text-xs text-muted">{translate('引用的评论')} {draft.selected.length} {translate('条')}</p>
             <div className={styles.selection}>
               {[source, ...rows.filter((row) => row.id !== source.id)].map((row, i) => (
                 <Checkbox
                   key={row.id}
-                  aria-label={'引用第 ' + (i + 1) + ' 条评论'}
+                  aria-label={translate('引用第 ') + (i + 1) + translate(' 条评论')}
                   isSelected={draft.selected.includes(row.id)}
                   isReadOnly={i === 0}
                   onChange={(checked) =>
@@ -208,22 +209,22 @@ export function QuoteDialog({
               ))}
             </div>
             <label className="block">
-              待确认问题 <span className="text-xs text-muted">必填</span>
+              {translate('待确认问题')} <span className="text-xs text-muted">{translate('必填')}</span>
               <Textarea
-                aria-label="待确认问题" required
+                aria-label={translate('待确认问题')} required
                 rows={2}
                 value={draft.question}
                 onChange={(e) => update({ question: e.target.value })}
               />
             </label>
             <label className="block">
-              适用范围 <span className="text-xs text-muted">必填</span>
-              <Input aria-label="适用范围" required placeholder="写明适用对象和例外情况" value={draft.impact} onChange={(e) => update({ impact: e.target.value })} />
+              {translate('适用范围')} <span className="text-xs text-muted">{translate('必填')}</span>
+              <Input aria-label={translate('适用范围')} required placeholder={translate('写明适用对象和例外情况')} value={draft.impact} onChange={(e) => update({ impact: e.target.value })} />
             </label>
             <label className="block">
-              研发建议 <span className="text-xs text-muted">选填</span>
+              {translate('研发建议')} <span className="text-xs text-muted">{translate('选填')}</span>
               <Textarea
-                aria-label="研发建议"
+                aria-label={translate('研发建议')}
                 rows={2}
                 value={draft.suggestion}
                 onChange={(e) => update({ suggestion: e.target.value })}
@@ -233,11 +234,11 @@ export function QuoteDialog({
               <Clause text={root.acceptance} value={draft.clause} onChange={(clause) => update({ clause })} />
             )}
             <p className="text-xs text-muted">
-              {cloud ? '提交后由指定的产品确认人答复。' : '本地记录，不会向其他人发送提醒。'}
+              {cloud ? translate('提交后由指定的产品确认人答复。') : translate('本地记录，不会向其他人发送提醒。')}
             </p>
             {current ? (
               <p className="text-xs text-muted">
-                已有进行中的确认。草稿保留在本页，完成当前交接后可再提交。
+                {translate('已有进行中的确认。草稿保留在本页，完成当前交接后可再提交。')}
                 <Button
                   size="xs"
                   onClick={() => {
@@ -248,13 +249,13 @@ export function QuoteDialog({
                     close()
                   }}
                 >
-                  查看当前交接
+                  {translate('查看当前交接')}
                 </Button>
               </p>
             ) : (
               changed && (
                 <Button size="sm" variant="outline" onClick={() => update({ base: planning.revision })}>
-                  工作区已更新，已核对并保留草稿
+                  {translate('工作区已更新，已核对并保留草稿')}
                 </Button>
               )
             )}
@@ -267,10 +268,10 @@ export function QuoteDialog({
         </DialogBody>
         <DialogFooter>
           <Button variant="ghost" disabled={busy} onClick={close}>
-            取消
+            {translate('取消')}
           </Button>
           <Button disabled={busy || !!blocked} isPending={busy} onClick={() => void submit()}>
-            提交给产品确认
+            {translate('提交给产品确认')}
             <ArrowRight />
           </Button>
         </DialogFooter>

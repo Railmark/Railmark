@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { primaryKey, usePlatform } from '../../../lib/platform'
 import { useLayoutEffect } from 'react'
 import type { FormEvent } from 'react'
@@ -15,9 +16,9 @@ import { Spinner } from '../../ui/spinner'
 export type RequirementEditTarget = 'request-title' | 'request-background' | 'request-projects'
 
 const editLabels = {
-  'request-title': '编辑需求属性',
-  'request-background': '编辑需求内容',
-  'request-projects': '编辑关联项目',
+  'request-title': t('编辑需求属性'),
+  'request-background': t('编辑需求内容'),
+  'request-projects': t('编辑关联项目'),
 }
 
 export function RequirementInlineForm({ target, editor, projects, requirements, versions, onCancel, onSaved }: {
@@ -81,8 +82,8 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
         {target === 'request-title' && <RequirementFields draft={draft} versions={versions} requirements={requirements} onChange={update} />}
         {target === 'request-title' && outside && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-warning">
-            计划日超出版本日期。保存可保留原日期，也可以改期。
-            <Button type="button" size="xs" variant="outline" onClick={() => update({ plannedDate: '' })}>清空计划日</Button>
+            {t('计划日超出版本日期。保存可保留原日期，也可以改期。')}
+            <Button type="button" size="xs" variant="outline" onClick={() => update({ plannedDate: '' })}>{t('清空计划日')}</Button>
           </div>
         )}
         {target === 'request-background' && <RequirementContentFields draft={draft} onChange={update} />}
@@ -92,17 +93,17 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
       </FieldSet>
       {stale && (
         <div className="space-y-2 text-xs">
-          <p>需求已更新。请核对最新内容后再保存。</p>
+          <p>{t('需求已更新。请核对最新内容后再保存。')}</p>
           <RequirementConflict before={initial.draft} links={initial.links} current={current} />
-          <Button type="button" size="xs" variant="outline" disabled={busy} onClick={rebase}>保留我的修改，合并最新内容</Button>
+          <Button type="button" size="xs" variant="outline" disabled={busy} onClick={rebase}>{t('保留我的修改，合并最新内容')}</Button>
         </div>
       )}
       {!stale && <RequirementSaveError message={error} />}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>取消</Button>
+        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>{t('取消')}</Button>
         <Button type="submit" size="sm" disabled={busy || !dirty || stale} aria-keyshortcuts={submitKeys}>
           {busy && <Spinner aria-hidden="true" />}
-          {busy ? '保存中…' : '保存需求'}
+          {busy ? t('保存中…') : t('保存需求')}
         </Button>
       </div>
     </form>

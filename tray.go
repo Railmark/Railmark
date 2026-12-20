@@ -56,17 +56,17 @@ func showMainWindow(win *mygo.Window) {
 // and 「新建需求」. The menu is not attached up front, because on macOS an
 // attached menu would take over the left click.
 func setupTray(win *mygo.Window, service *Desk) {
-	openVersion := &mygo.MenuItem{Label: "打开当前版本", Click: func(*mygo.MenuItem, *mygo.Window) {
+	openVersion := &mygo.MenuItem{Label: desktopText("打开当前版本", "Open current version"), Click: func(*mygo.MenuItem, *mygo.Window) {
 		showMainWindow(win)
 		_ = TrayAction.Emit(win, trayOpenCurrentVersion)
 	}}
-	newRequirement := &mygo.MenuItem{Label: "新建需求", Click: func(*mygo.MenuItem, *mygo.Window) {
+	newRequirement := &mygo.MenuItem{Label: desktopText("新建需求", "New issue"), Click: func(*mygo.MenuItem, *mygo.Window) {
 		showMainWindow(win)
 		_ = TrayAction.Emit(win, trayNewRequirement)
 	}}
 	items := []*mygo.MenuItem{openVersion, newRequirement}
 	if windowsDesktop {
-		items = append(items, &mygo.MenuItem{Label: "退出 Railmark", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }})
+		items = append(items, &mygo.MenuItem{Label: desktopText("退出 Railmark", "Quit Railmark"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }})
 	}
 	menu := mygo.NewMenu(items)
 

@@ -7,10 +7,24 @@ import (
 	"path/filepath"
 
 	"github.com/egoist/mygo"
+	_ "github.com/egoist/mygo/locales/zh-Hans"
+	_ "github.com/egoist/mygo/locales/zh-Hant"
 
 	"railmark/internal/automation"
 	"railmark/internal/instance"
 )
+
+var desktopLanguages = []string{"en", "zh-Hans", "zh-Hant"}
+
+// Snapshot the language after MyGo starts its event loop, just like the WebView.
+var desktopLanguage string
+
+func desktopText(zh, en string) string {
+	if desktopLanguage == "zh-Hans" || desktopLanguage == "zh-Hant" {
+		return zh
+	}
+	return en
+}
 
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--railmark-automation-files" {
@@ -19,6 +33,7 @@ func main() {
 		}
 		return
 	}
+	mygo.App.SetLanguages(desktopLanguages...)
 	service := &Desk{}
 	generate := filepath.Base(os.Getenv("MYGO_GENERATE"))
 	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts" && generate != "mygo-git.ts") {
@@ -52,9 +67,10 @@ func main() {
 		}
 	}
 	mygo.App.WhenReady(func() {
+		desktopLanguage = mygo.App.Locale()
 		if windowsDesktop {
 			if lockErr != nil || lock == nil {
-				startupFailure(fmt.Sprintf("无法独占本地资料，请检查目录权限或正在运行的实例。%v", lockErr))
+				startupFailure(fmt.Sprintf(desktopText("无法独占本地资料，请检查目录权限或正在运行的实例。%v", "Cannot lock local data. Check folder permissions and running instances. %v"), lockErr))
 				return
 			}
 			if issue := webViewIssue("windows", mygo.WebViewAvailable()); issue != "" {
@@ -65,7 +81,7 @@ func main() {
 		if !windowsDesktop {
 			data, err := desktopData()
 			if err != nil {
-				startupFailure(fmt.Sprintf("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", err))
+				startupFailure(fmt.Sprintf(desktopText("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", "Cannot open Railmark data: %v. Keep the database and check disk space and folder permissions."), err))
 				return
 			}
 			service.spaces.dir = data

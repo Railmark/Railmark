@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Requirement } from '../../../lib/mygo'
@@ -10,7 +11,7 @@ export function RequirementDeleteButton({ requirement }: { requirement: Requirem
 
   return (
     <>
-      <ProjectIconAction ref={trigger} label="删除需求" tooltipSide="bottom" className="text-muted-foreground"
+      <ProjectIconAction ref={trigger} label={t('删除需求')} tooltipSide="bottom" className="text-muted-foreground"
         onClick={() => setDeleting(true)}>
         <Trash2 aria-hidden="true" />
       </ProjectIconAction>

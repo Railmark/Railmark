@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import { Box, Pin, Plus } from 'lucide-react'
@@ -32,7 +33,7 @@ export function useSidebarActivity(active: boolean, requirements: Requirement[])
 
   return useMemo(() => {
     if (!active) return
-    const days = Array.from({ length: 7 }, (_, day) => format(addDays(today, day - 6), 'M月d日'))
+    const days = Array.from({ length: 7 }, (_, day) => format(addDays(today, day - 6), t('M月d日')))
     const hours = Array<number>(24 * days.length).fill(0)
     const pending = new Map<string, number[]>()
     const now = Date.now()
@@ -59,15 +60,15 @@ export function ActivityHeatmap({ activity }: { activity: NonNullable<ReturnType
   const [hover, setHover] = useState<number>()
   const peak = Math.max(...hours, 1)
   const active = hover ?? hours.lastIndexOf(peak)
-  const hourLabel = (i: number) => `${days[Math.floor(i / 24)]} ${i % 24} 时 · ${hours[i]} 条`
-  const label = `${days[0]}至${days[6]}，按本地时间统计 ${total} 条主需求的最后更新时间`
+  const hourLabel = (i: number) => t('{0} {1} 时 · {2} 条', days[Math.floor(i / 24)], i % 24, hours[i])
+  const label = t('{0}至{1}，按本地时间统计 {2} 条主需求的最后更新时间', days[0], days[6], total)
   return (
     <section aria-label={label} className={styles.card}>
       <div className={styles.caption}>
         <span className="size-1.5 rounded-full bg-accent-soft-foreground" />
-        需求最后更新<small>近 7 天</small>
+        {t('需求最后更新')}<small>{t('近 7 天')}</small>
       </div>
-      <div className={styles.score}><strong>{total}</strong><small>条主需求</small></div>
+      <div className={styles.score}><strong>{total}</strong><small>{t('条主需求')}</small></div>
       <div className={styles.heat} role="img" aria-label={label} onPointerLeave={() => setHover(undefined)}>
         {hours.map((value, index) => (
           <span key={index} onPointerEnter={() => setHover(index)}
@@ -78,7 +79,7 @@ export function ActivityHeatmap({ activity }: { activity: NonNullable<ReturnType
         {['00', '06', '12', '18', '23'].map(hour => <span key={hour}>{hour}</span>)}
       </div>
       <div className="flex justify-between text-[11px] text-muted">
-        {active >= 0 ? <><span>{hover == null ? '最集中时段' : '所选时段'}</span><span>{hourLabel(active)}</span></> : '近七天暂无更新'}
+        {active >= 0 ? <><span>{hover == null ? t('最集中时段') : t('所选时段')}</span><span>{hourLabel(active)}</span></> : t('近七天暂无更新')}
       </div>
     </section>
   )
@@ -93,7 +94,7 @@ export function VersionProgress({ version, requirements, onOpen, onCreate }: {
   if (!version) {
     return (
       <Button type="button" variant="ghost" className={styles.card} onClick={onCreate}>
-        <span className={styles.caption}>暂无进行中版本<small className="flex items-center gap-1"><Plus />新建版本</small></span>
+        <span className={styles.caption}>{t('暂无进行中版本')}<small className="flex items-center gap-1"><Plus />{t('新建版本')}</small></span>
       </Button>
     )
   }
@@ -102,15 +103,15 @@ export function VersionProgress({ version, requirements, onOpen, onCreate }: {
   const Icon = version.pinned ? Pin : Box
   return (
     <Button variant="ghost" type="button" className={styles.card} onClick={() => onOpen(version.id)}
-      aria-label={`${version.pinned ? '置顶' : '进行中'}版本 ${version.name}，${total} 条主需求已完成 ${done} 条`}>
+      aria-label={t('{0}版本 {1}，{2} 条主需求已完成 {3} 条', version.pinned ? t('置顶') : t('进行中'), version.name, total, done)}>
       <span className={styles.caption}>
         <Icon aria-hidden="true" className="text-accent-soft-foreground" />
         <span className="truncate" title={version.name}>{version.name}</span>
-        <small>{version.releaseDate && '计划 '}{dateLabel(version.releaseDate)}</small>
+        <small>{version.releaseDate && t('计划 ')}{dateLabel(version.releaseDate)}</small>
       </span>
       <span className={styles.score}>
         <strong>{done}</strong>
-        <span>/ {total} 已完成</span>
+        <span>/ {total} {t('已完成')}</span>
         <small className="font-mono">{total ? `${(progress * 100).toFixed(1)}%` : '—'}</small>
       </span>
       <span className={styles.meter} aria-hidden="true">
@@ -120,7 +121,7 @@ export function VersionProgress({ version, requirements, onOpen, onCreate }: {
   )
 }
 
-export function WorkspaceIdentity({ count }: { count: number }) {
+export function WorkspaceIdentity({ count }: { count?: number }) {
   const team = useTeamStore(state => state.teams.find(t => t.id === state.activeTeamId) ?? state.teams[0])
   const actors = useTeamStore(state => state.actors)
   const members = actors.filter(actor => actor.kind === 'human')
@@ -129,8 +130,8 @@ export function WorkspaceIdentity({ count }: { count: number }) {
       <div className={styles.cover} aria-hidden="true"><SidebarCover /></div>
       <div className="flex items-center gap-1 px-1 pt-2">
         <div className="grid min-w-0 flex-1 gap-0.5">
-          <strong className="truncate font-semibold" title={team?.name}>{team?.name ?? '个人研发空间'}</strong>
-          <span className="text-[11px] text-muted">{count} 个项目 · {members.length} 位成员</span>
+          <strong className="truncate font-semibold" title={team?.name}>{team?.name ?? t('个人研发空间')}</strong>
+          <span className="text-[11px] text-muted">{count !== undefined && <>{t('{0} 个项目', count)} · </>} {t('{0} 位成员', members.length)}</span>
         </div>
         <div className="flex shrink-0 -space-x-1.5 ps-1">
           {members.slice(0, 3).map((member, index) => (

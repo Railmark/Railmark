@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Project, Requirement, Version } from '../../lib/mygo'
@@ -48,18 +49,18 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
   }
 
   return (
-    <EditorSheet wide initialFocus="request-title" title={importing ? 'AI 解析文档' : '新建需求'}
+    <EditorSheet wide initialFocus="request-title" title={importing ? t('AI 解析文档') : t('新建需求')}
       headerAction={importing ? (
         <Button type="button" variant="ghost" size="sm" onClick={showForm}>
-          <ArrowLeft aria-hidden="true" />返回表单
+          <ArrowLeft aria-hidden="true" />{t('返回表单')}
         </Button>
       ) : isLocalGitAvailable() && (
         <Button ref={entryAction} type="button" variant="outline" size="sm" disabled={busy}
           onClick={() => setView('import')}>
-          <Sparkles aria-hidden="true" />AI 解析文档
+          <Sparkles aria-hidden="true" />{t('AI 解析文档')}
         </Button>
       )}
-      submitLabel="创建需求" busy={busy} dirty={dirty} error={error} onClose={onClose}
+      submitLabel={t('创建需求')} busy={busy} dirty={dirty} error={error} onClose={onClose}
       footerActions={importing ? <div ref={setImportFooter} className="contents" /> : undefined}
       submitDisabled={importing || !draft.title.trim()} onBack={importing ? showForm : undefined}
       onSubmit={async event => {
@@ -71,7 +72,7 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
         {imported && (
           <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
             <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-            <span>已应用草稿。</span>
+            <span>{t('已应用草稿。')}</span>
           </p>
         )}
         <RequirementFields draft={draft} versions={versions} requirements={requirements} onChange={update}>
@@ -84,7 +85,7 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
         <RequirementExtraFields key={imported ? 'imported' : 'manual'} draft={draft} onChange={update} />
       </fieldset>
       {view !== 'initial' && <div ref={importPane} hidden={!importing} tabIndex={-1} role="group"
-        aria-label="文档导入" className="outline-none">
+        aria-label={t('文档导入')} className="outline-none">
         <DocumentImport current={draft} footer={importing ? importFooter : null} onOpenSettings={onBrowserSettings} onApply={fields => {
           update(fields)
           setImported(true)

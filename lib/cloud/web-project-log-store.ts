@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { sharedRemote } from './git-remote'
 import type { LogEntry, Workspace } from '../mygo'
 import type { ProjectSettingsInput } from '../mygo-tracker'
@@ -7,7 +8,7 @@ import type { CreateCloudProjectInput } from './workspace-project-repository'
 export function createWebProject(input: CreateCloudProjectInput): number {
   const snap = readWebSnapshot()
   const cleanName = input.name.trim()
-  if (!cleanName) throw new Error('请输入项目显示名')
+  if (!cleanName) throw new Error(t('请输入项目显示名'))
   const id = snap.nextId++
   const remote = sharedRemote(input.remote)
   snap.projects.push({
@@ -18,7 +19,7 @@ export function createWebProject(input: CreateCloudProjectInput): number {
     defaultBaseBranch: input.defaultBaseBranch ?? '',
     branchPrefix: input.branchPrefix ?? '',
     verifyCommand: input.verifyCommand ?? '',
-    directories: [{ id: 0, projectId: id, path: remote || '云端仓库', remote }],
+    directories: [{ id: 0, projectId: id, path: remote || t('云端仓库'), remote }],
   })
   writeWebSnapshot(snap)
   return id
@@ -27,7 +28,7 @@ export function createWebProject(input: CreateCloudProjectInput): number {
 export function saveWebProjectSettings(id: number, input: ProjectSettingsInput): void {
   const snap = readWebSnapshot()
   const cleanName = input.name.trim()
-  if (!cleanName) throw new Error('请输入项目显示名')
+  if (!cleanName) throw new Error(t('请输入项目显示名'))
   snap.projects = snap.projects.map(p => p.id === id ? {
     ...p,
     name: cleanName,

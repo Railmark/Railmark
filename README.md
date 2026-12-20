@@ -4,6 +4,8 @@ English | [简体中文](./README.zh-CN.md)
 
 Railmark is a **desktop release, requirement, and Git workbench for macOS** with a **Windows x64 candidate build** (Go + MyGo + SQLite) paired with an **optional cloud team & multi-Bot control plane** (Next.js static export + Vercel + Supabase). It focuses on release planning, requirement delivery, local Git branch verification, and local CLI Bot orchestration—deliberately omitting chat rooms and wikis.
 
+Railmark selects English or Simplified Chinese at launch using the system language list on desktop and browser preferences on the web. Other languages fall back to English. Restart the desktop app or refresh the page after changing your preferences. Saved workspace content keeps its original language.
+
 ---
 
 ## Core Features

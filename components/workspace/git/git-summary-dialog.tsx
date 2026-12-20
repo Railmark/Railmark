@@ -1,5 +1,7 @@
 'use client'
 
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
@@ -12,7 +14,6 @@ import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
 import { ScrollArea } from '../../ui/scroll-area'
-import { Spinner } from '../../ui/spinner'
 
 export function GitSummaryDialog({ requirementId, onClose }: {
   requirementId: number
@@ -41,7 +42,7 @@ export function GitSummaryDialog({ requirementId, onClose }: {
     let active = true
     setError('')
     setSummary(undefined)
-    if(!isLocalGitAvailable()){setError('仅桌面本地需求支持 Git 摘要');return}
+    if(!isLocalGitAvailable()){setError(t('仅桌面本地需求支持 Git 摘要'));return}
     Tracker.buildRequirementSummary(requirementId).then(result => {
       if (active) setSummary(result)
     }).catch(problem => {
@@ -65,20 +66,18 @@ export function GitSummaryDialog({ requirementId, onClose }: {
     <Dialog open onOpenChange={open => { if (!open) onClose() }}>
       <DialogContent size="lg" scroll="inside">
         <DialogHeader>
-          <DialogTitle>提测 / MR 变更摘要</DialogTitle>
-          <DialogDescription>汇总需求信息、子任务进度及各仓库相对目标分支的提交与变更统计</DialogDescription>
+          <DialogTitle>{t('提测 / MR 变更摘要')}</DialogTitle>
+          <DialogDescription>{t('汇总需求信息、子任务进度及各仓库相对目标分支的提交与变更统计')}</DialogDescription>
         </DialogHeader>
         <DialogBody>
           {error && (
             <div className="space-y-2">
               <ErrorLine message={error} />
-              <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(v => v + 1)}>重试</Button>
+              <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(v => v + 1)}>{t('重试')}</Button>
             </div>
           )}
           {!summary && !error && (
-            <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted">
-              <Spinner aria-hidden="true" />正在汇总提交与差异统计…
-            </p>
+            <ContentSkeleton rows={8} label={t('正在汇总提交与差异统计…')} />
           )}
           {summary && (
             <div className="space-y-2.5">
@@ -93,7 +92,7 @@ export function GitSummaryDialog({ requirementId, onClose }: {
                     <Button key={link.url} type="button" size="xs" variant="outline"
                       onClick={() => void Desk.openLink(link.url).catch(problem => setError(readableError(problem)))}>
                       <ExternalLink aria-hidden="true" />
-                      {prLinks.length === 1 ? `打开 ${link.hostLabel}` : `${link.name} · ${link.hostLabel}`}
+                      {prLinks.length === 1 ? t('打开 {0}', link.hostLabel) : `${link.name} · ${link.hostLabel}`}
                     </Button>
                   ))}
                 </div>
@@ -102,10 +101,10 @@ export function GitSummaryDialog({ requirementId, onClose }: {
           )}
         </DialogBody>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>关闭</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t('关闭')}</Button>
           <Button type="button" disabled={!summary?.markdown} onClick={() => void copyMarkdown()}>
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? '已复制' : '复制 Markdown'}
+            {copied ? t('已复制') : t('复制 Markdown')}
           </Button>
         </DialogFooter>
       </DialogContent>

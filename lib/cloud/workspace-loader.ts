@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import type { Delivery, Project, Workspace } from '../mygo'
 import { resolveCloudLocalBindings } from './local-git-bridge'
 import { getSupabase } from './supabase-client'
@@ -50,7 +51,7 @@ export async function loadCloudWorkspace(teamId: number): Promise<Workspace> {
   if (error) throw error
   if (!data) {
     await useTeamStore.getState().bootstrap()
-    throw new Error('没有团队访问权限')
+    throw new Error(t('没有团队访问权限'))
   }
   const snap = data as Snapshot
   const projectRows = snap.projects

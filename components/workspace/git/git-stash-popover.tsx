@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { useReview } from './review-context'
 import { applyGit } from '../../../lib/git-operations'
 import { ArchiveRestore, RotateCcw } from 'lucide-react'
@@ -43,7 +45,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
     try {
       await applyGit(review,'pop',entry.ref)
       setOpen(false)
-      onSuccess(`已恢复暂存 ${entry.ref}`)
+      onSuccess(t('已恢复暂存 {0}', entry.ref))
       onMutated()
     } catch (problem) {
       const msg = readableError(problem)
@@ -60,20 +62,18 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
       <PopoverTrigger asChild>
         <Button type="button" size="xs" variant="ghost" disabled={disabled}>
           <ArchiveRestore aria-hidden="true" />
-          暂存记录 <span className="tabular-nums">({stashCount})</span>
+          {t('暂存记录')} <span className="tabular-nums">({stashCount})</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} className="w-80 max-w-[calc(100vw-1.5rem)]">
         <div className="space-y-2 text-xs">
-          <PopoverTitle className="text-xs font-medium">工作区暂存列表</PopoverTitle>
+          <PopoverTitle className="text-xs font-medium">{t('工作区暂存列表')}</PopoverTitle>
           <ErrorLine message={loadError} />
           {!entries && !loadError && (
-            <p role="status" className="flex items-center gap-1.5 py-2 text-muted-foreground">
-              <Spinner aria-hidden="true" />正在读取暂存记录…
-            </p>
+            <ContentSkeleton rows={3} label={t('正在读取暂存记录…')} />
           )}
           {entries && entries.length === 0 && (
-            <p className="py-1 text-muted-foreground">当前没有暂存记录</p>
+            <p className="py-1 text-muted-foreground">{t('当前没有暂存记录')}</p>
           )}
           {entries && entries.length > 0 && (
             <ul className="max-h-56 divide-y divide-border/70 overflow-auto">
@@ -89,7 +89,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
                   <Button type="button" size="xs" variant="outline" disabled={Boolean(popping)}
                     onClick={() => void restore(entry)}>
                     {popping === entry.ref ? <Spinner aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
-                    恢复
+                    {t('恢复')}
                   </Button>
                 </li>
               ))}

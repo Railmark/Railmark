@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { LocalTeamSnapshot } from './local-team-store'
 import type { Profiles } from '../planning/roster'
 
@@ -19,9 +20,9 @@ export function desktopProfile() {
 
 export async function startProfile(action: 'create' | 'recover' | 'repair' | 'open', input: string) {
   const saved = JSON.parse(await (await desk()).startProfile(action, input)) as LocalTeamSnapshot
-  if (!saved.profile || !saved.teams.every(t => t.spaceKey)) throw new Error('本地资料缺少工作区身份')
+  if (!saved.profile || !saved.teams.every(t => t.spaceKey)) throw new Error(t('本地资料缺少工作区身份'))
   try { window.localStorage.setItem(profileKey, saved.profile) } catch (e) {
-    console.warn('无法保存桌面资料选择，下次启动时请重新选择', e)
+    console.warn(t('无法保存桌面资料选择，下次启动时请重新选择'), e)
   }
   snapshot = saved
 }
@@ -30,11 +31,11 @@ export async function startProfile(action: 'create' | 'recover' | 'repair' | 'op
 // Profiles for human members are applied separately by the planning transaction.
 export async function commitLocal(snap: LocalTeamSnapshot) {
   if (!snapshot) return snap
-  if (snap.profile !== snapshot.profile || snap.revision !== snapshot.revision) throw new Error('本地名册已变化，请刷新')
+  if (snap.profile !== snapshot.profile || snap.revision !== snapshot.revision) throw new Error(t('本地名册已变化，请刷新'))
   const previous = snapshot
   const saved = JSON.parse(await (await desk()).saveProfile(JSON.stringify(snap))) as LocalTeamSnapshot
   if (previous !== snapshot || saved.profile !== snap.profile || saved.revision !== snap.revision! + 1)
-    throw new Error('本地名册已变化，请刷新')
+    throw new Error(t('本地名册已变化，请刷新'))
   snapshot = saved
   return saved
 }
@@ -54,7 +55,7 @@ export function openDesktopSpace(id: number, check: () => void) {
 
 export function profileHint(key: string) {
   try { return localStorage.getItem(key) } catch (e) {
-    console.warn('无法读取本地资料选择', e)
+    console.warn(t('无法读取本地资料选择'), e)
     return null
   }
 }
@@ -62,7 +63,7 @@ export function profileHint(key: string) {
 let selecting = Promise.resolve()
 export function rememberSpace(id: number) {
   const next = selecting.then(() => {
-    if (!snapshot) throw Error('请先选择本地资料')
+    if (!snapshot) throw Error(t('请先选择本地资料'))
     return commitLocal({ ...snapshot, activeTeamId: id })
   })
   selecting = next.then(() => {}, () => {})

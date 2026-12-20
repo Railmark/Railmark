@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { useRef, useState } from 'react'
 import type { Version } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
@@ -47,18 +48,18 @@ export function DeleteVersionDialog({ version, onClose, restoreFocus }: {
         onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
         className="sm:max-w-sm">
         <DialogHeader className="min-w-0 text-left">
-          <DialogTitle className="wrap-anywhere">删除版本「{version.name}」？</DialogTitle>
+          <DialogTitle className="wrap-anywhere">{t('删除版本「{0}」？', version.name)}</DialogTitle>
           <DialogDescription className="space-y-1">
-            <span className="block">{count > 0 ? `请先将 ${count} 条需求移回需求池或其他版本。` : '该版本没有关联需求。'}</span>
-            <span className="block">{blocked ? '仅可删除没有目标、人员和需求的进行中版本。' : '本地项目和 Git 分支会保留。删除后无法撤销。'}</span>
+            <span className="block">{count > 0 ? t('请先将 {0} 条需求移回需求池或其他版本。', count) : t('该版本没有关联需求。')}</span>
+            <span className="block">{blocked ? t('仅可删除没有目标、人员和需求的进行中版本。') : t('本地项目和 Git 分支会保留。删除后无法撤销。')}</span>
           </DialogDescription>
         </DialogHeader>
         <ErrorLine message={error} />
         <DialogFooter className="flex-row justify-end">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
           <Button type="button" variant="destructive" disabled={busy || !exists || blocked} onClick={() => void remove()}>
             {busy && <Spinner aria-hidden="true" />}
-            {busy ? '正在删除…' : '删除版本'}
+            {busy ? t('正在删除…') : t('删除版本')}
           </Button>
         </DialogFooter>
       </DialogContent>

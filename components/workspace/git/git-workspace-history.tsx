@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { GitGraph } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
@@ -25,7 +26,7 @@ export function GitWorkspaceHistory({ directoryId, panel, dirtyCount }: {
   const worktree = !panel.branch && tab === 'worktree'
   const comparison = panel.groups.length > 1 ? panel.groups[0] : undefined
   const current = panel.groups.at(-1)!
-  const label = panel.branch ? '所选分支' : '当前分支'
+  const label = panel.branch ? t('所选分支') : t('当前分支')
   const base = panel.mergeTarget?.remote && panel.mergeTarget.name === 'origin/' + panel.base
     ? panel.mergeTarget.name : panel.base
   const selected = range === 'extra' && comparison ? comparison : current
@@ -36,10 +37,10 @@ export function GitWorkspaceHistory({ directoryId, panel, dirtyCount }: {
   return <>
     <div className={styles.tabsBar}>
       <Tabs variant="secondary" value={tab} onValueChange={setTab}>
-        <TabsList aria-label="提交与工作区视图" className={styles.tabs}>
-          <TabsTrigger value="history"><GitGraph size={14} aria-hidden />提交历史</TabsTrigger>
+        <TabsList aria-label={t('提交与工作区视图')} className={styles.tabs}>
+          <TabsTrigger value="history"><GitGraph size={14} aria-hidden />{t('提交历史')}</TabsTrigger>
           {!panel.branch && (
-            <TabsTrigger value="worktree">未提交改动
+            <TabsTrigger value="worktree">{t('未提交改动')}
               <span className={dirtyCount ? 'text-warning-soft-foreground' : 'text-muted'}>{dirtyCount}</span>
             </TabsTrigger>
           )}
@@ -48,15 +49,15 @@ export function GitWorkspaceHistory({ directoryId, panel, dirtyCount }: {
       {comparison && !worktree && (
         <div className={styles.range}>
           {comparison.commits && <span className="truncate" title={comparison.title}>
-            比 {base} 多 {comparison.commits.length}{comparison.more ? '+' : ''} 个提交
+            {t('比')} {base} {t('多')} {comparison.commits.length}{comparison.more ? '+' : ''} {t('个提交')}
           </span>}
-          <Select aria-label="提交范围" value={range} onValueChange={setRange}>
+          <Select aria-label={t('提交范围')} value={range} onValueChange={setRange}>
             <SelectTrigger className={styles.selector}>
-              <SelectValue className="text-xs">{range === 'extra' ? '相对基准' : label}</SelectValue>
+              <SelectValue className="text-xs">{range === 'extra' ? t('相对基准') : label}</SelectValue>
             </SelectTrigger>
             <SelectContent align="end" className="w-44">
               <SelectItem value="all" textValue={label}>{label}</SelectItem>
-              <SelectItem value="extra" textValue="相对基准">相对基准</SelectItem>
+              <SelectItem value="extra" textValue={t('相对基准')}>{t('相对基准')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -125,9 +126,9 @@ function HistoryRows({ panel, directoryId, group, worktree, head, base, baseHash
           </GitScrollArea>
         </ResizablePanel>
         {hasDetail && <>
-          <ResizableHandle aria-label="调整差异预览高度" className="hover:bg-focus" />
+          <ResizableHandle aria-label={t('调整差异预览高度')} className="hover:bg-focus" />
           <ResizablePanel id="project-git-preview" minSize="9rem" style={{ overflow: 'hidden' }}>
-            <div ref={details} role="region" aria-label={file ? '工作区文件差异' : '选中提交的详情'} tabIndex={-1}
+            <div ref={details} role="region" aria-label={file ? t('工作区文件差异') : t('选中提交的详情')} tabIndex={-1}
               className="h-full min-h-0 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring">
               {file ? <GitWorktreeDiffPane key={file.path} file={file} directoryId={directoryId} refreshKey={refreshKey} onClose={close} /> :
                 commit && <GitCommitDetails key={commit.fullHash} commit={commit} directoryId={directoryId} branchLabel={branchLabel}

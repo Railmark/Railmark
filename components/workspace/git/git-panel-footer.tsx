@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { usePlatform } from '../../../lib/platform'
 import { FolderGit2, FolderOpen, GitBranch, Maximize2, Minimize2, RefreshCw, X } from 'lucide-react'
 import type { Ref } from 'react'
@@ -28,30 +29,30 @@ export function GitPanelFooter({ heading, name, path, status, loading, busy, max
       }}>
       <div className="flex min-w-0 items-center gap-2 text-xs">
         <h2 id="git-panel-title" ref={heading} tabIndex={-1} className="flex min-w-0 items-center gap-1.5 font-medium outline-none"
-          title={path} aria-label={`Git 面板，${name}`}>
+          title={path} aria-label={t('Git 面板，{0}', name)}>
           <GitBranch aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
           <span className="truncate">Git · {name}</span>
         </h2>
         {status && <span aria-hidden="true" className="text-muted/60">·</span>}
         <span role="status" className="min-w-0 truncate text-muted-foreground" title={status || undefined}>{status}</span>
       </div>
-      <div role="group" aria-label="Git 面板操作" className="flex shrink-0 items-center gap-0.5">
+      <div role="group" aria-label={t('Git 面板操作')} className="flex shrink-0 items-center gap-0.5">
         {onProject && (
-          <ProjectIconAction id="git-view-project" label="查看项目" size="icon-xs" onClick={onProject}>
+          <ProjectIconAction id="git-view-project" label={t('查看项目')} size="icon-xs" onClick={onProject}>
             <FolderGit2 aria-hidden="true" />
           </ProjectIconAction>
         )}
-        <ProjectIconAction label="刷新 Git" size="icon-xs" onClick={onRefresh} disabled={loading || busy}>
+        <ProjectIconAction label={t('刷新 Git')} size="icon-xs" onClick={onRefresh} disabled={loading || busy}>
           <RefreshCw aria-hidden="true" className={cn(loading && 'motion-safe:animate-spin')} />
         </ProjectIconAction>
         <ProjectIconAction label={openFolder} size="icon-xs" onClick={onDirectory}>
           <FolderOpen aria-hidden="true" />
         </ProjectIconAction>
         <div className="ms-1 flex items-center gap-0.5 border-s ps-1">
-          <ProjectIconAction label={maximized ? '还原 Git 面板' : '最大化 Git 面板'} size="icon-xs" onClick={onMaximize}>
+          <ProjectIconAction label={maximized ? t('还原 Git 面板') : t('最大化 Git 面板')} size="icon-xs" onClick={onMaximize}>
             {maximized ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
           </ProjectIconAction>
-          <ProjectIconAction label="关闭 Git 面板" size="icon-xs" onClick={onClose}>
+          <ProjectIconAction label={t('关闭 Git 面板')} size="icon-xs" onClick={onClose}>
             <X aria-hidden="true" />
           </ProjectIconAction>
         </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ArrowLeft, CalendarDays, Plus, Sparkles, SquarePen } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -74,14 +75,14 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
       onCreated(id, refreshed)
     }
   }
-  return <section className={styles.panel} aria-label="新建需求" hidden={!visible} aria-busy={pending}>
+  return <section className={styles.panel} aria-label={t('新建需求')} hidden={!visible} aria-busy={pending}>
     <header className={styles.bar}>
-      <SquarePen size={14} aria-hidden /><h2 className="me-auto">{importing ? '解析文档' : '新建需求'}</h2>
+      <SquarePen size={14} aria-hidden /><h2 className="me-auto">{importing ? t('解析文档') : t('新建需求')}</h2>
       {isLocalGitAvailable() && <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={() => setImporting(!importing)}>
-        {importing ? <><ArrowLeft aria-hidden />返回表单</> : <><Sparkles aria-hidden />AI 解析文档</>}</Button>}
-      <span className={styles.draftNote}>草稿仅保留在当前需求池</span>
+        {importing ? <><ArrowLeft aria-hidden />{t('返回表单')}</> : <><Sparkles aria-hidden />{t('AI 解析文档')}</>}</Button>}
+      <span className={styles.draftNote}>{t('草稿仅保留在当前需求池')}</span>
       <Button type="button" variant="ghost" size="xs" disabled={pending} className={styles.stash} onClick={onStash}>
-        <ArrowLeft aria-hidden />收起并保留草稿
+        <ArrowLeft aria-hidden />{t('收起并保留草稿')}
       </Button>
     </header>
     {importing ? <>
@@ -91,61 +92,61 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
     </> : <form className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => { e.preventDefault(); void create() }}>
       <div className={`${styles.body} rm-enter`}>
         <fieldset className="min-w-0" disabled={pending}>
-          <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label="需求标题"
-            value={draft.title} placeholder="填写需求标题" onChange={e => update({ title: e.target.value })} />
+          <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
+            value={draft.title} placeholder={t('填写需求标题')} onChange={e => update({ title: e.target.value })} />
           <div className={styles.tags}>
-            <OptionSelect label="需求状态" className={styles.choice} value={draft.state} onChange={state => update({ state })}
+            <OptionSelect label={t('需求状态')} className={styles.choice} value={draft.state} onChange={state => update({ state })}
               options={REQUIREMENT_STATES.map(s => ({ value: s.id, label: s.label }))} />
             {customLine ? <div className="flex items-center gap-1">
-              <Input aria-label="新业务线名称" className="h-7 w-36 text-xs" placeholder="新业务线名称" value={draft.direction}
+              <Input aria-label={t('新业务线名称')} className="h-7 w-36 text-xs" placeholder={t('新业务线名称')} value={draft.direction}
                 onChange={e => update({ direction: e.target.value, businessLineId: 0 })} />
               <Button type="button" size="xs" variant="ghost" onClick={() => {
                 update({ direction: '', businessLineId: 0 })
                 setCustomLine(false)
-              }}>改选已有</Button>
-            </div> : <OptionSelect label="业务线" className={styles.choice} value={String(draft.businessLineId || 0)}
-              options={[{ value: '0', label: '未归属业务线' }, ...lines.map(l => ({ value: String(l.id), label: l.name })),
-                ...(canCreateLine ? [{ value: 'create', label: '新建业务线…' }] : [])]}
+              }}>{t('改选已有')}</Button>
+            </div> : <OptionSelect label={t('业务线')} className={styles.choice} value={String(draft.businessLineId || 0)}
+              options={[{ value: '0', label: t('未归属业务线') }, ...lines.map(l => ({ value: String(l.id), label: l.name })),
+                ...(canCreateLine ? [{ value: 'create', label: t('新建业务线…') }] : [])]}
               onChange={id => {
                 setCustomLine(id === 'create')
                 update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' })
               }} />}
-            <OptionSelect label="需求类型" className={styles.choice} value={draft.category} onChange={category => update({ category })}
+            <OptionSelect label={t('需求类型')} className={styles.choice} value={draft.category} onChange={category => update({ category })}
               options={REQUIREMENT_CATEGORIES.slice(0, 2)} />
           </div>
           <div className={styles.facts}>
-            <div><span>经办人</span><ActorPicker value={draft.assignee} actorId={draft.assigneeActorId} squadId={draft.squadId}
+            <div><span>{t('经办人')}</span><ActorPicker value={draft.assignee} actorId={draft.assigneeActorId} squadId={draft.squadId}
               onChange={(assignee, assigneeActorId) => update({ assignee, assigneeActorId })} /></div>
-            <div><span>优先级</span><OptionSelect label="优先级" className={styles.choice} value={draft.priority}
+            <div><span>{t('优先级')}</span><OptionSelect label={t('优先级')} className={styles.choice} value={draft.priority}
               options={PRIORITIES.map(p => ({ value: p.id, label: p.label }))} onChange={priority => update({ priority })} /></div>
-            <div><label htmlFor="request-date">计划日</label>
+            <div><label htmlFor="request-date">{t('计划日')}</label>
               <div className={styles.dateBox}><input type="date" data-empty={!draft.plannedDate} id="request-date" value={draft.plannedDate || ''} className={styles.date}
                 onChange={e => { choose(undefined); update({ plannedDate: e.target.value }) }} />
-                <span aria-hidden><CalendarDays size={13} />未定日期</span></div></div>
-            <div><span>所属版本</span>
-              <OptionSelect label="所属版本" className={styles.choice} value={String(draft.versionId)} onChange={id => select(+id)}
-                options={[{ value: '0', label: '待排期' }, ...versions.map(v => ({ value: String(v.id), label: v.name }))]} /></div>
+                <span aria-hidden><CalendarDays size={13} />{t('未定日期')}</span></div></div>
+            <div><span>{t('所属版本')}</span>
+              <OptionSelect label={t('所属版本')} className={styles.choice} value={String(draft.versionId)} onChange={id => select(+id)}
+                options={[{ value: '0', label: t('待排期') }, ...versions.map(v => ({ value: String(v.id), label: v.name }))]} /></div>
           </div>
           <div className={styles.notes}>
-            <label>需求背景<Textarea rows={3} value={draft.background} placeholder="描述遇到的问题和使用场景"
+            <label>{t('需求背景')}<Textarea rows={3} value={draft.background} placeholder={t('描述遇到的问题和使用场景')}
               onChange={e => update({ background: e.target.value })} /></label>
-            <label>验收标准<Textarea rows={3} value={draft.acceptance} placeholder="写下可以验证的结果"
+            <label>{t('验收标准')}<Textarea rows={3} value={draft.acceptance} placeholder={t('写下可以验证的结果')}
               onChange={e => update({ acceptance: e.target.value })} /></label>
           </div>
           <Timeline versions={versions} plans={[draft.plannedDate || '']} value={draft.versionId} onChange={select} />
-          <DateConflict version={version} items={[{ key: '新需求', plannedDate: draft.plannedDate }]} method={method} choose={choose} />
+          <DateConflict version={version} items={[{ key: t('新需求'), plannedDate: draft.plannedDate }]} method={method} choose={choose} />
           <details className={styles.more} onInvalidCapture={e => { e.currentTarget.open = true }}>
-            <summary>更多属性、交接与关联项目</summary>
+            <summary>{t('更多属性、交接与关联项目')}</summary>
             <div className="grid gap-3 @md:grid-cols-2">
-              {hasSquads && <div className="col-span-full">归属小队 <SquadPicker value={draft.squadId} onChange={squadId => update({ squadId })} /></div>}
-              <HumanField id="pool-product" label="产品确认人" versionId={draft.versionId} value={draft.productActorId}
+              {hasSquads && <div className="col-span-full">{t('归属小队')} <SquadPicker value={draft.squadId} onChange={squadId => update({ squadId })} /></div>}
+              <HumanField id="pool-product" label={t('产品确认人')} versionId={draft.versionId} value={draft.productActorId}
                 preferred={lines.find(l => l.id === draft.businessLineId)?.ownerId} onChange={productActorId => update({ productActorId })} />
-              <HumanField id="pool-engineer" label="研发接收人" versionId={draft.versionId} value={draft.engineerId}
+              <HumanField id="pool-engineer" label={t('研发接收人')} versionId={draft.versionId} value={draft.engineerId}
                 preferred={draft.assigneeActorId} onChange={engineerId => update({ engineerId })} />
-              <Field id="pool-scope" label="交付范围"><Textarea id="pool-scope" value={draft.scope} onChange={e => update({ scope: e.target.value })} /></Field>
-              <Field id="pool-implementation" label="实现逻辑"><Textarea id="pool-implementation" value={draft.implementation}
+              <Field id="pool-scope" label={t('交付范围')}><Textarea id="pool-scope" value={draft.scope} onChange={e => update({ scope: e.target.value })} /></Field>
+              <Field id="pool-implementation" label={t('实现逻辑')}><Textarea id="pool-implementation" value={draft.implementation}
                 onChange={e => update({ implementation: e.target.value })} /></Field>
-              <Field id="pool-url" label="原始需求链接"><Input type="url" id="pool-url" value={draft.sourceUrl}
+              <Field id="pool-url" label={t('原始需求链接')}><Input type="url" id="pool-url" value={draft.sourceUrl}
                 onChange={e => update({ sourceUrl: e.target.value })} /></Field>
             </div>
             {(data.projects.length > 0 || isLocalGitAvailable()) && <ProjectFieldset projects={data.projects}
@@ -156,10 +157,10 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
       <footer className={styles.footer}>
         <ErrorLine message={error} />
         {invalid && !method ? <ConflictLink /> : <span className="me-auto text-muted" role="status">
-          {expired ? '目标版本不可用，请重新选择'
-          : !version ? '创建后进入待排期队列' : `移入 ${version.name} · ${date || '未定日期'}`}</span>}
-        <Button type="button" variant="ghost" size="xs" onClick={onCancel} disabled={pending}>放弃草稿</Button>
-        <Button type="submit" size="xs" isPending={pending} disabled={pending || blocked}><Plus aria-hidden />创建需求</Button>
+          {expired ? t('目标版本不可用，请重新选择')
+          : !version ? t('创建后进入待排期队列') : t('移入 {0} · {1}', version.name, date || t('未定日期'))}</span>}
+        <Button type="button" variant="ghost" size="xs" onClick={onCancel} disabled={pending}>{t('放弃草稿')}</Button>
+        <Button type="submit" size="xs" isPending={pending} disabled={pending || blocked}><Plus aria-hidden />{t('创建需求')}</Button>
       </footer>
     </form>}
   </section>

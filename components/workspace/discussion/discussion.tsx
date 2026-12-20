@@ -1,3 +1,4 @@
+import { t as translate, appLocale } from '../../../lib/i18n'
 import { ArrowUp, MessagesSquare, Reply, FileCheck2 } from 'lucide-react'
 import { useContext, useState } from 'react'
 import type { Requirement } from '../../../lib/mygo'
@@ -23,9 +24,9 @@ export function Jump({ thread }: { thread: Thread }) {
       onClick={() => thread.jump(thread.unread.at(-1)?.id)}
     >
       <MessagesSquare />
-      讨论 {thread.error ? '—' : thread.rows.length}
+      {translate('讨论')} {thread.error ? '—' : thread.rows.length}
       {!!thread.unread.length && (
-        <span className="rounded bg-accent px-1 text-xs text-accent-foreground">{thread.unread.length} 未读</span>
+        <span className="rounded bg-accent px-1 text-xs text-accent-foreground">{thread.unread.length} {translate('未读')}</span>
       )}
     </Button>
   )
@@ -53,7 +54,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
         const signed = q.answerState === 'confirmed' && !!q.answer
         const historical =
           event.revision !== history.at(-1)?.revision || event.snapshot !== snapshot || event.status === 'canceled'
-        const label = signed ? (historical ? '查看历史结论' : '查看正式结论') : '查看关联问题'
+        const label = signed ? (historical ? translate('查看历史结论') : translate('查看正式结论')) : translate('查看关联问题')
         group.set(q.id, { label, revision: event.revision })
         links.set(source.commentId, group)
       }
@@ -67,10 +68,10 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
     groups.get(key)!.push(row)
   }
   return (
-    <section id="discussion" tabIndex={-1} aria-label="讨论" className={styles.section}>
+    <section id="discussion" tabIndex={-1} aria-label={translate('讨论')} className={styles.section}>
       <div className="flex items-center gap-2 border-b border-separator pb-2">
         <MessagesSquare className="size-4 text-muted" />
-        <h2 className="text-sm font-semibold">讨论</h2>
+        <h2 className="text-sm font-semibold">{translate('讨论')}</h2>
         <span className="text-xs text-muted">{rows.length}</span>
         <Button
           type="button"
@@ -80,7 +81,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
           onClick={() => locate('requirement-detail-title')}
         >
           <ArrowUp />
-          回到需求
+          {translate('回到需求')}
         </Button>
       </div>
       {!!thread.related.length && (
@@ -90,21 +91,21 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
             aria-pressed={!thread.mine}
             onClick={() => thread.setMine(false)}
           >
-            全部
+            {translate('全部')}
           </button>
           <button
             className="py-2 aria-pressed:text-accent-soft-foreground"
             aria-pressed={thread.mine}
             onClick={() => thread.setMine(true)}
           >
-            与我相关
+            {translate('与我相关')}
           </button>
           {!!thread.unread.length && (
             <button
               className="ms-auto text-accent-soft-foreground"
               onClick={() => void refreshInbox(thread.unread.map((n) => n.id))}
             >
-              全部标为已读
+              {translate('全部标为已读')}
             </button>
           )}
         </div>
@@ -113,11 +114,11 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
         <p role="alert" className="text-xs text-danger">
           {error}{' '}
           <Button size="xs" onClick={retry}>
-            重新读取
+            {translate('重新读取')}
           </Button>
         </p>
       ) : (
-        !rows.length && <p className="py-4 text-sm text-muted">暂无评论</p>
+        !rows.length && <p className="py-4 text-sm text-muted">{translate('暂无评论')}</p>
       )}
       {[...groups.values()]
         .filter((group) => !thread.mine || group.some((r) => thread.related.some((n) => n.id === r.id)))
@@ -139,17 +140,17 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
                   <strong className="text-foreground">{row.authorName}</strong>
                   {!!row.authorId && <span>#{row.authorId}</span>}
                   <time dateTime={row.createdAt}>
-                    {new Date(row.createdAt).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' })}
+                    {new Date(row.createdAt).toLocaleString(appLocale, { dateStyle: 'short', timeStyle: 'short' })}
                   </time>
                   {thread.unread.some((n) => n.id === row.id) && (
                     <button className="text-accent-soft-foreground" onClick={() => thread.jump(row.id)}>
-                      ● 未读
+                      {translate('● 未读')}
                     </button>
                   )}
                 </div>
                 {parent && (
                   <button type="button" className={styles.quote} onClick={() => thread.jump(parent.id)}>
-                    回复 {parent.authorName} · {parent.body.slice(0, 90)}
+                    {translate('回复')} {parent.authorName} · {parent.body.slice(0, 90)}
                   </button>
                 )}
                 <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
@@ -164,7 +165,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
                       onClick={() => thread.respond(row.id)}
                     >
                       <Reply aria-hidden className="me-1 inline size-3" />
-                      回复
+                      {translate('回复')}
                     </button>
                   )}
                   {[...(links.get(row.id) ?? [])].map(([questionId, link]) => (
@@ -177,7 +178,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
                         open(root)
                       }}
                     >
-                      {link.label} · 第 {link.revision} 版
+                      {link.label} {translate('· 第')} {link.revision} {translate('版')}
                     </button>
                   ))}
                   {allowed && (
@@ -188,7 +189,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
                       onClick={() => quote(row.id)}
                     >
                       <FileCheck2 aria-hidden className="me-1 inline size-3" />
-                      {links.has(row.id) ? '另提问题' : '转为待确认事项'}
+                      {links.has(row.id) ? translate('另提问题') : translate('转为待确认事项')}
                     </button>
                   )}
                 </div>
@@ -198,7 +199,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
         })}
       {allowed && source && <QuoteDialog source={source} root={root} rows={rows} open={open} onClose={() => quote('')} />}
       {frozen ? (
-        <p className="py-3 text-xs text-muted">讨论已冻结，仍可查看历史评论。</p>
+        <p className="py-3 text-xs text-muted">{translate('讨论已冻结，仍可查看历史评论。')}</p>
       ) : (
         <Composer key={thread.reply} thread={thread} />
       )}

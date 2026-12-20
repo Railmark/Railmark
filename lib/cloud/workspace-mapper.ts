@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { displayRemote } from './git-remote'
 import type { Delivery, LogEntry, Project, Requirement, Version, Workspace } from '../mygo'
 import type { CloudLocalBinding, Resolution } from './git-resolution'
@@ -70,7 +71,7 @@ export function mapCloudProject(row: Record<string, unknown>, binding?: CloudLoc
     directories: [{
       id: binding ? binding.directory.id : 0,
       projectId: id,
-      path: binding ? binding.directory.path : (remote || '云端仓库'),
+      path: binding ? binding.directory.path : (remote || t('云端仓库')),
       remote: binding?.directory.remote || remote,
     }],
   }
@@ -87,8 +88,8 @@ export function mapCloudDelivery(
     directoryId: dir?.id ?? 0,
     bindingState: project?.gitBinding?.state,
     projectId,
-    projectName: project?.name ?? `项目 #${projectId}`,
-    path: dir?.path || '云端仓库',
+    projectName: project?.name ?? t('项目 #{0}', projectId),
+    path: dir?.path || t('云端仓库'),
     group: String(row.group_name ?? 'frontend'),
     state: String(row.state ?? 'todo'),
     branch: String(row.branch ?? ''),

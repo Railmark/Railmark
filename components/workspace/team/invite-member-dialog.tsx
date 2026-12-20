@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { Chip } from '@heroui/react/chip'
 import { Check, Copy, Link2, Plus, UserPlus } from 'lucide-react'
@@ -21,8 +22,8 @@ import { Spinner } from '../../ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
 
 const inviteRoleOptions = [
-  { value: 'member', label: '成员（日常拆解与协作）' },
-  { value: 'admin', label: '管理员（可配 Bot、团队与编排流）' },
+  { value: 'member', label: t('成员（日常拆解与协作）') },
+  { value: 'admin', label: t('管理员（可配 Bot、团队与编排流）') },
 ]
 
 export function InviteMemberDialog({ open, restoreFocus, onClose }: {
@@ -112,8 +113,8 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
   const squadSelector = squads.length > 0 && (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-medium text-foreground">默认编入小团队</p>
-        <span className="text-[11px] text-muted">选填</span>
+        <p className="text-xs font-medium text-foreground">{t('默认编入小团队')}</p>
+        <span className="text-[11px] text-muted">{t('选填')}</span>
       </div>
       <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface-secondary/40 p-2.5">
         {squads.map(sq => (
@@ -131,17 +132,17 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
 
   const placeholderForm = (
     <form onSubmit={e => void submitPlaceholder(e)} className="space-y-3.5">
-      <Field id="placeholder-name" label="成员姓名" required>
-        <Input id="placeholder-name" required placeholder="例如 张三" value={name} onChange={e => setName(e.target.value)} />
+      <Field id="placeholder-name" label={t('成员姓名')} required>
+        <Input id="placeholder-name" required placeholder={t('例如 张三')} value={name} onChange={e => setName(e.target.value)} />
       </Field>
-      <Field id="placeholder-email" label="邮箱" hint="选填" description="填写邮箱便于团队成员认领时快速识别对应账号。">
+      <Field id="placeholder-email" label={t('邮箱')} hint={t('选填')} description={t('填写邮箱便于团队成员认领时快速识别对应账号。')}>
         <Input id="placeholder-email" type="email" placeholder="zhangsan@company.com" value={email} onChange={e => setEmail(e.target.value)} />
       </Field>
       {squadSelector}
       <DialogFooter className="px-0 pt-1">
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
         <Button type="submit" disabled={busy || !name.trim()}>
-          {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加占位成员
+          {busy ? <Spinner /> : <Plus aria-hidden="true" />}{t('添加占位成员')}
         </Button>
       </DialogFooter>
     </form>
@@ -159,20 +160,20 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
         }}
       >
         <DialogHeader>
-          <DialogTitle>{cloud ? '邀请 / 添加成员' : '添加成员'}</DialogTitle>
+          <DialogTitle>{cloud ? t('邀请 / 添加成员') : t('添加成员')}</DialogTitle>
           <DialogDescription>
-            {cloud ? '生成带目标小团队的邀请链接，或先建占位成员用于需求指派。' : '占位成员仅在本地参与规划和分工，不会收到邀请。'}
+            {cloud ? t('生成带目标小团队的邀请链接，或先建占位成员用于需求指派。') : t('占位成员仅在本地参与规划和分工，不会收到邀请。')}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-4">
           {cloud ? <Tabs value={tab} onValueChange={v => { setTab(v as 'invite' | 'placeholder'); setError('') }}>
-            <TabsList aria-label="成员加入方式" className="w-full">
-              <TabsTrigger value="invite" className="flex-1"><Link2 aria-hidden="true" className="size-3.5" />邀请加入</TabsTrigger>
-              <TabsTrigger value="placeholder" className="flex-1"><UserPlus aria-hidden="true" className="size-3.5" />添加占位成员</TabsTrigger>
+            <TabsList aria-label={t('成员加入方式')} className="w-full">
+              <TabsTrigger value="invite" className="flex-1"><Link2 aria-hidden="true" className="size-3.5" />{t('邀请加入')}</TabsTrigger>
+              <TabsTrigger value="placeholder" className="flex-1"><UserPlus aria-hidden="true" className="size-3.5" />{t('添加占位成员')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="invite" className="rm-enter space-y-3.5 pt-3">
-              <Field id="invite-role" label="加入后角色">
+              <Field id="invite-role" label={t('加入后角色')}>
                 <OptionSelect id="invite-role" className="w-full" value={role} options={inviteRoleOptions}
                   onChange={v => setRole(v as 'admin' | 'member')} />
               </Field>
@@ -181,23 +182,23 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
                 <Card variant="secondary" className="gap-2 border border-border p-3 shadow-none">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium">邀请链接已就绪</span>
+                      <span className="text-xs font-medium">{t('邀请链接已就绪')}</span>
                       <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS[issued.role]}</Chip.Label></Chip>
                     </div>
                     <Button type="button" size="xs" variant="secondary" className="min-w-22" onClick={() => void copyIssued(issued.token)}>
                       {copied ? <Check aria-hidden="true" className="size-3" /> : <Copy aria-hidden="true" className="size-3" />}
-                      {copied ? '已复制' : '复制链接'}
+                      {copied ? t('已复制') : t('复制链接')}
                     </Button>
                   </div>
                   <p className="truncate font-mono text-xs text-muted">{inviteUrl(issued.token)}</p>
-                  <FieldDescription>7 天内有效，对方打开后将自动加入当前空间并编入所选小团队。</FieldDescription>
+                  <FieldDescription>{t('7 天内有效，对方打开后将自动加入当前空间并编入所选小团队。')}</FieldDescription>
                 </Card>
               )}
               <DialogFooter className="px-0 pt-1">
-                <Button type="button" variant="outline" disabled={busy} onClick={onClose}>关闭</Button>
+                <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('关闭')}</Button>
                 <Button type="button" disabled={busy} onClick={() => void generateInvite()}>
                   {busy ? <Spinner /> : <Link2 aria-hidden="true" />}
-                  {issued ? '重新生成链接' : '生成并复制邀请链接'}
+                  {issued ? t('重新生成链接') : t('生成并复制邀请链接')}
                 </Button>
               </DialogFooter>
             </TabsContent>

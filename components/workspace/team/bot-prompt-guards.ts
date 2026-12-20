@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 export interface PromptGuardPreset {
   id: string
   label: string
@@ -8,49 +9,49 @@ export interface PromptGuardPreset {
 export const PROMPT_GUARD_PRESETS: readonly PromptGuardPreset[] = [
   {
     id: 'in-own-words',
-    label: '先复述再动手',
+    label: t('先复述再动手'),
     matchKey: '复述',
     text: '动手前先用自己的话复述目标、影响范围与非目标边界，确认无歧义后再执行。',
   },
   {
     id: 'prove-it-works',
-    label: '实跑校验再交付',
+    label: t('实跑校验再交付'),
     matchKey: '实跑校验',
     text: '交付前必须实际运行类型检查、测试与构建并贴出关键输出，严禁凭印象断言通过。',
   },
   {
     id: 'grill-code-first',
-    label: '先查代码再追问',
+    label: t('先查代码再追问'),
     matchKey: '先查代码',
     text: '凡仓库可查证的事实先直接读代码核实，仅对产品取舍沿决策树追问并给出推荐默认项。',
   },
   {
     id: 'vertical-slices',
-    label: '纵向切片 HITL/AFK',
+    label: t('纵向切片 HITL/AFK'),
     matchKey: '纵向切片',
     text: '按端到端可独立验收的纵向切片拆解任务，并标明人工确认（HITL）与自动执行（AFK）边界。',
   },
   {
     id: 'tdd-cycle',
-    label: 'TDD 红绿重构',
+    label: t('TDD 红绿重构'),
     matchKey: '红绿重构',
     text: '严格按红绿重构（RED → GREEN → REFACTOR）推进，先写失败测试锁定契约再写最小实现。',
   },
   {
     id: 'dual-axis-verdict',
-    label: '双轴严审 + 裁决',
+    label: t('双轴严审 + 裁决'),
     matchKey: 'PASS / CONTESTED / REJECT',
     text: '按规格契合与工程规范双轴审查，输出 PASS / CONTESTED / REJECT 裁决，打回必附文件路径与定位信息。',
   },
   {
     id: 'minimal-diff-300',
-    label: '300 行红线 & 禁改测试',
+    label: t('300 行红线 & 禁改测试'),
     matchKey: '300 行',
     text: '严守单文件 300 行上限与最小化修改，严禁删改或跳过现有测试、放宽 lint 来掩盖失败。',
   },
   {
     id: 'git-safety-rails',
-    label: '禁止越权 & 输出清单',
+    label: t('禁止越权 & 输出清单'),
     matchKey: 'git push',
     text: '未经确认禁止执行 git push、git reset --hard 或越权改无关代码，结束后输出改动文件清单。',
   },

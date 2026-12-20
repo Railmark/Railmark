@@ -1,5 +1,7 @@
 'use client'
 
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Check, ChevronDown, ChevronUp, Download, ExternalLink, Globe, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -122,8 +124,8 @@ export function BotSkillRegistry({
         <InputGroup variant="secondary" className="min-w-0 flex-1">
           <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
           <InputGroupInput
-            aria-label="搜索 skills.sh"
-            placeholder="搜索开源 Skill，例如 react、ui、tdd、postgres…"
+            aria-label={t('搜索 skills.sh')}
+            placeholder={t('搜索开源 Skill，例如 react、ui、tdd、postgres…')}
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => {
@@ -137,7 +139,7 @@ export function BotSkillRegistry({
             <InputGroupAddon align="inline-end">
               <button
                 type="button"
-                aria-label="清空 skills.sh 搜索"
+                aria-label={t('清空 skills.sh 搜索')}
                 className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
                 onClick={() => {
                   setQuery('')
@@ -160,12 +162,12 @@ export function BotSkillRegistry({
           onClick={() => void runSearch(query)}
         >
           {searching ? <Spinner className="size-3" /> : <Search aria-hidden="true" className="size-3" />}
-          <span>{searching ? '搜索中' : '搜索'}</span>
+          <span>{searching ? t('搜索中') : t('搜索')}</span>
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-muted">热门关键词：</span>
+        <span className="text-[11px] text-muted">{t('热门关键词：')}</span>
         {QUICK_TOPICS.map(topic => (
           <Button
             key={topic}
@@ -215,13 +217,13 @@ export function BotSkillRegistry({
                         onClick={() => void handleToggleMount(item)}
                       >
                         {loading ? <Spinner className="size-3" /> : mounted ? <Check aria-hidden="true" className="size-3 text-success" /> : <Download aria-hidden="true" className="size-3" />}
-                        <span>{mounted ? '已挂载' : '挂载'}</span>
+                        <span>{mounted ? t('已挂载') : t('挂载')}</span>
                       </Button>
                       <Button
                         type="button"
                         size="xs"
                         variant="ghost"
-                        aria-label={`${expanded ? '收起' : '预览'} ${item.name} 文档`}
+                        aria-label={t('{0} {1} 文档', expanded ? t('收起') : t('预览'), item.name)}
                         className="px-1.5 text-muted hover:text-foreground"
                         onClick={() => void handleTogglePreview(item)}
                       >
@@ -235,9 +237,7 @@ export function BotSkillRegistry({
                   {expanded ? (
                     <div className="mt-2 rounded-lg border border-border/50 bg-[var(--surface-lane)] p-2.5">
                       {loading && !detail ? (
-                        <p className="flex items-center gap-1.5 text-[11px] text-muted">
-                          <Spinner className="size-3" />正在拉取 SKILL.md…
-                        </p>
+                        <ContentSkeleton rows={3} label={t('正在拉取 SKILL.md…')} />
                       ) : detail ? (
                         <div className="space-y-2">
                           <div className="overflow-hidden rounded-md">
@@ -247,7 +247,7 @@ export function BotSkillRegistry({
                           </div>
                           <div className="flex justify-end">
                             <Button type="button" size="xs" variant="ghost" onClick={() => openExternal(detail.url)}>
-                              <ExternalLink aria-hidden="true" className="size-3" />在 skills.sh 查看
+                              <ExternalLink aria-hidden="true" className="size-3" />{t('在 skills.sh 查看')}
                             </Button>
                           </div>
                         </div>
@@ -261,11 +261,11 @@ export function BotSkillRegistry({
         </div>
       ) : searchedQuery && !searching ? (
         <div className="rounded-xl border border-border/60 bg-[var(--surface-lane)] px-3 py-4 text-center text-xs text-muted">
-          在 skills.sh 未找到与「<span className="text-foreground">{searchedQuery}</span>」匹配的公开 Skill。
+          {t('在 skills.sh 未找到与「')}<span className="text-foreground">{searchedQuery}</span>{t('」匹配的公开 Skill。')}
         </div>
       ) : !searching ? (
         <div className="rounded-xl border border-dashed border-border/70 px-3 py-4 text-center text-xs text-muted">
-          输入关键词并回车（或点击上方热门关键词），即可在线预览与挂载 <span className="font-mono">skills.sh</span> 社区技能。
+          {t('输入关键词并回车（或点击上方热门关键词），即可在线预览与挂载')} <span className="font-mono">skills.sh</span> {t('社区技能。')}
         </div>
       ) : null}
     </div>
@@ -277,13 +277,13 @@ function RegistryOfflineNotice({ onOpen }: { onOpen: () => void }) {
     <div className="space-y-2 rounded-xl border border-border/70 bg-[var(--surface-lane)] p-3.5 text-xs">
       <div className="flex items-center gap-2 font-medium text-foreground">
         <Globe aria-hidden="true" className="size-4 text-accent" />
-        <span>skills.sh 在线检索仅在桌面端可用</span>
+        <span>{t('skills.sh 在线检索仅在桌面端可用')}</span>
       </div>
       <p className="leading-relaxed text-muted">
-        当前运行在纯浏览器预览环境。可在 Railmark 桌面端直接在线检索并拉取 <span className="font-mono">SKILL.md</span>，或前往官网下载后使用上方「导入 .md」。
+        {t('当前运行在纯浏览器预览环境。可在 Railmark 桌面端直接在线检索并拉取')} <span className="font-mono">SKILL.md</span>{t('，或前往官网下载后使用上方「导入 .md」。')}
       </p>
       <Button type="button" size="xs" variant="outline" onClick={onOpen}>
-        <ExternalLink aria-hidden="true" className="size-3" />打开 skills.sh
+        <ExternalLink aria-hidden="true" className="size-3" />{t('打开 skills.sh')}
       </Button>
     </div>
   )

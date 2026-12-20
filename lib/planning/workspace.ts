@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useTeamStore } from '../cloud/team-store'
 import type { Requirement, Version, Workspace } from '../mygo'
 import { requirementDirectionLabel } from '../constants'
@@ -12,19 +13,19 @@ export function check(ok: unknown, message: string): asserts ok {
 export function actor(id: number, human = true) {
   const { actors, activeTeamId } = useTeamStore.getState()
   const person = actors.find((a) => a.teamId === activeTeamId && a.id === id)
-  check(person?.enabled && (!human || person.kind === 'human'), '成员已停用或不属于当前团队')
+  check(person?.enabled && (!human || person.kind === 'human'), t('成员已停用或不属于当前团队'))
   return person
 }
 
 export function admin() {
   const { teams, activeTeamId } = useTeamStore.getState()
   const role = teams.find((t) => t.id === activeTeamId)?.role
-  check(role === 'admin' || role === 'owner', '仅管理员可修改团队规划')
+  check(role === 'admin' || role === 'owner', t('仅管理员可修改团队规划'))
 }
 
 export function open(data: Workspace, id: number) {
   const version = data.versions.find((v) => v.id === id)
-  check(version?.state === 'open', '版本不存在或已发布，请先重新打开')
+  check(version?.state === 'open', t('版本不存在或已发布，请先重新打开'))
   return version
 }
 
@@ -82,14 +83,14 @@ export function prepare<T extends Workspace>(data: T): T & Board {
 }
 
 export function validateIssue(data: Board, r: Requirement, prev?: Requirement) {
-  check(r.title.trim(), '请填写需求标题')
+  check(r.title.trim(), t('请填写需求标题'))
   if (prev?.versionId) open(data, prev.versionId)
   if (r.versionId) open(data, r.versionId)
-  if (prev) check(prev.parentId === r.parentId, '不能更换父需求')
+  if (prev) check(prev.parentId === r.parentId, t('不能更换父需求'))
   if (r.parentId) {
     const parent = data.requirements.find((i) => i.id === r.parentId)
-    check(parent && !parent.parentId, '父需求不存在或不支持二级子任务')
-    if (prev) check(r.versionId === parent.versionId && r.businessLineId === parent.businessLineId, '请移动父需求')
+    check(parent && !parent.parentId, t('父需求不存在或不支持二级子任务'))
+    if (prev) check(r.versionId === parent.versionId && r.businessLineId === parent.businessLineId, t('请移动父需求'))
     r.versionId = parent.versionId
     r.direction = parent.direction
     r.businessLineId = parent.businessLineId
@@ -99,7 +100,7 @@ export function validateIssue(data: Board, r: Requirement, prev?: Requirement) {
   }
   if (r.businessLineId && r.businessLineId !== prev?.businessLineId) {
     const line = data.planning.lines.find((l) => l.id === r.businessLineId)
-    check(line && !line.archivedAt, '业务线已归档或不存在')
+    check(line && !line.archivedAt, t('业务线已归档或不存在'))
     r.direction = line.name
   }
   if (r.assigneeActorId && r.assigneeActorId !== prev?.assigneeActorId)
@@ -109,9 +110,9 @@ export function validateIssue(data: Board, r: Requirement, prev?: Requirement) {
   if (r.squadId && r.squadId !== prev?.squadId)
     check(
       useTeamStore.getState().squads.some((s) => s.id === r.squadId),
-      '小队不存在',
+      t('小队不存在'),
     )
-  if (r.plannedDate) check(validDate(r.plannedDate), '计划日无效')
+  if (r.plannedDate) check(validDate(r.plannedDate), t('计划日无效'))
 }
 
 export function change(data: Board, r: Requirement, patch: Partial<Requirement>) {
@@ -123,12 +124,12 @@ export function change(data: Board, r: Requirement, patch: Partial<Requirement>)
 export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
   const ids = new Set(cmd.ids)
   const selected = data.requirements.filter((r) => ids.has(r.id))
-  check(ids.size && selected.length === ids.size, '需求已变化')
+  check(ids.size && selected.length === ids.size, t('需求已变化'))
   const moving = cmd.versionId !== undefined || cmd.businessLineId !== undefined
   if (moving)
     check(
       selected.every((r) => !r.parentId || ids.has(r.parentId)),
-      '子任务请随父需求一起移动',
+      t('子任务请随父需求一起移动'),
     )
   const affected = data.requirements.filter((r) => ids.has(r.id) || (moving && ids.has(r.parentId)))
   for (const r of affected.sort((a, b) => a.parentId - b.parentId)) {
@@ -140,7 +141,7 @@ export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
       if (cmd.versionId && r.plannedDate) {
         const v = open(data, cmd.versionId)
         if (outside(r.plannedDate, v)) {
-          check(cmd.dates, '计划日越界，请选择保留、清空或改期')
+          check(cmd.dates, t('计划日越界，请选择保留、清空或改期'))
           if (cmd.dates === 'clear') patch.plannedDate = ''
           if (cmd.dates === 'clamp') patch.plannedDate = r.plannedDate < v.startDate ? v.startDate : v.releaseDate
         }

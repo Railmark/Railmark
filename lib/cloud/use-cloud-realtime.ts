@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import { useEffect } from 'react'
 import { useWorkspace } from '../workspace-store'
 import { readableError } from '../utils'
@@ -95,7 +96,7 @@ export function useCloudRealtime(): void {
       if (valid()) team.notify()
     }
     const offline = () => {
-      if (valid()) useWorkspace.setState({ error: '实时同步中断，连接恢复后将重新核对。' })
+      if (valid()) useWorkspace.setState({ error: t('实时同步中断，连接恢复后将重新核对。') })
     }
     channel.subscribe((status, problem) => {
       if (!valid()) return

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import type { GitBranch, GitHistory, GitSnapshot } from '../../../lib/mygo-git'
 import type { GitCommitGroup } from './git-commits'
 
@@ -49,23 +50,23 @@ export function gitCommitGroups({ snapshot, base, branch, history, boundRef, bra
     const sameAsBase = stripBranchPrefix(branchLabel) === stripBranchPrefix(baseLabel)
     if (!sameAsBase || error) {
       groups.push({
-        title: `${branchLabel} 相对 ${baseLabel} 的提交`,
+        title: t('{0} 相对 {1} 的提交', branchLabel, baseLabel),
         head: branch ? history?.history?.head : snapshot.head,
         exclude: branch ? comparison?.base : snapshot.releaseBase,
         commits: error ? undefined : branch ? comparison?.commits : snapshot.releaseCommits,
         more: branch ? comparison?.more : snapshot.moreRelease,
-        error, empty: '当前查看的分支没有额外提交',
+        error, empty: t('当前查看的分支没有额外提交'),
       })
     }
   }
   if (branch) {
     groups.push({
-      title: branch.ref === boundRef ? `需求绑定分支 · ${branch.name}` : `正在查看 · ${branch.name}`,
+      title: branch.ref === boundRef ? t('需求绑定分支 · {0}', branch.name) : t('正在查看 · {0}', branch.name),
       head: history?.history?.head, commits: history?.history?.commits, more: history?.history?.more, error: history?.error,
     })
   } else if (snapshot) {
     groups.push({
-      title: `当前检出 · ${branchLabel}`, head: snapshot.head,
+      title: t('当前检出 · {0}', branchLabel), head: snapshot.head,
       commits: snapshot.commits, more: snapshot.moreCommits, error: snapshot.historyIssue,
     })
   }

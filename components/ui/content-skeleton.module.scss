@@ -1,0 +1,24 @@
+.placeholder {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+  padding: 14px 10px;
+  pointer-events: none;
+  &[data-inline=true] {
+    display: inline-grid;
+    width: min(7rem, 100%);
+    padding: 0;
+    vertical-align: middle;
+  }
+}
+.line {
+  height: 10px;
+  border-radius: var(--rm-radius-md);
+  background: color-mix(in oklab, var(--foreground) 12%, var(--surface-canvas));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder { animation: pulse 1.5s ease-in-out infinite alternate; }
+  :global([data-native-hidden]) .placeholder { animation: none; }
+}
+@keyframes pulse { from { opacity: .65; } to { opacity: 1; } }

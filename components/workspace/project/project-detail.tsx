@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { ArrowUpRight, Check, Copy, Ellipsis, FolderGit2, FolderMinus, FolderPlus, Settings2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -40,15 +41,15 @@ function ProjectRemote({ remote }: { remote: string }) {
   async function copy() {
     try {
       await copyToClipboard(remote)
-      setNotice('已复制')
+      setNotice(t('已复制'))
     } catch {
-      setNotice('复制失败，请手动复制')
+      setNotice(t('复制失败，请手动复制'))
     }
   }
   return <div className={styles.remote}>
     <span className="min-w-0 select-text font-mono wrap-anywhere">{remote}</span>
-    <Button size="icon-xs" variant="ghost" title="复制仓库地址" onClick={() => void copy()}>
-      {notice === '已复制' ? <Check aria-hidden /> : <Copy aria-hidden />}
+    <Button size="icon-xs" variant="ghost" title={t('复制仓库地址')} onClick={() => void copy()}>
+      {notice === t('已复制') ? <Check aria-hidden /> : <Copy aria-hidden />}
     </Button>
     <span role="status">{notice}</span>
   </div>
@@ -59,25 +60,25 @@ function ProjectActions({ project, onRename }: Pick<ProjectDetailProps, 'project
   const opener = useRef<HTMLButtonElement>(null)
   const removable = isLocalGitAvailable() && project.directories.length > 1 ? project.directories : []
   return (
-    <div role="group" aria-label="项目操作" className="flex items-center text-muted">
+    <div role="group" aria-label={t('项目操作')} className="flex items-center text-muted">
       <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={onRename}>
-        <Settings2 aria-hidden />项目设置
+        <Settings2 aria-hidden />{t('项目设置')}
       </Button>
       <Dropdown>
-        <Button ref={opener} type="button" size="icon-xs" variant="ghost" aria-label="更多项目操作">
+        <Button ref={opener} type="button" size="icon-xs" variant="ghost" aria-label={t('更多项目操作')}>
           <Ellipsis aria-hidden />
         </Button>
         <Dropdown.Popover placement="bottom end" className="max-w-[min(90vw,26rem)]">
-          <Dropdown.Menu aria-label="更多项目操作">
+          <Dropdown.Menu aria-label={t('更多项目操作')}>
             {removable.map(directory => (
-              <Dropdown.Item key={directory.id} id={directory.id} textValue={'移除目录 ' + directory.path}
+              <Dropdown.Item key={directory.id} id={directory.id} textValue={t('移除目录 ') + directory.path}
                 onAction={() => setRemoving({ project, directory })}>
                 <FolderMinus aria-hidden className="size-3.5 shrink-0" />
-                <span className="min-w-0 wrap-anywhere">移除目录 <span className="font-mono">{directory.path}</span></span>
+                <span className="min-w-0 wrap-anywhere">{t('移除目录')} <span className="font-mono">{directory.path}</span></span>
               </Dropdown.Item>
             ))}
-            <Dropdown.Item id="remove" textValue="移除项目" variant="danger" onAction={() => setRemoving({ project })}>
-              <Trash2 aria-hidden className="size-3.5" />移除项目
+            <Dropdown.Item id="remove" textValue={t('移除项目')} variant="danger" onAction={() => setRemoving({ project })}>
+              <Trash2 aria-hidden className="size-3.5" />{t('移除项目')}
             </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown.Popover>
@@ -99,12 +100,12 @@ function ProjectDirectories({ project, activeDirectoryId, onAddDirectory, import
   return (
     <section aria-labelledby="project-directories">
       <div className={styles.sectionHeading}>
-        <h2 id="project-directories">{local ? '本地目录' : '仓库绑定'}
+        <h2 id="project-directories">{local ? t('本地目录') : t('仓库绑定')}
           {local && <span>{project.directories.length}</span>}
         </h2>
         {local && <Button type="button" size="xs" variant="ghost" className="text-accent-soft-foreground"
           onClick={onAddDirectory} disabled={importing} isPending={importing}>
-          <FolderPlus aria-hidden />{importing ? '添加中…' : '添加目录'}
+          <FolderPlus aria-hidden />{importing ? t('添加中…') : t('添加目录')}
         </Button>}
       </div>
       {showDirectories && (project.directories.length ? (
@@ -118,7 +119,7 @@ function ProjectDirectories({ project, activeDirectoryId, onAddDirectory, import
                 <span className={styles.path}>
                   <FolderGit2 aria-hidden size={15} className="text-muted" />
                   <span className="min-w-0 select-text font-mono wrap-anywhere">
-                    {!canInspect && dir.path === remote ? '云端仓库' : dir.path}
+                    {!canInspect && dir.path === remote ? t('云端仓库') : dir.path}
                     {origin && origin !== remote && dir.path !== origin && <span className="block text-muted">{origin}</span>}
                   </span>
                 </span>
@@ -131,13 +132,13 @@ function ProjectDirectories({ project, activeDirectoryId, onAddDirectory, import
                     event.currentTarget.focus({ preventScroll: true })
                     onGit({ projectId: project.id, directoryId: dir.id, name: project.name, path: dir.path })
                   }}>
-                  {active ? 'Git 面板' : '查看 Git'}<ArrowUpRight aria-hidden />
+                  {active ? t('Git 面板') : t('查看 Git')}<ArrowUpRight aria-hidden />
                 </Button>}
               </li>
             )
           })}
         </ul>
-      ) : <p className="text-muted">{local ? '还没有添加本地目录。' : '未连接本机'}</p>)}
+      ) : <p className="text-muted">{local ? t('还没有添加本地目录。') : t('未连接本机')}</p>)}
       {bridge && <CloudLocalBindCard project={project} />}
     </section>
   )

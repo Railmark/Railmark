@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Bot, Plus, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { detectBotRunnersClient, type BotRunnerSnapshot } from '../../../lib/bot-assist-client'
@@ -23,11 +24,11 @@ import { TeamPageHeader } from './team-page-header'
 type RoleFilter = 'all' | BotRole
 
 const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'planner', label: '分析', prefix: '需求' },
-  { value: 'coder', label: '编码', suffix: '实现' },
-  { value: 'verifier', label: '验收', prefix: '测试' },
-  { value: 'custom', label: '自定义' },
+  { value: 'all', label: t('全部') },
+  { value: 'planner', label: t('分析'), prefix: t('需求') },
+  { value: 'coder', label: t('编码'), suffix: t('实现') },
+  { value: 'verifier', label: t('验收'), prefix: t('测试') },
+  { value: 'custom', label: t('自定义') },
 ]
 
 export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
@@ -144,20 +145,20 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
     <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-bots-title"
-        title="Bot 机器"
-        meta={`${enabledCount} 个可用 · ${bots.length - enabledCount} 个停用`}
+        title={t('Bot 机器')}
+        meta={t('{0} 个可用 · {1} 个停用', enabledCount, bots.length - enabledCount)}
         actions={isAdmin ? (
           <Button type="button" size="sm" onClick={event => openEditor(event.currentTarget)}>
-            <Plus aria-hidden="true" />新建 Bot
+            <Plus aria-hidden="true" />{t('新建 Bot')}
           </Button>
         ) : (
-          <span className="text-xs text-muted">仅管理员可配置 Bot（全员均可在需求中指派）</span>
+          <span className="text-xs text-muted">{t('仅管理员可配置 Bot（全员均可在需求中指派）')}</span>
         )}
       />
 
       <div className={styles.toolbarBand}>
         <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)} className="w-full @min-[48rem]:w-auto">
-          <TabsList aria-label="按角色筛选 Bot" className="w-full flex-nowrap @min-[48rem]:w-fit">
+          <TabsList aria-label={t('按角色筛选 Bot')} className="w-full flex-nowrap @min-[48rem]:w-fit">
             {ROLE_FILTERS.map(item => {
               const count = item.value === 'all'
                 ? bots.length
@@ -183,14 +184,14 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
         <InputGroup variant="secondary" className="w-full min-w-0 @min-[48rem]:w-60">
           <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
           <InputGroupInput
-            aria-label="搜索 Bot"
-            placeholder="按名称、引擎、模型或 Skill 筛选…"
+            aria-label={t('搜索 Bot')}
+            placeholder={t('按名称、引擎、模型或 Skill 筛选…')}
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
           {query.trim().length > 0 && (
             <InputGroupAddon align="inline-end">
-              <Button type="button" size="icon-xs" variant="ghost" aria-label="清空 Bot 搜索" onClick={() => setQuery('')}>
+              <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空 Bot 搜索')} onClick={() => setQuery('')}>
                 <X aria-hidden="true" className="size-3.5" />
               </Button>
             </InputGroupAddon>
@@ -205,8 +206,8 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
           variant="inline"
           surface="outline"
           icon={<Bot className="size-4" />}
-          title={bots.length ? '当前筛选下没有匹配的 Bot' : '还没有配置 Bot 机器'}
-          body={bots.length ? '调整角色筛选或搜索词，或新建一个对应角色的 Bot。' : '点击右上角「新建 Bot」添加分析、编码或验收机器。'}
+          title={bots.length ? t('当前筛选下没有匹配的 Bot') : t('还没有配置 Bot 机器')}
+          body={bots.length ? t('调整角色筛选或搜索词，或新建一个对应角色的 Bot。') : t('点击右上角「新建 Bot」添加分析、编码或验收机器。')}
           action={bots.length ? (
             <Button
               type="button"
@@ -217,7 +218,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
                 setQuery('')
               }}
             >
-              查看全部 Bot
+              {t('查看全部 Bot')}
             </Button>
           ) : undefined}
         />

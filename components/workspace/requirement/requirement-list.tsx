@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Plus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { normalizeDirectionName } from '../../../lib/business-lines'
@@ -36,8 +37,8 @@ interface ListProps {
 export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy, squads: TeamSquad[]): Array<{ key: string, label: string, state?: string, direction?: string, isSquad?: boolean, squadId?: number, items: Requirement[] }> {
   if (groupBy === 'membership') {
     return [
-      { key: 'pending', label: '待排期', items: items.filter(r => !r.versionId) },
-      { key: 'assigned', label: '已入版', items: items.filter(r => r.versionId) },
+      { key: 'pending', label: t('待排期'), items: items.filter(r => !r.versionId) },
+      { key: 'assigned', label: t('已入版'), items: items.filter(r => r.versionId) },
     ].filter(g => g.items.length)
   }
   if (groupBy === 'state') {
@@ -56,15 +57,15 @@ export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy,
     const known = new Map(squads.map(s => [s.id, s]))
     return [...bySquad].map(([id, rows]) => {
       const squad = known.get(id)
-      const label = squad ? `${squad.issuePrefix} · ${squad.name}` : id ? `待核对小队 #${id}` : '未归属小队'
+      const label = squad ? `${squad.issuePrefix} · ${squad.name}` : id ? t('待核对小队 #{0}', id) : t('未归属小队')
       return { key: `sq-${id}`, label, isSquad: true, squadId: squad?.id ?? 0, items: rows }
     })
   }
-  const map = Map.groupBy(items, item => normalizeDirectionName(item.direction) || '未设业务线')
+  const map = Map.groupBy(items, item => normalizeDirectionName(item.direction))
   return [...map].map(([direction, groupItems]) => ({
     key: direction,
-    label: direction,
-    direction: direction === '未设业务线' ? '' : direction,
+    label: direction || t('未设业务线'),
+    direction,
     items: groupItems,
   }))
 }
@@ -105,7 +106,7 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
               <span className="font-mono font-normal tabular-nums text-muted">{group.total}</span>
             </span>
             {onCreate && (
-              <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${group.label}新建需求`} title="新建需求" onClick={() => onCreate(group.direction, group.squadId)}>
+              <Button type="button" size="icon-xs" variant="ghost" aria-label={t('在{0}新建需求', group.label)} title={t('新建需求')} onClick={() => onCreate(group.direction, group.squadId)}>
                 <Plus aria-hidden="true" className="size-3.5" />
               </Button>
             )}
@@ -136,8 +137,8 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
         </section>
       ))}
       {requirements.length > visible && <div className="flex items-center justify-center gap-2 text-xs text-muted">
-        已显示 {visible} / {requirements.length} 条
-        <Button size="sm" type="button" variant="outline" onClick={() => setLimit(visible + 50)}>显示更多需求</Button>
+        {t('已显示')} {visible} / {requirements.length} {t('条')}
+        <Button size="sm" type="button" variant="outline" onClick={() => setLimit(visible + 50)}>{t('显示更多需求')}</Button>
       </div>}
     </div>
   )

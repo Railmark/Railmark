@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from './i18n'
 import { useSyncExternalStore } from 'react'
 
 const subscribe = () => () => {}
@@ -17,7 +18,7 @@ export function usePlatform() {
   return {
     chord: (key: string) => (mac ? '⌘' : 'Ctrl + ') + key,
     submit: mac ? 'Meta+Enter' : 'Control+Enter',
-    openFolder: native === 'darwin' ? '在 Finder 中打开' : native === 'win32' ? '在文件资源管理器中打开' : '打开所在文件夹',
+    openFolder: native === 'darwin' ? t('在 Finder 中打开') : native === 'win32' ? t('在文件资源管理器中打开') : t('打开所在文件夹'),
   }
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ListBox } from '@heroui/react/list-box'
 import { useState, type ReactNode } from 'react'
 import type { DropItem, Key } from 'react-aria-components'
@@ -137,12 +138,12 @@ function SidebarVersionGroup({ label, released, actions, items, versionDirection
   const selected = selectedKey(versionId, items)
 
   return (
-    <SidebarSection label={`${label}版本`} actions={actions} active={selected[0]} collapsed={released}>
+    <SidebarSection label={t('{0}版本', label)} actions={actions} active={selected[0]} collapsed={released}>
       <ListBox aria-label={label} items={items} selectionMode="single" selectionBehavior="replace"
         selectedKeys={selected}
         dragAndDropHooks={dragAndDropHooks} renderEmptyState={({ isDropTarget }) => (
           <p className={cn('min-h-8 px-2 py-2 text-xs text-muted', isDropTarget && 'text-foreground')}>
-            {canDrag && isDropTarget ? '拖到这里即可移入此分组' : `暂无${label}版本`}
+            {canDrag && isDropTarget ? t('拖到这里即可移入此分组') : t(released ? '暂无已发布版本' : '暂无进行中版本')}
           </p>
         )}
         className="workspace-list min-h-8 gap-0.5 border-0 bg-transparent p-0 shadow-none outline-none"

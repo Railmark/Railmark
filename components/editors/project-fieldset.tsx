@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { FolderOpen, Link2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { GROUPS } from '../../lib/constants'
@@ -38,7 +39,7 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
 
   function link(preview: DirectoryPreview, group: Group, defaultBaseBranch?: string, branchPrefix?: string): void {
     if (links.some(item => item.group === group && linkKey(item) === linkKey(preview))) {
-      setGroupError({ group, text: '该目录已关联到当前分组' })
+      setGroupError({ group, text: t('该目录已关联到当前分组') })
       return
     }
     const matched = projects.find(p => p.id === preview.projectId)
@@ -73,11 +74,11 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
     <section aria-labelledby="request-projects" aria-describedby="request-projects-hint">
       <div className="mb-2">
         <div className="mb-1 flex items-center gap-2">
-          <h3 id="request-projects" tabIndex={-1} className="text-sm font-semibold">关联项目</h3>
+          <h3 id="request-projects" tabIndex={-1} className="text-sm font-semibold">{t('关联项目')}</h3>
 
         </div>
         <FieldDescription id="request-projects-hint" role="status" className={missing && !links.length ? 'text-danger' : undefined}>
-          {links.length ? `已关联 ${links.length} 个目录` : '可在确定交付范围后再关联项目。'}
+          {links.length ? t('已关联 {0} 个目录', links.length) : t('可在确定交付范围后再关联项目。')}
         </FieldDescription>
       </div>
       <Card variant="default" className="gap-0 divide-y divide-border/70 overflow-hidden border border-border/70 p-0 shadow-none">
@@ -87,19 +88,19 @@ export function ProjectFieldset({ projects, requirements, links, onChange, error
               <h4 className="text-sm font-medium">{group.label}</h4>
               <div className="flex flex-wrap gap-1">
                 {projects.length > 0 && (
-                  <Button type="button" variant="ghost" size="sm" aria-label={`${group.label}关联已有项目`}
+                  <Button type="button" variant="ghost" size="sm" aria-label={t('{0}关联已有项目', group.label)}
                     aria-expanded={choosing === group.id} disabled={!!picking}
                     onClick={event => {
                       chooserTrigger.current = event.currentTarget
                       if (choosing === group.id) closeChooser()
                       else setChoosing(group.id)
                     }}>
-                    <Link2 />关联已有
+                    <Link2 />{t('关联已有')}
                   </Button>
                 )}
-                {isLocalGitAvailable() && <Button type="button" variant={projects.length ? 'ghost' : 'secondary'} size="sm" aria-label={`${group.label}导入目录`}
+                {isLocalGitAvailable() && <Button type="button" variant={projects.length ? 'ghost' : 'secondary'} size="sm" aria-label={t('{0}导入目录', group.label)}
                   disabled={!!picking} isPending={picking === group.id} onClick={() => void pick(group.id)}>
-                  {picking !== group.id && <FolderOpen />}{picking === group.id ? '导入中…' : '导入目录'}
+                  {picking !== group.id && <FolderOpen />}{picking === group.id ? t('导入中…') : t('导入目录')}
                 </Button>}
               </div>
             </div>

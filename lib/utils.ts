@@ -1,3 +1,4 @@
+import { displayError } from './i18n'
 import { clsx } from 'clsx'
 import type { ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -7,5 +8,5 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 export function readableError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return displayError(error instanceof Error ? error.message : String(error))
 }

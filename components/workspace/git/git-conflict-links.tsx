@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ArrowUpRight } from 'lucide-react'
 import type { Requirement } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
@@ -18,7 +19,7 @@ export function GitConflictLinks({ request, onOpen }: { request: GitRequest, onO
   if (!conflicts.length) return null
 
   return (
-    <ul aria-label="同分支关联需求" className="mt-2 flex flex-wrap gap-1">
+    <ul aria-label={t('同分支关联需求')} className="mt-2 flex flex-wrap gap-1">
       {conflicts.map(item => (
         <li key={item.id} className="min-w-0 max-w-full">
           <Button type="button" id={`git-conflict-${item.id}`} variant="outline" size="xs"

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { ListBox } from '@heroui/react/list-box'
 import type { Key } from '@heroui/react/rac'
@@ -43,7 +44,7 @@ export function actorSearchText(actor: TeamActor): string {
 export function renderSquadActorItem(actor: TeamActor, busyActorId?: number) {
   const busy = busyActorId === actor.id
   const engineLabel = actor.botEngine ? BOT_ENGINE_LABELS[actor.botEngine] : ''
-  const botMeta = [engineLabel, !actor.enabled ? '已停用' : ''].filter(Boolean).join(' · ')
+  const botMeta = [engineLabel, !actor.enabled ? t('已停用') : ''].filter(Boolean).join(' · ')
 
   return (
     <ListBox.Item
@@ -61,7 +62,7 @@ export function renderSquadActorItem(actor: TeamActor, busyActorId?: number) {
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-xs font-medium text-foreground">{actor.displayName}</span>
             <span className="truncate text-[11px] text-muted">
-              #{actor.id}{!actor.userId && ' · 占位'}{actor.email && ` · ${actor.email}`}
+              #{actor.id}{!actor.userId && t(' · 占位')}{actor.email && ` · ${actor.email}`}
             </span>
           </div>
         </>
@@ -142,7 +143,7 @@ export function SquadActorFilterList({
             <InputGroupAddon align="inline-end">
               <button
                 type="button"
-                aria-label="清空搜索"
+                aria-label={t('清空搜索')}
                 className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
                 onClick={() => setQuery('')}
               >

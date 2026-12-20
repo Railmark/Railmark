@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import type { GitCommitFiles } from '../../../lib/mygo-git'
 import { cn } from '../../../lib/utils'
 import { Chip } from '@heroui/react/chip'
@@ -9,7 +10,7 @@ type ChangedFile = GitCommitFiles['files'][number]
 type FileSelection = { files: ChangedFile[], index: number, onSelect: (index: number) => void }
 
 const statusLabel: Record<string, string> = {
-  A: '新增', D: '删除', M: '修改', R: '重命名', C: '复制', T: '类型变化',
+  A: t('新增'), D: t('删除'), M: t('修改'), R: t('重命名'), C: t('复制'), T: t('类型变化'),
 }
 
 const statusColor = { A: 'success', D: 'danger', M: 'warning', R: 'accent' } as const
@@ -36,10 +37,10 @@ export function GitFileList({ files, index, onSelect, counts }: FileSelection & 
   const total = counts && files.every((_, i) => counts[i]) && Object.values(counts).reduce((a, b) =>
     ({ added: a.added + b.added, deleted: a.deleted + b.deleted }), { added: 0, deleted: 0 })
   return (
-    <section aria-label="改动文件"
+    <section data-git-files aria-label={t('改动文件')}
       className="flex h-full min-h-0 min-w-0 flex-col bg-default/20">
       <h4 className="flex shrink-0 items-center gap-1.5 border-b px-2.5 py-1.5 font-medium">
-        改动文件 <span className="tabular-nums text-muted-foreground">{files.length}</span>
+        {t('改动文件')} <span className="tabular-nums text-muted-foreground">{files.length}</span>
         {total && <FileChanges count={total} />}
       </h4>
       <GitScrollArea className="flex-1" viewportProps={counts ? { size: 6 } : undefined}>
@@ -48,8 +49,8 @@ export function GitFileList({ files, index, onSelect, counts }: FileSelection & 
             <li key={file.path}>
               <Button type="button" size="xs" variant={index === fileIndex ? 'secondary' : 'ghost'}
                 className="w-full justify-start text-start" aria-pressed={index === fileIndex}
-                aria-label={`${statusLabel[file.status] ?? '改动'} ${fullPath(file)}`}
-                title={`${statusLabel[file.status] ?? '改动'} · ${fullPath(file)}`} onClick={() => onSelect(fileIndex)}>
+                aria-label={`${statusLabel[file.status] ?? t('改动')} ${fullPath(file)}`}
+                title={`${statusLabel[file.status] ?? t('改动')} · ${fullPath(file)}`} onClick={() => onSelect(fileIndex)}>
                 {counts && <FileStatus status={file.status} />}
                 <FileName file={file} showFolder={(byName.get(fileName(file.path))?.length ?? 0) > 1} />
                 {counts ? counts[fileIndex] && <FileChanges count={counts[fileIndex]} /> : <FileStatus status={file.status} />}
@@ -65,10 +66,10 @@ export function GitFileList({ files, index, onSelect, counts }: FileSelection & 
 export function GitFilePicker({ files, index, onSelect }: FileSelection) {
   return (
     <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1 @min-[36rem]/git-details:hidden">
-      <span className="shrink-0 text-muted-foreground">文件 {files.length}</span>
-      <Select aria-label="改动文件" value={String(index)} className="min-w-0 flex-1" onValueChange={value => onSelect(Number(value))}>
+      <span className="shrink-0 text-muted-foreground">{t('文件')} {files.length}</span>
+      <Select data-git-files aria-label={t('改动文件')} value={String(index)} className="min-w-0 flex-1" onValueChange={value => onSelect(Number(value))}>
         <SelectTrigger size="sm" className="w-full [&_[data-slot=select-value]]:min-w-0"
-          aria-label="选择改动文件" title={fullPath(files[index])}>
+          aria-label={t('选择改动文件')} title={fullPath(files[index])}>
           <SelectValue><FileStatus status={files[index].status} /><FileName file={files[index]} /></SelectValue>
         </SelectTrigger>
         <SelectContent position="popper" align="start"
@@ -78,7 +79,7 @@ export function GitFilePicker({ files, index, onSelect }: FileSelection) {
               className="min-w-0 *:[span]:last:min-w-0" title={fullPath(file)}>
               <FileStatus status={file.status} />
               <FileName file={file} />
-              <span className="sr-only">{statusLabel[file.status] ?? '改动'} · {fullPath(file)}</span>
+              <span className="sr-only">{statusLabel[file.status] ?? t('改动')} · {fullPath(file)}</span>
             </SelectItem>
           ))}
         </SelectContent>

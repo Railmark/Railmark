@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Check, ChevronRight, Copy } from 'lucide-react'
 import { ROLE_LABELS } from '../../../lib/cloud/workflow-templates'
@@ -29,7 +30,7 @@ export function MemberInvitesSection({
   if (!invites.length) return null
 
   return (
-    <section aria-label="有效邀请链接" className="space-y-2">
+    <section aria-label={t('有效邀请链接')} className="space-y-2">
       <Button
         type="button"
         size="sm"
@@ -43,7 +44,7 @@ export function MemberInvitesSection({
           aria-hidden="true"
           className={cn('rm-chevron size-3.5 transition-transform', open && 'rotate-90')}
         />
-        <span>有效邀请链接</span>
+        <span>{t('有效邀请链接')}</span>
         <span className="font-mono tabular-nums">({invites.length})</span>
       </Button>
       <div
@@ -69,7 +70,7 @@ export function MemberInvitesSection({
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-medium text-foreground">
-                          {inv.targetName ? `认领占位：${inv.targetName}` : `加入角色：${ROLE_LABELS[inv.role]}`}
+                          {inv.targetName ? t('认领占位：{0}', inv.targetName) : t('加入角色：{0}', ROLE_LABELS[inv.role])}
                         </span>
                         {targetSquads.map(sq => (
                           <Chip key={sq.id} size="sm" variant="secondary">
@@ -92,7 +93,7 @@ export function MemberInvitesSection({
                       {copied
                         ? <Check aria-hidden="true" className={cn(styles.copyIconPop, 'size-3 text-success')} />
                         : <Copy aria-hidden="true" className="size-3" />}
-                      {copied ? '已复制' : '复制链接'}
+                      {copied ? t('已复制') : t('复制链接')}
                     </Button>
                   </div>
                 )

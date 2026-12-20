@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../ui/content-skeleton'
+import { t } from '../../lib/i18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { GitBranch } from '../../lib/mygo-tracker'
 import { reviewGit,applyGit,type Review } from '../../lib/git-operations'
@@ -77,24 +79,24 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
     <Dialog open onOpenChange={open => { if (!open && !pending.current) onClose() }}>
       <DialogContent size="lg" scroll="inside" showCloseButton={!busy}>
         <DialogHeader className="min-w-0 shrink-0 pe-8">
-          <DialogTitle>{creating ? '新建本地分支' : '选择已有开发分支'}</DialogTitle>
+          <DialogTitle>{creating ? t('新建本地分支') : t('选择已有开发分支')}</DialogTitle>
           <DialogDescription className="line-clamp-2 wrap-anywhere" title={projectContext}>{projectContext}</DialogDescription>
         </DialogHeader>
         <DialogBody className="min-w-0 space-y-3">
           {creating && (
-            <BranchNameField id={id} label="新分支名称" value={name} onChange={setName} disabled={busy}
+            <BranchNameField id={id} label={t('新分支名称')} value={name} onChange={setName} disabled={busy}
               description={link.branchPrefix
-                ? `已按项目默认前缀「${link.branchPrefix}」预填，补全具体分支名即可。`
-                : '输入项目约定的分支名，创建后会立即在本地仓库生成该分支。'}
-              placeholder="输入项目约定的分支名" />
+                ? t('已按项目默认前缀「{0}」预填，补全具体分支名即可。', link.branchPrefix)
+                : t('输入项目约定的分支名，创建后会立即在本地仓库生成该分支。')}
+              placeholder={t('输入项目约定的分支名')} />
           )}
           {creating && (
             <p className="text-xs text-muted wrap-anywhere">
-              起点 {start ? <code className="font-mono text-foreground">{start.name}</code> : '待选择'}
+              {t('起点')} {start ? <code className="font-mono text-foreground">{start.name}</code> : t('待选择')}
             </p>
           )}
           {branches && (
-            <BranchChooser label={creating ? '搜索起点分支' : '搜索本地开发分支'} disabled={busy} autoFocus={!creating}
+            <BranchChooser label={creating ? t('搜索起点分支') : t('搜索本地开发分支')} disabled={busy} autoFocus={!creating}
               branches={creating ? branches : branches.filter(branch => !branch.remote)}
               currentBranch={link.currentBranch}
               selectedRef={creating ? startRef : `refs/heads/${localBranchName(link.branch)}`}
@@ -107,19 +109,19 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
                 }
               }} />
           )}
-          {!branches && !error && <p role="status" className="text-xs text-muted">正在读取分支…</p>}
+          {!branches && !error && <ContentSkeleton rows={3} label={t('正在读取分支…')} />}
           <ErrorLine message={error} />
           {error && !branches && (
-            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
           )}
-          {creating && <p className="text-xs text-muted">立即创建本地分支。保存后才会关联到需求。</p>}
+          {creating && <p className="text-xs text-muted">{t('立即创建本地分支。保存后才会关联到需求。')}</p>}
         </DialogBody>
         {creating && (
           <DialogFooter className="shrink-0 flex-wrap">
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>取消</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t('取消')}</Button>
             <Button type="button" onClick={() => void create()} disabled={!canCreate}>
               {busy && <Spinner aria-hidden="true" />}
-              {busy ? '创建中…' : '创建并填入'}
+              {busy ? t('创建中…') : t('创建并填入')}
             </Button>
           </DialogFooter>
         )}

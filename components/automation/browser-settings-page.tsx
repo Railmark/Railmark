@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { Alert } from '@heroui/react/alert'
 import { ArrowLeft, Globe, RefreshCw } from 'lucide-react'
 import { SectionHeader } from '../workspace/shared/section-header'
@@ -11,44 +12,44 @@ import { useAutomationConfiguration } from './automation-settings-state'
 import { EgoStatus, egoState } from './ego-status'
 
 const installSteps = [
-  '在这台 Mac 上安装 Ego Lite 应用。',
-  '打开 Ego Lite 并完成首次引导，它会安装 ego-browser 命令。',
-  '在 Ego Lite 里登录需要读取的网站，例如云效。',
-  '回到这里点「重新检测」。',
+  t('在这台 Mac 上安装 Ego Lite 应用。'),
+  t('打开 Ego Lite 并完成首次引导，它会安装 ego-browser 命令。'),
+  t('在 Ego Lite 里登录需要读取的网站，例如云效。'),
+  t('回到这里点「重新检测」。'),
 ]
 
 export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () => void, embedded?: boolean }) {
   const { capabilities, detecting, detectionError, detect, providerLabel } = useAutomationConfiguration()
   const state = egoState({ ego: capabilities?.ego, detecting, error: detectionError })
-  const cli = providerLabel || '默认 CLI'
+  const cli = providerLabel || t('默认 CLI')
 
   return (
     <section
       aria-labelledby={embedded ? undefined : browserSettingsHeadingId}
-      aria-label={embedded ? '网页读取设置' : undefined}
+      aria-label={embedded ? t('网页读取设置') : undefined}
       className="rm-enter max-w-4xl space-y-5"
     >
       {!embedded && (
         <header className="space-y-1.5 border-b border-separator pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 id={browserSettingsHeadingId} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none">
-              网页读取
+              {t('网页读取')}
             </h1>
             <Button type="button" variant="ghost" size="xs" onClick={onBack} className="text-muted hover:text-foreground">
-              <ArrowLeft aria-hidden="true" />返回工作区
+              <ArrowLeft aria-hidden="true" />{t('返回工作区')}
             </Button>
           </div>
-          <p className="text-xs text-muted [text-wrap:pretty]">导入钉钉以外的链接时，用这里的浏览器读取页面正文。</p>
+          <p className="text-xs text-muted [text-wrap:pretty]">{t('导入钉钉以外的链接时，用这里的浏览器读取页面正文。')}</p>
         </header>
       )}
       <section aria-labelledby="browser-tools-heading" className="space-y-2.5">
         <SectionHeader
           id="browser-tools-heading"
-          title="浏览器"
+          title={t('浏览器')}
           actions={
             <Button type="button" variant="ghost" size="sm" className="text-muted hover:text-foreground"
               isPending={detecting} disabled={detecting} onClick={() => { if (!detecting) void detect() }}>
-              {detecting ? '正在检测…' : <><RefreshCw aria-hidden="true" />重新检测</>}
+              {detecting ? t('正在检测…') : <><RefreshCw aria-hidden="true" />{t('重新检测')}</>}
             </Button>
           }
         />
@@ -60,8 +61,8 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
                 <ItemTitle>Ego Lite</ItemTitle>
                 <ItemDescription className="line-clamp-none text-muted [text-wrap:pretty]">
                   {state === 'ready'
-                    ? <>使用 Ego Lite 里的登录状态读取页面。每次读取新开一个临时任务空间，读完<span className="whitespace-nowrap">自动关闭</span>，不影响你正在用的窗口。</>
-                    : '用来读取需要登录的页面，比如云效需求。Railmark 不保存任何网站令牌。'}
+                    ? <>{t('使用 Ego Lite 里的登录状态读取页面。每次读取新开一个临时任务空间，读完')}<span className="whitespace-nowrap">{t('自动关闭')}</span>{t('，不影响你正在用的窗口。')}</>
+                    : t('用来读取需要登录的页面，比如云效需求。Railmark 不保存任何网站令牌。')}
                 </ItemDescription>
               </ItemContent>
               <ItemActions className="ms-auto self-start">
@@ -74,7 +75,7 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
           <Alert status="danger">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title>无法检测 Ego Lite</Alert.Title>
+              <Alert.Title>{t('无法检测 Ego Lite')}</Alert.Title>
               <Alert.Description className="wrap-anywhere">{detectionError}</Alert.Description>
             </Alert.Content>
           </Alert>
@@ -83,7 +84,7 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
           <Alert status="warning">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title>未检测到 Ego Lite，需要登录的页面会读不到</Alert.Title>
+              <Alert.Title>{t('未检测到 Ego Lite，需要登录的页面会读不到')}</Alert.Title>
               <Alert.Description>
                 <ol className="mt-1 list-decimal space-y-0.5 ps-5">
                   {installSteps.map(step => <li key={step}>{step}</li>)}
@@ -94,14 +95,14 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
         )}
       </section>
       <section aria-labelledby="browser-order-heading" className="space-y-2">
-        <SectionHeader id="browser-order-heading" title="读取顺序" />
+        <SectionHeader id="browser-order-heading" title={t('读取顺序')} />
         <ol className="list-decimal space-y-1 ps-5 text-sm text-muted">
-          <li>Ego Lite 打开链接读取正文；页面要求登录或显示为错误页时直接提示，不再往下尝试。</li>
-          <li>Ego Lite 不可用或没读到时，交给 {cli}，只能读公开网页。</li>
-          <li>都读不到时，复制正文改用「粘贴正文」。</li>
+          <li>{t('Ego Lite 打开链接读取正文；页面要求登录或显示为错误页时直接提示，不再往下尝试。')}</li>
+          <li>{t('Ego Lite 不可用或没读到时，交给')} {cli}{t('，只能读公开网页。')}</li>
+          <li>{t('都读不到时，复制正文改用「粘贴正文」。')}</li>
         </ol>
       </section>
-      <p role="status" className="sr-only">{state === 'ready' ? 'Ego Lite 已就绪' : state === 'missing' ? '未检测到 Ego Lite' : ''}</p>
+      <p role="status" className="sr-only">{state === 'ready' ? t('Ego Lite 已就绪') : state === 'missing' ? t('未检测到 Ego Lite') : ''}</p>
     </section>
   )
 }

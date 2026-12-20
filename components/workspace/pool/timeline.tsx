@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import type { Version } from '../../../lib/mygo'
@@ -9,24 +10,24 @@ import { timeScale, type Method } from './planning'
 import styles from './timeline.module.scss'
 
 const md = (date: string) => date.slice(5).replace('-', '/')
-const choices = { keep: '保留并标记', clear: '清空越界日期', clamp: '移到最近边界' } as const
+const choices = { keep: t('保留并标记'), clear: t('清空越界日期'), clamp: t('移到最近边界') } as const
 
 function SelectedVersion({ version }: { version: Version }) {
   const owner = useOwner(version)
   return <div className={styles.selected}>
     <span className="truncate" title={version.name}>{version.name.split(' ')[0]}</span>
     <Health version={version} />
-    {owner && <><span className="border-s border-separator ps-3">版本负责人</span><Person name={owner} /></>}
+    {owner && <><span className="border-s border-separator ps-3">{t('版本负责人')}</span><Person name={owner} /></>}
   </div>
 }
 
 export function ConflictLink() {
   return <Button type="button" size="xs" variant="ghost" className="me-auto text-warning-soft-foreground"
     onClick={e => {
-      const group = e.currentTarget.closest('section')?.querySelector<HTMLElement>('[aria-label="越界日期处理方式"]')
+      const group = e.currentTarget.closest('section')?.querySelector<HTMLElement>('[data-date-policy]')
       group?.parentElement?.scrollIntoView({ block: 'center' })
       group?.querySelector('button')?.focus({ preventScroll: true })
-    }}><TriangleAlert aria-hidden />查看越界选项</Button>
+    }}><TriangleAlert aria-hidden />{t('查看越界选项')}</Button>
 }
 
 export function DateConflict({ version, items, method, choose, disabled }: {
@@ -37,12 +38,12 @@ export function DateConflict({ version, items, method, choose, disabled }: {
   const conflicts = items.filter(item => outside(item.plannedDate || '', version))
   if (!conflicts.length) return null
   const { key, plannedDate: date = '' } = conflicts[0]
-  const limit = date < version.startDate ? '早于开始日期 ' + version.startDate : '晚于发布日期 ' + version.releaseDate
+  const limit = date < version.startDate ? t('早于开始日期 ') + version.startDate : t('晚于发布日期 ') + version.releaseDate
   return <div className={styles.warning}>
     <span><TriangleAlert size={14} aria-hidden />
-      {conflicts.length === 1 ? `${key} 的计划日 ${date} ${limit}` : `${conflicts.length} 条计划日超出版本窗口`}
+      {conflicts.length === 1 ? t('{0} 的计划日 {1} {2}', key, date, limit) : t('{0} 条计划日超出版本窗口', conflicts.length)}
     </span>
-    <div role="group" aria-label="越界日期处理方式">
+    <div data-date-policy role="group" aria-label={t('越界日期处理方式')}>
       {Object.entries(choices).map(([key, label]) => <Toggle key={key} size="sm" pressed={method === key} disabled={disabled}
         onPressedChange={() => choose(key as Method)}>{label}</Toggle>)}
     </div>
@@ -62,12 +63,12 @@ export function Timeline({ versions, value, plans, onChange, disabled, reset }: 
     if (graph.current) observer.observe(graph.current)
     return () => observer.disconnect()
   }, [open.length])
-  if (!open.length) return <p className="py-3 text-muted">暂无进行中版本，可以先保留在待排期队列。</p>
-  return <section className={styles.chart} aria-label="安排版本">
-    <header><h3 className="me-auto">安排版本</h3>{selected ? <SelectedVersion version={selected} /> :
-      <span className="text-muted">{reset ? '待排期' : '可选'}</span>}{reset}</header>
+  if (!open.length) return <p className="py-3 text-muted">{t('暂无进行中版本，可以先保留在待排期队列。')}</p>
+  return <section className={styles.chart} aria-label={t('安排版本')}>
+    <header><h3 className="me-auto">{t('安排版本')}</h3>{selected ? <SelectedVersion version={selected} /> :
+      <span className="text-muted">{reset ? t('待排期') : t('可选')}</span>}{reset}</header>
     <div className={styles.row} aria-hidden>
-      <span>目标版本</span><span>起止日期</span>
+      <span>{t('目标版本')}</span><span>{t('起止日期')}</span>
       <span className={styles.track} ref={graph}>{ticks.map(day =>
         <span key={day} className={styles.tick} data-plan={points.includes(day)} style={{ left: position(day) + '%' }}>{label(day)}</span>)}</span>
     </div>
@@ -76,9 +77,9 @@ export function Timeline({ versions, value, plans, onChange, disabled, reset }: 
       const start = startDate || releaseDate
       const end = releaseDate || startDate
       const range = startDate && releaseDate ? md(startDate) + ' – ' + md(releaseDate)
-        : startDate ? md(startDate) + ' 开始' : releaseDate ? md(releaseDate) + ' 发布' : '未定日期'
+        : startDate ? md(startDate) + t(' 开始') : releaseDate ? md(releaseDate) + t(' 发布') : t('未定日期')
       return <button key={v.id} className={styles.row} type="button" aria-pressed={value === v.id} disabled={disabled}
-        aria-label={`选择 ${v.name}，${startDate || '未定开始日期'} 至 ${releaseDate || '未定发布日期'}`}
+        aria-label={t('选择 {0}，{1} 至 {2}', v.name, startDate || t('未定开始日期'), releaseDate || t('未定发布日期'))}
         onClick={() => onChange(v.id)}>
         <span className={styles.version}><i /><span className="truncate" title={v.name}>{v.name}</span></span>
         <span title={[startDate, releaseDate].filter(Boolean).join(' – ')}>{range}</span>
@@ -86,13 +87,13 @@ export function Timeline({ versions, value, plans, onChange, disabled, reset }: 
           {ticks.map(day => <span key={day} className={styles.guide} style={{ left: position(day) + '%' }} />)}
           {start && <span className={styles.period} style={{ left: position(start) + '%', right: 100 - position(end) + '%' }} />}
           {start && points.map(day => <span key={day} className={styles.point} data-outside={outside(day, v)}
-            title={'计划日 ' + day} style={{ left: position(day) + '%' }} />)}
+            title={t('计划日 ') + day} style={{ left: position(day) + '%' }} />)}
         </span>
       </button>
     })}
     {period && <div className={styles.legend}><span className="me-auto">{period}</span>
-      <span><i className={styles.period} />版本周期</span>
-      <span><i className={styles.point} />计划日</span><span><i className={styles.point} data-outside />越界计划日</span>
+      <span><i className={styles.period} />{t('版本周期')}</span>
+      <span><i className={styles.point} />{t('计划日')}</span><span><i className={styles.point} data-outside />{t('越界计划日')}</span>
     </div>}
   </section>
 }

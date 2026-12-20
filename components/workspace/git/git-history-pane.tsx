@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { GitCommit, GitWorktreeFile } from '../../../lib/mygo-git'
@@ -82,10 +83,10 @@ export function GitHistoryPane({
           {dirtyCount > 0 && (
             <div className="shrink-0 border-b bg-surface/60 px-2.5 py-1">
               <Tabs value={activeTab} className="w-fit" onValueChange={v => setTab(v as 'commits' | 'worktree')}>
-                <TabsList aria-label="提交与工作区视图" className="w-fit">
-                  <TabsTrigger value="commits" className="shrink-0 whitespace-nowrap">提交历史</TabsTrigger>
+                <TabsList aria-label={t('提交与工作区视图')} className="w-fit">
+                  <TabsTrigger value="commits" className="shrink-0 whitespace-nowrap">{t('提交历史')}</TabsTrigger>
                   <TabsTrigger value="worktree" className="shrink-0 whitespace-nowrap">
-                    未提交改动 <span className="ms-1 tabular-nums text-muted-foreground">{dirtyCount}</span>
+                    {t('未提交改动')} <span className="ms-1 tabular-nums text-muted-foreground">{dirtyCount}</span>
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -112,9 +113,9 @@ export function GitHistoryPane({
         </ResizablePanel>
         {hasDetail && (
           <>
-            <GitColumnHandle label="调整列表与详情宽度" className="@max-[44rem]/git-history:hidden" />
+            <GitColumnHandle label={t('调整列表与详情宽度')} className="@max-[44rem]/git-history:hidden" />
             <ResizablePanel id="git-commit-detail" minSize="28rem" className="touch-auto!" style={{ overflow: 'hidden' }}>
-              <div ref={details} tabIndex={-1} role="region" aria-label={selectedFile ? '工作区文件差异' : '选中提交的详情'}
+              <div ref={details} tabIndex={-1} role="region" aria-label={selectedFile ? t('工作区文件差异') : t('选中提交的详情')}
                 className="h-full min-h-0 min-w-0 bg-(--background-secondary) outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring">
                 {selectedFile ? (
                   <GitWorktreeDiffPane key={selectedFile.path} directoryId={directoryId} file={selectedFile}

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ChevronRight } from 'lucide-react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { eligibleRecipients } from '../../../lib/planning/handoff-ownership'
@@ -15,10 +16,10 @@ export function HandoffInbox({ actorId }: { actorId: number }) {
   const todos = handoffTasks(data, eligibleRecipients(actors)).filter(task => !task.frozen && task.ownerId === actorId)
 
   return (
-    <section aria-label="需求交接" className="min-w-0 space-y-2">
+    <section aria-label={t('需求交接')} className="min-w-0 space-y-2">
       {[true, false].map(product => {
         const tasks = todos.filter(task => (task.state === 'product') === product)
-        const title = product ? '待我确认' : '待我继续'
+        const title = product ? t('待我确认') : t('待我继续')
         return (
           <div key={title}>
             <h3 className="text-xs font-medium">{title}<span className="ms-1.5 text-muted">{tasks.length}</span></h3>
@@ -29,7 +30,7 @@ export function HandoffInbox({ actorId }: { actorId: number }) {
                     onClick={() => openRequirement(item.id, item.versionId)}>
                     <span className="truncate">{item.key} · {item.title}</span><ChevronRight />
                   </Button>
-                  <p className="wrap-anywhere text-muted">{label} · 第 {round.revision} 版 · {round.reason || round.summary}</p>
+                  <p className="wrap-anywhere text-muted">{label} {t('· 第 {0} 版 ·', round.revision)} {round.reason || round.summary}</p>
                   {state === 'confirmed' && (
                     <ol className="mt-1 space-y-1 wrap-anywhere">
                       {round.questions.filter(q => q.answer).map(q => (

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { Chip } from '@heroui/react/chip'
 import { FolderGit2, GitBranch, Terminal } from 'lucide-react'
@@ -10,8 +11,8 @@ import { Card } from '../ui/card'
 import styles from './project-editor.module.scss'
 
 const groupLabels: Record<string, string> = {
-  frontend: '前端',
-  backend: '后端',
+  frontend: t('前端'),
+  backend: t('后端'),
 }
 
 export function ProjectBatchImport({
@@ -31,20 +32,20 @@ export function ProjectBatchImport({
   const allSelected = importable.length > 0 && importable.every(repo => selectedPaths.has(repo.path))
 
   return (
-    <Card variant="default" aria-label="批量扫描子仓库" className="gap-3 border border-border/70 p-4 shadow-none">
+    <Card variant="default" aria-label={t('批量扫描子仓库')} className="gap-3 border border-border/70 p-4 shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
-          <h3 className="text-sm font-semibold">发现 {repos.length} 个 Git 子仓库</h3>
-          <p className="text-xs text-muted">已自动识别技术栈分组、基准分支与校验命令，可直接勾选批量导入。</p>
+          <h3 className="text-sm font-semibold">{t('发现')} {repos.length} {t('个 Git 子仓库')}</h3>
+          <p className="text-xs text-muted">{t('已自动识别技术栈分组、基准分支与校验命令，可直接勾选批量导入。')}</p>
         </div>
         <div className="flex items-center gap-1">
           {importable.length > 0 && (
             <Button type="button" size="xs" variant="ghost" onClick={onToggleAll}>
-              {allSelected ? '取消全选' : '全选未导入'}
+              {allSelected ? t('取消全选') : t('全选未导入')}
             </Button>
           )}
           <Button type="button" size="xs" variant="outline" onClick={onUseParent}>
-            仅导入父目录
+            {t('仅导入父目录')}
           </Button>
         </div>
       </div>
@@ -66,7 +67,7 @@ export function ProjectBatchImport({
                     <Chip size="sm" variant="soft">{groupLabels[repo.suggestedGroup] ?? repo.suggestedGroup}</Chip>
                   )}
                   {repo.alreadyImported && (
-                    <Chip size="sm" variant="soft" color="success"><Chip.Label>已导入</Chip.Label></Chip>
+                    <Chip size="sm" variant="soft" color="success"><Chip.Label>{t('已导入')}</Chip.Label></Chip>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">

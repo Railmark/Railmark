@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { useEffect, useRef, useState } from 'react'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
@@ -67,11 +68,11 @@ export function RemoveBotDialog({
         className="sm:max-w-md"
       >
         <DialogHeader className="min-w-0 text-left">
-          <DialogTitle className="wrap-anywhere">移除 Bot「{bot.displayName}」？</DialogTitle>
+          <DialogTitle className="wrap-anywhere">{t('移除 Bot「{0}」？', bot.displayName)}</DialogTitle>
           <DialogDescription>
             {hasImpact
-              ? '以下小团队成员列表和编排流节点引用了该 Bot。确认移除后将自动解除关联且无法撤销。'
-              : '该 Bot 尚未被任何小团队或编排流引用。确认移除后配置将被删除且无法撤销。'}
+              ? t('以下小团队成员列表和编排流节点引用了该 Bot。确认移除后将自动解除关联且无法撤销。')
+              : t('该 Bot 尚未被任何小团队或编排流引用。确认移除后配置将被删除且无法撤销。')}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,14 +81,14 @@ export function RemoveBotDialog({
             <ScrollShadow size={24} orientation="vertical" className="max-h-40 divide-y divide-border/60 overscroll-contain text-xs">
               {usedSquads.map(sq => (
                 <div key={`sq-${sq.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">小团队 · {sq.name}</span>
+                  <span className="min-w-0 truncate text-foreground">{t('小团队 ·')} {sq.name}</span>
                   <span className="shrink-0 font-mono text-[11px] text-muted">{sq.issuePrefix}</span>
                 </div>
               ))}
               {usedWorkflows.map(wf => (
                 <div key={`wf-${wf.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">编排流 · {wf.name}</span>
-                  <span className="shrink-0 text-[11px] text-muted">节点解绑</span>
+                  <span className="min-w-0 truncate text-foreground">{t('编排流 ·')} {wf.name}</span>
+                  <span className="shrink-0 text-[11px] text-muted">{t('节点解绑')}</span>
                 </div>
               ))}
             </ScrollShadow>
@@ -97,10 +98,10 @@ export function RemoveBotDialog({
         <ErrorLine message={error} />
 
         <DialogFooter className="flex-row justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleConfirm()}>
             {busy && <Spinner aria-hidden="true" />}
-            {busy ? '正在移除…' : '确认移除'}
+            {busy ? t('正在移除…') : t('确认移除')}
           </Button>
         </DialogFooter>
       </DialogContent>

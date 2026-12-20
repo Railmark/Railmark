@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ListTodo, LayoutDashboard, Plus, Search } from 'lucide-react'
 import { useSidebarLayout } from '../../../lib/appearance-options'
@@ -8,6 +9,7 @@ import type { TeamView, View } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { isVersionSortMode, versionsInState } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
+import { ContentSkeleton } from '../../ui/content-skeleton'
 import { Button } from '../../ui/button'
 import { Sidebar as UISidebar, SidebarTrigger } from '../../ui/sidebar'
 import {
@@ -28,6 +30,7 @@ import styles from './sidebar.module.scss'
 import motion from './sidebar-motion.module.scss'
 
 interface SidebarProps {
+  loading?: boolean
   versions: Version[]
   requirements?: Requirement[]
   versionId: number
@@ -47,7 +50,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
-  versions, requirements = [], versionId, activeDirection = '', view, selectedProjectId,
+  loading = false, versions, requirements = [], versionId, activeDirection = '', view, selectedProjectId,
   onDashboard, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
   onProject, onSearch, onTeamSection,
 }: SidebarProps) {
@@ -112,7 +115,7 @@ export function Sidebar({
               }
             }} />
           )}
-          <SidebarGroupAction title="新建版本" aria-label="新建版本" onClick={() => navigate(onNewVersion)}>
+          <SidebarGroupAction title={t('新建版本')} aria-label={t('新建版本')} onClick={() => navigate(onNewVersion)}>
             <Plus />
           </SidebarGroupAction>
         </>} />
@@ -121,51 +124,54 @@ export function Sidebar({
 
   return (
     <>
-      <UISidebar variant="inset" collapsible="offcanvas" aria-label="工作区导航" className={`${styles.sidebarChrome} absolute h-full`}>
+      <UISidebar variant="inset" collapsible="offcanvas" aria-label={t('工作区导航')} className={`${styles.sidebarChrome} absolute h-full`}>
         <SidebarBrand onSearch={onSearch && (() => navigate(onSearch))} />
-        <SidebarContent key={layout} ref={content} className={`${styles.content} ${motion.content}`} data-layout={layout}>
-          {activity && <ActivityHeatmap activity={activity} />}
-          {layout === 'atrium' && <WorkspaceIdentity count={projects.length} />}
-          <nav aria-label="工作区" className={motion.primary} data-current={primary}>
+        <SidebarContent key={layout} ref={content} className={`${styles.content} ${motion.content}`} data-layout={layout} data-loading={loading}>
+          {activity && (loading ? <div aria-hidden="true"><ContentSkeleton rows={6} label="" /></div>
+            : <ActivityHeatmap activity={activity} />)}
+          {layout === 'atrium' && <WorkspaceIdentity count={loading ? undefined : projects.length} />}
+          <nav aria-label={t('工作区')} className={motion.primary} data-current={primary}>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton ref={dashboard} data-primary isActive={view === 'dashboard'} aria-label="版本工作台"
+                <SidebarMenuButton ref={dashboard} data-primary isActive={view === 'dashboard'} aria-label={t('版本工作台')}
                   aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
-                  <LayoutDashboard /><span>版本工作台</span>
-                  <span className={styles.counter} title="进行中版本">{openVersions.length}</span>
+                  <LayoutDashboard /><span>{t('版本工作台')}</span>
+                  <span className={styles.counter} title={t('进行中版本')}>{openVersions.length}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton data-primary isActive={poolActive} aria-label="需求池" aria-current={poolActive ? 'page' : undefined}
+                <SidebarMenuButton data-primary isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
                   onClick={() => openVersion(0)}>
-                  <ListTodo /><span>需求池</span>
-                  <span className={styles.counter} title="未完成主需求">{pending}</span>
+                  <ListTodo /><span>{t('需求池')}</span>
+                  <span className={styles.counter} title={t('未完成主需求')}>{pending}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarProjects {...projectLinks} active={projectsActive} tree={layout === 'atrium' && !!onProject} />
               <SidebarTeamMenu view={view} onSelect={section => navigate(() => onTeamSection(section))} />
             </SidebarMenu>
           </nav>
-          {layout === 'pulse' && directions}
-          {layout === 'accord' ? (
-            <>
-              <VersionProgress version={openVersions[0]} requirements={requirements} onOpen={openVersion} onCreate={() => navigate(onNewVersion)} />
-              <Tabs value={tab} onValueChange={setTab} className={styles.shortcuts}>
-                <TabsList className="w-full" aria-label="快捷入口">
-                  <TabsTrigger value="projects">常用项目</TabsTrigger>
-                  <TabsTrigger value="versions">版本</TabsTrigger>
-                  <TabsTrigger value="directions">业务线</TabsTrigger>
-                </TabsList>
-                <TabsContent value="projects">
-                  <QuickProjects {...projectLinks} requirements={requirements} />
-                </TabsContent>
-                <TabsContent value="versions">{versionList()}</TabsContent>
-                <TabsContent value="directions">{directions}</TabsContent>
-              </Tabs>
-              {tab !== 'versions' && versions.some(version => version.state === 'released') && versionList(true)}
-            </>
-          ) : versionList()}
-          {layout === 'atrium' && directions}
+          {loading ? <div aria-hidden="true"><ContentSkeleton rows={7} label="" /></div> : <>
+            {layout === 'pulse' && directions}
+            {layout === 'accord' ? (
+              <>
+                <VersionProgress version={openVersions[0]} requirements={requirements} onOpen={openVersion} onCreate={() => navigate(onNewVersion)} />
+                <Tabs value={tab} onValueChange={setTab} className={styles.shortcuts}>
+                  <TabsList className="w-full" aria-label={t('快捷入口')}>
+                    <TabsTrigger value="projects">{t('常用项目')}</TabsTrigger>
+                    <TabsTrigger value="versions">{t('版本')}</TabsTrigger>
+                    <TabsTrigger value="directions">{t('业务线')}</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="projects">
+                    <QuickProjects {...projectLinks} requirements={requirements} />
+                  </TabsContent>
+                  <TabsContent value="versions">{versionList()}</TabsContent>
+                  <TabsContent value="directions">{directions}</TabsContent>
+                </Tabs>
+                {tab !== 'versions' && versions.some(version => version.state === 'released') && versionList(true)}
+              </>
+            ) : versionList()}
+            {layout === 'atrium' && directions}
+          </>}
         </SidebarContent>
         <SidebarSeparator />
         <SidebarFooter className="px-2 py-2">
@@ -197,11 +203,11 @@ function SidebarBrand({ onSearch }: { onSearch?: () => void }) {
           <span>Railmark</span>
         </span>
         {onSearch && <Button type="button" size="icon-sm" variant="ghost" className={styles.sidebarSearch}
-          title="搜索工作区" onClick={onSearch}><Search /></Button>}
+          title={t('搜索工作区')} onClick={onSearch}><Search /></Button>}
         {!isMobile && (
           <SidebarTrigger
             id="sidebar-collapse-trigger"
-            aria-label="收起侧栏"
+            aria-label={t('收起侧栏')}
             onKeyDown={event => {
               if (event.key === 'Enter' || event.key === ' ') collapseByKey.current = true
             }}

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ChevronDown, ChevronRight, GitBranch, Layers } from 'lucide-react'
 import { useState } from 'react'
 import type { Requirement, Version } from '../../../lib/mygo'
@@ -53,15 +54,15 @@ function RequirementRow({ projectId, item, onRequirement }: Pick<Props, 'project
       <span className={styles.issueTitle}>
         <IssueKeyBadge issueKey={item.key || '#' + item.id} className="min-w-0 font-normal wrap-anywhere" />
         <span title={item.title}>
-          {!!item.parentId && <span className="me-1 text-muted">子需求</span>}{item.title}
+          {!!item.parentId && <span className="me-1 text-muted">{t('子需求')}</span>}{item.title}
         </span>
       </span>
       <span className={styles.branches}>
         {Array.from(branches, branch => (
           <span key={branch} className={branch ? 'font-mono' : 'text-warning-soft-foreground'}>
             <GitBranch aria-hidden size={13} />
-            <span className="sr-only">交付分支 </span>
-            <span className="min-w-0">{branch || '待绑定分支'}</span>
+            <span className="sr-only">{t('交付分支')} </span>
+            <span className="min-w-0">{branch || t('待绑定分支')}</span>
           </span>
         ))}
       </span>
@@ -75,10 +76,10 @@ function RequirementRow({ projectId, item, onRequirement }: Pick<Props, 'project
 function VersionGroup({ group, items, projectId, onRequirement }:
   Pick<Props, 'projectId' | 'onRequirement'> & { group: Group, items: Requirement[] }) {
   const { id, version, done, total } = group
-  const name = version?.name || (id ? '版本 #' + id : '待排期')
+  const name = version?.name || (id ? t('版本 #') + id : t('待排期'))
   const [open, setOpen] = useState(true)
   const controls = `project-version-${id}`
-  const schedule = version && (version.state === 'released' ? '已发布' : matrixSchedule(version))
+  const schedule = version && (version.state === 'released' ? t('已发布') : matrixSchedule(version))
   return (
     <section className={styles.group}>
       <h3>
@@ -91,10 +92,10 @@ function VersionGroup({ group, items, projectId, onRequirement }:
               ? 'text-danger-soft-foreground' : 'text-muted'}>{schedule}</span>}
           </span>
           {total > 0 ? <span className={styles.progress}>
-            <span>{total < group.items.length ? '主需求已完成' : '已完成'}</span>
+            <span>{total < group.items.length ? t('主需求已完成') : t('已完成')}</span>
             <span aria-hidden><Meter done={done} total={total} /></span>
             <span className="font-mono">{done} / {total}</span>
-          </span> : <span className="shrink-0 text-muted">仅子需求</span>}
+          </span> : <span className="shrink-0 text-muted">{t('仅子需求')}</span>}
         </button>
       </h3>
       <Fold open={open} id={controls}>
@@ -111,10 +112,10 @@ export function ProjectDetailRequirements(props: Props) {
   return (
     <section aria-labelledby="project-requirements">
       <div className={styles.sectionHeading}>
-        <h2 id="project-requirements">关联需求<span>{total}{children > 0 && ` · 含 ${children} 条子需求`}</span></h2>
-        {total > 0 && <div className={styles.filter} role="group" aria-label="筛选关联需求">
-          <Toggle size="sm" pressed={pendingOnly} onPressedChange={() => setPendingOnly(true)}>未完成 {pending}</Toggle>
-          <Toggle size="sm" pressed={!pendingOnly} onPressedChange={() => setPendingOnly(false)}>全部</Toggle>
+        <h2 id="project-requirements">{t('关联需求')}<span>{total}{children > 0 && t(' · 含 {0} 条子需求', children)}</span></h2>
+        {total > 0 && <div className={styles.filter} role="group" aria-label={t('筛选关联需求')}>
+          <Toggle size="sm" pressed={pendingOnly} onPressedChange={() => setPendingOnly(true)}>{t('未完成')} {pending}</Toggle>
+          <Toggle size="sm" pressed={!pendingOnly} onPressedChange={() => setPendingOnly(false)}>{t('全部')}</Toggle>
         </div>}
       </div>
       {groups.map(group => {
@@ -123,8 +124,8 @@ export function ProjectDetailRequirements(props: Props) {
           onRequirement={props.onRequirement} />
       })}
       {!total ? <EmptyPanel variant="inline" surface="outline" icon={<Layers aria-hidden size={16} />}
-        title="还没有关联的需求" body="在需求中关联此项目后，就能在这里查看进度和交付分支。" />
-        : pendingOnly && !pending && <p role="status" className="py-4 text-center text-muted">暂无未完成需求</p>}
+        title={t('还没有关联的需求')} body={t('在需求中关联此项目后，就能在这里查看进度和交付分支。')} />
+        : pendingOnly && !pending && <p role="status" className="py-4 text-center text-muted">{t('暂无未完成需求')}</p>}
     </section>
   )
 }

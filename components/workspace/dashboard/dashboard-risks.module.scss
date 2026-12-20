@@ -1,5 +1,9 @@
 .risks {
+  &:lang(en) { --risk-status: 80px; }
+  --cards-per-page: 2;
   --ticket-height: 29px;
+  --summary-height: 88px;
+  --list-height: calc(4 * var(--ticket-height));
   border-bottom: 1px solid var(--separator);
   &:has(.pair):has([data-open=true]) { border-bottom: none; }
 }
@@ -22,8 +26,40 @@
   margin-left: 14px;
   button { max-width: 16rem; padding: 5px 6px; border-radius: var(--rm-radius-md); }
 }
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.pair {
+  --card-height: calc(var(--summary-height) + var(--list-height) + var(--ticket-height) + 26px);
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  grid-auto-rows: var(--card-height);
+}
+.empty {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border-radius: var(--board-radius);
+  background: var(--board-panel);
+}
+.tickets {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  scroll-padding-block: 2px;
+}
+.details { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
 .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--summary-height) minmax(0, 1fr);
   --tone: var(--warning-soft-foreground);
   &[data-late=true] { --tone: var(--danger-soft-foreground); }
   padding: 14px 17px 10px;
@@ -85,7 +121,7 @@
 }
 .ticket, .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 15% 63px;
+  grid-template-columns: minmax(0, 1fr) 15% var(--risk-status, 63px);
   align-items: center;
   width: calc(100% + 12px);
   padding-inline: 6px;
@@ -95,7 +131,7 @@
   gap: 7px;
   border-radius: var(--rm-radius-md);
 }
-.columns { margin-top: 2px; }
+.columns { margin-top: 2px; flex: none; }
 .ticket {
   > span:first-child > :first-child { font-size: var(--board-small); min-width: 56px; }
   > span:nth-child(2) { font-size: var(--board-small); }
@@ -106,32 +142,37 @@
   .summary h3 button:hover { color: var(--board-link); svg { color: inherit; } }
 }
 @mixin horizontal-card {
-  display: grid;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(340px, 40%) minmax(0, 1fr);
   gap: 18px;
   align-items: center;
   padding-block: 9px;
-  .summary { border: none; padding-bottom: 0; }
-  .details { border-left: 1px solid var(--border); padding-left: 18px; min-width: 0; }
+  .summary { border: none; padding-bottom: 0; height: auto; }
+  .details { align-self: stretch; border-left: 1px solid var(--border); padding-left: 18px; min-width: 0; }
 }
 @container (width >= 55rem) {
-  .card:only-child { @include horizontal-card; }
+  .pair[data-single=true] {
+    --card-height: calc(var(--list-height) + var(--ticket-height) + 20px);
+    .card { @include horizontal-card; }
+  }
 }
 @container (width >= 114rem) {
   .card { @include horizontal-card; }
-  .details { min-height: calc((var(--risk-rows) + 1) * var(--ticket-height) + 2px); }
-  .card:only-child .details { align-content: center; }
+  .pair { --card-height: calc(var(--list-height) + var(--ticket-height) + 20px); }
 }
 @container (width < 55rem) {
-  .pair { grid-template-columns: 1fr; gap: 8px; }
+  .risks { --cards-per-page: 1; }
+  .pair { grid-template-columns: 1fr; }
   .today { display: none; }
 }
 @container (width < 40rem) {
+  .risks { --ticket-height: 34px; --summary-height: 108px; }
   .header { gap: 6px; }
   .brief { margin: 0; gap: 1px; button { padding-inline: 3px; } button > :last-child { display: none; } }
-  .ticket, .columns { min-height: 34px; grid-template-columns: minmax(0,1fr) 14% 58px; }
+  .ticket, .columns { min-height: 34px; grid-template-columns: minmax(0,1fr) minmax(50px, 14%) var(--risk-status, 58px); }
   .card { padding: 12px; }
   .summary { padding-right: 69px; }
+  .header h2 { flex-shrink: 0; }
   .gauge { width: 63px; strong { font-size: 14px; } }
   .meta > :first-child { display: none; }
   .meta > :last-child { gap: 5px; padding-left: 5px; }
@@ -152,5 +193,4 @@
 @container (width < 21rem) {
   .brief { display: none; }
   .date { gap: 3px 6px; }
-  .meta { flex-wrap: wrap; }
 }

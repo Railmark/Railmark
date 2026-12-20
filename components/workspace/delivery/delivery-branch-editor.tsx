@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Tooltip } from '@heroui/react/tooltip'
 import { Check, GitBranch, Plus } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -58,7 +59,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
     setError('')
     try {
       await update(requirementId, delivery, 'branch', branch)
-      setNotice(branch ? '已保存' : '已解除绑定')
+      setNotice(branch ? t('已保存') : t('已解除绑定'))
       setOpen(false)
     } catch (problem) {
       setError(readableError(problem))
@@ -80,7 +81,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
     }}>
       <DialogTrigger asChild>
         <Tooltip delay={400} isDisabled={!showBranchTooltip}>
-          <Button type="button" variant="ghost" size="xs" aria-label={`${bound ? '修改' : '绑定'} ${delivery.projectName} 的开发分支${directoryHint}`}
+          <Button type="button" variant="ghost" size="xs" aria-label={t('{0} {1} 的开发分支{2}', bound ? t('修改') : t('绑定'), delivery.projectName, directoryHint)}
             aria-description={[directoryHint ? delivery.path : '', delivery.branch].filter(Boolean).join('；') || undefined}
             className={cn(
               'h-auto min-h-6 max-w-[calc(100%+var(--spacing))] min-w-0 justify-start px-2 py-0.5 text-start whitespace-normal',
@@ -91,7 +92,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
             {bound ? <GitBranch aria-hidden="true" className="mx-0 text-muted" /> : <Plus aria-hidden="true" className="mx-0" />}
             {bound ? (
               <span ref={branchLabel} className="line-clamp-2 min-w-0 font-mono wrap-anywhere">{delivery.branch}</span>
-            ) : <span className="wrap-anywhere">绑定分支</span>}
+            ) : <span className="wrap-anywhere">{t('绑定分支')}</span>}
             {notice && <Check aria-hidden="true" className="mx-0 size-3 shrink-0 text-muted" />}
           </Button>
           {showBranchTooltip && <Tooltip.Content placement="top start" className="font-mono">{delivery.branch}</Tooltip.Content>}
@@ -101,24 +102,24 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
       <DialogContent showCloseButton={!busy} onInteractOutside={event => event.preventDefault()}
         className="max-h-[calc(100dvh-3rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader className="text-left">
-          <DialogTitle>{bound ? '修改开发分支' : '绑定开发分支'}</DialogTitle>
+          <DialogTitle>{bound ? t('修改开发分支') : t('绑定开发分支')}</DialogTitle>
           <DialogDescription className="space-y-1 wrap-anywhere">
             <span className="block">{delivery.projectName} · {delivery.path}</span>
-            <span className="block">记录此需求预期使用的开发分支。</span>
+            <span className="block">{t('记录此需求预期使用的开发分支。')}</span>
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="space-y-3">
           <fieldset disabled={busy} className="min-w-0">
-            <DevelopmentBranchFields id={fieldId} label="分支名称"
+            <DevelopmentBranchFields id={fieldId} label={t('分支名称')}
               link={{ ...fromDelivery(delivery, branchPrefix), branch: draft, currentBranch: currentBranch ?? '' }}
               onChange={value => setDraft(value.branch)} />
           </fieldset>
           <ErrorLine message={error} />
           <DialogFooter className="flex-row flex-wrap justify-end">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>取消</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t('取消')}</Button>
             <Button type="submit" variant={removing ? 'destructive' : 'default'} disabled={busy || branch === savedBranch}>
               {busy && <Spinner aria-hidden="true" />}
-              {busy ? '保存中…' : removing ? '解除绑定' : '保存分支'}
+              {busy ? t('保存中…') : removing ? t('解除绑定') : t('保存分支')}
             </Button>
           </DialogFooter>
         </form>

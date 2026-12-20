@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { type CSSProperties, useEffect, useMemo } from 'react'
 import { Decoration, Diff, Hunk, parseDiff } from 'react-diff-view'
 import 'react-diff-view/style/index.css'
@@ -30,7 +31,7 @@ export default function GitPatchView({ patch, showContext, onCount }: {
   }, [onCount, files, file])
 
   if (file?.isBinary || /^Binary files .* differ$/m.test(patch)) {
-    return <p className="p-2 text-muted-foreground">二进制文件已改动</p>
+    return <p className="p-2 text-muted-foreground">{t('二进制文件已改动')}</p>
   }
   if (files.length !== 1 || !file?.hunks.length) {
     return <pre className="whitespace-pre-wrap p-2 font-mono wrap-anywhere">{patch}</pre>

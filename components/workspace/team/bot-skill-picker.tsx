@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { ChevronDown, ChevronUp, FileUp, Globe, Plus, Search, Trash2, X } from 'lucide-react'
@@ -62,13 +63,13 @@ export function BotSkillPicker({
     event.target.value = ''
     if (!file) return
     if (file.size > 128 * 1024) {
-      setImportError('Skill 文件过大（上限 128 KB）')
+      setImportError(t('Skill 文件过大（上限 128 KB）'))
       return
     }
     const text = await file.text()
     const parsed = parseSkillMarkdown(text, file.name)
     if (!parsed.instructions.trim()) {
-      setImportError('所选 Markdown 文件内容为空')
+      setImportError(t('所选 Markdown 文件内容为空'))
       return
     }
     onAddCustom({
@@ -89,10 +90,10 @@ export function BotSkillPicker({
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs value={sourceTab} onValueChange={v => setSourceTab(v as SkillSourceTab)}>
-          <TabsList aria-label="Skill 来源切换">
-            <TabsTrigger value="local">本地 / 已挂载 ({totalCount})</TabsTrigger>
+          <TabsList aria-label={t('Skill 来源切换')}>
+            <TabsTrigger value="local">{t('本地 / 已挂载 (')}{totalCount})</TabsTrigger>
             <TabsTrigger value="registry">
-              <Globe aria-hidden="true" className="size-3.5" />skills.sh 市场
+              <Globe aria-hidden="true" className="size-3.5" />{t('skills.sh 市场')}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -106,7 +107,7 @@ export function BotSkillPicker({
             onChange={e => void handleFileChange(e)}
           />
           <Button type="button" size="xs" variant="ghost" onClick={() => fileInputRef.current?.click()}>
-            <FileUp aria-hidden="true" className="size-3" />导入 .md
+            <FileUp aria-hidden="true" className="size-3" />{t('导入 .md')}
           </Button>
           <Button
             type="button"
@@ -118,7 +119,7 @@ export function BotSkillPicker({
               setImportError('')
             }}
           >
-            <Plus aria-hidden="true" className="size-3" />新增自定义
+            <Plus aria-hidden="true" className="size-3" />{t('新增自定义')}
           </Button>
         </div>
       </div>
@@ -129,8 +130,8 @@ export function BotSkillPicker({
             <InputGroup variant="secondary" className="w-full min-w-0 sm:flex-1">
               <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
               <InputGroupInput
-                aria-label="筛选本地 Skills"
-                placeholder="筛选内置、导入或已挂载 Skill…"
+                aria-label={t('筛选本地 Skills')}
+                placeholder={t('筛选内置、导入或已挂载 Skill…')}
                 value={localQuery}
                 onChange={e => setLocalQuery(e.target.value)}
               />
@@ -138,7 +139,7 @@ export function BotSkillPicker({
                 <InputGroupAddon align="inline-end">
                   <button
                     type="button"
-                    aria-label="清空本地 Skill 搜索"
+                    aria-label={t('清空本地 Skill 搜索')}
                     className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
                     onClick={() => setLocalQuery('')}
                   >
@@ -149,7 +150,7 @@ export function BotSkillPicker({
             </InputGroup>
 
             <span className={cn('shrink-0 self-end text-xs sm:self-auto', overRecommended ? 'font-medium text-warning' : 'text-muted')}>
-              {overRecommended ? `已选 ${totalCount}（建议 <= 3）` : `已选 ${totalCount} · 建议 1–3`}
+              {overRecommended ? t('已选 {0}（建议 <= 3）', totalCount) : t('已选 {0} · 建议 1–3', totalCount)}
             </span>
           </div>
 
@@ -162,11 +163,11 @@ export function BotSkillPicker({
 
           {visibleCustom.length + visibleBuiltins.length === 0 ? (
             <div className="space-y-2 rounded-xl border border-border/70 bg-[var(--surface-lane)] px-3 py-4 text-center text-xs">
-              <p className="text-muted">本地没有匹配「<span className="text-foreground">{localQuery.trim()}</span>」的 Skill</p>
+              <p className="text-muted">{t('本地没有匹配「')}<span className="text-foreground">{localQuery.trim()}</span>{t('」的 Skill')}</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button type="button" size="xs" variant="ghost" onClick={() => setLocalQuery('')}>清空搜索</Button>
+                <Button type="button" size="xs" variant="ghost" onClick={() => setLocalQuery('')}>{t('清空搜索')}</Button>
                 <Button type="button" size="xs" variant="secondary" onClick={() => jumpToRegistry(localQuery.trim())}>
-                  <Globe aria-hidden="true" className="size-3" />去 skills.sh 搜索「{localQuery.trim()}」
+                  <Globe aria-hidden="true" className="size-3" />{t('去 skills.sh 搜索「{0}」', localQuery.trim())}
                 </Button>
               </div>
             </div>
@@ -178,7 +179,7 @@ export function BotSkillPicker({
                   const expanded = expandedId === rowId
                   const originLabel = skill.source === 'registry'
                     ? `skills.sh · ${skill.repo ?? 'community'}`
-                    : skill.source === 'markdown' ? 'SKILL.md' : '自定义'
+                    : skill.source === 'markdown' ? 'SKILL.md' : t('自定义')
                   return (
                     <div key={skill.id} data-selected="true" className={cn(styles.skillRow, 'px-3 py-2.5')}>
                       <div className="flex items-start justify-between gap-2">
@@ -195,7 +196,7 @@ export function BotSkillPicker({
                             type="button"
                             size="xs"
                             variant="ghost"
-                            aria-label={`${expanded ? '收起' : '查看'} ${skill.name} 指令`}
+                            aria-label={t('{0} {1} 指令', expanded ? t('收起') : t('查看'), skill.name)}
                             className="px-1.5 text-muted hover:text-foreground"
                             onClick={() => setExpandedId(expanded ? undefined : rowId)}
                           >
@@ -205,7 +206,7 @@ export function BotSkillPicker({
                             type="button"
                             size="icon-sm"
                             variant="ghost"
-                            aria-label={`移除 Skill ${skill.name}`}
+                            aria-label={t('移除 Skill {0}', skill.name)}
                             className="text-muted hover:text-danger"
                             onClick={() => onRemoveCustom(skill.id)}
                           >
@@ -240,7 +241,7 @@ export function BotSkillPicker({
                             <span className="min-w-0 flex-1 space-y-0.5">
                               <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span className="text-xs font-medium text-foreground">{skill.name}</span>
-                                {recommended ? <span className="text-[11px] font-medium text-foreground/70">· 推荐</span> : null}
+                                {recommended ? <span className="text-[11px] font-medium text-foreground/70">{t('· 推荐')}</span> : null}
                                 <span className="truncate font-mono text-[11px] text-muted">{skill.repo}</span>
                               </span>
                               <span className="block text-xs leading-snug text-muted">{skill.summary}</span>
@@ -252,7 +253,7 @@ export function BotSkillPicker({
                           type="button"
                           size="xs"
                           variant="ghost"
-                          aria-label={`${expanded ? '收起' : '查看'} ${skill.name} 指令`}
+                          aria-label={t('{0} {1} 指令', expanded ? t('收起') : t('查看'), skill.name)}
                           className="shrink-0 px-1.5 text-muted hover:text-foreground"
                           onClick={() => setExpandedId(expanded ? undefined : skill.id)}
                         >

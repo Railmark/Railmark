@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { DISCUSSION_CHANGED, goToSource, refreshInbox, useInbox } from '../../../lib/discussion/inbox'
 import { WorkspaceAdapter as api } from '../../../lib/workspace-adapter'
@@ -46,7 +47,7 @@ export function useDiscussion(id: number) {
     const clear = () => {
       sequence.current++
       setRows([])
-      setError('无法访问讨论，请重新核对团队。')
+      setError(t('无法访问讨论，请重新核对团队。'))
     }
     read()
     window.addEventListener('railmark:discussion-denied', clear)

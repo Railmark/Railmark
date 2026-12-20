@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { ArrowDown, ArrowUp, Plus, Send, X } from 'lucide-react'
 import { useState } from 'react'
@@ -77,80 +78,80 @@ export function HandoffEditor({ requirement, round, priorRevision, transfer, clo
   }
 
   return (
-    <form aria-label={transfer ? '转交确认' : '提交拆分稿'} className="space-y-3" onSubmit={e => {
+    <form aria-label={transfer ? t('转交确认') : t('提交拆分稿')} className="space-y-3" onSubmit={e => {
       e.preventDefault()
       void save()
     }}>
       <fieldset className="min-w-0 space-y-3" disabled={busy}>
         <div className="grid gap-3 @min-[22rem]:grid-cols-2">
-          <HumanField id="handoff-product" label="产品确认人" value={productActorId} versionId={requirement.versionId}
+          <HumanField id="handoff-product" label={t('产品确认人')} value={productActorId} versionId={requirement.versionId}
             disabled={lockedRecipients} preferred={line?.ownerId} onChange={setProduct} claimed={cloud} />
-          <HumanField id="handoff-engineer" label="研发接收人" value={engineerId} versionId={requirement.versionId}
+          <HumanField id="handoff-engineer" label={t('研发接收人')} value={engineerId} versionId={requirement.versionId}
             disabled={lockedRecipients || (cloud && !!designated && !transfer)} preferred={requirement.assigneeActorId} onChange={setEngineer} claimed={cloud} />
         </div>
-        {missing && <p className="text-xs text-muted">请选择两位接收人。{cloud ? '仅显示已认领的有效成员。' : 'Bot 无法接收人工确认。'}</p>}
-        {!missing && unauthorized && <p className="text-xs text-muted">请由指定的研发接收人提交。</p>}
+        {missing && <p className="text-xs text-muted">{t('请选择两位接收人。')}{cloud ? t('仅显示已认领的有效成员。') : t('Bot 无法接收人工确认。')}</p>}
+        {!missing && unauthorized && <p className="text-xs text-muted">{t('请由指定的研发接收人提交。')}</p>}
         {transfer ? (
-          <Field id="handoff-transfer" label="转交原因">
+          <Field id="handoff-transfer" label={t('转交原因')}>
             <Input id="handoff-transfer" value={reason} onChange={e => setReason(e.target.value)} />
           </Field>
         ) : <>
-          <Field id="handoff-summary" label="拆分摘要">
+          <Field id="handoff-summary" label={t('拆分摘要')}>
             <Textarea id="handoff-summary" rows={2} value={summary} onChange={e => setSummary(e.target.value)}
-              placeholder="简述拆分结果和需要产品决策的部分" />
+              placeholder={t('简述拆分结果和需要产品决策的部分')} />
           </Field>
           {questions.map((q, i) => (
             <div key={q.id} className="min-w-0 space-y-2 border-t border-separator pt-2">
               <div className="flex flex-wrap items-center gap-2">
-                <label className="me-auto text-xs font-medium" htmlFor={'handoff-question-' + i}>问题 {i + 1}</label>
-                {q.needsRevision && <span className="text-xs text-warning-soft-foreground">需补充</span>}
-                <Checkbox aria-label={'问题 ' + (i + 1) + ' 必答'} isSelected={q.required} onChange={required => update(q.id, { required })} className="gap-1 text-xs">
+                <label className="me-auto text-xs font-medium" htmlFor={'handoff-question-' + i}>{t('问题')} {i + 1}</label>
+                {q.needsRevision && <span className="text-xs text-warning-soft-foreground">{t('需补充')}</span>}
+                <Checkbox aria-label={t('问题 ') + (i + 1) + t(' 必答')} isSelected={q.required} onChange={required => update(q.id, { required })} className="gap-1 text-xs">
                   <Checkbox.Content className="gap-1.5">
-                    <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>必答
+                    <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{t('必答')}
                   </Checkbox.Content>
                 </Checkbox>
-                {i > 0 && <Button type="button" size="icon-xs" variant="ghost" aria-label={'上移问题 ' + (i + 1)}
+                {i > 0 && <Button type="button" size="icon-xs" variant="ghost" aria-label={t('上移问题 ') + (i + 1)}
                   onClick={() => move(q.id, -1)}><ArrowUp /></Button>}
-                {i < questions.length - 1 && <Button type="button" size="icon-xs" variant="ghost" aria-label={'下移问题 ' + (i + 1)}
+                {i < questions.length - 1 && <Button type="button" size="icon-xs" variant="ghost" aria-label={t('下移问题 ') + (i + 1)}
                   onClick={() => move(q.id, 1)}><ArrowDown /></Button>}
                 {questions.length > 1 && (
-                  <Button type="button" size="icon-xs" variant="ghost" aria-label={'移除问题 ' + (i + 1)}
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label={t('移除问题 ') + (i + 1)}
                     onClick={() => setQuestions(items => items.filter(item => item.id !== q.id))}><X /></Button>
                 )}
               </div>
-              <Input id={'handoff-question-' + i} value={q.question} placeholder="需要产品决定什么？"
+              <Input id={'handoff-question-' + i} value={q.question} placeholder={t('需要产品决定什么？')}
                 className="w-full" onChange={e => update(q.id, { question: e.target.value })} />
               <div className="grid gap-2 @min-[22rem]:grid-cols-2">
-                <Input aria-label={'研发建议 ' + (i + 1)} value={q.suggestion} placeholder="研发建议"
+                <Input aria-label={t('研发建议 ') + (i + 1)} value={q.suggestion} placeholder={t('研发建议')}
                   onChange={e => update(q.id, { suggestion: e.target.value })} />
-                <Input aria-label={'影响范围 ' + (i + 1)} value={q.impact} placeholder="影响范围"
+                <Input aria-label={t('影响范围 ') + (i + 1)} value={q.impact} placeholder={t('影响范围')}
                   onChange={e => update(q.id, { impact: e.target.value })} />
               </div>
-              {q.answer && <p className="text-xs text-muted">{q.answerState === 'confirmed' ? '已确认' : '暂存结论'}　{q.answer}</p>}
+              {q.answer && <p className="text-xs text-muted">{q.answerState === 'confirmed' ? t('已确认') : t('暂存结论')}　{q.answer}</p>}
               <Sources item={q} />
               {q.sources && <Clause text={requirement.acceptance} value={q.clause} onChange={clause=>update(q.id,{clause})} />}
               <QuestionDiff before={priorQuestions.get(q.id)} after={q} />
             </div>
           ))}
           <Button type="button" variant="outline" size="xs" onClick={() => setQuestions(items => [...items, emptyQuestion()])}>
-            <Plus />添加问题
+            <Plus />{t('添加问题')}
           </Button>
         </>}
       </fieldset>
-      {changed && <p role="alert" className="text-xs text-warning-soft-foreground">交接记录已更新，请核对新记录后重新打开表单。</p>}
+      {changed && <p role="alert" className="text-xs text-warning-soft-foreground">{t('交接记录已更新，请核对新记录后重新打开表单。')}</p>}
       {!changed && base.revision !== planning?.revision && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          工作区已更新，请核对拆分和验收条件。
+          {t('工作区已更新，请核对拆分和验收条件。')}
           <Button size="xs" type="button" variant="outline" onClick={() => setBase({ ...base, revision: planning?.revision })}>
-            已核对，保留草稿
+            {t('已核对，保留草稿')}
           </Button>
         </div>
       )}
       <RequirementSaveError message={error} onRefresh={clearError} />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>取消</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>{t('取消')}</Button>
         <Button type="submit" size="sm" disabled={busy || invalid || missing || unauthorized || changed || base.revision !== planning?.revision} isPending={busy}>
-          <Send />{transfer ? '确认转交' : '提交确认请求'}
+          <Send />{transfer ? t('确认转交') : t('提交确认请求')}
         </Button>
       </div>
     </form>

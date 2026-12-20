@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import { desktopProfile, visibleRoster, legacyRosterKey as STORAGE_KEY } from './desktop-profile'
 import { isMyGo } from 'mygo-runtime'
 import { normalizeBotConfig } from './bot-skills-catalog'
@@ -31,9 +32,9 @@ function buildStarterSquad(teamId: number, actors: TeamActor[], workflows: TeamW
   return {
     id,
     teamId,
-    name: '核心交付小队',
+    name: t('核心交付小队'),
     issuePrefix: 'CORE',
-    description: '默认原子编组，已包含管理员与基础研发 Bot 机器。',
+    description: t('默认原子编组，已包含管理员与基础研发 Bot 机器。'),
     defaultWorkflowId: workflows[0]?.id,
     actorIds: actors.map(a => a.id),
   }
@@ -76,7 +77,7 @@ export function initialLocalTeam(): LocalTeamSnapshot {
     teamId,
     kind: 'human',
     userId: 'local-owner',
-    displayName: '我（本地管理员）',
+    displayName: t('我（本地管理员）'),
     role: 'owner',
     enabled: true,
   }
@@ -86,7 +87,7 @@ export function initialLocalTeam(): LocalTeamSnapshot {
   return {
     nextId: seq + 1,
     activeTeamId: teamId,
-    teams: [{ id: teamId, name: '个人研发空间', issuePrefix: 'RM', role: 'owner', source: 'local' }],
+    teams: [{ id: teamId, name: t('个人研发空间'), issuePrefix: 'RM', role: 'owner', source: 'local' }],
     actors,
     squads,
     invites: [],
@@ -115,10 +116,10 @@ export function createLocalTeam(name: string, prefix: string): { snap: LocalTeam
   const nextId = () => ++seq
   // Numeric UI handles stay JS-safe. Only the separately registered UUID opens a database.
   const teamId = isMyGo() ? Number.parseInt(crypto.randomUUID().replaceAll('-', '').slice(0, 13), 16) : nextId()
-  if (teamId < 2 || snap.teams.some(t => t.id === teamId)) throw new Error('工作区编号冲突，请重试')
+  if (teamId < 2 || snap.teams.some(t => t.id === teamId)) throw new Error(t('工作区编号冲突，请重试'))
   const bots = buildStarterBots(teamId, nextId)
   const owner: TeamActor = {
-    id: nextId(), teamId, kind: 'human', userId: 'local-owner', displayName: '我（管理员）', role: 'owner', enabled: true,
+    id: nextId(), teamId, kind: 'human', userId: 'local-owner', displayName: t('我（管理员）'), role: 'owner', enabled: true,
   }
   const teamActors = [owner, ...bots]
   const starterWorkflow = buildStarterWorkflow(teamId, bots, nextId())
@@ -139,7 +140,7 @@ export function addLocalMember(teamId: number, displayName: string, email: strin
   const snap = loadLocalTeamSnapshot()
   const actorId = Math.max(snap.nextId, ...snap.actors.map(a => a.id + 1), ...snap.squads.map(s => s.id + 1))
   const targetSet = new Set(targetSquadIds)
-  if (targetSquadIds.some(id => !snap.squads.some(s => s.teamId===teamId && s.id===id))) throw new Error('小队不存在')
+  if (targetSquadIds.some(id => !snap.squads.some(s => s.teamId===teamId && s.id===id))) throw new Error(t('小队不存在'))
   return writeLocal({
     ...snap,
     nextId: actorId + 1,
@@ -212,9 +213,9 @@ export function saveLocalSquad(input: SaveSquadInput): { snap: LocalTeamSnapshot
   const cleanName = input.name.trim()
   const issuePrefix = sanitizeIssuePrefix(input.issuePrefix)
   const actorIds = [...new Set(input.actorIds)]
-  if (actorIds.some(id => !snap.actors.some(a => a.teamId === input.teamId && a.id === id))) throw new Error('成员不属于该空间')
+  if (actorIds.some(id => !snap.actors.some(a => a.teamId === input.teamId && a.id === id))) throw new Error(t('成员不属于该空间'))
   if (input.id) {
-    if (!snap.squads.some(s => s.id === input.id && s.teamId === input.teamId)) throw new Error('小队不属于该空间')
+    if (!snap.squads.some(s => s.id === input.id && s.teamId === input.teamId)) throw new Error(t('小队不属于该空间'))
     let updated: TeamSquad | undefined
     const squads = snap.squads.map(s => {
       if (s.id !== input.id) return s

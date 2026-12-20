@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
@@ -76,37 +77,37 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             <strong className="font-medium">{projectName}</strong>
             <span className="inline-flex min-w-0 items-center gap-1 font-mono text-muted">
               <GitBranch aria-hidden className="size-3 shrink-0" />
-              {branch || '未检出分支'}
+              {branch || t('未检出分支')}
             </span>
           </div>
           <p className="select-text font-mono text-xs">{d.path}</p>
           {(issue || d.remote !== project.canonicalRemote) && (
-            <p className="select-text font-mono text-xs text-muted">{issue || d.remote || '未配置 origin'}</p>
+            <p className="select-text font-mono text-xs text-muted">{issue || d.remote || t('未配置 origin')}</p>
           )}
         </div>
         {selected && state === 'manual' ? (
-          <span className="text-xs text-success-soft-foreground">当前目录</span>
+          <span className="text-xs text-success-soft-foreground">{t('当前目录')}</span>
         ) : (
           <Button
             type="button"
             size="sm"
             variant="outline"
             disabled={busy || !!issue || !identity}
-            aria-label={'绑定 ' + d.path}
+            aria-label={t('绑定 ') + d.path}
             onClick={() => (confirm ? setOther(identity) : void update(row))}
           >
             <Link2 />
-            {selected ? '固定此目录' : '绑定此目录'}
+            {selected ? t('固定此目录') : t('绑定此目录')}
           </Button>
         )}
         {other === identity && !!identity && (
           <div className="basis-full space-y-2">
-            <p className="text-warning-soft-foreground">远端与团队项目不同。绑定后，Git 操作将作用于此目录。</p>
+            <p className="text-warning-soft-foreground">{t('远端与团队项目不同。绑定后，Git 操作将作用于此目录。')}</p>
             <Button size="sm" disabled={busy} onClick={() => void update(row)}>
-              确认使用此目录
+              {t('确认使用此目录')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setOther('')}>
-              取消
+              {t('取消')}
             </Button>
           </div>
         )}
@@ -116,50 +117,50 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   return (
     <Card className="min-w-0 gap-2 rounded-xl border border-border p-3.5 text-xs wrap-anywhere shadow-none">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold">本机仓库</h3>
+        <h3 className="text-sm font-semibold">{t('本机仓库')}</h3>
         <span role="status" className={state === 'stale' ? 'text-danger' : info?.match ? 'text-success' : 'text-muted'}>
           {bindingLabels[state]}
         </span>
         <Button type="button" className="ms-auto" variant="ghost" size="xs" disabled={busy} onClick={() => void update()}>
           <RefreshCw />
-          重新检查
+          {t('重新检查')}
         </Button>
       </div>
       {state === 'stale' && prev?.mode === 'manual' && (
         <div className="space-y-1 rounded-lg bg-danger-soft p-2 text-danger-soft-foreground">
-          <p>原目录 {prev.path || '#' + prev.id}</p>
+          <p>{t('原目录')} {prev.path || '#' + prev.id}</p>
           {prev.remote && prev.remote !== project.canonicalRemote && <p className="font-mono">{prev.remote}</p>}
-          <p>目录或仓库身份已变化。重新选择前，Git 写操作已停用。</p>
+          <p>{t('目录或仓库身份已变化。重新选择前，Git 写操作已停用。')}</p>
         </div>
       )}
-      {state === 'ambiguous' && <p>以下目录指向同一远端。请选择要操作的副本。</p>}
-      {state === 'off' && <p>已停止自动匹配。团队项目和本机文件均保留。</p>}
-      {state === 'unmatched' && <p>未找到匹配的仓库。可从个人空间导入，或选择已有目录。</p>}
-      {project.canonicalRemote && <p className="select-text text-muted">团队远端　{project.canonicalRemote}</p>}
+      {state === 'ambiguous' && <p>{t('以下目录指向同一远端。请选择要操作的副本。')}</p>}
+      {state === 'off' && <p>{t('已停止自动匹配。团队项目和本机文件均保留。')}</p>}
+      {state === 'unmatched' && <p>{t('未找到匹配的仓库。可从个人空间导入，或选择已有目录。')}</p>}
+      {project.canonicalRemote && <p className="select-text text-muted">{t('团队远端')}　{project.canonicalRemote}</p>}
       <ErrorLine message={error || info?.issue || ''} />
       {matching.length > 0 && (
         <ul className="max-h-80 divide-y divide-separator overflow-y-auto">{matching.map(candidate)}</ul>
       )}
       {others.length > 0 && (
         <details open={!matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
-          <summary className="cursor-pointer py-1 text-muted">其他本机目录 · {others.length}</summary>
+          <summary className="cursor-pointer py-1 text-muted">{t('其他本机目录 ·')} {others.length}</summary>
           <ul className="max-h-72 divide-y divide-separator overflow-y-auto">{others.map(candidate)}</ul>
         </details>
       )}
-      {loaded && !options.length && <p className="text-muted">个人空间尚未导入仓库。</p>}
+      {loaded && !options.length && <p className="text-muted">{t('个人空间尚未导入仓库。')}</p>}
       <div className="flex flex-wrap items-center gap-2 border-t border-separator pt-2">
         {state !== 'off' && (
           <Button size="xs" variant="ghost" disabled={busy} onClick={() => void update('off')}>
             <Unlink />
-            不绑定本机目录
+            {t('不绑定本机目录')}
           </Button>
         )}
         {['off', 'manual', 'stale'].includes(state) && (
           <Button size="xs" variant="outline" disabled={busy} onClick={() => void update('auto')}>
-            恢复自动匹配
+            {t('恢复自动匹配')}
           </Button>
         )}
-        <span className="text-muted">仅对当前账号、团队和设备生效</span>
+        <span className="text-muted">{t('仅对当前账号、团队和设备生效')}</span>
       </div>
     </Card>
   )

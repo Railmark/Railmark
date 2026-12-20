@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ArrowLeft, ArrowRight, CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -105,7 +106,7 @@ export function VersionView(props: VersionProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <h1 tabIndex={-1} className="min-w-0 text-[length:var(--text-heading-page)] font-semibold break-words tracking-tight outline-none">
-              {version?.name ?? '需求池'}
+              {version?.name ?? t('需求池')}
             </h1>
             {version && <VersionStatus state={version.state} />}
             {version && (canManage && !readOnly
@@ -113,30 +114,30 @@ export function VersionView(props: VersionProps) {
               : <span className="text-xs text-muted">{VERSION_HEALTHS.find(h => h.id === version.health)?.label}</span>)}
             {problemProjects.size > 0 && (
               <Chip size="sm" variant="soft" color="danger">
-                <Chip.Label className="text-[11px] tabular-nums">{problemProjects.size} 仓 Git 异常</Chip.Label>
+                <Chip.Label className="text-[11px] tabular-nums">{problemProjects.size} {t('仓 Git 异常')}</Chip.Label>
               </Chip>
             )}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {props.onBackToMatrix ? (
               <Button type="button" variant="outline" size="xs" onClick={props.onBackToMatrix}>
-                <ArrowLeft aria-hidden />返回版本矩阵
+                <ArrowLeft aria-hidden />{t('返回版本矩阵')}
               </Button>
             ) : versionProjects.size > 0 && (
               <Button type="button" variant="outline" size="xs" onClick={openProjects}>
-                查看关联 {versionProjects.size} 项目
+                {t('查看关联')} {versionProjects.size} {t('项目')}
                 <ArrowRight aria-hidden="true" className="size-3" />
               </Button>
             )}
             {batching && !selected && filtered.length > 0 && (
-              <Button type="button" variant="outline" size="xs" onClick={() => setSelected(new Set())}>批量调整</Button>
+              <Button type="button" variant="outline" size="xs" onClick={() => setSelected(new Set())}>{t('批量调整')}</Button>
             )}
-            {onEdit && canManage && <Button type="button" variant="outline" size="icon-xs" aria-label="编辑版本" title="编辑版本" onClick={onEdit}>
+            {onEdit && canManage && <Button type="button" variant="outline" size="icon-xs" aria-label={t('编辑版本')} title={t('编辑版本')} onClick={onEdit}>
               <Pencil className="size-3.5" />
             </Button>}
             {!readOnly && !planning && !selected && topRequirements.length > 0 && (
-              <Button type="button" size="xs" variant="default" onClick={() => create()} title="新建需求 (C)">
-                <Plus className="size-3.5" />新建需求
+              <Button type="button" size="xs" variant="default" onClick={() => create()} title={t('新建需求 (C)')}>
+                <Plus className="size-3.5" />{t('新建需求')}
               </Button>
             )}
           </div>
@@ -144,10 +145,10 @@ export function VersionView(props: VersionProps) {
         {(topRequirements.length > 0 || subIssues.length > 0 || dates || version?.description) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
             {topRequirements.length > 0 && (
-              <span className="font-mono tabular-nums">{validCount ? `${doneCount} / ${validCount} 已完成` : '暂无有效需求'}</span>
+              <span className="font-mono tabular-nums">{validCount ? t('{0} / {1} 已完成', doneCount, validCount) : t('暂无有效需求')}</span>
             )}
             {subIssues.length > 0 && (
-              <span className="font-mono tabular-nums">· 子任务 {subDoneCount} / {subIssues.length}</span>
+              <span className="font-mono tabular-nums">{t('· 子任务')} {subDoneCount} / {subIssues.length}</span>
             )}
             {dates && (
               <span className="inline-flex items-center gap-1 font-mono tabular-nums">
@@ -186,23 +187,23 @@ export function VersionView(props: VersionProps) {
       )}
       {gap && !selected && (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-default/50 px-3 py-2 text-xs" role="status">
-          <span className="min-w-0 wrap-anywhere">已调整范围。{gap.name} 有负责人缺少对应时段的安排。</span>
+          <span className="min-w-0 wrap-anywhere">{t('已调整范围。')}{gap.name} {t('有负责人缺少对应时段的安排。')}</span>
           <Button type="button" size="xs" variant="outline" onClick={() => {
             setFilters(gap.id, { ...emptyVersionFilters, viewMode: 'staffing' })
             useWorkspace.getState().openVersion(gap.id)
             setGapVersionId(undefined)
-          }}>补排人员</Button>
-          <Button type="button" size="xs" variant="ghost" onClick={() => setGapVersionId(undefined)}>关闭</Button>
+          }}>{t('补排人员')}</Button>
+          <Button type="button" size="xs" variant="ghost" onClick={() => setGapVersionId(undefined)}>{t('关闭')}</Button>
         </div>
       )}
       {batching && selected && (
         <div className="mb-2 space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            已选择 {selected.size} 条
+            {t('已选择')} {selected.size} {t('条')}
             <Button type="button" variant="outline" size="xs" onClick={() => setSelected(new Set(filtered.map(item => item.id)))}>
-              选择筛选结果中的主需求
+              {t('选择筛选结果中的主需求')}
             </Button>
-            <Button type="button" variant="ghost" size="xs" onClick={() => setSelected(undefined)}>退出批量调整</Button>
+            <Button type="button" variant="ghost" size="xs" onClick={() => setSelected(undefined)}>{t('退出批量调整')}</Button>
           </div>
           {selected.size > 0 && (
             <BatchPlanning data={data} ids={[...selected]} onClose={id => {
@@ -212,7 +213,7 @@ export function VersionView(props: VersionProps) {
           )}
         </div>
       )}
-      <ErrorLine message={error || (reloadError ? `未合并统计刷新失败：${reloadError}` : '')} />
+      <ErrorLine message={error || (reloadError ? t('未合并统计刷新失败：{0}', reloadError) : '')} />
       {version && viewMode === 'scope' ? (
         <ScopePanel versionId={version.id} onCreate={onCreate} onOpen={onOpen} />
       ) : version && viewMode === 'staffing' ? (
@@ -248,15 +249,15 @@ export function VersionView(props: VersionProps) {
         )
       ) : (
         <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}
-          title={topRequirements.length ? showIssues && error ? '当前筛选下暂无可显示的异常结果' : '没有符合条件的需求' : '当前版本还没有需求'}
-          body={topRequirements.length ? '尝试放宽筛选条件或清空搜索关键词。' : readOnly ? '重新打开版本后可以调整范围。' : '只需标题就能记录需求，版本和负责人可以稍后安排。'}
+          title={topRequirements.length ? showIssues && error ? t('当前筛选下暂无可显示的异常结果') : t('没有符合条件的需求') : t('当前版本还没有需求')}
+          body={topRequirements.length ? t('尝试放宽筛选条件或清空搜索关键词。') : readOnly ? t('重新打开版本后可以调整范围。') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
           action={topRequirements.length ? (
             <Button type="button" size="sm" variant="outline" onClick={() => setFilters(viewId, { ...emptyVersionFilters, viewMode, groupBy })}>
-              清除筛选
+              {t('清除筛选')}
             </Button>
           ) : !readOnly && (
             <Button type="button" size="sm" onClick={() => create()}>
-              <Plus aria-hidden="true" />新建需求
+              <Plus aria-hidden="true" />{t('新建需求')}
             </Button>
           )} />
       )}

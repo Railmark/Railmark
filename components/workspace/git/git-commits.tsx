@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GitOps, type GitCommit, type GitHistory } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
@@ -25,7 +27,7 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
   graph?: GraphLabels
   onSelect: (commit: GitCommit, button: HTMLButtonElement, keyboard: boolean) => void
 }) {
-  const { title, head, exclude = '', commits, empty = '暂无提交', error, more } = group
+  const { title, head, exclude = '', commits, empty = t('暂无提交'), error, more } = group
   const [older, setOlder] = useState<GitHistory>()
   const [pageError, setPageError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -69,7 +71,7 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
           title={title}>{title}</h3>}
       {error && <div className="p-2"><ErrorLine message={error} /></div>}
       {!commits ? (
-        !error && <p role="status" className="p-2.5 text-xs text-muted-foreground">正在读取分支提交…</p>
+        !error && <ContentSkeleton rows={3} label={t('正在读取分支提交…')} />
       ) : items.length ? (
         <ul ref={list} className={graph ? undefined : 'divide-y divide-border/70 px-1.5'} onKeyDown={event => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
@@ -101,7 +103,7 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
                   tabIndex={tabHash === commit.fullHash ? 0 : -1} onFocus={() => setActiveHash(commit.fullHash)}
                   aria-pressed={selected} onClick={event => onSelect(commit, event.currentTarget, event.detail === 0)}>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{commit.subject || '无提交说明'}</span>
+                    <span className="block truncate">{commit.subject || t('无提交说明')}</span>
                     <span className="flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
                       <code className="shrink-0 font-mono">{commit.hash}</code>
                       <span className="min-w-0 flex-1 truncate">{commit.author}</span>
@@ -118,9 +120,9 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
       {canLoad ? (
         <div className="px-2.5 py-1.5">
           <Button ref={pageTrigger} type="button" size="sm" variant="outline" aria-disabled={loading}
-            onClick={() => void loadEarlier()}>{loading ? '正在加载…' : '加载更早的提交'}</Button>
+            onClick={() => void loadEarlier()}>{loading ? t('正在加载…') : t('加载更早的提交')}</Button>
         </div>
-      ) : older && <p role="status" className="px-2.5 py-1.5 text-xs text-muted-foreground">已显示全部 {items.length} 条提交</p>}
+      ) : older && <p role="status" className="px-2.5 py-1.5 text-xs text-muted-foreground">{t('已显示全部')} {items.length} {t('条提交')}</p>}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Table } from '@heroui/react/table'
 import { AlertTriangle, FolderGit2, GitBranch, GitCompareArrows, Info } from 'lucide-react'
 import { bindingLabels } from '../../../lib/cloud/git-resolution'
@@ -41,11 +42,11 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
     <Table variant={scope === 'version' ? 'secondary' : 'primary'}
       className={cn('@container/deliveries min-w-0', styles.reqTable, scope === 'version' && styles.versionTable)}>
       <Table.ScrollContainer>
-        <Table.Content aria-label="关联项目" className="table-fixed">
+        <Table.Content aria-label={t('关联项目')} className="table-fixed">
           <Table.Header>
-            <Table.Column isRowHeader className="w-48 @min-[36rem]/deliveries:w-64">项目</Table.Column>
-            <Table.Column className="w-28 @min-[36rem]/deliveries:w-32">交付状态</Table.Column>
-            <Table.Column>开发分支</Table.Column>
+            <Table.Column isRowHeader className="w-48 @min-[36rem]/deliveries:w-64">{t('项目')}</Table.Column>
+            <Table.Column className="w-28 @min-[36rem]/deliveries:w-32">{t('交付状态')}</Table.Column>
+            <Table.Column>{t('开发分支')}</Table.Column>
             {onGit && <Table.Column className="w-14 text-end">Git</Table.Column>}
           </Table.Header>
           <Table.Body>
@@ -123,7 +124,7 @@ function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, dir
 }) {
   return (
     <ProjectIconAction
-      label={delivery.directoryId <= 0 ? `云端仓库「${delivery.projectName}」尚未绑定本机目录` : `核对 ${delivery.projectName} 的 Git 状态${issues.length ? `（${issues.length} 项异常）` : notices.length ? `（提示：${notices.join('；')}）` : ''}${directoryHint}`}
+      label={delivery.directoryId <= 0 ? t('云端仓库「{0}」尚未绑定本机目录', delivery.projectName) : t('核对 {0} 的 Git 状态{1}{2}', delivery.projectName, issues.length ? t('（{0} 项异常）', issues.length) : notices.length ? t('（提示：{0}）', notices.join('；')) : '', directoryHint)}
       size={issues.length ? 'xs' : 'icon-sm'} disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
       aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
       className={issues.length ? 'gap-1 px-1.5 text-xs tabular-nums text-danger' : 'text-muted'}
@@ -158,7 +159,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {editable ? (
-            <InlineStatus label={`修改 ${delivery.projectName} 的交付状态${meta.directoryHint}`} state={delivery.state}
+            <InlineStatus label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
               onSave={value => meta.update(requirementId, delivery, 'state', value)} />
           ) : <StateLabel state={delivery.state} />}
           {onGit && (
@@ -176,7 +177,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <GitBranch aria-hidden="true" className="size-3 shrink-0" />
-            <span className="truncate font-mono">{delivery.branch || '分支待绑定'}</span>
+            <span className="truncate font-mono">{delivery.branch || t('分支待绑定')}</span>
           </span>
         )}
       </div>
@@ -200,14 +201,14 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
         <div className="flex items-center gap-1">
           {onProject ? (
             <Button id={meta.projectLinkId} type="button" variant="ghost" size="xs"
-              aria-label={`打开项目 ${delivery.projectName}${meta.directoryHint}`}
+              aria-label={t('打开项目 {0}{1}', delivery.projectName, meta.directoryHint)}
               aria-description={meta.showPath ? delivery.path : undefined}
               className="-ms-1 min-w-0 justify-start px-2 text-start whitespace-normal"
               onClick={() => onProject(delivery.projectId, meta.projectLinkId)}>{projectLabel}</Button>
           ) : <span className="inline-flex min-h-6 items-center gap-1 px-1 text-xs font-medium">{projectLabel}</span>}
           {!onGit && meta.issues.length > 0 && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-danger">
-              <AlertTriangle aria-hidden="true" className="size-3" />{meta.issues.length}<span className="sr-only"> 项异常</span>
+              <AlertTriangle aria-hidden="true" className="size-3" />{meta.issues.length}<span className="sr-only"> {t('项异常')}</span>
             </span>
           )}
           {!onGit && !meta.issues.length && meta.notices.length > 0 && (
@@ -217,7 +218,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
           )}
         </div>
         {delivery.bindingState && <p className="px-1 text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
-        {meta.unresolvedPush && <p className="px-1 text-xs text-danger">推送目标待确认</p>}
+        {meta.unresolvedPush && <p className="px-1 text-xs text-danger">{t('推送目标待确认')}</p>}
         {meta.showPath && (
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
@@ -231,7 +232,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
       </Table.Cell>
       <Table.Cell className="[&_[data-slot=button]]:px-1">
         {editable ? (
-          <InlineStatus label={`修改 ${delivery.projectName} 的交付状态${meta.directoryHint}`} state={delivery.state}
+          <InlineStatus label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
             onSave={value => meta.update(requirementId, delivery, 'state', value)} />
         ) : <span className="px-1 text-xs"><StateLabel state={delivery.state} /></span>}
       </Table.Cell>
@@ -242,7 +243,7 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
         ) : (
           <span className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground" title={delivery.branch}>
             <GitBranch aria-hidden="true" className="size-3 shrink-0" />
-            <span className="line-clamp-2 font-mono wrap-anywhere">{delivery.branch || '分支待绑定'}</span>
+            <span className="line-clamp-2 font-mono wrap-anywhere">{delivery.branch || t('分支待绑定')}</span>
           </span>
         )}
         {scope === 'requirement' && versionId !== undefined && (

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import { command } from './planning-rpc'
 import { normalizeBotConfig } from './bot-skills-catalog'
 import { getSupabase } from './supabase-client'
@@ -135,7 +136,7 @@ export async function createCloudTeam(name: string, prefix: string, ownerName: s
   const { data, error } = await getSupabase().rpc('create_team_with_owner', {
     p_name: name.trim(),
     p_prefix: prefix.trim().toUpperCase() || 'RM',
-    p_owner_name: ownerName.trim() || '管理员',
+    p_owner_name: ownerName.trim() || t('管理员'),
   })
   if (error) throw error
   return Number(data)

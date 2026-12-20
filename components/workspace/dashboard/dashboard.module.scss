@@ -91,6 +91,11 @@
   > button, .filter { height: 28px; min-height: 28px; line-height: 16px; }
 }
 .filter {
+  &:lang(en) {
+    width: 128px;
+    @container (width < 29rem) { width: 103px; }
+    @container (width < 21rem) { width: 92px; }
+  }
   width: 112px;
   border-radius: 99px;
   font-size: var(--board-body);
@@ -199,6 +204,7 @@
   }
 }
 .issue {
+  &:lang(en) { --status-size: 80px; }
   display: grid;
   grid-template-columns: 70px minmax(0,1fr) 100px 85px 100px var(--row-action-size, 14px);
   min-height: 34px;
@@ -219,11 +225,11 @@
     grid-template-columns: 70px minmax(0,1fr) var(--timeline-columns, 15% 11% 13%) var(--row-action-size, 14px);
   }
   @container (width < 42rem) {
-    grid-template-columns: 60px minmax(0,1fr) 70px 66px;
+    grid-template-columns: 60px minmax(0,1fr) var(--status-size, 70px) 66px;
     .direction, > svg { display: none; }
   }
   @container (width < 29rem) {
-    grid-template-columns: 50px minmax(0, 1fr) 59px minmax(46px, 16%);
+    grid-template-columns: 50px minmax(0, 1fr) var(--status-size, 59px) minmax(46px, 16%);
     min-height: 38px;
     gap: 4px;
     .avatar { display: none; }
@@ -232,7 +238,7 @@
     &:is(div) > :nth-child(4) { text-align: end; }
   }
   @container (width < 20rem) {
-    grid-template-columns: minmax(0,1fr) 57px 46px;
+    grid-template-columns: minmax(0,1fr) var(--status-size, 57px) 46px;
     &:is(button) > :first-child { display: none; }
     &:is(div) > :first-child { grid-column: 1/-1; }
     &:is(div) > :not(:first-child) { display: none; }

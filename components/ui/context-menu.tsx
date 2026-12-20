@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Separator } from '@heroui/react/separator'
 import { mergeProps } from '@react-aria/utils'
@@ -89,13 +90,13 @@ export function ContextMenuContent({ children, onCloseAutoFocus, className, ...p
   if (!mounted) return null
   return createPortal(
     <Dropdown isOpen={open} onOpenChange={setOpen}>
-      <Dropdown.Trigger aria-hidden="true" excludeFromTabOrder className="sr-only">操作</Dropdown.Trigger>
+      <Dropdown.Trigger aria-hidden="true" excludeFromTabOrder className="sr-only">{t('操作')}</Dropdown.Trigger>
       <Dropdown.Popover triggerRef={anchor} placement="bottom start">
         <MenuLifecycle onCloseAutoFocus={event => {
           onCloseAutoFocus?.(event)
           if (!event.defaultPrevented && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
         }}>
-          <Dropdown.Menu className={className} aria-label={props['aria-label'] ?? '操作'}>{children}</Dropdown.Menu>
+          <Dropdown.Menu className={className} aria-label={props['aria-label'] ?? t('操作')}>{children}</Dropdown.Menu>
         </MenuLifecycle>
       </Dropdown.Popover>
     </Dropdown>,

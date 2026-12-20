@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { isDesktopRuntime } from './runtime'
 import { useTeamStore } from './team-store'
 
@@ -14,5 +15,5 @@ useTeamStore.subscribe((next, prev) => {
 })
 export const generation = () => epoch
 export function ensureCurrent(token: number) {
-  if (epoch !== token) throw new Error('工作区已切换，已取消旧操作')
+  if (epoch !== token) throw new Error(t('工作区已切换，已取消旧操作'))
 }

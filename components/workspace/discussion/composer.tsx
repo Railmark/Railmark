@@ -1,3 +1,4 @@
+import { t as translate } from '../../../lib/i18n'
 import { composingKey, primaryKey, usePlatform } from '../../../lib/platform'
 import { AtSign, Send, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -28,7 +29,7 @@ export function Composer({ thread }: { thread: Thread }) {
   const [composing, compose] = useState(false)
   const saving = useRef(false)
   const target = thread.rows.find((r) => r.id === thread.reply)
-  const sendLabel = error ? '重试发送' : target ? '发送回复' : '发送评论'
+  const sendLabel = error ? translate('重试发送') : target ? translate('发送回复') : translate('发送评论')
   const input = () => document.getElementById('comment-input') as HTMLTextAreaElement
   const match = caret < 0 ? null : /@([^@\s]*)$/.exec(draft.body.slice(0, caret))
   const options = match
@@ -110,12 +111,12 @@ export function Composer({ thread }: { thread: Thread }) {
       {thread.reply && (
         <div className="flex items-center gap-2 text-xs text-muted">
           <span className="truncate">
-            回复 {target?.authorName}　{target?.body ?? '正在核对原评论'}
+            {translate('回复')} {target?.authorName}　{target?.body ?? translate('正在核对原评论')}
           </span>
           <Button
             size="icon-xs"
             type="button"
-            aria-label="取消回复"
+            aria-label={translate('取消回复')}
             variant="ghost"
             disabled={busy}
             onClick={() => thread.respond('')}
@@ -125,8 +126,8 @@ export function Composer({ thread }: { thread: Thread }) {
         </div>
       )}
       {match && (
-        <div id="mentions" role="listbox" aria-label="提及成员" className={styles.options}>
-          {!active && <p className="p-3 text-xs text-muted">未找到可提及的成员</p>}
+        <div id="mentions" role="listbox" aria-label={translate('提及成员')} className={styles.options}>
+          {!active && <p className="p-3 text-xs text-muted">{translate('未找到可提及的成员')}</p>}
           {options.map((a) => (
             <button
               type="button"
@@ -144,8 +145,8 @@ export function Composer({ thread }: { thread: Thread }) {
       )}
       <Textarea
         id="comment-input"
-        aria-label="评论内容"
-        placeholder="写评论，输入 @ 提及成员"
+        aria-label={translate('评论内容')}
+        placeholder={translate('写评论，输入 @ 提及成员')}
         rows={2}
         maxLength={8000}
         aria-controls={match ? 'mentions' : undefined}
@@ -180,11 +181,11 @@ export function Composer({ thread }: { thread: Thread }) {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <Button size="icon-sm" aria-label="提及成员" variant="ghost" type="button" disabled={busy} onClick={() => insert()}>
+        <Button size="icon-sm" aria-label={translate('提及成员')} variant="ghost" type="button" disabled={busy} onClick={() => insert()}>
           <AtSign />
         </Button>
-        {!cloud && <span>本地记录{draft.tags.length ? ' · 不发送提醒' : ''}</span>}
-        {draft.body && !busy && <span>本页草稿</span>}
+        {!cloud && <span>{translate('本地记录')}{draft.tags.length ? translate(' · 不发送提醒') : ''}</span>}
+        {draft.body && !busy && <span>{translate('本页草稿')}</span>}
         <Button
           type="submit"
           aria-label={sendLabel}

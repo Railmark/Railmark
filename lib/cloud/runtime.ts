@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import { isMyGo } from 'mygo-runtime'
 import { useSyncExternalStore } from 'react'
 import { Desk } from '../mygo'
@@ -29,7 +30,7 @@ export async function copyToClipboard(value: string): Promise<void> {
     await navigator.clipboard.writeText(value)
     return
   }
-  throw new Error('当前环境不支持剪贴板写入')
+  throw new Error(t('当前环境不支持剪贴板写入'))
 }
 
 export async function openExternalUrl(url: string): Promise<void> {

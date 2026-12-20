@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
@@ -95,9 +96,9 @@ export function AppearancePicker({ loaded, onError }: {
 
   const Icon = pref?.mode === 'light' ? Sun : pref?.mode === 'dark' ? Moon : Monitor
   const modeLabel = pref?.mode === 'system'
-    ? '跟随系统'
-    : (activeTheme?.name ?? (pref?.mode === 'dark' ? '暗色' : '亮色'))
-  const label = `外观，${modeLabel}`
+    ? t('跟随系统')
+    : (activeTheme?.name ?? (pref?.mode === 'dark' ? t('暗色') : t('亮色')))
+  const label = t('外观，{0}', modeLabel)
 
   useEffect(() => {
     if (!loaded) return
@@ -118,7 +119,7 @@ export function AppearancePicker({ loaded, onError }: {
       applyThemeToDocument(next)
       setPref(next)
     }).catch(error => {
-      if (!ignore) onError(`无法读取外观偏好：${readableError(error)}`)
+      if (!ignore) onError(t('无法读取外观偏好：{0}', readableError(error)))
     })
     return () => { ignore = true }
   }, [loaded, onError])
@@ -156,7 +157,7 @@ export function AppearancePicker({ loaded, onError }: {
       applyThemeToDocument(next)
       setPref(next)
     } catch (error) {
-      onError(`无法保存外观偏好：${readableError(error)}`)
+      onError(t('无法保存外观偏好：{0}', readableError(error)))
     } finally {
       setSaving(false)
     }
@@ -208,17 +209,17 @@ export function AppearancePicker({ loaded, onError }: {
       </Tooltip>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
-          aria-label="外观与主题"
+          aria-label={t('外观与主题')}
           selectionMode="single"
           selectedKeys={[activeKey]}
           onPointerDown={() => { pointerModeRef.current = true }}
           onAction={key => void selectKey(String(key))}
         >
           <Dropdown.Section>
-            <Dropdown.Item key="mode:system" id="mode:system" isDisabled={saving} textValue="跟随系统">
+            <Dropdown.Item key="mode:system" id="mode:system" isDisabled={saving} textValue={t('跟随系统')}>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <Monitor aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-                <span>跟随系统</span>
+                <span>{t('跟随系统')}</span>
               </span>
               <Dropdown.ItemIndicator>
                 {({ isSelected }) => <SelectionIndicator isSelected={isSelected} />}
@@ -229,12 +230,12 @@ export function AppearancePicker({ loaded, onError }: {
           {groupedByPolarity ? (
             <>
               <Dropdown.Section>
-                <Header>亮色主题</Header>
+                <Header>{t('亮色主题')}</Header>
                 {lightThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
               </Dropdown.Section>
               <Separator className="my-1" />
               <Dropdown.Section>
-                <Header>暗色主题</Header>
+                <Header>{t('暗色主题')}</Header>
                 {darkThemes.map(theme => <ThemeMenuItem key={theme.id} theme={theme} disabled={saving} />)}
               </Dropdown.Section>
             </>

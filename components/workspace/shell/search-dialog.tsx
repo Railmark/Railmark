@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Header } from '@heroui/react/header'
 import { Label } from '@heroui/react/label'
@@ -48,10 +49,10 @@ export function SearchDialog({
   const versionNames = new Map(data.versions.map(version => [version.id, version.name]))
 
   const actions = [
-    onCreateRequirement && { id: 'cmd-new-req', label: '新建需求', shortcut: 'C', Icon: Plus, run: onCreateRequirement },
-    onToggleBoard && { id: 'cmd-toggle-board', label: '切换列表 / 看板视图', shortcut: 'B', Icon: Kanban, run: onToggleBoard },
-    onDashboard && { id: 'cmd-dashboard', label: '前往版本总览', Icon: LayoutDashboard, run: onDashboard },
-    onProjects && { id: 'cmd-projects', label: '前往本地项目库', Icon: FolderGit2, run: onProjects },
+    onCreateRequirement && { id: 'cmd-new-req', label: t('新建需求'), shortcut: 'C', Icon: Plus, run: onCreateRequirement },
+    onToggleBoard && { id: 'cmd-toggle-board', label: t('切换列表 / 看板视图'), shortcut: 'B', Icon: Kanban, run: onToggleBoard },
+    onDashboard && { id: 'cmd-dashboard', label: t('前往版本总览'), Icon: LayoutDashboard, run: onDashboard },
+    onProjects && { id: 'cmd-projects', label: t('前往本地项目库'), Icon: FolderGit2, run: onProjects },
   ].filter((item): item is { id: string, label: string, shortcut?: string, Icon: typeof Plus, run: () => void } => Boolean(item))
     .filter(item => matchesQuery(query, item.label, item.shortcut ?? ''))
 
@@ -96,23 +97,23 @@ export function SearchDialog({
           onClose()
         }}>
         <DialogHeader className="sr-only">
-          <DialogTitle>命令面板与搜索</DialogTitle>
-          <DialogDescription>跨版本查找需求、项目或执行快捷操作</DialogDescription>
+          <DialogTitle>{t('命令面板与搜索')}</DialogTitle>
+          <DialogDescription>{t('跨版本查找需求、项目或执行快捷操作')}</DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-0 p-0">
           <Autocomplete.Filter inputValue={query} onInputChange={next => { setQuery(next); setActiveIndex(0) }}>
             <div className="border-b border-separator px-3.5 py-2">
-              <PickerSearchField bare label="搜索全部版本、项目或命令" placeholder="输入 RM-编号、需求、项目或命令"
+              <PickerSearchField bare label={t('搜索全部版本、项目或命令')} placeholder={t('输入 RM-编号、需求、项目或命令')}
                 autoFocus onKeyDown={handleKeyDown} />
             </div>
-            <ListBox aria-label="命令与搜索结果"
+            <ListBox aria-label={t('命令与搜索结果')}
               className="workspace-list max-h-[52dvh] overflow-y-auto px-2 py-2 scrollbar [&_.list-box-item]:outline-none [&_.list-box-item:hover]:bg-default/55"
               renderEmptyState={() => query.trim()
-                ? '没有匹配的需求、项目或命令'
-                : data.requirements.length === 0 ? '还没有需求' : '暂无匹配结果'}>
+                ? t('没有匹配的需求、项目或命令')
+                : data.requirements.length === 0 ? t('还没有需求') : t('暂无匹配结果')}>
               {actions.length > 0 && (
                 <ListBox.Section>
-                  <Header>快捷操作</Header>
+                  <Header>{t('快捷操作')}</Header>
                   {actions.map(action => {
                     const ActionIcon = action.Icon
                     const active = activeKey === action.id
@@ -131,7 +132,7 @@ export function SearchDialog({
               )}
               {businessLines.length > 0 && onDirection && (
                 <ListBox.Section>
-                  <Header>业务线</Header>
+                  <Header>{t('业务线')}</Header>
                   {businessLines.map(line => {
                     const itemKey = `dir-${line.name}`
                     const active = activeKey === itemKey
@@ -145,7 +146,7 @@ export function SearchDialog({
                           <Label className="min-w-0 flex-1 truncate">{line.name}</Label>
                         </div>
                         <span className="shrink-0 font-mono text-xs tabular-nums text-muted">
-                          {line.open} 进行中 · {line.total}
+                          {line.open} {t('进行中 ·')} {line.total}
                         </span>
                       </ListBox.Item>
                     )
@@ -154,7 +155,7 @@ export function SearchDialog({
               )}
               {requirements.length > 0 && (
                 <ListBox.Section>
-                  <Header>{query ? '需求' : '最近更新的需求'}</Header>
+                  <Header>{query ? t('需求') : t('最近更新的需求')}</Header>
                   {requirements.map(req => {
                     const itemKey = `req-${req.id}`
                     const active = activeKey === itemKey
@@ -179,7 +180,7 @@ export function SearchDialog({
               )}
               {projects.length > 0 && (
                 <ListBox.Section>
-                  <Header>项目</Header>
+                  <Header>{t('项目')}</Header>
                   {projects.map(project => {
                     const itemKey = `project-${project.id}`
                     const active = activeKey === itemKey
@@ -199,12 +200,12 @@ export function SearchDialog({
           </Autocomplete.Filter>
           <div className="flex items-center justify-between gap-3 border-t border-separator bg-[var(--surface-lane)] px-3.5 py-2 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <Kbd className="text-[10px]">↑↓</Kbd>选择
+              <Kbd className="text-[10px]">↑↓</Kbd>{t('选择')}
               <span aria-hidden="true" className="opacity-50">·</span>
-              <Kbd className="text-[10px]">↵</Kbd>打开
+              <Kbd className="text-[10px]">↵</Kbd>{t('打开')}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Kbd className="text-[10px]">Esc</Kbd>关闭
+              <Kbd className="text-[10px]">Esc</Kbd>{t('关闭')}
             </span>
           </div>
         </DialogBody>

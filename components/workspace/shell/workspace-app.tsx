@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -111,7 +112,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     if (picking) return
     if (!isLocalGitAvailable()) {
       if (target) {
-        setActionError('云端或网页模式下暂不支持追加本地目录，可直接新建或编辑云端项目。')
+        setActionError(t('云端或网页模式下暂不支持追加本地目录，可直接新建或编辑云端项目。'))
       } else {
         setActionError('')
         editProject({ kind: 'create-remote' })
@@ -144,10 +145,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
 
   const projectArea = projectView || (view === 'requirement' && fromProjects)
   const poolArea = inPool || (view === 'requirement' && !projectArea && (fromPool || !versionId))
-  const breadcrumb = poolArea ? '需求池' : teamView ? '组织与 Bot' : projectArea ? '本地项目' : directionView ? '业务线' : '版本工作台'
+  const breadcrumb = poolArea ? t('需求池') : teamView ? t('组织与 Bot') : projectArea ? t('本地项目') : directionView ? t('业务线') : t('版本工作台')
   function goHome() {
-    if (settingsOpen) settings.close(false)
-    else if ((poolArea && fromPool) || (projectArea && !projectView)) back()
+    if ((poolArea && fromPool) || (projectArea && !projectView)) back()
     else if (poolArea) showVersion(0)
     else if (teamView) showTeam('team-squads')
     else if (projectView) showProjects()
@@ -157,15 +157,16 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const context = poolArea ? undefined : projectArea
     ? (view === 'project' ? projects.project?.name : undefined)
     : teamView
-      ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
+      ? (view === 'team-squads' ? t('小团队') : view === 'team-members' ? t('成员') : view === 'team-bots' ? t('Bot 机器') : t('编排流'))
       : directionView
-        ? (activeDirection === UNASSIGNED_DIRECTION ? '未归属业务线' : activeDirection)
-        : (view === 'dashboard' ? undefined : version?.name ?? '需求池')
+        ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
+        : (view === 'dashboard' ? undefined : version?.name ?? t('需求池'))
 
   return (
     <SidebarProvider className={styles.layout}>
       <div className={styles.workspace}>
         <Sidebar
+          loading={!data && !error && !teamError}
           versions={data?.versions ?? []}
           requirements={data?.requirements ?? []}
           versionId={poolArea ? 0 : versionId}
@@ -187,8 +188,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || inPool || projectArea) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
-              area={breadcrumb}
-              context={settingsOpen ? '工作区设置' : context}
+              area={settingsOpen ? t('工作区设置') : breadcrumb}
+              context={settingsOpen ? undefined : context}
               details={!settingsOpen && view === 'requirement'}
               onHome={goHome}
               onContext={settingsOpen ? undefined : (view === 'requirement' ? () => showVersion(versionId) : undefined)}

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ExternalLink, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { openExternalUrl } from '../../../lib/cloud/runtime'
@@ -10,10 +11,10 @@ import { EmptyPanel } from '../shared/empty-panel'
 export function RequirementContent({ requirement, onEdit }: { requirement: Requirement, onEdit?: () => void }) {
   const [error, setError] = useState('')
   const content = [
-    ['需求背景', requirement.background],
-    ['实现逻辑', requirement.implementation],
-    ['交付范围', requirement.scope],
-    ['验收条件', requirement.acceptance],
+    [t('需求背景'), requirement.background],
+    [t('实现逻辑'), requirement.implementation],
+    [t('交付范围'), requirement.scope],
+    [t('验收条件'), requirement.acceptance],
   ]
   const hasContent = content.some(([, value]) => value.trim())
 
@@ -32,10 +33,10 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
         <EmptyPanel
           variant="inline"
           icon={<FileText aria-hidden="true" className="size-4" />}
-          title="暂无需求说明"
-          body="可补充需求背景、实现逻辑、交付范围与验收条件。"
+          title={t('暂无需求说明')}
+          body={t('可补充需求背景、实现逻辑、交付范围与验收条件。')}
           action={onEdit && (
-            <Button type="button" size="sm" variant="outline" onClick={onEdit}>补充需求内容</Button>
+            <Button type="button" size="sm" variant="outline" onClick={onEdit}>{t('补充需求内容')}</Button>
           )}
         />
       )}
@@ -43,7 +44,7 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
         <div className="pt-2">
           <Button type="button" variant="outline" size="sm"
             onClick={() => { setError(''); void openExternalUrl(requirement.sourceUrl).catch(problem => setError(readableError(problem))) }}>
-            <ExternalLink />打开原始需求
+            <ExternalLink />{t('打开原始需求')}
           </Button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ArrowDownWideNarrow, CalendarDays, ChevronDown, ChevronRight, LockKeyhole } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Requirement, Version } from '../../../lib/mygo'
@@ -11,12 +12,12 @@ import { PriorityLabel } from '../shared/priority-picker'
 import styles from './pool.module.scss'
 
 export function PoolSort({ byDate, onSort }: { byDate: boolean, onSort: (value: boolean) => void }) {
-  return <Select aria-label="排序" value={byDate ? 'date' : 'priority'} onValueChange={value => onSort(value === 'date')}>
+  return <Select aria-label={t('排序')} value={byDate ? 'date' : 'priority'} onValueChange={value => onSort(value === 'date')}>
     <SelectTrigger className={styles.sort}><ArrowDownWideNarrow size={13} aria-hidden />
-      <SelectValue>{byDate ? '计划日' : '优先级'}</SelectValue>
+      <SelectValue>{byDate ? t('计划日') : t('优先级')}</SelectValue>
     </SelectTrigger>
-    <SelectContent align="end"><SelectItem value="priority" textValue="优先级从高到低">优先级从高到低</SelectItem>
-      <SelectItem value="date" textValue="计划日从早到晚">计划日从早到晚</SelectItem></SelectContent>
+    <SelectContent align="end"><SelectItem value="priority" textValue={t('优先级从高到低')}>{t('优先级从高到低')}</SelectItem>
+      <SelectItem value="date" textValue={t('计划日从早到晚')}>{t('计划日从早到晚')}</SelectItem></SelectContent>
   </Select>
 }
 
@@ -30,10 +31,10 @@ export function Ticket({ item, version, compact, today }: {
       <span className="ms-auto shrink-0"><PriorityLabel priority={item.priority} /></span></span>
     <strong title={item.title}>{item.title}</strong>
     <span>{!compact && <Person name={item.assignee} />}
-      {(version || compact) && <span className="truncate" title={version?.name}>{version?.name.split(' ')[0] || '待排期'}</span>}
+      {(version || compact) && <span className="truncate" title={version?.name}>{version?.name.split(' ')[0] || t('待排期')}</span>}
       <span className={compact ? 'shrink-0' : 'ms-auto shrink-0'} data-late={!!overdue}>
-        {version?.state === 'released' ? <><LockKeyhole size={12} aria-hidden />已发布</>
-          : <><CalendarDays aria-hidden size={12} />{date ? date === today ? '今天' : date.slice(5).replace('-', '/') : '未定日期'}</>}
+        {version?.state === 'released' ? <><LockKeyhole size={12} aria-hidden />{t('已发布')}</>
+          : <><CalendarDays aria-hidden size={12} />{date ? date === today ? t('今天') : date.slice(5).replace('-', '/') : t('未定日期')}</>}
       </span>
       {compact && <span className="ms-auto min-w-0"><Person name={item.assignee} /></span>}
     </span>
@@ -65,11 +66,11 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     }
     onSelectAll([...next])
   }
-  return <section className={styles.queue} aria-label="需求队列" ref={container}>
+  return <section className={styles.queue} aria-label={t('需求队列')} ref={container}>
     {selection && <div className={styles.batchBar}>
-      <span className="me-auto">已选择 {selection.ids.size} 条</span>
+      <span className="me-auto">{t('已选择 {0} 条', selection.ids.size)}</span>
       <Button size="xs" variant="ghost" disabled={!all.length} onClick={toggleAll}
-        aria-label={checked ? '取消全选' : '选择筛选结果中的主需求'}>{checked ? '取消全选' : '全选主需求'}</Button>
+        aria-label={checked ? t('取消全选') : t('选择筛选结果中的主需求')}>{checked ? t('取消全选') : t('全选主需求')}</Button>
     </div>}
     {groups.map((group, i) => {
       const foldedHere = folded.has(group.key)
@@ -95,7 +96,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
             <div className={styles.row} data-current={selectedHere}>
               {selection && !disabled && <RequirementSelection item={item} selection={selection} />}
               <button type="button" aria-current={!selection && selectedHere} disabled={disabled}
-                id={`requirement-link-${item.id}`} aria-label={`${selection ? '切换选择' : '审阅'} ${item.key} ${item.title}`}
+                id={`requirement-link-${item.id}`} aria-label={`${selection ? t('切换选择') : t('审阅')} ${item.key} ${item.title}`}
                 onClick={() => selection ? selection.toggle(item.id, !selectedHere) : onRead(item)}
                 onKeyDown={event => {
                   if (selection || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
@@ -108,7 +109,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
                 <Ticket item={item} version={version} />
               </button>
               {!selection && <button type="button" className={styles.direct} aria-label={item.title}
-                title="打开详情" onClick={() => { onRead(item); onOpen(item) }}><ChevronRight size={14} aria-hidden /></button>}
+                title={t('打开详情')} onClick={() => { onRead(item); onOpen(item) }}><ChevronRight size={14} aria-hidden /></button>}
             </div>
             {selection && !disabled && childrenById.get(item.id)?.map(child => <div className={styles.child} key={child.id}>
               <RequirementSelection item={child} selection={selection} />
@@ -119,9 +120,9 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
       </section>
     })}
     {remaining === 0 && visible.length > Math.max(limit, current + 1) &&
-      <Button size="xs" variant="ghost" onClick={() => setLimit(Math.max(limit, current + 1) + 50)}>显示更多需求</Button>}
+      <Button size="xs" variant="ghost" onClick={() => setLimit(Math.max(limit, current + 1) + 50)}>{t('显示更多需求')}</Button>}
     {!groups.length && <div className={styles.empty}>
-      {empty ? '需求池还是空的' : <>没有符合条件的需求<Button size="xs" variant="outline" onClick={onClear}>清除筛选</Button></>}
+      {empty ? t('需求池还是空的') : <>{t('没有符合条件的需求')}<Button size="xs" variant="outline" onClick={onClear}>{t('清除筛选')}</Button></>}
     </div>}
   </section>
 }

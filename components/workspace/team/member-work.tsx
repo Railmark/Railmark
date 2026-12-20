@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
@@ -27,22 +28,22 @@ function MemberProfile({ actor, onClose }: { actor: TeamActor, onClose: () => vo
       if (name.trim()) void save({ kind: 'profile', actorId: actor.id, displayName: name.trim(), jobs })
     }}>
       <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Field id="staff-name" label="成员姓名" required>
+        <Field id="staff-name" label={t('成员姓名')} required>
           <Input id="staff-name" autoFocus value={name} required onChange={e => setName(e.target.value)} />
         </Field>
-        <Field id="staff-jobs" label="岗位" description="多个岗位用顿号或逗号分隔，不改变团队权限。">
-          <Input id="staff-jobs" value={roles} placeholder="研发、测试" onChange={e => setRoles(e.target.value)} />
+        <Field id="staff-jobs" label={t('岗位')} description={t('多个岗位用顿号或逗号分隔，不改变团队权限。')}>
+          <Input id="staff-jobs" value={roles} placeholder={t('研发、测试')} onChange={e => setRoles(e.target.value)} />
         </Field>
       </fieldset>
       {changed && <div role="alert" className="text-xs">
-        当前资料为 {memberLabel(actor)} · {actor.jobs?.join('、') || '未设置岗位'}。
-        <Button type="button" variant="outline" size="xs" onClick={review}>继续编辑草稿</Button>
+        {t('当前资料为')} {memberLabel(actor)} · {actor.jobs?.join('、') || t('未设置岗位')}。
+        <Button type="button" variant="outline" size="xs" onClick={review}>{t('继续编辑草稿')}</Button>
       </div>}
       <ErrorLine message={error} />
       {error && !changed && <ReloadPlanning />}
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!name.trim() || busy || changed} isPending={busy}>保存资料</Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="submit" size="sm" disabled={!name.trim() || busy || changed} isPending={busy}>{t('保存资料')}</Button>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>{t('取消')}</Button>
       </div>
     </form>
   )
@@ -57,20 +58,20 @@ export function MemberWork({ actor, onBack }: { actor?: TeamActor, onBack: () =>
   return (
     <section className="rm-enter space-y-4">
       <header className="flex flex-wrap items-center gap-2 border-b border-separator pb-2">
-        <Button type="button" size="xs" variant="ghost" onClick={onBack}><ArrowLeft />成员目录</Button>
+        <Button type="button" size="xs" variant="ghost" onClick={onBack}><ArrowLeft />{t('成员目录')}</Button>
         <h1 className="text-[length:var(--text-heading-page)] font-semibold wrap-anywhere">
-          {actor ? memberLabel(actor) : '人员与版本'}
+          {actor ? memberLabel(actor) : t('人员与版本')}
         </h1>
         {actor && <p className="text-xs wrap-anywhere text-muted">{[...actor.jobs ?? [], ...teamNames ?? []].join(' · ')}</p>}
         {actor && isAdmin && !editing && (
           <Button type="button" size="xs" variant="outline" className="ms-auto" onClick={() => setEditing(true)}>
-            <Pencil />编辑资料
+            <Pencil />{t('编辑资料')}
           </Button>
         )}
       </header>
       {actor && isAdmin && editing && <MemberProfile actor={actor} onClose={() => setEditing(false)} />}
       {actor && <HandoffInbox actorId={actor.id} />}
-      {actor && <h2 className="text-sm font-medium">版本投入与待办</h2>}
+      {actor && <h2 className="text-sm font-medium">{t('版本投入与待办')}</h2>}
       <StaffingPanel actorId={actor?.id} />
     </section>
   )

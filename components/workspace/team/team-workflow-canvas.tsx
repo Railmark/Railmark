@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import '@xyflow/react/dist/style.css'
 import { Background, Controls, MarkerType, ReactFlow, addEdge, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
 import { GitFork, Plus } from 'lucide-react'
@@ -112,14 +113,14 @@ export function TeamWorkflowPage() {
       data: kind === 'bot'
         ? {
           kind: 'bot',
-          title: firstBot?.displayName ?? '新 Bot 节点',
-          subtitle: '待分配执行步骤',
+          title: firstBot?.displayName ?? t('新 Bot 节点'),
+          subtitle: t('待分配执行步骤'),
           botActorId: firstBot?.id,
           botEngine: firstBot?.botEngine ?? 'codex',
           botRole: firstBot?.botRole,
           onPassState: 'in_review',
         }
-        : { kind: 'review', title: '人类审阅节点', subtitle: '确认代码后进入下一阶段', onPassState: 'done' },
+        : { kind: 'review', title: t('人类审阅节点'), subtitle: t('确认代码后进入下一阶段'), onPassState: 'done' },
     }
     setNodes(nds => [...nds, next])
     setSelectedNodeId(id)
@@ -166,7 +167,7 @@ export function TeamWorkflowPage() {
 
   function addWorkflow(): Promise<void> {
     return runBusy(async () => {
-      const created = await createWorkflow(`自定义编排流 ${workflows.length + 1}`, '支持拖拽节点与连线定义 Bot 流转顺序')
+      const created = await createWorkflow(t('自定义编排流 {0}', workflows.length + 1), t('支持拖拽节点与连线定义 Bot 流转顺序'))
       setSelectedWfId(created.id)
     })
   }
@@ -178,16 +179,16 @@ export function TeamWorkflowPage() {
 
   if (!current) {
     return (
-      <section aria-label="编排流工作台" className="rm-enter py-6">
+      <section aria-label={t('编排流工作台')} className="rm-enter py-6">
         <EmptyPanel
           variant="inline"
           surface="outline"
           icon={<GitFork className="size-4" />}
-          title="还没有配置编排流"
-          body={isAdmin ? '新建第一条编排流即可拖拽配置分析、编码与验收阶段。' : '当前团队还没有启用的编排流，请联系管理员创建。'}
+          title={t('还没有配置编排流')}
+          body={isAdmin ? t('新建第一条编排流即可拖拽配置分析、编码与验收阶段。') : t('当前团队还没有启用的编排流，请联系管理员创建。')}
           action={isAdmin ? (
             <Button type="button" size="sm" disabled={busy} onClick={() => void addWorkflow()}>
-              <Plus aria-hidden="true" />新建编排流
+              <Plus aria-hidden="true" />{t('新建编排流')}
             </Button>
           ) : undefined}
         />
@@ -196,7 +197,7 @@ export function TeamWorkflowPage() {
   }
 
   return (
-    <section aria-label="编排流工作台" className="rm-enter flex flex-col gap-3">
+    <section aria-label={t('编排流工作台')} className="rm-enter flex flex-col gap-3">
       <WorkflowToolbar
         current={current}
         workflows={workflows}

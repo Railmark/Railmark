@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ChevronDown, FolderTree, Terminal } from 'lucide-react'
 import { useState } from 'react'
 import { groupProjectsByParent } from '../../../lib/project-directory-groups'
@@ -34,7 +35,7 @@ export function ProjectDirectory({ session, projects, grouped }: {
     try {
       await useWorkspace.getState().setProjectGrouping(value)
     } catch (reason) {
-      setError(`无法保存目录分组。${readableError(reason)}`)
+      setError(t('无法保存目录分组。{0}', readableError(reason)))
     } finally {
       setSaving(false)
     }
@@ -50,13 +51,13 @@ export function ProjectDirectory({ session, projects, grouped }: {
   }
 
   return (
-    <aside aria-label="项目导航" className={styles.directory}>
+    <aside aria-label={t('项目导航')} className={styles.directory}>
       <div className={styles.heading}>
-        <h2>{visible.length === projects.length ? '全部项目' : '匹配项目'}</h2>
+        <h2>{visible.length === projects.length ? t('全部项目') : t('匹配项目')}</h2>
         <span className="font-mono text-muted">{visible.length}</span>
         {groups.size > 0 && <Toggle size="sm" pressed={grouped} aria-disabled={saving} aria-busy={saving}
           className="ms-auto gap-1.5 text-xs" onPressedChange={value => void changeGrouping(value)}>
-          <FolderTree size={13} aria-hidden />按目录分组
+          <FolderTree size={13} aria-hidden />{t('按目录分组')}
         </Toggle>}
       </div>
       <ErrorLine message={error} />
@@ -70,10 +71,10 @@ export function ProjectDirectory({ session, projects, grouped }: {
           <div className={styles.children}>{list(path, rows)}</div>
         </details>
       ))}
-      {remaining.length > 0 && list('项目列表', remaining)}
+      {remaining.length > 0 && list(t('项目列表'), remaining)}
       {missing > 0 && <div className={styles.legend}>
         <Terminal size={14} aria-hidden className="text-warning-soft-foreground" />
-        未配置校验命令<span className="ms-auto">{missing} 个项目</span>
+        {t('未配置校验命令')}<span className="ms-auto">{t('{0} 个项目', missing)}</span>
       </div>}
     </aside>
   )

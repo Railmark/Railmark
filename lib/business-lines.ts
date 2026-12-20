@@ -1,5 +1,6 @@
 'use client'
 
+import { t, appLocale } from './i18n'
 import { create } from 'zustand'
 import { requirementDirectionLabel } from './constants'
 import type { Requirement } from './mygo'
@@ -31,7 +32,7 @@ export interface BusinessLineTone {
 export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> = {
   indigo: {
     id: 'indigo',
-    label: '靛紫',
+    label: t('靛紫'),
     dot: 'light-dark(oklch(54% 0.16 274), oklch(72% 0.16 274))',
     bg: 'light-dark(oklch(54% 0.16 274 / 0.10), oklch(70% 0.16 274 / 0.16))',
     fg: 'light-dark(oklch(44% 0.15 274), oklch(84% 0.11 274))',
@@ -39,7 +40,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   cyan: {
     id: 'cyan',
-    label: '湖蓝',
+    label: t('湖蓝'),
     dot: 'light-dark(oklch(58% 0.14 215), oklch(74% 0.14 215))',
     bg: 'light-dark(oklch(58% 0.14 215 / 0.10), oklch(72% 0.14 215 / 0.16))',
     fg: 'light-dark(oklch(43% 0.13 215), oklch(85% 0.10 215))',
@@ -47,7 +48,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   emerald: {
     id: 'emerald',
-    label: '翠绿',
+    label: t('翠绿'),
     dot: 'light-dark(oklch(58% 0.15 156), oklch(72% 0.15 156))',
     bg: 'light-dark(oklch(58% 0.15 156 / 0.10), oklch(72% 0.15 156 / 0.16))',
     fg: 'light-dark(oklch(42% 0.13 156), oklch(84% 0.11 156))',
@@ -55,7 +56,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   amber: {
     id: 'amber',
-    label: '琥珀',
+    label: t('琥珀'),
     dot: 'light-dark(oklch(68% 0.16 70), oklch(77% 0.15 72))',
     bg: 'light-dark(oklch(72% 0.15 72 / 0.14), oklch(76% 0.15 72 / 0.16))',
     fg: 'light-dark(oklch(46% 0.13 65), oklch(86% 0.11 74))',
@@ -63,7 +64,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   rose: {
     id: 'rose',
-    label: '珊瑚',
+    label: t('珊瑚'),
     dot: 'light-dark(oklch(60% 0.18 16), oklch(72% 0.17 16))',
     bg: 'light-dark(oklch(60% 0.18 16 / 0.10), oklch(72% 0.17 16 / 0.16))',
     fg: 'light-dark(oklch(46% 0.16 16), oklch(84% 0.12 16))',
@@ -71,7 +72,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   violet: {
     id: 'violet',
-    label: '堇紫',
+    label: t('堇紫'),
     dot: 'light-dark(oklch(56% 0.17 302), oklch(74% 0.16 302))',
     bg: 'light-dark(oklch(56% 0.17 302 / 0.10), oklch(74% 0.16 302 / 0.16))',
     fg: 'light-dark(oklch(44% 0.15 302), oklch(85% 0.11 302))',
@@ -79,7 +80,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   blue: {
     id: 'blue',
-    label: '晴蓝',
+    label: t('晴蓝'),
     dot: 'light-dark(oklch(57% 0.16 250), oklch(73% 0.15 250))',
     bg: 'light-dark(oklch(57% 0.16 250 / 0.10), oklch(73% 0.15 250 / 0.16))',
     fg: 'light-dark(oklch(44% 0.14 250), oklch(85% 0.11 250))',
@@ -87,7 +88,7 @@ export const BUSINESS_LINE_TONES: Record<BusinessLineToneId, BusinessLineTone> =
   },
   teal: {
     id: 'teal',
-    label: '青碧',
+    label: t('青碧'),
     dot: 'light-dark(oklch(58% 0.13 185), oklch(73% 0.13 185))',
     bg: 'light-dark(oklch(58% 0.13 185 / 0.10), oklch(73% 0.13 185 / 0.16))',
     fg: 'light-dark(oklch(42% 0.12 185), oklch(84% 0.10 185))',
@@ -266,7 +267,7 @@ export function deriveBusinessLines(
         projectIds: [...stats.projectIds],
       }
     })
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.open - a.open || b.total - a.total || a.name.localeCompare(b.name, 'zh-CN'))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.open - a.open || b.total - a.total || a.name.localeCompare(b.name, appLocale))
 
   return { lines, unassignedCount }
 }
@@ -289,7 +290,7 @@ export function directionsByVersion(requirements: Requirement[]): Map<number, Ar
       versionId,
       [...counts.entries()]
         .map(([name, count]) => ({ name, count }))
-        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN')),
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, appLocale)),
     )
   }
   return result

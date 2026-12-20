@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -52,8 +53,8 @@ export function StaffingImport({ version, data, onClose }: {
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent scroll="inside" className="sm:max-w-xl" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle className="wrap-anywhere">带入成员 · {version.name}</DialogTitle>
-          <DialogDescription>选择小队或单独勾选。新成员加入待排名单，原有安排不变。</DialogDescription>
+          <DialogTitle className="wrap-anywhere">{t('带入成员 ·')} {version.name}</DialogTitle>
+          <DialogDescription>{t('选择小队或单独勾选。新成员加入待排名单，原有安排不变。')}</DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -68,10 +69,10 @@ export function StaffingImport({ version, data, onClose }: {
               </Checkbox>
             ))}
           </div>
-          <Input className="w-full" aria-label="筛选带入成员" type="search" placeholder="按姓名或编号筛选" value={query} onChange={e => setQuery(e.target.value)} />
+          <Input className="w-full" aria-label={t('筛选带入成员')} type="search" placeholder={t('按姓名或编号筛选')} value={query} onChange={e => setQuery(e.target.value)} />
           {left.length > 0 && (
             <section className="grid gap-2 text-xs">
-              <h3 className="font-medium">已离开所选小队 · 按段勾选移除，待办保留</h3>
+              <h3 className="font-medium">{t('已离开所选小队 · 按段勾选移除，待办保留')}</h3>
               {left.map(a => {
                 const person = actors.find(m => m.id === a.actorId)
                 const tasks = data.requirements.filter(r => r.assigneeActorId === a.actorId && r.versionId === version.id && isOpenTask(r))
@@ -80,7 +81,7 @@ export function StaffingImport({ version, data, onClose }: {
                     <Checkbox.Content className="gap-2">
                       <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
                       <span className="wrap-anywhere">
-                        {person ? memberLabel(person) : '待核对'} · {describeAssignment(a)} · {tasks.length} 待办 {tasks.map(t => t.title).join('、')}
+                        {person ? memberLabel(person) : t('待核对')} · {describeAssignment(a)} · {tasks.length} {t('待办')} {tasks.map(t => t.title).join('、')}
                       </span>
                     </Checkbox.Content>
                   </Checkbox>
@@ -103,29 +104,29 @@ export function StaffingImport({ version, data, onClose }: {
                   </Checkbox>
                   <div className="text-muted">
                     {current.length ? current.map(a => (
-                      <p key={a.id}>{removals.includes(a.id) ? '移除' : '保留'} · {describeAssignment(a)}</p>
-                    )) : included ? <p>新增 · {sources.map(s => s.name).join('、') || '单独选择'}</p> : null}
-                    {issues.map(c => <p className="text-danger" key={c.startDate}>超配 · {c.startDate} 至 {c.endDate} · {c.percent}%</p>)}
+                      <p key={a.id}>{removals.includes(a.id) ? t('移除') : t('保留')} · {describeAssignment(a)}</p>
+                    )) : included ? <p>{t('新增 ·')} {sources.map(s => s.name).join('、') || t('单独选择')}</p> : null}
+                    {issues.map(c => <p className="text-danger" key={c.startDate}>{t('超配 ·')} {c.startDate} {t('至')} {c.endDate} · {c.percent}%</p>)}
                   </div>
                 </div>
               )
             })}
-            {!shown.length && <p className="text-xs text-muted">没有匹配的成员</p>}
+            {!shown.length && <p className="text-xs text-muted">{t('没有匹配的成员')}</p>}
           </div>
           {stale && <div className="text-xs" role="alert">
-            名单或安排已变更，请重新核对。
+            {t('名单或安排已变更，请重新核对。')}
             <Button type="button" variant="outline" size="xs" onClick={() => { review(); setRoster(snapshot); setRemove([]) }}>
-              更新预览
+              {t('更新预览')}
             </Button>
           </div>}
           <ErrorLine message={error} />
           {error && !changed && <ReloadPlanning />}
         </DialogBody>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
           <Button type="button" isPending={busy} disabled={disabled} onClick={() => {
             void save({ kind: 'assign', save: additions, remove: removals })
-          }}>确认新增 {additions.length} 人{removals.length > 0 && `，移除 ${removals.length} 段`}</Button>
+          }}>{t('确认新增')} {additions.length} {t('人')}{removals.length > 0 && t('，移除 {0} 段', removals.length)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

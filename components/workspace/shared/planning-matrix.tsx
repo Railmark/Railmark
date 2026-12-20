@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './planning-matrix.module.scss'
 
@@ -61,7 +62,7 @@ export function PlanningMatrix({ selection, detail, children }: MatrixProps) {
         <div ref={ref} className={styles.window} data-detail={!!detail}>
           {children(narrow && detail ? <div className={styles.inline}>{detail}</div> : null)}
         </div>
-        <span className={styles.more} aria-hidden="true">下滑查看更多</span>
+        <span className={styles.more} aria-hidden="true">{t('下滑查看更多')}</span>
       </div>
       {!narrow && detail}
     </>

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Component, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
@@ -73,18 +74,18 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
   }
 
   const headerMeta = isAdmin
-    ? `${squads.length} 个小团队 · ${humans.length} 位成员 · ${bots.length} 个 Bot`
-    : `已加入 ${visibleSquads.length} 个小团队`
+    ? t('{0} 个小团队 · {1} 位成员 · {2} 个 Bot', squads.length, humans.length, bots.length)
+    : t('已加入 {0} 个小团队', visibleSquads.length)
 
   return (
     <section aria-labelledby="team-squads-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-squads-title"
-        title="小团队"
+        title={t('小团队')}
         meta={headerMeta}
         actions={isAdmin ? (
           <Button type="button" size="sm" onClick={event => openEditor(event.currentTarget)}>
-            <Plus aria-hidden="true" />新建小团队
+            <Plus aria-hidden="true" />{t('新建小团队')}
           </Button>
         ) : undefined}
       />
@@ -96,13 +97,13 @@ export function TeamSquadsPage({ onOpenWorkflow }: { onOpenWorkflow: () => void 
           variant="inline"
           surface="outline"
           icon={<Component className="size-4" />}
-          title={isAdmin ? '还没有小团队编组' : '暂未加入任何小团队'}
+          title={isAdmin ? t('还没有小团队编组') : t('暂未加入任何小团队')}
           body={isAdmin
-            ? '把需要协同的成员与 Bot 机器编入同一小团队，即可共享默认编排流。'
-            : '请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。'}
+            ? t('把需要协同的成员与 Bot 机器编入同一小团队，即可共享默认编排流。')
+            : t('请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。')}
           action={isAdmin ? (
             <Button type="button" size="sm" variant="outline" onClick={event => openEditor(event.currentTarget)}>
-              <Plus aria-hidden="true" />新建第一个小团队
+              <Plus aria-hidden="true" />{t('新建第一个小团队')}
             </Button>
           ) : undefined}
         />

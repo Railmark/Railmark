@@ -270,3 +270,5 @@
     transition: opacity 140ms ease-out;
   }
 }
+
+.content[data-loading=true] .counter { visibility: hidden; }

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Workspace } from '../../../lib/mygo'
@@ -24,17 +25,17 @@ function Summary({ row }: { row: StaffRow }) {
         <span key={a.id} title={describeAssignment(a)} className="grid gap-0.5 tabular-nums">
           <span className="flex flex-wrap items-baseline gap-x-1.5">
             {a.role && <span>{a.role}</span>}
-            <span className="font-semibold">{a.percent ? a.percent + '%' : '待排时间'}</span>
+            <span className="font-semibold">{a.percent ? a.percent + '%' : t('待排时间')}</span>
           </span>
           {a.percent > 0 && <span className="text-muted">{interval(a.startDate, a.endDate)}</span>}
         </span>
       ))}
       {row.work.length > 0 && <span className="text-muted">
-        {!row.actorId ? '未指派 · ' : !row.assignments.length && row.versionId > 0 ? '已指派未入版 · ' : ''}
-        {row.work.length} 项待办
+        {!row.actorId ? t('未指派 · ') : !row.assignments.length && row.versionId > 0 ? t('已指派未入版 · ') : ''}
+        {row.work.length} {t('项待办')}
       </span>}
       {row.issues.map(c => (
-        <span key={c.startDate} className="text-danger">{interval(c.startDate, c.endDate)} · 超配 {c.percent}%</span>
+        <span key={c.startDate} className="text-danger">{interval(c.startDate, c.endDate)} {t('· 超配')} {c.percent}%</span>
       ))}
     </span>
   )
@@ -56,10 +57,10 @@ export function StaffingMatrix({ data, rows, includeEmpty, editable, onEdit }: {
   const ordered = [...columns].sort(([, a], [, b]) => (a?.sortOrder ?? 0) - (b?.sortOrder ?? 0))
   const active = cells.get(selected)
   const ids = [...people.keys()].sort((a, b) => a - b)
-  const titles = ordered.map(([id, v]) => v?.name || (id ? `待核对 #${id}` : '待排期'))
+  const titles = ordered.map(([id, v]) => v?.name || (id ? t('待核对 #{0}', id) : t('待排期')))
 
   if (!columns.size || !people.size) return <p className="py-4 text-sm text-muted">
-    {!data.versions.length && includeEmpty ? '创建版本后可以排人。' : '没有匹配的安排'}
+    {!data.versions.length && includeEmpty ? t('创建版本后可以排人。') : t('没有匹配的安排')}
   </p>
 
   const detail = active && (
@@ -70,19 +71,19 @@ export function StaffingMatrix({ data, rows, includeEmpty, editable, onEdit }: {
   return (
     <PlanningMatrix selection={selected} detail={detail}>{inline => (
       <>
-        <table aria-label="成员与版本投入" className={styles.matrix}>
+        <table aria-label={t('成员与版本投入')} className={styles.matrix}>
           <thead>
             <tr>
-              <th scope="col">成员</th>
+              <th scope="col">{t('成员')}</th>
               {ordered.map(([id, v], index) => (
-                <th scope="col" key={id}>{titles[index]}{v?.state === 'released' && ' · 已发布'}</th>
+                <th scope="col" key={id}>{titles[index]}{v?.state === 'released' && t(' · 已发布')}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {ids.slice(0, limit).map(actorId => {
               const member = people.get(actorId)
-              const label = member ? memberLabel(member) : actorId ? `待核对 #${actorId}` : '未指派'
+              const label = member ? memberLabel(member) : actorId ? t('待核对 #{0}', actorId) : t('未指派')
               return (
                 <tr key={actorId}>
                   <th scope="row">{label}</th>
@@ -97,11 +98,11 @@ export function StaffingMatrix({ data, rows, includeEmpty, editable, onEdit }: {
                           <Button type="button" className={styles.entry} variant={key === selected ? 'secondary' : 'ghost'}
                             aria-expanded={row ? key === selected : undefined}
                             aria-description={row?.assignments.map(describeAssignment).join('，') || undefined}
-                            aria-label={`${label} × ${title} · ${row ? '查看安排' : '添加安排'}`}
+                            aria-label={`${label} × ${title} · ${row ? t('查看安排') : t('添加安排')}`}
                             onClick={() => row ? setSelected(selected === key ? '' : key)
                               : onEdit({ ...pendingAssignment(id, actorId), ...scheduledDates(v) })}>
                             <span className={styles.mobileLabel}>{title}</span>
-                            {row ? <Summary row={row} /> : <span className="text-muted">添加安排</span>}
+                            {row ? <Summary row={row} /> : <span className="text-muted">{t('添加安排')}</span>}
                           </Button>
                         ) : (
                           <span className="flex items-center gap-1.5 px-2 py-1 text-muted">
@@ -119,7 +120,7 @@ export function StaffingMatrix({ data, rows, includeEmpty, editable, onEdit }: {
         </table>
         {limit < ids.length && (
           <Button type="button" size="xs" variant="ghost" onClick={() => setLimit(n => n + 20)}>
-            更多成员（还有 {ids.length - limit} 人）
+            {t('更多成员（还有')} {ids.length - limit} {t('人）')}
           </Button>
         )}
       </>

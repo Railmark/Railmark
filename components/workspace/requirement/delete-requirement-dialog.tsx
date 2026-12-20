@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { Requirement } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
@@ -9,8 +11,8 @@ import { ErrorLine } from '../../ui/form-parts'
 import { Spinner } from '../../ui/spinner'
 
 function footprint(logs: number, deliveries: number): string {
-  const parts = [logs > 0 && `${logs} 条日志`, deliveries > 0 && `${deliveries} 个项目交付记录`].filter(Boolean)
-  return parts.length ? `将一并删除该需求的${parts.join('和 ')}。` : '该需求没有日志和交付记录。'
+  const parts = [logs > 0 && t('{0} 条日志', logs), deliveries > 0 && t('{0} 个项目交付记录', deliveries)].filter(Boolean)
+  return parts.length ? t('将一并删除该需求的{0}。', parts.join(t('和 '))) : t('该需求没有日志和交付记录。')
 }
 
 export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: {
@@ -73,25 +75,25 @@ export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: 
         onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}
         className="sm:max-w-sm">
         <DialogHeader className="min-w-0 text-left">
-          <DialogTitle className="wrap-anywhere">删除需求「{requirement.title}」？</DialogTitle>
+          <DialogTitle className="wrap-anywhere">{t('删除需求「{0}」？', requirement.title)}</DialogTitle>
           <DialogDescription className="space-y-1">
-            <span className="block">{counting ? '正在统计日志和交付记录…'
-              : countFailed ? '没能统计日志和交付记录，删除前需要先确认数量。'
+            <span className="block">{counting ? <ContentSkeleton rows={1} label={t('正在统计日志和交付记录…')} />
+              : countFailed ? t('没能统计日志和交付记录，删除前需要先确认数量。')
                 : footprint(logs ?? 0, deliveries)}</span>
-            <span className="block">本地项目和 Git 分支会保留。删除后无法撤销。</span>
+            <span className="block">{t('本地项目和 Git 分支会保留。删除后无法撤销。')}</span>
           </DialogDescription>
         </DialogHeader>
-        <ErrorLine message={[error, countFailed && `日志统计失败：${countError}`].filter(Boolean).join(" ")} />
+        <ErrorLine message={[error, countFailed && t('日志统计失败：{0}', countError)].filter(Boolean).join(" ")} />
         {countFailed && (
           <div>
-            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setAttempt(value => value + 1)}>重试</Button>
+            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
           </div>
         )}
         <DialogFooter className="flex-row justify-end">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
           <Button type="button" variant="destructive" disabled={busy || logs === undefined} onClick={() => void remove()}>
             {busy && <Spinner aria-hidden="true" />}
-            {busy ? '正在删除…' : '删除需求'}
+            {busy ? t('正在删除…') : t('删除需求')}
           </Button>
         </DialogFooter>
       </DialogContent>

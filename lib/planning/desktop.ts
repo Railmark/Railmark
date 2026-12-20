@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { openDesktopSpace } from '../cloud/desktop-profile'
 import { configureLocal } from '../cloud/local-git-bridge'
 import { Desk, type SaveRequirementInput, type Workspace } from '../mygo'
@@ -23,7 +24,7 @@ export async function desktopRead() {
   for (const field of ['lines', 'goals', 'assignments', 'handoffs'] as const) {
     const value: unknown = planning[field]
     if (typeof value === 'string') planning[field] = JSON.parse(value)
-    check(Array.isArray(planning[field]), '无法读取本地规划数据 · ' + field)
+    check(Array.isArray(planning[field]), t('无法读取本地规划数据 · ') + field)
   }
   if (typeof planning.profiles === 'string') planning.profiles = JSON.parse(planning.profiles)
   syncRoster(planning.profiles)
@@ -57,7 +58,7 @@ export async function desktopPlan(cmd: Command, expected: number, key: string) {
     expected,
     issues: issues.map(({ projects: _, ...fields }) => fields),
     profiles: p.profiles,
-    message: events.length ? '本地记录 · ' + events[0].actorName + ' · ' + events[0].action : '调整需求规划',
+    message: events.length ? t('本地记录 · ') + events[0].actorName + ' · ' + events[0].action : t('调整需求规划'),
     versions: diff(old.versions, data.versions),
     lines: diff(old.planning.lines, p.lines),
     goals: p.goals.filter((g) => oldGoals.get(goalKey(g)) !== JSON.stringify(g)),
@@ -74,7 +75,7 @@ export async function desktopPlan(cmd: Command, expected: number, key: string) {
 export async function desktopPatch(id: number, fields: Partial<SaveRequirementInput>, child = false) {
   const data = await desktopRead()
   const r = data.requirements.find((x) => x.id === id)
-  check(r, '需求不存在')
+  check(r, t('需求不存在'))
   const input = child
     ? {
         ...r,

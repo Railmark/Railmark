@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from './i18n'
 import { comments, postComment } from './discussion/repository'
 import { generation, ensureCurrent } from './cloud/scope'
 import { cloudPlan } from './cloud/workspace-loader'
@@ -122,7 +123,7 @@ export const WorkspaceAdapter = {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return reorderCloudVersions(ctx.teamId, placements, expected)
     if (ctx.mode === 'desktop') {
-      if (expected === undefined) throw new Error('请先核对版本列表')
+      if (expected === undefined) throw new Error(t('请先核对版本列表'))
       return desktopPlan({kind:'order',placements},expected,crypto.randomUUID())
     }
     return locked(() => reorderWebVersions(placements,expected))
@@ -208,7 +209,7 @@ export const WorkspaceAdapter = {
   async createProject(input: CreateCloudProjectInput): Promise<number> {
     const ctx = resolveMode()
     if (ctx.mode === 'cloud') return createCloudProject(ctx.teamId, input)
-    if (ctx.mode === 'desktop') throw new Error('桌面本地模式请使用「导入目录」创建项目')
+    if (ctx.mode === 'desktop') throw new Error(t('桌面本地模式请使用「导入目录」创建项目'))
     return locked(() => createWebProject(input))
   },
 
@@ -236,7 +237,7 @@ export const WorkspaceAdapter = {
   async removeDirectory(id: number): Promise<void> {
     const ctx = resolveMode()
     if (ctx.mode === 'desktop') { await Tracker.removeDirectory(id); return }
-    throw new Error('网页或云端模式下请直接移除项目')
+    throw new Error(t('网页或云端模式下请直接移除项目'))
   },
 
   async loadLogs(requirementId: number): Promise<LogEntry[]> {

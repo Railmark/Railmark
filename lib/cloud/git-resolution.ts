@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Directory, Project } from '../mygo'
 import { gitBindingKey } from './git-remote'
 
@@ -28,12 +29,12 @@ declare module '../mygo' {
   }
 }
 export const bindingLabels: Record<BindingState, string> = {
-  unmatched: '未匹配',
-  auto: '自动匹配',
-  manual: '手动绑定',
-  ambiguous: '多个副本，待选择',
-  stale: '绑定已失效',
-  off: '已选择不绑定',
+  unmatched: t('未匹配'),
+  auto: t('自动匹配'),
+  manual: t('手动绑定'),
+  ambiguous: t('多个副本，待选择'),
+  stale: t('绑定已失效'),
+  off: t('已选择不绑定'),
 }
 
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {

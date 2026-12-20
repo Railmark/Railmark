@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { CalendarRange } from 'lucide-react'
 import { useState } from 'react'
 import { requirementStateLabel } from '../../../lib/constants'
@@ -24,7 +25,7 @@ export function ScopeItems({ data, items, onOpen, target, readOnly }: {
   const parentIds = new Set(parents.map(parent => parent.id))
   const orphans = items.filter(item => item.parentId && !parentIds.has(item.parentId))
   const rows = [...parents.flatMap(item => [item, ...(children.get(item.id) ?? [])]), ...orphans]
-  if (!items.length) return <p className="text-xs text-muted">尚未安排需求</p>
+  if (!items.length) return <p className="text-xs text-muted">{t('尚未安排需求')}</p>
   return (
     <>
       {!readOnly && moving && (
@@ -38,16 +39,16 @@ export function ScopeItems({ data, items, onOpen, target, readOnly }: {
               <StateGlyph state={item.state} />
               <span className="sr-only">{requirementStateLabel(item.state)}</span>
               <span className="shrink-0 font-mono text-xs text-muted">{item.key}</span>
-              {item.parentId > 0 && !parentIds.has(item.parentId) && <span>父项待核对</span>}
+              {item.parentId > 0 && !parentIds.has(item.parentId) && <span>{t('父项待核对')}</span>}
               <span className="min-w-0 truncate">{item.title}</span>
               <span className="ms-auto max-w-1/3 truncate text-muted">
-                {item.assigneeActorId ? `${item.assignee} · #${item.assigneeActorId}` : item.assignee ? `${item.assignee} · 待核对` : '未指派'}
+                {item.assigneeActorId ? `${item.assignee} · #${item.assigneeActorId}` : item.assignee ? t('{0} · 待核对', item.assignee) : t('未指派')}
               </span>
             </Button>
             {!item.parentId && !readOnly && (
-              <Button type="button" variant="ghost" size="xs" aria-label={`调整 ${item.key} 的版本`} disabled={!!moving}
+              <Button type="button" variant="ghost" size="xs" aria-label={t('调整 {0} 的版本', item.key)} disabled={!!moving}
                 onClick={() => setMoving(item.id)}>
-                <CalendarRange />{item.versionId ? '移版' : '排期'}
+                <CalendarRange />{item.versionId ? t('移版') : t('排期')}
               </Button>
             )}
           </li>

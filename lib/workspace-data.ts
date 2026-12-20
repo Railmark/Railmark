@@ -1,9 +1,10 @@
+import { t, appLocale } from './i18n'
 import { requirementCategoryLabel } from './constants'
 import type { Delivery, Requirement, Version, Workspace } from './mygo'
 import type { GitRequest, GitStatus } from './types'
 
-const shortDate = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' })
-const logDate = new Intl.DateTimeFormat('zh-CN', {
+const shortDate = new Intl.DateTimeFormat(appLocale, { month: 'numeric', day: 'numeric' })
+const logDate = new Intl.DateTimeFormat(appLocale, {
   month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
 })
 
@@ -17,7 +18,7 @@ export function versionDates(version: Version): string {
   if (version.startDate && version.releaseDate && version.startDate === version.releaseDate) {
     return version.startDate
   }
-  return [version.startDate, version.releaseDate].filter(Boolean).join(' 至 ')
+  return [version.startDate, version.releaseDate].filter(Boolean).join(t(' 至 '))
 }
 
 export function matchesQuery(query: string, ...values: string[]): boolean {
@@ -78,20 +79,20 @@ export function deliveryIssues(delivery: Delivery, git?: GitStatus): string[] {
   if (git.issue) return [git.issue]
   const issues: string[] = []
   if (pushTargetNeedsReview(delivery, git)) {
-    issues.push(`推送目标待确认，预期为 ${delivery.pushTarget}`)
+    issues.push(t('推送目标待确认，预期为 {0}', delivery.pushTarget))
   } else if (delivery.pushTarget && git.pushTarget && delivery.pushTarget !== git.pushTarget) {
-    issues.push(`默认推送目标为 ${git.pushTarget}，预期为 ${delivery.pushTarget}`)
+    issues.push(t('默认推送目标为 {0}，预期为 {1}', git.pushTarget, delivery.pushTarget))
   }
-  if (git.conflicted) issues.push(`工作区有 ${git.conflicted} 个冲突项`)
+  if (git.conflicted) issues.push(t('工作区有 {0} 个冲突项', git.conflicted))
   return issues
 }
 
 // 仅供参考的中性提示：分支同时被其他版本使用、本地检出和绑定分支不同，不计入异常数。
 export function deliveryNotices(delivery: Delivery, git?: GitStatus): string[] {
   const notices: string[] = []
-  if (delivery.conflicts.length) notices.push(`绑定分支 ${delivery.branch} 也关联到版本 ${delivery.conflicts.join('、')}`)
+  if (delivery.conflicts.length) notices.push(t('绑定分支 {0} 也关联到版本 {1}', delivery.branch, delivery.conflicts.join('、')))
   if (git && !git.issue && delivery.branch && localBranchName(delivery.branch) !== git.branch) {
-    notices.push(`本地检出 ${git.branch || '分离 HEAD'}，需求绑定 ${delivery.branch}`)
+    notices.push(t('本地检出 {0}，需求绑定 {1}', git.branch || t('分离 HEAD'), delivery.branch))
   }
   return notices
 }

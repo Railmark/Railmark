@@ -1,4 +1,5 @@
 'use client'
+import { t } from '../../lib/i18n'
 import { Calendar as HeroCalendar } from '@heroui/react/calendar'
 import { parseDate } from '@internationalized/date'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -11,7 +12,7 @@ export function Calendar({ selected, defaultMonth, disabled, autoFocus, onSelect
   mode?: 'single', selected?: Date, defaultMonth?: Date, disabled?: { before: Date }, autoFocus?: boolean,
   locale?: unknown, onSelect: (date: Date | undefined) => void,
 }) {
-  return <HeroCalendar aria-label="选择日期" autoFocus={autoFocus} value={calendarDate(selected) ?? null}
+  return <HeroCalendar aria-label={t('选择日期')} autoFocus={autoFocus} value={calendarDate(selected) ?? null}
     minValue={calendarDate(disabled?.before)} defaultFocusedValue={calendarDate(defaultMonth)}
     onChange={date => onSelect(date ? new Date(date.year, date.month - 1, date.day) : undefined)}>
     <HeroCalendar.Header>

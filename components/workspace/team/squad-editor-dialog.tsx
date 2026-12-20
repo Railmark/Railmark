@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { sanitizeIssuePrefix } from '../../../lib/cloud/workflow-templates'
@@ -72,7 +73,7 @@ export function SquadEditorDialog({
     setError('')
     try {
       if (selectedHumanIds.length + selectedBotIds.length !== selectedIds.length) {
-        throw new Error('成员名单已变更，请重新打开小队核对。')
+        throw new Error(t('成员名单已变更，请重新打开小队核对。'))
       }
       await onSave({
         id: squad?.id,
@@ -103,8 +104,8 @@ export function SquadEditorDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{squad ? '编辑小团队' : '新建小团队'}</DialogTitle>
-          <DialogDescription>自由组合空间里的成员与 Bot 机器，并绑定默认编排流。</DialogDescription>
+          <DialogTitle>{squad ? t('编辑小团队') : t('新建小团队')}</DialogTitle>
+          <DialogDescription>{t('自由组合空间里的成员与 Bot 机器，并绑定默认编排流。')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={e => void submit(e)} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-3.5 pt-1">
@@ -112,12 +113,12 @@ export function SquadEditorDialog({
               <div className="sm:col-span-2">
                 <FormField>
                   <FieldLabel id="squad-name-label" htmlFor="squad-name" className="items-center gap-1">
-                    小团队名称<span aria-hidden="true" className="text-danger">*</span>
+                    {t('小团队名称')}<span aria-hidden="true" className="text-danger">*</span>
                   </FieldLabel>
                   <Input
                     id="squad-name"
                     required
-                    placeholder="例如 支付前端组 / 数据中台"
+                    placeholder={t('例如 支付前端组 / 数据中台')}
                     value={name}
                     onChange={e => setName(e.target.value)}
                   />
@@ -125,8 +126,8 @@ export function SquadEditorDialog({
               </div>
               <FormField>
                 <div className="flex items-baseline justify-between gap-1.5">
-                  <FieldLabel id="squad-prefix-label" htmlFor="squad-prefix">编号前缀</FieldLabel>
-                  <span className="text-[11px] text-muted">如 PAY</span>
+                  <FieldLabel id="squad-prefix-label" htmlFor="squad-prefix">{t('编号前缀')}</FieldLabel>
+                  <span className="text-[11px] text-muted">{t('如 PAY')}</span>
                 </div>
                 <Input
                   id="squad-prefix"
@@ -141,26 +142,26 @@ export function SquadEditorDialog({
 
             <FormField>
               <div className="flex items-baseline justify-between gap-1.5">
-                <FieldLabel id="squad-desc-label" htmlFor="squad-desc">职责说明</FieldLabel>
-                <span className="text-[11px] text-muted">选填</span>
+                <FieldLabel id="squad-desc-label" htmlFor="squad-desc">{t('职责说明')}</FieldLabel>
+                <span className="text-[11px] text-muted">{t('选填')}</span>
               </div>
               <Textarea
                 id="squad-desc"
                 rows={2}
                 className="min-h-14 resize-none"
-                placeholder="简述该小团队负责的业务模块或版本目标"
+                placeholder={t('简述该小团队负责的业务模块或版本目标')}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
               />
             </FormField>
 
-            <Field id="squad-wf" label="默认编排流">
+            <Field id="squad-wf" label={t('默认编排流')}>
               <OptionSelect
                 id="squad-wf"
                 className="w-full"
                 value={workflowId}
                 options={[
-                  { value: '__none__', label: '暂不指定默认流' },
+                  { value: '__none__', label: t('暂不指定默认流') },
                   ...workflows.map(w => ({ value: String(w.id), label: w.name })),
                 ]}
                 onChange={setWorkflowId}
@@ -172,8 +173,8 @@ export function SquadEditorDialog({
             <div className="space-y-3">
               <FormField>
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel id="squad-humans-label" htmlFor="squad-humans">编入成员</FieldLabel>
-                  <span className="text-[11px] tabular-nums text-muted">已选 {selectedHumanIds.length}</span>
+                  <FieldLabel id="squad-humans-label" htmlFor="squad-humans">{t('编入成员')}</FieldLabel>
+                  <span className="text-[11px] tabular-nums text-muted">{t('已选')} {selectedHumanIds.length}</span>
                 </div>
                 <SquadActorField
                   key={open ? `humans-${squad?.id ?? 'new'}` : 'humans-closed'}
@@ -188,8 +189,8 @@ export function SquadEditorDialog({
 
               <FormField>
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel id="squad-bots-label" htmlFor="squad-bots">编入 Bot 机器</FieldLabel>
-                  <span className="text-[11px] tabular-nums text-muted">已选 {selectedBotIds.length}</span>
+                  <FieldLabel id="squad-bots-label" htmlFor="squad-bots">{t('编入 Bot 机器')}</FieldLabel>
+                  <span className="text-[11px] tabular-nums text-muted">{t('已选')} {selectedBotIds.length}</span>
                 </div>
                 <SquadActorField
                   key={open ? `bots-${squad?.id ?? 'new'}` : 'bots-closed'}
@@ -209,13 +210,13 @@ export function SquadEditorDialog({
           <DialogFooter className="flex-wrap items-center justify-between gap-3 pt-3">
             <span className="text-xs tabular-nums text-muted">
               {selectedIds.length > 0
-                ? `已选 ${selectedHumanIds.length} 位成员 · ${selectedBotIds.length} 个 Bot`
-                : '可先创建，稍后随时编入成员与 Bot'}
+                ? t('已选 {0} 位成员 · {1} 个 Bot', selectedHumanIds.length, selectedBotIds.length)
+                : t('可先创建，稍后随时编入成员与 Bot')}
             </span>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
               <Button type="submit" disabled={busy || !name.trim()}>
-                {busy && <Spinner />}{squad ? '保存小团队' : '创建小团队'}
+                {busy && <Spinner />}{squad ? t('保存小团队') : t('创建小团队')}
               </Button>
             </div>
           </DialogFooter>

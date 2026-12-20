@@ -81,8 +81,13 @@
   border-radius: var(--rm-radius-lg);
   transition: background-color var(--dur-micro) var(--ease-workspace);
   &:has(:focus-visible) { background: var(--board-hover); }
+  &:has(> button[data-version]:active:hover) {
+    background-color: color-mix(in oklab, var(--foreground) 6%, var(--board-hover));
+    transition-duration: var(--dur-press);
+  }
   > :last-child { width: var(--row-action-size); flex: none; }
   > button[data-version] {
+    background-color: transparent;
     padding-inline: var(--row-inset);
     scroll-margin-block: 110px;
     border-radius: inherit;

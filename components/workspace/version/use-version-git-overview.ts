@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { fetchDirectories } from '../../../lib/git-operations'
 import { generation } from '../../../lib/cloud/scope'
 import { useEffect, useState } from 'react'
@@ -69,7 +70,7 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
       if(token!==generation())return
       recordBatchFetch(results)
       const failed=results.filter(item=>item.error)
-      if(failed.length)setFetchRemoteError(failed.length+' 个目录同步失败，'+failed[0].error)
+      if(failed.length)setFetchRemoteError(failed.length+t(' 个目录同步失败，')+failed[0].error)
       setRevision(current => current + 1)
     } catch (err) {
       setFetchRemoteError(readableError(err))
@@ -84,7 +85,7 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
     fetchingRemote,
     recentlyChecked,
     error: inspectionError
-      ? `Git 核对失败，${hasPrevious ? '显示上次核对结果' : '暂时无法判断工作区异常'}。 ${inspectionError}`
+      ? t('Git 核对失败，{0}。 {1}', hasPrevious ? t('显示上次核对结果') : t('暂时无法判断工作区异常'), inspectionError)
       : fetchRemoteError,
     refresh: () => setRevision(current => current + 1),
     fetchRemote,

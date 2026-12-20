@@ -1,4 +1,5 @@
 'use client'
+import { t } from '../i18n'
 import { commitLocal, desktopProfile, rememberSpace } from './desktop-profile'
 import { create } from 'zustand'
 import { readableError } from '../utils'
@@ -25,7 +26,7 @@ async function publishLocal(snap: Parameters<typeof commitLocal>[0], set: (state
 }
 function canLeaveWorkspace() {
   return typeof document === 'undefined' || !document.querySelector('[data-workspace-dirty="true"]')
-    || window.confirm('有未保存的草稿，仍要切换并放弃更改吗？')
+    || window.confirm(t('有未保存的草稿，仍要切换并放弃更改吗？'))
 }
 let authListening = false
 let selection = 0
@@ -102,7 +103,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     const { user, cloudConfigured } = get()
     const cleanName = name.trim()
     const cleanPrefix = sanitizeIssuePrefix(prefix)
-    if (!cleanName) throw new Error('请输入小团队名称')
+    if (!cleanName) throw new Error(t('请输入小团队名称'))
     if (!canLeaveWorkspace()) return
     const token = ++selection
     if (cloudConfigured && user) {
@@ -121,7 +122,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
   async addPlaceholderMember(name, email = '', targetSquadIds = []) {
     const { activeTeamId, teams } = get()
     const clean = name.trim()
-    if (!clean) throw new Error('请输入成员名字')
+    if (!clean) throw new Error(t('请输入成员名字'))
     const team = teams.find(t => t.id === activeTeamId)
     if (team?.source === 'cloud') {
       const epoch = selection
@@ -139,7 +140,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     if (!actor || actor.kind !== 'human' || actor.role === 'owner') return
     if (team?.source === 'cloud') {
       const epoch = selection
-      if (!actor.userId) throw new Error('占位成员尚未绑定账号，无法设为管理员')
+      if (!actor.userId) throw new Error(t('占位成员尚未绑定账号，无法设为管理员'))
       await updateCloudMemberRole(activeTeamId, actor.userId, role)
       const details = await loadCloudTeamDetails(activeTeamId, team.role)
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
@@ -164,14 +165,14 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     return invite
   },
   async acceptInviteToken(token, displayName = '') {
-    if (!get().cloudConfigured) throw new Error('邀请链接需配置 Supabase 云端后生效')
+    if (!get().cloudConfigured) throw new Error(t('邀请链接需配置 Supabase 云端后生效'))
     const teamId = await acceptCloudInvite(token, displayName || get().user?.name || '')
     await get().bootstrap()
     await get().selectTeam(teamId)
     return teamId
   },
   async saveBot(input) {
-    if (!input.displayName.trim()) throw new Error('请填写 Bot 名称')
+    if (!input.displayName.trim()) throw new Error(t('请填写 Bot 名称'))
     const team = get().teams.find(t => t.id === input.teamId)
     if (team?.source === 'cloud') {
       const epoch = selection
@@ -209,8 +210,8 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     await publishLocal(removeLocalActor(actorId), set, get)
   },
   async saveSquad(input) {
-    if (input.teamId !== get().activeTeamId) throw new Error('当前空间已变化，请重新打开小队')
-    if (!input.name.trim()) throw new Error('请填写小团队名称')
+    if (input.teamId !== get().activeTeamId) throw new Error(t('当前空间已变化，请重新打开小队'))
+    if (!input.name.trim()) throw new Error(t('请填写小团队名称'))
     const team = get().teams.find(t => t.id === input.teamId)
     if (team?.source === 'cloud') {
       const epoch = selection
@@ -263,7 +264,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
   },
   async createWorkflow(name, description) {
     const { activeTeamId, teams, actors } = get()
-    const clean = name.trim() || '新建 Bot 编排流'
+    const clean = name.trim() || t('新建 Bot 编排流')
     const team = teams.find(t => t.id === activeTeamId)
     if (team?.source === 'cloud') {
       const epoch = selection

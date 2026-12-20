@@ -69,7 +69,7 @@ export default defineConfig({
           browser: {
             enabled: true,
             headless: true,
-            provider: playwright({ launchOptions: browserLaunchOptions }),
+            provider: playwright({ launchOptions: browserLaunchOptions, contextOptions: { locale: 'zh-CN' } }),
             instances: [{ browser: 'chromium' }],
           },
         },

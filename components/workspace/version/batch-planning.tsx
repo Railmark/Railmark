@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useState } from 'react'
 import type { TeamActor } from '../../../lib/cloud/types'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -17,9 +18,9 @@ import { useAsyncAction } from '../shared/use-async-action'
 import { memberLabel } from '../team/staffing-data'
 import { staffingStatus } from './requirement-filters'
 
-export const fields = { versionId: '版本', assigneeActorId: '负责人', businessLineId: '业务线', squadId: '小队' }
+export const fields = { versionId: t('版本'), assigneeActorId: t('负责人'), businessLineId: t('业务线'), squadId: t('小队') }
 type Field = keyof typeof fields
-const choices = { keep: '保留并标记', clear: '清空越界日期', clamp: '移到最近边界' } as const
+const choices = { keep: t('保留并标记'), clear: t('清空越界日期'), clamp: t('移到最近边界') } as const
 
 function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Field, value: number, dates: Batch['dates']) {
   const moving = field === 'versionId' || field === 'businessLineId'
@@ -39,8 +40,8 @@ function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Fie
     if (invalidDate && dates) command.dates = dates
     const changed = (req[field] ?? 0) !== value || prior !== plannedDate ||
       (field === 'assigneeActorId' && value === 0 && !!req.assignee)
-    const block = req.versionId && version?.state !== 'open' ? '版本已发布或不存在'
-      : moving && req.parentId && !selected.has(req.parentId) ? '请同时勾选主需求' : ''
+    const block = req.versionId && version?.state !== 'open' ? t('版本已发布或不存在')
+      : moving && req.parentId && !selected.has(req.parentId) ? t('请同时勾选主需求') : ''
     const gap = target ? staffing({ ...req, plannedDate }, target) : ''
     return { req, invalidDate, plannedDate, changed, block, gap }
   })
@@ -66,13 +67,13 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: Batc
   const actors = useTeamStore(state => state.actors)
   const squads = useTeamStore(state => state.squads)
   const options = {
-    versionId: [ { value: '0', label: '退回待排期' },
+    versionId: [ { value: '0', label: t('退回待排期') },
       ...data.versions.filter(v => v.state === 'open').map(v => ({ value: String(v.id), label: v.name })) ],
-    assigneeActorId: [ { value: '0', label: '清空负责人' }, ...actors.filter(a => a.kind === 'human' && a.enabled)
+    assigneeActorId: [ { value: '0', label: t('清空负责人') }, ...actors.filter(a => a.kind === 'human' && a.enabled)
       .map(a => ({ value: String(a.id), label: memberLabel(a) })) ],
-    businessLineId: [ { value: '0', label: '未归属' }, ...(data.planning?.lines ?? []).filter(l => !l.archivedAt)
+    businessLineId: [ { value: '0', label: t('未归属') }, ...(data.planning?.lines ?? []).filter(l => !l.archivedAt)
       .map(l => ({ value: String(l.id), label: l.name })) ],
-    squadId: [ { value: '0', label: '未归属小队' }, ...squads.map(s => ({ value: String(s.id), label: s.name })) ],
+    squadId: [ { value: '0', label: t('未归属小队') }, ...squads.map(s => ({ value: String(s.id), label: s.name })) ],
   }[field]
   const target = options.find(o => o.value === String(value))
   const { command, details, roots, missing } = preview(data, actors, ids, field, value, dates)
@@ -83,10 +84,10 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: Batc
   const blocked = !target || !changed || !!(outsideCount && !dates) || stale || missing || details.some(d => d.block)
 
   function source(req: Requirement) {
-    if (field === 'versionId') return data.versions.find(v => v.id === req.versionId)?.name ?? '待排期'
-    if (field === 'businessLineId') return req.direction || '未归属'
-    if (field === 'assigneeActorId') return req.assignee ? `${req.assignee} ${req.assigneeActorId ? '#' + req.assigneeActorId : ''}` : '未指派'
-    return squads.find(s => s.id === req.squadId)?.name ?? (req.squadId ? '待核对' : '未归属')
+    if (field === 'versionId') return data.versions.find(v => v.id === req.versionId)?.name ?? t('待排期')
+    if (field === 'businessLineId') return req.direction || t('未归属')
+    if (field === 'assigneeActorId') return req.assignee ? `${req.assignee} ${req.assigneeActorId ? '#' + req.assigneeActorId : ''}` : t('未指派')
+    return squads.find(s => s.id === req.squadId)?.name ?? (req.squadId ? t('待核对') : t('未归属'))
   }
 
   function changeValue(id: number) {
@@ -118,53 +119,53 @@ export function BatchPlanning(props: Omit<BatchProps, 'onClose'> & { onClose: (g
   const { field, value, dates, setDates, busy, error, options, target, details, roots, missing, changed,
     outsideCount, stale, original, blocked, source, changeValue, changeField, refresh, submit } = useBatchPlan(props)
   return (
-    <section aria-label="批量调整预览" className="mb-3 min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs">
+    <section aria-label={t('批量调整预览')} className="mb-3 min-w-0 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={field} onValueChange={changeField}>
-          <TabsList aria-label="调整字段" className="[&_.tabs__tab]:h-8 [&_.tabs__tab]:text-xs">
+          <TabsList aria-label={t('调整字段')} className="[&_.tabs__tab]:h-8 [&_.tabs__tab]:text-xs">
             {Object.entries(fields).map(([key, text]) => <TabsTrigger key={key} value={key}>{text}</TabsTrigger>)}
           </TabsList>
         </Tabs>
-        <OptionSelect label={`目标${fields[field]}`} value={String(value)}
+        <OptionSelect label={t('目标{0}', fields[field])} value={String(value)}
           className="w-auto max-w-full [&_.select__trigger]:h-9 [&_.select__trigger]:text-xs"
           onChange={id => changeValue(Number(id))} disabled={busy}
-          options={[{ value: '-1', label: `选择目标${fields[field]}` }, ...options]} />
-        <span className="text-muted">{roots} 条主需求 · {details.length - roots} 条子任务</span>
+          options={[{ value: '-1', label: t('选择目标{0}', fields[field]) }, ...options]} />
+        <span className="text-muted">{roots} {t('条主需求 ·')} {details.length - roots} {t('条子任务')}</span>
       </div>
       {outsideCount > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-warning">{outsideCount} 条计划日超出版本窗口</span>
+          <span className="text-warning">{outsideCount} {t('条计划日超出版本窗口')}</span>
           {Object.entries(choices).map(([key, label]) => (
             <Toggle key={key} pressed={dates === key} size="sm" disabled={busy}
               onPressedChange={() => setDates(key as Batch['dates'])}>{label}</Toggle>
           ))}
         </div>
       )}
-      <ul className="max-h-44 divide-y divide-separator overflow-y-auto" aria-label="调整明细">
+      <ul className="max-h-44 divide-y divide-separator overflow-y-auto" aria-label={t('调整明细')}>
         {details.map(({ req, block, gap, changed, invalidDate, plannedDate }) => {
           const old = original.get(req.id)
           return (
             <li key={req.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 wrap-anywhere">
               <span className="font-mono text-muted">{req.key}</span>
-              <span className="min-w-0">{req.parentId ? '子任务 · ' : ''}{req.title}</span>
-              {stale && old && <span className="text-muted">原值 {source(old)} · {old.plannedDate || '未定日期'}</span>}
-              <span>{source(req)}{target && (changed ? ` → ${target.label}` : ' · 不变')}</span>
+              <span className="min-w-0">{req.parentId ? t('子任务 · ') : ''}{req.title}</span>
+              {stale && old && <span className="text-muted">{t('原值')} {source(old)} · {old.plannedDate || t('未定日期')}</span>}
+              <span>{source(req)}{target && (changed ? ` → ${target.label}` : t(' · 不变'))}</span>
               {req.plannedDate && <span className={invalidDate ? 'text-warning' : 'text-muted'}>{req.plannedDate}
-                {plannedDate !== req.plannedDate && ` → ${plannedDate || '未定日期'}`}</span>}
+                {plannedDate !== req.plannedDate && ` → ${plannedDate || t('未定日期')}`}</span>}
               {gap && <span className="text-warning">{req.assignee} · {gap}</span>}
               {block && <span className="text-danger">{block}</span>}
             </li>
           )
         })}
       </ul>
-      {missing && <p role="alert" className="text-danger">选中项已被移除，请取消并重新选择。</p>}
-      {stale && <p role="alert" className="text-danger">规划已更新，请核对当前值并重新预览。</p>}
+      {missing && <p role="alert" className="text-danger">{t('选中项已被移除，请取消并重新选择。')}</p>}
+      {stale && <p role="alert" className="text-danger">{t('规划已更新，请核对当前值并重新预览。')}</p>}
       <ErrorLine message={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {target && <span className="me-auto text-muted">变更 {changed} 条 · 不变 {details.length - changed} 条</span>}
-        <Button size="xs" type="button" variant="ghost" onClick={() => props.onClose()} disabled={busy}>取消</Button>
-        {stale || error ? <Button size="xs" type="button" variant="outline" disabled={busy} onClick={refresh}>重新预览</Button> : null}
-        <Button size="xs" type="button" isPending={busy} disabled={blocked || busy} onClick={submit}>确认调整</Button>
+        {target && <span className="me-auto text-muted">{t('变更')} {changed} {t('条 · 不变')} {details.length - changed} {t('条')}</span>}
+        <Button size="xs" type="button" variant="ghost" onClick={() => props.onClose()} disabled={busy}>{t('取消')}</Button>
+        {stale || error ? <Button size="xs" type="button" variant="outline" disabled={busy} onClick={refresh}>{t('重新预览')}</Button> : null}
+        <Button size="xs" type="button" isPending={busy} disabled={blocked || busy} onClick={submit}>{t('确认调整')}</Button>
       </div>
     </section>
   )

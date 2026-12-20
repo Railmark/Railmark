@@ -1,3 +1,4 @@
+import { t, appLocale } from './i18n'
 import { useDeliveryGit } from './delivery-git'
 import { listLocalDirectoriesForBinding, gitScope, readChoice } from './cloud/local-git-bridge'
 import { bindingLabels, buildDirectoryIndex, resolveProject } from './cloud/git-resolution'
@@ -50,7 +51,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
     try {
       index = buildDirectoryIndex(await listLocalDirectoriesForBinding(true))
     } catch {
-      facts.gitError = '本机目录核对失败'
+      facts.gitError = t('本机目录核对失败')
     }
   }
   const checked = new Map<number, Promise<GitSnapshot>>()
@@ -72,7 +73,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
         if (state === 'risk' || state === 'failed') issues.add(projectId)
       }
       if (!desktop) {
-        add('unchecked', '网页端无法访问本机仓库')
+        add('unchecked', t('网页端无法访问本机仓库'))
         continue
       }
       if (!id) {
@@ -82,7 +83,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
       }
       if (cloud) {
         if (!index || !project) {
-          add('failed', '无法核对仓库绑定')
+          add('failed', t('无法核对仓库绑定'))
           continue
         }
         const current = resolveProject(project.canonicalRemote ?? '', index, readChoice(team, projectId))
@@ -91,12 +92,12 @@ export async function checkRelease(versionId: number, requirements: Requirement[
           current.match.identity !== project.gitBinding?.match?.identity ||
           current.state !== project.gitBinding?.state
         ) {
-          add('unchecked', current.match ? '绑定已变化，请刷新' : bindingLabels[current.state])
+          add('unchecked', current.match ? t('绑定已变化，请刷新') : bindingLabels[current.state])
           continue
         }
       }
       if (!link.branch?.trim()) {
-        add('unchecked', '需求未绑定开发分支')
+        add('unchecked', t('需求未绑定开发分支'))
         continue
       }
       const base = link.baseBranch || project?.defaultBaseBranch || ''
@@ -105,7 +106,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
         const s = await checked.get(id)!
         ensureCurrent(token)
         if (s.directoryId !== id || s.issue) {
-          add('failed', s.issue || '目录不一致')
+          add('failed', s.issue || t('目录不一致'))
           continue
         }
         publishGitChecks(order, [s])
@@ -121,20 +122,20 @@ export async function checkRelease(versionId: number, requirements: Requirement[
         if (!delivery.fetchedAt) facts.neverFetched = true
         else if (!facts.fetchedAt || delivery.fetchedAt < facts.fetchedAt) facts.fetchedAt = delivery.fetchedAt
         const risks = deliveryIssues(link, s)
-        if (s.inProgressOp) risks.push('正在进行 ' + s.inProgressOp)
-        if (s.staged || s.unstaged || s.untracked) risks.push('有未提交或未跟踪的文件')
-        if (!s.branch || !s.head) risks.push('未检出有效分支')
+        if (s.inProgressOp) risks.push(t('正在进行 ') + s.inProgressOp)
+        if (s.staged || s.unstaged || s.untracked) risks.push(t('有未提交或未跟踪的文件'))
+        if (!s.branch || !s.head) risks.push(t('未检出有效分支'))
         if (link.branch && s.branch !== localBranchName(link.branch))
-          risks.push('当前 ' + s.branch + '，需求绑定 ' + link.branch)
-        if (s.upstream && !s.trackingKnown) risks.push('无法核实上游分支 ' + s.upstream)
-        if (s.ahead || s.behind) risks.push('本地与上游进度不同')
+          risks.push(t('当前 ') + s.branch + t('，需求绑定 ') + link.branch)
+        if (s.upstream && !s.trackingKnown) risks.push(t('无法核实上游分支 ') + s.upstream)
+        if (s.ahead || s.behind) risks.push(t('本地与上游进度不同'))
         if (delivery.unmergedCount) {
           facts.unmerged++
-          risks.push(delivery.unmergedCount + ' 个提交未合入')
+          risks.push(delivery.unmergedCount + t(' 个提交未合入'))
         }
         if (risks.length) add('risk', risks.join('，'))
-        else if (!base || !delivery.unmergedBase) add('unchecked', '未核对合入目标')
-        else add('passed', s.branch + ' → ' + delivery.unmergedBase + '（本地记录）')
+        else if (!base || !delivery.unmergedBase) add('unchecked', t('未核对合入目标'))
+        else add('passed', s.branch + ' → ' + delivery.unmergedBase + t('（本地记录）'))
       } catch (e) {
         ensureCurrent(token)
         add('failed', readableError(e))
@@ -143,7 +144,7 @@ export async function checkRelease(versionId: number, requirements: Requirement[
   }
   facts.gitIssues = issues.size
   const failures = facts.checks.filter((check) => check.state === 'failed')
-  if (failures.length) facts.gitError = failures.length + ' 项检查失败'
+  if (failures.length) facts.gitError = failures.length + t(' 项检查失败')
   return facts
 }
 
@@ -158,8 +159,8 @@ export function needsReleaseConfirm(facts: ReleaseFacts): boolean {
   )
 }
 
-const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-const dayClock = new Intl.DateTimeFormat('zh-CN', {
+const clock = new Intl.DateTimeFormat(appLocale, { hour: '2-digit', minute: '2-digit', hour12: false })
+const dayClock = new Intl.DateTimeFormat(appLocale, {
   month: 'numeric',
   day: 'numeric',
   hour: '2-digit',
@@ -168,9 +169,9 @@ const dayClock = new Intl.DateTimeFormat('zh-CN', {
 })
 
 export function fetchedAtLabel(facts: ReleaseFacts): string {
-  if (!facts.fetchedAt) return '按本地记录核对（尚未同步过远端）'
+  if (!facts.fetchedAt) return t('按本地记录核对（尚未同步过远端）')
   const date = new Date(facts.fetchedAt)
   const today = date.toDateString() === new Date().toDateString()
   const time = (today ? clock : dayClock).format(date)
-  return `上次同步：${time}${facts.neverFetched ? '（部分目录未同步）' : ''}`
+  return t('上次同步：{0}{1}', time, facts.neverFetched ? t('（部分目录未同步）') : '')
 }

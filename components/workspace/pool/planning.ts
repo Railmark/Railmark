@@ -1,4 +1,5 @@
-import { differenceInCalendarDays, parseISO } from 'date-fns'
+import { t } from '../../../lib/i18n'
+import { format, differenceInCalendarDays, parseISO } from 'date-fns'
 import type { Version } from '../../../lib/mygo'
 import type { Command } from '../../../lib/planning/types'
 import { outside } from '../../../lib/planning/workspace'
@@ -31,6 +32,6 @@ export function timeScale(versions: Version[], plans: string[], width: number) {
     if ([...ticks].every(other => Math.abs(position(date) - position(other)) * width >= gap * 100)) ticks.add(date)
   }
   const label = (day: string) => years ? day.slice(2).replaceAll('-', '/') : across ? day.slice(5).replace('-', '/') : String(+day.slice(8))
-  const month = (day: string) => day.slice(0, 4) + ' 年 ' + Number(day.slice(5, 7)) + ' 月'
+  const month = (day: string) => format(parseISO(day), t('yyyy 年 M 月'))
   return { points, ticks: [...ticks].sort(), label, position, period: first ? month(first) + (across && last ? ' – ' + month(last) : '') : '' }
 }

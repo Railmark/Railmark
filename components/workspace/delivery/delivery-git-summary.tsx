@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { findDeliveryGit, notGitRepository, useDeliveryGit } from '../../../lib/delivery-git'
 import type { Delivery } from '../../../lib/mygo'
 import type { GitStatus } from '../../../lib/types'
@@ -15,22 +16,22 @@ export function DeliveryGitSummary({ requirementId, versionId, delivery, status 
   const fetchError = useDeliveryGit(state => state.fetchErrors[delivery.directoryId])
   const reloadError = useDeliveryGit(state => state.reloadErrors[versionId])
   if (!status) return null
-  if (status.issue === notGitRepository) return <p className="px-1 text-xs text-muted-foreground">目录不是 Git 仓库</p>
+  if (status.issue === notGitRepository) return <p className="px-1 text-xs text-muted-foreground">{t('目录不是 Git 仓库')}</p>
   if (status.issue) return <p className="px-1 text-xs text-danger wrap-anywhere">{status.issue}</p>
 
   const bound = localBranchName(delivery.branch)
-  const current = status.branch || '分离 HEAD'
+  const current = status.branch || t('分离 HEAD')
   const facts: { key: string, text: string, tone?: 'warning' | 'danger' }[] = []
   const missing: string[] = []
   // 没绑定开发分支时只保留「当前检出」，不堆未设置的配置和 0 值。
   if (bound) {
-    if (!delivery.baseBranch) missing.push('目标合入分支')
+    if (!delivery.baseBranch) missing.push(t('目标合入分支'))
     else if (value?.unmergedBase) {
-      if (value.unmergedCount > 0) facts.push({ key: 'unmerged', text: `${value.unmergedCount} 未合并`, tone: 'warning' })
+      if (value.unmergedCount > 0) facts.push({ key: 'unmerged', text: t('{0} 未合并', value.unmergedCount), tone: 'warning' })
     } else if (value?.issue) facts.push({ key: 'unmerged', text: value.issue, tone: 'danger' })
-    if (!status.upstream) missing.push('上游')
-    else if (!status.trackingKnown) facts.push({ key: 'ahead', text: '上游分支已不存在', tone: 'warning' })
-    else if (status.ahead > 0) facts.push({ key: 'ahead', text: `↑${status.ahead} 未推送` })
+    if (!status.upstream) missing.push(t('上游'))
+    else if (!status.trackingKnown) facts.push({ key: 'ahead', text: t('上游分支已不存在'), tone: 'warning' })
+    else if (status.ahead > 0) facts.push({ key: 'ahead', text: t('↑{0} 未推送', status.ahead) })
   }
   const issues = deliveryIssues(delivery, status)
   const unmergedShown = facts.some(fact => fact.key === 'unmerged' && fact.tone === 'warning')
@@ -39,8 +40,8 @@ export function DeliveryGitSummary({ requirementId, versionId, delivery, status 
   return (
     <div className="space-y-0.5 px-1 text-xs text-muted-foreground">
       {bound !== status.branch && (
-        <p className="font-mono wrap-anywhere text-warning-soft-foreground" title={`当前检出 ${current}`}>
-          {bound ? <><span className="font-sans">当前 </span>{current}</> : <><span className="font-sans">当前检出 </span>{current}</>}
+        <p className="font-mono wrap-anywhere text-warning-soft-foreground" title={t('当前检出 {0}', current)}>
+          {bound ? <><span className="font-sans">{t('当前')} </span>{current}</> : <><span className="font-sans">{t('当前检出')} </span>{current}</>}
         </p>
       )}
       {issues.map(issue => (
@@ -56,10 +57,10 @@ export function DeliveryGitSummary({ requirementId, versionId, delivery, status 
           ))}
         </p>
       )}
-      {missing.length > 0 && <p>未设置{missing.join('和')}</p>}
-      {local && <p>按本地目标分支计算</p>}
+      {missing.length > 0 && <p>{t('未设置{0}', missing.join(t('和')))}</p>}
+      {local && <p>{t('按本地目标分支计算')}</p>}
       {fetchError && <p className="text-danger">{fetchError}</p>}
-      {reloadError && <p className="text-danger">未合并统计刷新失败：{reloadError}</p>}
+      {reloadError && <p className="text-danger">{t('未合并统计刷新失败：')}{reloadError}</p>}
     </div>
   )
 }

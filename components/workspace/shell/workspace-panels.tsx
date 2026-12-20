@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import type { Requirement } from '../../../lib/mygo'
@@ -75,7 +76,7 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
           <ResizableHandle
             elementRef={handle}
             disabled={closing || maximized}
-            aria-label="调整 Git 面板高度"
+            aria-label={t('调整 Git 面板高度')}
             className={`${maximized ? 'hidden!' : ''} ${styles.gitHandle} group`}
           >
             <span
@@ -85,7 +86,7 @@ export function WorkspacePanels({ children, hidden, request, onClose, onProject,
           </ResizableHandle>
           <ResizablePanel id="git-pane" elementRef={pane} defaultSize={shortWindow ? '72%' : '44%'} minSize="30%"
             className="touch-auto!" style={{ overflow: 'hidden' }}>
-            <aside id="git-panel" aria-label="Git 面板" inert={closing}
+            <aside id="git-panel" aria-label={t('Git 面板')} inert={closing}
               className={`${styles.gitDock} rm-enter-panel`}>
               <GitPanelContent
                 key={`${displayed.projectId??displayed.delivery?.projectId}:${displayed.path}:${displayed.requirementId ?? ''}:${displayed.directoryId}:${displayed.delivery?.group ?? ''}:${displayed.delivery?.baseBranch ?? ''}:${displayed.delivery?.branch ?? ''}`}

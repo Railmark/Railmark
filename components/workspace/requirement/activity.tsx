@@ -1,5 +1,7 @@
 'use client'
 
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { Clock3, MessageSquarePlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -63,16 +65,16 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
     <Card variant="transparent" className="p-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-1.5" role="heading" aria-level={2}>
-          <Clock3 aria-hidden="true" className="size-4 shrink-0" />修改日志
+          <Clock3 aria-hidden="true" className="size-4 shrink-0" />{t('修改日志')}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={addNote} className="space-y-2">
-          <Textarea aria-label="日志内容" placeholder="记录这次改动或联调进展…" rows={3} value={text}
+          <Textarea aria-label={t('日志内容')} placeholder={t('记录这次改动或联调进展…')} rows={3} value={text}
             className="w-full resize-none" disabled={saving} onChange={event => setNoteDraft(id, event.target.value)} />
           <div className="flex justify-end">
             <Button type="submit" size="sm" variant={text.trim() ? 'secondary' : 'outline'} disabled={saving || !text.trim()}>
-              <MessageSquarePlus />{saving ? '保存中' : '记一条日志'}
+              <MessageSquarePlus />{saving ? t('保存中') : t('记一条日志')}
             </Button>
           </div>
           <ErrorLine message={error} />
@@ -80,23 +82,23 @@ export function Activity({ id, updatedAt, onChanged }: { id: number, updatedAt: 
         <Separator className="my-2.5" />
         {loadError && (
           <div className="mb-2 space-y-2">
-            <ErrorLine message={`日志读取失败：${loadError}`} />
-            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+            <ErrorLine message={t('日志读取失败：{0}', loadError)} />
+            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
           </div>
         )}
         <ol className="divide-y">
           {result?.map(entry => (
             <li key={entry.id} className="py-2 first:pt-0 last:pb-0">
               <div className="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                <span>{entry.kind === 'bot' ? 'Bot 执行' : entry.kind === 'note' ? '工作日志' : '自动记录'}</span>
-                {entry.kind === 'note' && <span>{entry.actorId ? '成员 #' + entry.actorId : '历史记录 · 作者未知'}</span>}
+                <span>{entry.kind === 'bot' ? t('Bot 执行') : entry.kind === 'note' ? t('工作日志') : t('自动记录')}</span>
+                {entry.kind === 'note' && <span>{entry.actorId ? t('成员 #') + entry.actorId : t('历史记录 · 作者未知')}</span>}
                 <time dateTime={entry.createdAt}>{displayDate(entry.createdAt, 'time')}</time>
               </div>
               <p className="rm-prose text-sm leading-relaxed whitespace-pre-wrap">{entry.text}</p>
             </li>
           ))}
-          {!result && !loadError && <li className="py-6 text-center text-xs text-muted">正在读取日志…</li>}
-          {result?.length === 0 && <li className="py-6 text-center text-xs text-muted">暂无日志记录</li>}
+          {!result && !loadError && <li><ContentSkeleton label={t('正在读取日志…')} /></li>}
+          {result?.length === 0 && <li className="py-6 text-center text-xs text-muted">{t('暂无日志记录')}</li>}
         </ol>
       </CardContent>
     </Card>

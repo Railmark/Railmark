@@ -1,5 +1,6 @@
 'use client'
 
+import { t as translate } from '../i18n'
 import { openDesktopSpace } from './desktop-profile'
 import type { Directory, Project } from '../mygo'
 import { GitOps, type GitBinding } from '../mygo-git'
@@ -134,7 +135,7 @@ export async function listLocalDirectoriesForBinding(fresh = false) {
   if (!fresh && catalog?.generation === token && catalog.expires > Date.now()) {
     const rows = await catalog.value
     ensureCurrent(token)
-    if (epoch !== revision) throw new Error('目录列表已更新，请重新选择')
+    if (epoch !== revision) throw new Error(translate('目录列表已更新，请重新选择'))
     return rows
   }
   const value = GitOps.localRepositories()
@@ -142,7 +143,7 @@ export async function listLocalDirectoriesForBinding(fresh = false) {
   try {
     const rows = await value
     ensureCurrent(token)
-    if (epoch !== revision) throw new Error('目录列表已更新，请重新选择')
+    if (epoch !== revision) throw new Error(translate('目录列表已更新，请重新选择'))
     return rows
   } catch (e) {
     if (catalog?.value === value) catalog = undefined
@@ -158,7 +159,7 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
   const valid = () => {
     ensureCurrent(token)
     if (teamId !== useTeamStore.getState().activeTeamId || load !== latestLoad)
-      throw new Error('工作区或仓库绑定已更新，请重试')
+      throw new Error(translate('工作区或仓库绑定已更新，请重试'))
   }
   valid()
   await openDesktopSpace(1, valid)
@@ -175,7 +176,7 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
       result.set(p.id, {
         state: saved?.mode === 'off' ? 'off' : saved ? 'stale' : 'unmatched',
         previous: saved,
-        issue: '本机仓库读取失败，请重新检查',
+        issue: translate('本机仓库读取失败，请重新检查'),
       })
     }
     return result
@@ -203,7 +204,7 @@ export async function changeBinding(project: Project, selection: LocalDirectoryO
     const rows = await listLocalDirectoriesForBinding(true)
     ensureCurrent(token)
     const item = rows.find((row) => row.identity === selection.identity && row.directory.id === selection.directory.id)
-    if (!item?.identity) throw new Error('目录已发生变化，请刷新后重新选择')
+    if (!item?.identity) throw new Error(translate('目录已发生变化，请刷新后重新选择'))
     choice = choiceFor(item, project.canonicalRemote ?? '')
   } else if (selection === 'off') choice = { mode: 'off' }
   saveChoice(t, project.id, choice)
@@ -219,5 +220,5 @@ export async function confirmCloudTarget(project: Project, catalog?: ReturnType<
     state.match.identity !== project.gitBinding?.match?.identity ||
     state.state !== project.gitBinding?.state
   )
-    throw new Error('仓库绑定已变化，请在项目详情重新核对目录')
+    throw new Error(translate('仓库绑定已变化，请在项目详情重新核对目录'))
 }

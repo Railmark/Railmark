@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Search, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
@@ -57,7 +58,7 @@ export function TeamMembersPage() {
     ? squadFilter
     : 'all'
   const squadOptions = useMemo(() => ([
-    { value: 'all', label: '全部小团队' },
+    { value: 'all', label: t('全部小团队') },
     ...squads.map(sq => ({ value: String(sq.id), label: `${sq.issuePrefix} · ${sq.name}` })),
   ]), [squads])
   const selectedSquad = activeSquadFilter === 'all'
@@ -133,11 +134,11 @@ export function TeamMembersPage() {
     <section aria-labelledby="team-members-title" className="@container rm-enter space-y-3.5">
       <TeamPageHeader
         headingId="team-members-title"
-        title="成员"
-        meta={`${humans.length} 位成员 · ${claimedCount} 已绑定 · ${unclaimedCount} ${cloud ? '待认领' : '本地占位'}`}
+        title={t('成员')}
+        meta={t('{0} 位成员 · {1} 已绑定 · {2} {3}', humans.length, claimedCount, unclaimedCount, cloud ? t('待认领') : t('本地占位'))}
         actions={<>
-          {me && <Button type="button" size="sm" variant="outline" onClick={() => setPerson(me.id)}>我的工作</Button>}
-          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(0)}>人员与版本</Button>
+          {me && <Button type="button" size="sm" variant="outline" onClick={() => setPerson(me.id)}>{t('我的工作')}</Button>}
+          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(0)}>{t('人员与版本')}</Button>
           {isAdmin && (
             <Button
               type="button"
@@ -147,7 +148,7 @@ export function TeamMembersPage() {
                 setInviteOpen(true)
               }}
             >
-              <UserPlus aria-hidden="true" />{cloud ? '邀请 / 添加成员' : '添加成员'}
+              <UserPlus aria-hidden="true" />{cloud ? t('邀请 / 添加成员') : t('添加成员')}
             </Button>
           )}
         </>}
@@ -157,16 +158,16 @@ export function TeamMembersPage() {
 
       <div className={styles.toolbarBand}>
         <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)} className="w-full @min-[48rem]:w-auto">
-          <TabsList aria-label="成员账号状态筛选" className="w-full @min-[48rem]:w-fit">
-            <TabsTrigger value="all" className="flex-1 @min-[48rem]:flex-initial">全部 ({humans.length})</TabsTrigger>
-            <TabsTrigger value="claimed" className="flex-1 @min-[48rem]:flex-initial">已绑定 ({claimedCount})</TabsTrigger>
-            <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">{cloud ? '待认领' : '本地占位'} ({unclaimedCount})</TabsTrigger>
+          <TabsList aria-label={t('成员账号状态筛选')} className="w-full @min-[48rem]:w-fit">
+            <TabsTrigger value="all" className="flex-1 @min-[48rem]:flex-initial">{t('全部 (')}{humans.length})</TabsTrigger>
+            <TabsTrigger value="claimed" className="flex-1 @min-[48rem]:flex-initial">{t('已绑定 (')}{claimedCount})</TabsTrigger>
+            <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">{cloud ? t('待认领') : t('本地占位')} ({unclaimedCount})</TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[48rem]:justify-end">
           {squads.length >= 2 && (
             <OptionSelect
-              aria-label="按小团队筛选"
+              aria-label={t('按小团队筛选')}
               className="w-40 shrink-0"
               value={activeSquadFilter}
               options={squadOptions}
@@ -176,14 +177,14 @@ export function TeamMembersPage() {
           <InputGroup variant="secondary" className="w-full min-w-0 flex-1 @min-[48rem]:w-56 @min-[48rem]:flex-initial">
             <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
             <InputGroupInput
-              aria-label="搜索成员"
-              placeholder="姓名、岗位、邮箱或编号"
+              aria-label={t('搜索成员')}
+              placeholder={t('姓名、岗位、邮箱或编号')}
               value={query}
               onChange={e => setQuery(e.target.value)}
             />
             {query.trim().length > 0 && (
               <InputGroupAddon align="inline-end">
-                <Button type="button" size="icon-xs" variant="ghost" aria-label="清空成员搜索" onClick={() => setQuery('')}>
+                <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空成员搜索')} onClick={() => setQuery('')}>
                   <X aria-hidden="true" className="size-3.5" />
                 </Button>
               </InputGroupAddon>
@@ -199,8 +200,8 @@ export function TeamMembersPage() {
               variant="inline"
               surface="outline"
               icon={<Users className="size-4" />}
-              title={humans.length ? '没有匹配的成员' : '还没有团队成员'}
-              body={humans.length ? '调整搜索词或筛选条件查看全部成员。' : '添加占位成员后，可以安排版本投入。'}
+              title={humans.length ? t('没有匹配的成员') : t('还没有团队成员')}
+              body={humans.length ? t('调整搜索词或筛选条件查看全部成员。') : t('添加占位成员后，可以安排版本投入。')}
               action={humans.length && hasFilters ? (
                 <Button
                   type="button"
@@ -212,7 +213,7 @@ export function TeamMembersPage() {
                     setSquadFilter('all')
                   }}
                 >
-                  查看全部成员
+                  {t('查看全部成员')}
                 </Button>
               ) : undefined}
             />
@@ -220,12 +221,12 @@ export function TeamMembersPage() {
         ) : (
           <>
             <div aria-hidden="true" className={styles.tableHeader}>
-              <span>成员</span>
-              <span>所属小团队</span>
-              <span>状态</span>
+              <span>{t('成员')}</span>
+              <span>{t('所属小团队')}</span>
+              <span>{t('状态')}</span>
               <span className="flex items-center justify-between gap-2">
-                <span>角色</span>
-                {visibleHumans.some(m => isAdmin && m.role !== 'owner') && <span>操作</span>}
+                <span>{t('角色')}</span>
+                {visibleHumans.some(m => isAdmin && m.role !== 'owner') && <span>{t('操作')}</span>}
               </span>
             </div>
             <Separator className="hidden @min-[48rem]:block" />
@@ -239,7 +240,7 @@ export function TeamMembersPage() {
                   squads={squads.filter(s => s.actorIds.includes(member.id))}
                   cloud={cloud}
                   isAdmin={isAdmin}
-                  isSelf={!!member.userId && member.userId === user?.id && !member.displayName.startsWith('我')}
+                  isSelf={!!member.userId && member.userId === user?.id && !member.displayName.startsWith(t('我'))}
                   busy={busy}
                   updatingRole={updatingRoleId === member.id}
                   removing={removingTarget?.id === member.id}

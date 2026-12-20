@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Version } from '../mygo'
 import type { Assignment, Command } from './types'
 import { actor, check, open, outside, validDate, type Board } from './workspace'
@@ -45,7 +46,7 @@ export function assign(data: Board, cmd: Extract<Command, { kind: 'assign' }>) {
   const removed = new Set([...cmd.remove, ...cmd.save.filter((r) => r.id).map((r) => r.id)])
   for (const id of removed) {
     const row = p.assignments.find((r) => r.id === id)
-    check(row, '安排已移除')
+    check(row, t('安排已移除'))
     open(data, row.versionId)
   }
   const rows = p.assignments.filter((r) => !removed.has(r.id))
@@ -59,26 +60,26 @@ export function assign(data: Board, cmd: Extract<Command, { kind: 'assign' }>) {
     if (input.id)
       check(
         prior && prior.revision === input.revision && prior.versionId === versionId && !changed.has(input.id),
-        '安排修订冲突',
+        t('安排修订冲突'),
       )
     if (squadId && squadId !== prior?.squadId)
       check(
         useTeamStore.getState().squads.some((s) => s.id === squadId && s.actorIds.includes(actorId)),
-        '小队名单已变化',
+        t('小队名单已变化'),
       )
     const same = rows.filter((x) => x.actorId === actorId && x.versionId === versionId)
-    if (!startDate && !endDate && !percent) check(!same.some((r) => !r.startDate), '已有待排时间的名单项')
+    if (!startDate && !endDate && !percent) check(!same.some((r) => !r.startDate), t('已有待排时间的名单项'))
     else {
-      check(Number.isInteger(percent) && percent >= 1 && percent <= 100, '投入比例必须为 1–100 的整数')
-      check(validDate(startDate) && validDate(endDate) && endDate >= startDate, '日期区间无效')
-      check(!outside(startDate, v) && !outside(endDate, v), '参与日期超出版本窗口')
+      check(Number.isInteger(percent) && percent >= 1 && percent <= 100, t('投入比例必须为 1–100 的整数'))
+      check(validDate(startDate) && validDate(endDate) && endDate >= startDate, t('日期区间无效'))
+      check(!outside(startDate, v) && !outside(endDate, v), t('参与日期超出版本窗口'))
       check(
         !same.some((r) => r.startDate && r.startDate <= endDate && r.endDate >= startDate),
-        '同版时间重叠，请修改或拆分已有安排',
+        t('同版时间重叠，请修改或拆分已有安排'),
       )
     }
     const id = input.id || crypto.getRandomValues(new Uint32Array(1))[0] + 1
-    check(!changed.has(id) && (input.id || !p.assignments.some(a=>a.id===id)), '重复的人员安排')
+    check(!changed.has(id) && (input.id || !p.assignments.some(a=>a.id===id)), t('重复的人员安排'))
     changed.add(id)
     if (
       !prior ||
@@ -92,6 +93,6 @@ export function assign(data: Board, cmd: Extract<Command, { kind: 'assign' }>) {
   }
   const conflict = overloads(rows, data.versions).find((c) => c.ids.some((id) => saved.has(id)))
   if (conflict && !cmd.confirmOverload)
-    throw new Error(`${conflict.startDate} 至 ${conflict.endDate} 投入 ${conflict.percent}%，请确认超配`)
+    throw new Error(t('{0} 至 {1} 投入 {2}%，请确认超配', conflict.startDate, conflict.endDate, conflict.percent))
   p.assignments = rows
 }
