@@ -1,5 +1,5 @@
 import type { Directory, Project } from '../mygo'
-import { gitBindingKey } from './git-remote'
+import { gitBindingKey, scpReviewAddress } from './git-remote'
 
 export interface LocalDirectoryOption {
   projectName: string
@@ -9,7 +9,7 @@ export interface LocalDirectoryOption {
   issue: string
 }
 export type Choice =
-  { mode: 'off' } | { mode: 'manual'; id: number; path?: string; identity?: string; remote?: string; target?: string }
+  { mode: 'off' } | { mode: 'manual'; id: number; path?: string; identity?: string; remote?: string; target?: string; confirmedSCP?: string }
 export type CloudLocalBinding = { directory: Directory; source: 'manual' | 'remote'; identity?: string; branch?: string }
 export type BindingState = 'unmatched' | 'auto' | 'manual' | 'ambiguous' | 'stale' | 'off'
 export interface Resolution {
@@ -17,6 +17,7 @@ export interface Resolution {
   match?: CloudLocalBinding
   previous?: Choice
   issue?: string
+  needsConfirmation?: boolean
 }
 declare module '../mygo' {
   interface Project {
@@ -38,7 +39,7 @@ export const bindingLabels: Record<BindingState, string> = {
 
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {
   const { id, path, remote } = entry.directory
-  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) }
+  return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target), confirmedSCP: scpReviewAddress(target) }
 }
 
 export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = gitBindingKey) {
@@ -63,6 +64,15 @@ export function buildDirectoryIndex(entries: LocalDirectoryOption[], parse = git
 export function resolveProject(remote: string, index: ReturnType<typeof buildDirectoryIndex>, choice?: Choice): Resolution {
   if (choice?.mode === 'off') return { state: 'off' }
   const target = index.key(remote)
+  const address = scpReviewAddress(remote)
+  if (address && choice?.confirmedSCP !== address) {
+    return {
+      state: choice ? 'stale' : 'unmatched',
+      needsConfirmation: true,
+      issue: 'SCP 地址含百分号，旧版可能转义过路径。请核对实际远端和本机目录，再确认绑定。',
+      previous: choice,
+    }
+  }
   if (choice) {
     const row = index.byId.get(choice.id)
     if (

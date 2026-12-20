@@ -13,7 +13,7 @@ import {
   type LocalDirectoryOption,
   type Resolution,
 } from './git-resolution'
-import { gitBindingKey } from './git-remote'
+import { gitBindingKey, scpReviewAddress } from './git-remote'
 import { isDesktopRuntime } from './runtime'
 import { ensureCurrent, generation, scopeKey } from './scope'
 import { useTeamStore } from './team-store'
@@ -79,6 +79,7 @@ export function clearManualCloudBinding(teamId: number, id: number) {
 }
 
 export function matchLocalDirectory(remote: string, dirs: Directory[], manual = 0): CloudLocalBinding | null {
+  if (scpReviewAddress(remote)) return null
   const key = gitBindingKey(remote)
   const matches = dirs.filter((d) => (manual > 0 ? d.id === manual : !!key && gitBindingKey(d.remote) === key))
   return matches.length === 1 ? { directory: matches[0], source: manual > 0 ? 'manual' : 'remote' } : null
@@ -213,7 +214,7 @@ export async function changeBinding(project: Project, selection: LocalDirectoryO
     const rows = await listLocalDirectoriesForBinding(true)
     ensureCurrent(token)
     const item = rows.find((row) => row.identity === selection.identity && row.directory.id === selection.directory.id)
-    if (!item?.identity) throw new Error('目录已发生变化，请刷新后重新选择')
+    if (!item?.identity || item.issue || item.directory.path !== selection.directory.path || item.directory.remote !== selection.directory.remote) throw new Error('目录已发生变化，请刷新后重新选择')
     choice = choiceFor(item, project.canonicalRemote ?? '')
   } else if (selection === 'off') choice = { mode: 'off' }
   saveChoice(t, project.id, choice)
