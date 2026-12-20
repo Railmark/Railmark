@@ -67,7 +67,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   function candidate(row: LocalDirectoryOption) {
     const { directory: d, branch, projectName, identity, issue } = row
     const selected = !!identity && identity === info?.match?.identity
-    const confirm = !!target && !same(row)
+    const confirm = info?.needsConfirmation || (!!target && !same(row))
     return (
       <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-2">
         <div className="min-w-0 flex-1 basis-48 space-y-1">
@@ -80,7 +80,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             </span>
           </div>
           <p className="select-text font-mono text-xs">{d.path}</p>
-          {(issue || d.remote !== project.canonicalRemote) && (
+          {(issue || info?.needsConfirmation || d.remote !== project.canonicalRemote) && (
             <p className="select-text font-mono text-xs text-muted">{issue || d.remote || '未配置 origin'}</p>
           )}
         </div>
@@ -101,7 +101,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
         )}
         {other === identity && !!identity && (
           <div className="basis-full space-y-2">
-            <p className="text-warning-soft-foreground">远端与团队项目不同。绑定后，Git 操作将作用于此目录。</p>
+            <p className="text-warning-soft-foreground">{info?.needsConfirmation ? '请核对百分号是否为实际路径的一部分。' : '远端与团队项目不同。'}绑定后，Git 操作将作用于此目录。</p>
             <Button size="sm" disabled={busy} onClick={() => void update(row)}>
               确认使用此目录
             </Button>
@@ -118,7 +118,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">本机仓库</h3>
         <span role="status" className={state === 'stale' ? 'text-danger' : info?.match ? 'text-success' : 'text-muted'}>
-          {bindingLabels[state]}
+          {info?.needsConfirmation ? '远端地址待核对' : bindingLabels[state]}
         </span>
         <Button type="button" className="ms-auto" variant="ghost" size="xs" disabled={busy} onClick={() => void update()}>
           <RefreshCw />
@@ -134,14 +134,14 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       )}
       {state === 'ambiguous' && <p>以下目录指向同一远端。请选择要操作的副本。</p>}
       {state === 'off' && <p>已停止自动匹配。团队项目和本机文件均保留。</p>}
-      {state === 'unmatched' && <p>未找到匹配的仓库。可从个人空间导入，或选择已有目录。</p>}
+      {state === 'unmatched' && !info?.needsConfirmation && <p>未找到匹配的仓库。可从个人空间导入，或选择已有目录。</p>}
       {project.canonicalRemote && <p className="select-text text-muted">团队远端　{project.canonicalRemote}</p>}
       <ErrorLine message={error || info?.issue || ''} />
       {matching.length > 0 && (
         <ul className="max-h-80 divide-y divide-separator overflow-y-auto">{matching.map(candidate)}</ul>
       )}
       {others.length > 0 && (
-        <details open={!matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
+        <details open={info?.needsConfirmation || !matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
           <summary className="cursor-pointer py-1 text-muted">其他本机目录 · {others.length}</summary>
           <ul className="max-h-72 divide-y divide-separator overflow-y-auto">{others.map(candidate)}</ul>
         </details>
