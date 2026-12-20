@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { applyGit, reviewGit, type Review } from '../../../lib/git-operations'
+import { gitScope } from '../../../lib/cloud/local-git-bridge'
 import { generation } from '../../../lib/cloud/scope'
 import { recordFetch, refreshCachedDeliveryGit, useDeliveryGit } from '../../../lib/delivery-git'
 import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
@@ -68,7 +69,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   if (missingBound) {
     issues.push(`本地尚未创建需求分支 ${bound}（当前检出 ${snapshot?.branch || '分离 HEAD'}）`)
   }
-  const groups = gitCommitGroups({ snapshot, base, branch, history, boundRef, branchLabel })
+  const groups = gitCommitGroups({ snapshot, base: snapshot?.issue ? '' : base, branch, history, boundRef, branchLabel })
 
   useEffect(() => {
     const active = document.activeElement
@@ -83,6 +84,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     let ignore = false
     const order = beginGitCheck()
     requested.current = order
+    const epoch = generation()
     void reviewGit({directoryId,projectId,path:request.path},base,delivery || request.requirementId ? {
       requirementId:request.requirementId??0,group:delivery?.group??'',branch:delivery?.branch??'',target:delivery?.pushTarget??'',
     } : undefined).then(review => {
@@ -91,8 +93,16 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
         publishGitChecks(order, [value])
         setData({ refresh, snapshot: value, review })
       }
-    }).catch(error => {
-      if (!ignore) setData({ refresh, error: readableError(error) })
+    }).catch(async error => {
+      if (ignore || epoch !== generation()) return
+      // Native inspection can return branch/history evidence even when no write ticket is safe.
+      const snapshot = projectId ? await GitOps.inspectGit(gitScope(), projectId, directoryId, request.path)
+        .catch(() => undefined) : undefined
+      if (ignore || epoch !== generation()) return
+      if (snapshot?.issue && (snapshot.head || snapshot.branches.length)) {
+        publishGitChecks(order, [snapshot])
+        setData({ refresh, snapshot })
+      } else setData({ refresh, error: readableError(error) })
     })
     return () => { ignore = true }
   }, [directoryId, projectId, request.path, request.requirementId, delivery?.group, delivery?.branch, delivery?.pushTarget, base, refresh])

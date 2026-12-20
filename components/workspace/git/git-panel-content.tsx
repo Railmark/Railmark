@@ -150,7 +150,7 @@ export function GitPanelContent(props: GitPanelProps) {
           renderBranches={renderBranches} metadata={metadata} actions={actions} alerts={alerts} />
       ) : <>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden">
-        {panel.snapshot && !panel.snapshot.issue ? (
+        {panel.snapshot ? (
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 touch-auto!">
             <ResizablePanel id="git-branches" defaultSize="21%" minSize="7rem" maxSize="38%"
               style={{ overflow: 'hidden' }}>
