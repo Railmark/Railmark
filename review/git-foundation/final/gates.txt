@@ -1,0 +1,271 @@
+[generate]
+npm notice run railmark@0.0.1 generate
+npm notice run go tool mygo generate && go tool mygo generate -o lib/mygo-automation.ts && go tool mygo generate -o lib/mygo-tracker.ts && go tool mygo generate -o lib/mygo-git.ts
+  ○ Generating the TypeScript client
+  ✓ lib/mygo.ts is up to date  4.4s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-automation.ts is up to date  1.5s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-tracker.ts is up to date  1.6s
+  ○ Generating the TypeScript client
+  ✓ lib/mygo-git.ts is up to date  1.7s
+
+[source]
+npm notice run railmark@0.0.1 check:source
+npm notice run node scripts/check-source-length.mjs
+Longest source file: 300/300 lines
+
+[types]
+npm notice run railmark@0.0.1 typecheck
+npm notice run tsc --noEmit
+
+[windows-boundary]
+npm notice run railmark@0.0.1 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:18:00
+   Duration  440ms (transform 66%, import 32%, tests 1%, worker 1%)
+
+[unit]
+npm notice run railmark@0.0.1 test:unit
+npm notice run vitest run --project unit git ssh-boundary windows-remotes
+ Test Files  14 passed (14)
+      Tests  43 passed (43)
+   Start at  15:18:01
+   Duration  2.94s (transform 68%, tests 19%, import 13%, worker 1%)
+
+[browser]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser git-binding project-git git-intent git-index
+ Test Files  7 passed (7)
+      Tests  31 passed (31)
+   Start at  15:18:04
+   Duration  9.75s (tests 53%, import 31%, worker 9%, setup 7%)
+
+[ci]
+npm notice run railmark@0.0.1 ci
+npm notice run npm run check:source && npm run typecheck && npm run audit:windows-git && npm run test && go test ./...
+npm notice run railmark@0.0.1 check:source
+npm notice run node scripts/check-source-length.mjs
+Longest source file: 300/300 lines
+npm notice run railmark@0.0.1 typecheck
+npm notice run tsc --noEmit
+npm notice run railmark@0.0.1 audit:windows-git
+npm notice run vitest run --config tests/windows/vitest.config.ts
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  15:18:17
+   Duration  313ms (import 62%, transform 36%, tests 1%, worker 1%)
+npm notice run railmark@0.0.1 test
+npm notice run vitest run
+ Test Files  78 passed (78)
+      Tests  326 passed (326)
+   Start at  15:18:18
+   Duration  44.93s (tests 86%, import 8%, worker 4%, setup 1%, transform 1%)
+ok  	railmark	165.196s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	(cached)
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	(cached)
+ok  	railmark/internal/automation/document	(cached)
+ok  	railmark/internal/automation/evidence	(cached)
+ok  	railmark/internal/automation/mem0	(cached)
+ok  	railmark/internal/automation/workspace	(cached)
+ok  	railmark/internal/gitops	6.398s
+ok  	railmark/internal/instance	(cached)
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	(cached)
+ok  	railmark/internal/railmark	14.456s
+ok  	railmark/internal/spaces	(cached)
+ok  	railmark/internal/store/project	(cached)
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	(cached)
+ok  	railmark/internal/store/sqlite	(cached)
+ok  	railmark/internal/store/version	(cached)
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+
+[web]
+npm notice run railmark@0.0.1 build:web
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 55ms
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.6s
+  Running TypeScript ...
+  Finished TypeScript in 3.6s ...
+  Collecting page data using 5 workers ...
+  Generating static pages using 5 workers (0/4) ...
+  Generating static pages using 5 workers (1/4)
+  Generating static pages using 5 workers (2/4)
+  Generating static pages using 5 workers (3/4)
+✓ Generating static pages using 5 workers (4/4) in 312ms
+  Finalizing page optimization ...
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /icon.svg
+○  (Static)  prerendered as static content
+
+[goall]
+ok  	railmark	204.295s
+?   	railmark/internal/automation	[no test files]
+ok  	railmark/internal/automation/bot	8.630s
+?   	railmark/internal/automation/cli	[no test files]
+ok  	railmark/internal/automation/direct	3.653s
+ok  	railmark/internal/automation/document	12.555s
+ok  	railmark/internal/automation/evidence	2.146s
+ok  	railmark/internal/automation/mem0	3.238s
+ok  	railmark/internal/automation/workspace	1.312s
+ok  	railmark/internal/gitops	13.755s
+ok  	railmark/internal/instance	1.283s
+?   	railmark/internal/model	[no test files]
+ok  	railmark/internal/platform	4.720s
+ok  	railmark/internal/railmark	38.655s
+ok  	railmark/internal/spaces	4.783s
+ok  	railmark/internal/store/project	6.402s
+?   	railmark/internal/store/requirement	[no test files]
+ok  	railmark/internal/store/settings	3.639s
+ok  	railmark/internal/store/sqlite	3.692s
+ok  	railmark/internal/store/version	3.320s
+?   	railmark/internal/store/workspace	[no test files]
+?   	railmark/internal/testcli	[no test files]
+?   	railmark/node_modules/flatted/golang/pkg/flatted	[no test files]
+
+[windows-artifacts]
+desktop.exe:  PE32+ executable (console) x86-64, for MS Windows
+gitops.exe:   PE32+ executable (console) x86-64, for MS Windows
+railmark.exe: PE32+ executable (console) x86-64, for MS Windows
+
+[flow]
+stdout | tests/git-flow/delivery.integration.ts > G5 runs the native reviewed delivery flow against a disposable bare remote, then checks actual evidence
+{"source":"feature/退款","commit":"9cc4d74c35eff57f7f20c768c09f5998fda0136f","destination":"refs/heads/review/退款","remote":"9cc4d74c35eff57f7f20c768c09f5998fda0136f","files":["ide.txt","review me.txt"],"remaining":"later.txt","checks":[{"name":"RM-1 · 支付 · frontend","directoryId":1,"projectId":1,"requirementId":1,"group":"frontend","dirty":true,"unmerged":1,"state":"risk","reason":"推送目标待确认，预期为 refs/remotes/origin/review/退款，有未提交改动，1 个提交未合入"}]}
+ ✓ tests/git-flow/delivery.integration.ts > G5 runs the native reviewed delivery flow against a disposable bare remote, then checks actual evidence 10487ms
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  15:22:02
+   Duration  10.78s (tests 98%, transform 1%, import 1%)
+
+[independent-unit]
+npm notice run railmark@0.0.1 test:unit
+npm notice run vitest run --project unit independent.unit.test.ts recheck2.unit.test.ts --reporter=verbose
+ RUN  v5.1.2 frozen-probes
+stdout | tests/unit/recheck2.unit.test.ts > R3 HTTPS Unicode project never selects literal percent SCP
+stored https://gitlab.example/team/%E9%A1%B9%E7%9B%AE.git keys [
+  'gitlab.example/team/项目',
+  'gitlab.example/team/项目',
+  'gitlab.example/team/%E9%A1%B9%E7%9B%AE'
+] result {
+  state: 'auto',
+  match: {
+    directory: {
+      id: 1,
+      projectId: 1,
+      path: '/repo0',
+      remote: 'git@gitlab.example:team/项目.git'
+    },
+    identity: 'repo0',
+    branch: 'main',
+    issue: '',
+    projectName: 'QA',
+    source: 'remote'
+  }
+}
+stdout | tests/unit/recheck2.unit.test.ts > R5 full origin base should link to main
+{
+  hostLabel: 'GitHub PR',
+  url: 'https://github.com/example/app/compare/main...review/a?expand=1'
+}
+stdout | tests/unit/recheck2.unit.test.ts > R5 literal SCP percent remains literal on GitLab
+{
+  hostLabel: 'GitLab MR',
+  url: 'https://gitlab.example/team/%25E9%25A1%25B9%25E7%259B%25AE/-/merge_requests/new?merge_request[source_branch]=feature&merge_request[target_branch]=main'
+}
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R3 HTTPS Unicode project never selects literal percent SCP 2ms
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R5 full origin base should link to main 0ms
+ ✓ |unit| tests/unit/recheck2.unit.test.ts > R5 literal SCP percent remains literal on GitLab 0ms
+stdout | tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy
+legacy git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git resolution unmatched undefined
+stdout | tests/unit/independent.unit.test.ts > do not offer an unrelated compare destination for an unpublished delivery
+compare null
+stdout | tests/unit/independent.unit.test.ts > unverified delivery is visible in version-level facts
+no development branch: {
+  unfinished: 0,
+  doneButUndelivered: 0,
+  checks: [
+    {
+      name: 'RM-1',
+      path: '/repo',
+      directoryId: 1,
+      projectId: 1,
+      requirementId: 1,
+      group: undefined,
+      dirty: false,
+      unmerged: 0,
+      state: 'unchecked',
+      reason: '需求未绑定开发分支'
+    }
+  ],
+  dirtyProjects: 0,
+  unmergedRequirements: [],
+  issueRequirements: [],
+  failures: [],
+  gitIssues: 0,
+  unmerged: 0,
+  gitError: '',
+  fetchedAt: '',
+  neverFetched: false
+}
+ ✓ |unit| tests/unit/independent.unit.test.ts > legacy SCP project should not silently select a different local copy 2ms
+ ✓ |unit| tests/unit/independent.unit.test.ts > do not offer an unrelated compare destination for an unpublished delivery 0ms
+ ✓ |unit| tests/unit/independent.unit.test.ts > unverified delivery is visible in version-level facts 1ms
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  15:22:26
+   Duration  320ms (transform 64%, import 32%, tests 2%, worker 1%)
+
+[independent-browser]
+npm notice run railmark@0.0.1 test:browser
+npm notice run vitest run --project browser recheck2 review3 --reporter=verbose
+ RUN  v5.1.2 frozen-probes
+stdout | tests/browser/recheck2.browser.test.tsx > HTTPS Unicode project must not register percent-literal SSH directory
+selected auto git@gitlab.example:team/项目.git registered [{"projectId":85,"directoryId":1,"identity":"repo0"}]
+ ✓ |browser (chromium)| tests/browser/recheck2.browser.test.tsx > HTTPS Unicode project must not register percent-literal SSH directory 5ms
+stderr | tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects
+<Focusable> child must be focusable. Please ensure the tabIndex prop is passed through.
+stdout | tests/browser/recheck2.browser.test.tsx > SCP ambiguity survives a prior off preference until user confirms
+after one click off []
+ ✓ |browser (chromium)| tests/browser/recheck2.browser.test.tsx > SCP ambiguity survives a prior off preference until user confirms 333ms
+stdout | tests/browser/review3.browser.test.tsx > changing a confirmed ambiguous SCP project to a second checkout must let the user confirm the new copy
+second confirmation offered: true error: undefined registered: [{"projectId":85,"directoryId":1,"identity":"copy1"}]
+stdout | tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects
+shows unsupported confirmation: false
+ ✓ |browser (chromium)| tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects 81ms
+ ✓ |browser (chromium)| tests/browser/review3.browser.test.tsx > changing a confirmed ambiguous SCP project to a second checkout must let the user confirm the new copy 409ms
+ Test Files  3 passed (3)
+      Tests  4 passed (4)
+   Start at  15:22:27
+   Duration  3.33s (import 46%, setup 21%, worker 17%, tests 16%)
+
+[process exit codes]
+generate 0
+source 0
+types 0
+windows-service 0
+windows-gitops 0
+windows-boundary 0
+windows-store 0
+windows-artifacts 0
+unit 0
+browser 0
+goall 0
+ci 0
+web 0
+flow 0
+independent-go 0
+independent-unit 0
+independent-browser 0
+race 0
+g8-native 0
