@@ -83,7 +83,9 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     let ignore = false
     const order = beginGitCheck()
     requested.current = order
-    void reviewGit({directoryId,projectId,path:request.path},base).then(review => {
+    void reviewGit({directoryId,projectId,path:request.path},base,delivery || request.requirementId ? {
+      requirementId:request.requirementId??0,group:delivery?.group??'',branch:delivery?.branch??'',target:delivery?.pushTarget??'',
+    } : undefined).then(review => {
       const value=review.snapshot
       if (!ignore) {
         publishGitChecks(order, [value])
@@ -93,7 +95,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       if (!ignore) setData({ refresh, error: readableError(error) })
     })
     return () => { ignore = true }
-  }, [directoryId, projectId, request.path, base, refresh])
+  }, [directoryId, projectId, request.path, request.requirementId, delivery?.group, delivery?.branch, delivery?.pushTarget, base, refresh])
 
   useEffect(() => {
     if (latest && latest.order > requested.current && !checking) setRefresh(value => value + 1)
