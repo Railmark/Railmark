@@ -22,7 +22,7 @@ export function ReviewedPush({review,bound,target,disabled,onSuccess,onError,onR
  const mismatch=bound!==undefined && bound!==s.branch
  const reason=!isLocalGitAvailable()?'云端交付无法在本机验权，推送已停用':
    !s.branch||!s.head?'请先检出已提交的本地分支':bound===''?'请先绑定需求开发分支':
-   mismatch?'检出分支与需求绑定不一致，请切换到需求分支':s.staged||s.unstaged||s.untracked||s.conflicted||s.inProgressOp?'请先处理工作区改动和未完成的 Git 操作':''
+   mismatch?'检出分支与需求绑定不一致，请切换到需求分支':s.staged||s.unstaged||s.untracked||s.conflicted||s.inProgressOp?'提交改动或结束进行中的操作后可推送':''
  async function prepare(choice:string){
   if(pending.current)return
   pending.current=true;setBusy(true);setError('')

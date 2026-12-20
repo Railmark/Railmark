@@ -5,6 +5,7 @@ import { useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { Requirement } from '../../../lib/mygo'
 import { applyGit } from '../../../lib/git-operations'
+import { GitIndexProvider } from './git-index-actions'
 import { GitReviewContext } from './review-context'
 import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
@@ -128,6 +129,7 @@ export function GitPanelContent(props: GitPanelProps) {
 
   return (
     <GitReviewContext value={panel.review}>
+    <GitIndexProvider panel={panel} request={request}>
     <div className="flex h-full min-h-0 flex-col"
       onKeyDown={event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
@@ -223,6 +225,6 @@ export function GitPanelContent(props: GitPanelProps) {
         <ConfirmAbortGit op={abortOp.op} busy={aborting} onClose={() => setAbortOp(undefined)}
           onConfirm={() => void confirmAbort()} />
       )}
-    </div></GitReviewContext>
+    </div></GitIndexProvider></GitReviewContext>
   )
 }

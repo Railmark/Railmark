@@ -91,7 +91,7 @@ export function GitPanelExtraActions({
     onError('')
     try {
       await applyGit(review,'stash')
-      onSuccess('已暂存工作区改动')
+      onSuccess('已储藏工作区改动')
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -138,7 +138,7 @@ export function GitPanelExtraActions({
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
             onClick={() => void stashChanges()}>
             {busy === 'stash' ? <Spinner /> : <Archive aria-hidden="true" />}
-            暂存改动
+            储藏改动
           </Button>
         )}
         {stashCount > 0 && (
