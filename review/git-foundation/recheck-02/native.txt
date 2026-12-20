@@ -1,0 +1,210 @@
+[final/race]
+=== RUN   TestR5Comparison
+    service_git_comparison_test.go:25: target="review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:27: target="" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\n4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/review/a" proof=[{Ref:refs/heads/feature/a OID:4404c622e31fcc727d62099f48b67ea535812c92} {Ref:refs/remotes/origin/feature/a OID:4404c622e31fcc727d62099f48b67ea535812c92}] err=<nil>
+    service_git_comparison_test.go:28: target="review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\n4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/review/a" proof=[{Ref:refs/heads/feature/a OID:4404c622e31fcc727d62099f48b67ea535812c92} {Ref:refs/remotes/origin/review/a OID:4404c622e31fcc727d62099f48b67ea535812c92}] err=<nil>
+    service_git_comparison_test.go:29: target="refs/remotes/origin/review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\n4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/review/a" proof=[{Ref:refs/heads/feature/a OID:4404c622e31fcc727d62099f48b67ea535812c92} {Ref:refs/remotes/origin/review/a OID:4404c622e31fcc727d62099f48b67ea535812c92}] err=<nil>
+    service_git_comparison_test.go:30: target="origin/review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\n4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:32: target="review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\n4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:37: target="review/a" head=4404c622e31fcc727d62099f48b67ea535812c92 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:39: target="" head=35f580ca4099c0125870c0a858d10803d76b7767 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:40: target="review/a" head=35f580ca4099c0125870c0a858d10803d76b7767 bare="4404c622e31fcc727d62099f48b67ea535812c92 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:42: target="" head=35f580ca4099c0125870c0a858d10803d76b7767 bare="35f580ca4099c0125870c0a858d10803d76b7767 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[{Ref:refs/heads/feature/a OID:35f580ca4099c0125870c0a858d10803d76b7767} {Ref:refs/remotes/origin/feature/a OID:35f580ca4099c0125870c0a858d10803d76b7767}] err=<nil>
+    service_git_comparison_test.go:44: target="" head=35f580ca4099c0125870c0a858d10803d76b7767 bare="35f580ca4099c0125870c0a858d10803d76b7767 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+    service_git_comparison_test.go:47: target="" head=35f580ca4099c0125870c0a858d10803d76b7767 bare="35f580ca4099c0125870c0a858d10803d76b7767 refs/heads/feature/a\nc021874caa6cd21e128188f80edacb30ebe1d114 refs/heads/review/a" proof=[] err=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板
+--- PASS: TestR5Comparison (4.50s)
+=== RUN   TestRound3ComparisonBase
+    service_git_comparison_test.go:58: base=main head=0b651a8f2273181678cfaa5450fca1763d5ee952
+    service_git_comparison_test.go:58: base=release/v2 head=0b651a8f2273181678cfaa5450fca1763d5ee952
+--- PASS: TestRound3ComparisonBase (2.18s)
+=== RUN   TestR2FilterPolicy
+=== RUN   TestR2FilterPolicy/missing
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="0042f52d5bfa4b80a6733330c105f852bb7defca 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="0042f52d5bfa4b80a6733330c105f852bb7defca 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/configured
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="8b4c80f8b945fb1360543b701f58195684824a1c 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="8b4c80f8b945fb1360543b701f58195684824a1c 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/custom
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="f0e9d0774694e7bbb043f524c1bf21fc9152b4a4 100644 1a9c08f7c4e57acd40bb2180849eade2be535514 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="f0e9d0774694e7bbb043f524c1bf21fc9152b4a4 100644 1a9c08f7c4e57acd40bb2180849eade2be535514 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/ide
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="e57773eeb3a5121f58d790321884449e7d204b14 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00100644 15b2296b114b1866ab5fa1661c0402d3ec841798 0\tsample.bin\x00sample.bin=sample binary body\x00" after="e57773eeb3a5121f58d790321884449e7d204b14 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00100644 15b2296b114b1866ab5fa1661c0402d3ec841798 0\tsample.bin\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/removed
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="a297a4a75ffcb4725a0975d9ac8d2378b62a7f7f 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="a297a4a75ffcb4725a0975d9ac8d2378b62a7f7f 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/modified
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="3a765fef91b6c018a3078614e4224cf0fecd9373 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00" after="3a765fef91b6c018a3078614e4224cf0fecd9373 100644 20a784076630cd588ee19ff1266102c33e2e6fe3 0\t.gitattributes\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/deleted-in-index
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="db76677b3187c016fefb8dc90a196e9bd5609ca0 100644 15b2296b114b1866ab5fa1661c0402d3ec841798 0\tsample.bin\x00sample.bin=sample binary body\x00" after="db76677b3187c016fefb8dc90a196e9bd5609ca0 100644 15b2296b114b1866ab5fa1661c0402d3ec841798 0\tsample.bin\x00sample.bin=sample binary body\x00"
+=== RUN   TestR2FilterPolicy/worktree-only
+    service_git_selection_test.go:30: blocked=仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板 before="2c8870f54a31a2575ec381de943cf8ce8ad063df sample.bin=sample binary body\x00" after="2c8870f54a31a2575ec381de943cf8ce8ad063df sample.bin=sample binary body\x00"
+--- PASS: TestR2FilterPolicy (43.37s)
+    --- PASS: TestR2FilterPolicy/missing (1.62s)
+    --- PASS: TestR2FilterPolicy/configured (3.90s)
+    --- PASS: TestR2FilterPolicy/custom (6.11s)
+    --- PASS: TestR2FilterPolicy/ide (7.00s)
+    --- PASS: TestR2FilterPolicy/removed (6.32s)
+    --- PASS: TestR2FilterPolicy/modified (6.41s)
+    --- PASS: TestR2FilterPolicy/deleted-in-index (7.45s)
+    --- PASS: TestR2FilterPolicy/worktree-only (4.55s)
+=== RUN   TestR2ImportInspection
+--- PASS: TestR2ImportInspection (0.42s)
+=== RUN   TestG1NoGenericPush
+=== RUN   TestG1NoGenericPush/target-feature/a
+=== RUN   TestG1NoGenericPush/target-origin/feature/a
+=== RUN   TestG1NoGenericPush/target-
+--- PASS: TestG1NoGenericPush (3.77s)
+    --- PASS: TestG1NoGenericPush/target-feature/a (1.09s)
+    --- PASS: TestG1NoGenericPush/target-origin/feature/a (1.51s)
+    --- PASS: TestG1NoGenericPush/target- (1.16s)
+=== RUN   TestR4Identities
+=== RUN   TestR4Identities/user
+    service_git_identity_test.go:49: oid=efd2313af2fce003d9f05a25373d2d8266de5d8e preview="Railmark Test <qa@example.invalid>\nRailmark Test <qa@example.invalid>" actual="Railmark Test <qa@example.invalid>\nRailmark Test <qa@example.invalid>"
+=== RUN   TestR4Identities/author
+    service_git_identity_test.go:49: oid=e782ba609e437ed2c2dc3793aa3b70724afeb02b preview="Other Author <other@example.invalid>\nRailmark Test <qa@example.invalid>" actual="Other Author <other@example.invalid>\nRailmark Test <qa@example.invalid>"
+=== RUN   TestR4Identities/committer
+    service_git_identity_test.go:49: oid=6b98c2a291b37cfdbb3fa92d99192a4c6e49007f preview="Railmark Test <qa@example.invalid>\nRelease <release@example.invalid>" actual="Railmark Test <qa@example.invalid>\nRelease <release@example.invalid>"
+=== RUN   TestR4Identities/both
+    service_git_identity_test.go:49: oid=dbe63068a965e7a337a6ca6e2a33a0e568def3b2 preview="Other Author <other@example.invalid>\nRelease <release@example.invalid>" actual="Other Author <other@example.invalid>\nRelease <release@example.invalid>"
+=== RUN   TestR4Identities/linked
+    service_git_identity_test.go:49: oid=7cef3cac10d55f283ae83432065990b4c9797396 preview="Linked <qa@example.invalid>\nLinked <qa@example.invalid>" actual="Linked <qa@example.invalid>\nLinked <qa@example.invalid>"
+=== RUN   TestR4Identities/missing
+    service_git_selection_test.go:30: blocked=请先为仓库配置有效的 Git 作者和提交者姓名、邮箱 before="323cce7f0a6b422b8df73a8fe4a4e63e14f12fe6 100644 43dd47ea691c90a5fa7827892c70241913351963 0\tdraft\x00draft=one\x00" after="323cce7f0a6b422b8df73a8fe4a4e63e14f12fe6 100644 43dd47ea691c90a5fa7827892c70241913351963 0\tdraft\x00draft=one\x00"
+=== RUN   TestR4Identities/changed
+    service_git_selection_test.go:30: blocked=分支、引用、工作区或远程配置已变化，请重新核对 before="86156dd91f9cc385bb33d3afafded2409f55f32a 100644 43dd47ea691c90a5fa7827892c70241913351963 0\tdraft\x00draft=one\x00" after="86156dd91f9cc385bb33d3afafded2409f55f32a 100644 43dd47ea691c90a5fa7827892c70241913351963 0\tdraft\x00draft=one\x00"
+--- PASS: TestR4Identities (16.21s)
+    --- PASS: TestR4Identities/user (3.11s)
+    --- PASS: TestR4Identities/author (2.12s)
+    --- PASS: TestR4Identities/committer (2.38s)
+    --- PASS: TestR4Identities/both (2.07s)
+    --- PASS: TestR4Identities/linked (2.59s)
+    --- PASS: TestR4Identities/missing (1.60s)
+    --- PASS: TestR4Identities/changed (2.35s)
+=== RUN   TestG4LiteralAndInitial
+--- PASS: TestG4LiteralAndInitial (12.82s)
+=== RUN   TestG4ReviewedContentAndPartialFile
+--- PASS: TestG4ReviewedContentAndPartialFile (8.80s)
+=== RUN   TestG4WorktreeAndPolicy
+--- PASS: TestG4WorktreeAndPolicy (3.95s)
+=== RUN   TestG4RejectUntrustedFilters
+--- PASS: TestG4RejectUntrustedFilters (0.37s)
+=== RUN   TestG4ConflictAndSwitchedScope
+--- PASS: TestG4ConflictAndSwitchedScope (2.14s)
+=== RUN   TestG4SigningAndLock
+--- PASS: TestG4SigningAndLock (2.79s)
+=== RUN   TestG1IntentAndRef
+    service_git_push_test.go:67: source=feature/退款 commit=c6a3257150a5567467972d2e3840f314aa51df87 bare=c6a3257150a5567467972d2e3840f314aa51df87 refs/heads/审核/a
+--- PASS: TestG1IntentAndRef (12.53s)
+=== RUN   TestG1Targets
+--- PASS: TestG1Targets (1.32s)
+=== RUN   TestG1TicketScopeAndCloud
+--- PASS: TestG1TicketScopeAndCloud (11.83s)
+=== RUN   TestGitDeliveryRoundTrip
+{"actual": "dd504a4cfdd32c59d10eba6b99ae5b8758c675a6", "commit": "dd504a4cfdd32c59d10eba6b99ae5b8758c675a6", "source": "feature/退款", "target": "refs/heads/review/退款", "remaining": "later.txt", "files": ["ide.txt", "review me.txt"]}
+--- PASS: TestGitDeliveryRoundTrip (20.71s)
+=== RUN   TestR1Replacement
+=== RUN   TestR1Replacement/tracked
+    service_git_selection_test.go:30: blocked=文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 before="eeb63d50805401056978548b28c9e9d76304fd3b 100644 c72f08c3900d3b64371fe8d74f09624e277be2c6 0\ta\x00a/one=new\x00a/two=leave\x00also=pending\x00" after="eeb63d50805401056978548b28c9e9d76304fd3b 100644 c72f08c3900d3b64371fe8d74f09624e277be2c6 0\ta\x00a/one=new\x00a/two=leave\x00also=pending\x00"
+=== RUN   TestR1Replacement/IDE
+    service_git_selection_test.go:30: blocked=文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 before="62ed5a6303c28e6134eaca26ceb779a45875dfd1 100755 1a5c1145a3e84c07c8cd6b4b30f8b30339d0df35 0\ta\x00a/one=new\x00a/two=leave\x00also=pending\x00" after="62ed5a6303c28e6134eaca26ceb779a45875dfd1 100755 1a5c1145a3e84c07c8cd6b4b30f8b30339d0df35 0\ta\x00a/one=new\x00a/two=leave\x00also=pending\x00"
+=== RUN   TestR1Replacement/reverse
+    service_git_selection_test.go:30: blocked=文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对 before="8fea330570d518aa49bc775eba0ced9bc569f0fa 100644 3e5126c4e761fd09582fc517918a1601b218dff0 0\ta/one\x00100644 baca34e81a0f96cec3148a6823c6b1210598e70c 0\ta/two\x00a=replacement\x00backup/one=new\x00backup/two=leave\x00also=pending\x00" after="8fea330570d518aa49bc775eba0ced9bc569f0fa 100644 3e5126c4e761fd09582fc517918a1601b218dff0 0\ta/one\x00100644 baca34e81a0f96cec3148a6823c6b1210598e70c 0\ta/two\x00a=replacement\x00backup/one=new\x00backup/two=leave\x00also=pending\x00"
+=== RUN   TestR1Replacement/restore
+    service_git_selection_test.go:30: blocked=目录或子模块请在外部 Git 工具中处理 before="2eb27c277fe67f48788b96e7d2656186b682877c 100644 3e5126c4e761fd09582fc517918a1601b218dff0 0\ta/one\x00100644 baca34e81a0f96cec3148a6823c6b1210598e70c 0\ta/two\x00a/one=new\x00a/two=leave\x00also=pending\x00" after="2eb27c277fe67f48788b96e7d2656186b682877c 100644 3e5126c4e761fd09582fc517918a1601b218dff0 0\ta/one\x00100644 baca34e81a0f96cec3148a6823c6b1210598e70c 0\ta/two\x00a/one=new\x00a/two=leave\x00also=pending\x00"
+--- PASS: TestR1Replacement (6.22s)
+    --- PASS: TestR1Replacement/tracked (1.64s)
+    --- PASS: TestR1Replacement/IDE (1.55s)
+    --- PASS: TestR1Replacement/reverse (1.55s)
+    --- PASS: TestR1Replacement/restore (1.48s)
+=== RUN   TestR1IndexChangedDuringSelection
+--- PASS: TestR1IndexChangedDuringSelection (0.50s)
+=== RUN   TestRound3SpecialIndex
+=== RUN   TestRound3SpecialIndex/intent
+    service_git_special_index_test.go:72: before="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00" staged=" A draft\nA  wanted" after="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00H 100644 c7ad82cb7ae7fd2cde76c1bf23ecf25aa7a8693a 0\twanted\x00" commit=cf3ee0ab84f1b5c2c0fd06635091ee0a4020defa
+=== RUN   TestRound3SpecialIndex/unborn
+    service_git_special_index_test.go:72: before="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00" staged=" A draft\nA  wanted" after="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00H 100644 c7ad82cb7ae7fd2cde76c1bf23ecf25aa7a8693a 0\twanted\x00" commit=25c215c384affbca271297b3175439233c9fffbf
+=== RUN   TestRound3SpecialIndex/linked
+    service_git_special_index_test.go:72: before="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00" staged=" A draft\nA  wanted" after="H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00H 100644 c7ad82cb7ae7fd2cde76c1bf23ecf25aa7a8693a 0\twanted\x00" commit=fec09b942706e261d1a934859fa7d04ef08c0606
+=== RUN   TestRound3SpecialIndex/flags
+    service_git_special_index_test.go:72: before="h 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tassume\x00H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00S 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tskip\x00" staged=" A draft\nA  wanted" after="h 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tassume\x00H 100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00S 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tskip\x00H 100644 c7ad82cb7ae7fd2cde76c1bf23ecf25aa7a8693a 0\twanted\x00" commit=4edf3567560af77ff5356f8add1422e7c757c244
+=== RUN   TestRound3SpecialIndex/sparse
+    service_git_selection_test.go:30: blocked=稀疏检出需在受信任的 Git 客户端核对暂存范围 before="b3785ab01eb83577ba3aba8accb0eac7f8673ec4 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tassume\x00100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tskip\x00draft=ide edit\x00wanted=mine\x00" after="b3785ab01eb83577ba3aba8accb0eac7f8673ec4 100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tassume\x00100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0\tdraft\x00100644 8681f8b8f32615a16703053bc1eaffb3e5e720a5 0\tskip\x00draft=ide edit\x00wanted=mine\x00"
+--- PASS: TestRound3SpecialIndex (28.81s)
+    --- PASS: TestRound3SpecialIndex/intent (7.43s)
+    --- PASS: TestRound3SpecialIndex/unborn (6.25s)
+    --- PASS: TestRound3SpecialIndex/linked (6.95s)
+    --- PASS: TestRound3SpecialIndex/flags (7.01s)
+    --- PASS: TestRound3SpecialIndex/sparse (1.16s)
+=== RUN   TestGitGuard
+--- PASS: TestGitGuard (11.27s)
+=== RUN   TestRound3IncomingTree
+=== RUN   TestRound3IncomingTree/checkout
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="1368c627ce83605f50caa3e92f3918e07f3cd3a6 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="1368c627ce83605f50caa3e92f3918e07f3cd3a6 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/checkout-remote
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="3fc67418390fa77865894d3f8ac9c582709ef09f 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="3fc67418390fa77865894d3f8ac9c582709ef09f 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/create-at
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="2443b9fe404c5aa237ee51bc43007ea8ea185a43 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="2443b9fe404c5aa237ee51bc43007ea8ea185a43 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/create-switch
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="8e48ede15716a25c5d4cddcb81810a5aceac4e93 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="8e48ede15716a25c5d4cddcb81810a5aceac4e93 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/merge
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="fda88500b80de9a59a06557437d4ad55ed136629 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="fda88500b80de9a59a06557437d4ad55ed136629 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/pull
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="5ca9fd5571525e06bf4b654769a72af5cd11f7b8 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="5ca9fd5571525e06bf4b654769a72af5cd11f7b8 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/pop
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="514ae9fd6660d1bfa000695df04aa0bb8944a3e3 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="514ae9fd6660d1bfa000695df04aa0bb8944a3e3 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/abort
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="5ba728abf8df9309c57682b430fdeb8ce2aa0b01 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 1\tstable\x00100644 d75e9e52b5f9e5988cc0ce2ccde61c6d73218249 2\tstable\x00100644 19981f7e045c3a2c35d15e977b6f56f1923bb400 3\tstable\x00stable=<<<<<<< HEAD\nleft\n=======\nright\n>>>>>>> conflict\n\x00" after="5ba728abf8df9309c57682b430fdeb8ce2aa0b01 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 1\tstable\x00100644 d75e9e52b5f9e5988cc0ce2ccde61c6d73218249 2\tstable\x00100644 19981f7e045c3a2c35d15e977b6f56f1923bb400 3\tstable\x00stable=<<<<<<< HEAD\nleft\n=======\nright\n>>>>>>> conflict\n\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/mixed
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="ad450d893f1d56d699bf38dd675fec076d0af0ca 100644 c2c027fec1a7e09465dfb6b80e9f9e4c3d63a2b5 0\tlocal.bin\x00100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="ad450d893f1d56d699bf38dd675fec076d0af0ca 100644 c2c027fec1a7e09465dfb6b80e9f9e4c3d63a2b5 0\tlocal.bin\x00100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+=== RUN   TestRound3IncomingTree/moved
+    service_git_selection_test.go:30: blocked=分支、引用、工作区或远程配置已变化，请重新核对 before="bc2677a6a3024ee9b99d18d39ebde21eff05bd4f 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00" after="bc2677a6a3024ee9b99d18d39ebde21eff05bd4f 100644 57e3af5702ca0ed75f76e4be451e984c16b9a837 0\tstable\x00stable=unchanged\x00"
+    service_git_tree_guard_test.go:96: filter marker absent, branch, user files and status unchanged main
+--- PASS: TestRound3IncomingTree (16.44s)
+    --- PASS: TestRound3IncomingTree/checkout (1.53s)
+    --- PASS: TestRound3IncomingTree/checkout-remote (1.59s)
+    --- PASS: TestRound3IncomingTree/create-at (1.65s)
+    --- PASS: TestRound3IncomingTree/create-switch (1.58s)
+    --- PASS: TestRound3IncomingTree/merge (1.56s)
+    --- PASS: TestRound3IncomingTree/pull (1.89s)
+    --- PASS: TestRound3IncomingTree/pop (1.83s)
+    --- PASS: TestRound3IncomingTree/abort (1.65s)
+    --- PASS: TestRound3IncomingTree/mixed (1.79s)
+    --- PASS: TestRound3IncomingTree/moved (1.36s)
+PASS
+ok  	railmark	212.643s
+=== RUN   TestPullRechecksScopeAfterFetch
+--- PASS: TestPullRechecksScopeAfterFetch (0.77s)
+PASS
+ok  	railmark/internal/gitops	3.259s
+=== RUN   TestAutomationTargetRequiresSavedDeliveryAndCurrentBranch
+--- PASS: TestAutomationTargetRequiresSavedDeliveryAndCurrentBranch (0.13s)
+=== RUN   TestBranchLifecycleAbortAndBatchFetch
+--- PASS: TestBranchLifecycleAbortAndBatchFetch (2.60s)
+=== RUN   TestOperateGitBranch
+--- PASS: TestOperateGitBranch (12.22s)
+=== RUN   TestCreateGitBranchFromSelectedRef
+--- PASS: TestCreateGitBranchFromSelectedRef (2.12s)
+=== RUN   TestGitCatalogWorktrees
+--- PASS: TestGitCatalogWorktrees (3.83s)
+=== RUN   TestDeliveryGitComparesBoundBranchWithOriginTarget
+--- PASS: TestDeliveryGitComparesBoundBranchWithOriginTarget (6.79s)
+=== RUN   TestGitExtraOperationsAndSummary
+--- PASS: TestGitExtraOperationsAndSummary (10.38s)
+=== RUN   TestStashPushListAndPop
+--- PASS: TestStashPushListAndPop (7.17s)
+PASS
+ok  	railmark/internal/railmark	47.380s
+
+[final/flow]
+stdout | tests/git-flow/delivery.integration.ts > G5 runs the native reviewed delivery flow against a disposable bare remote, then checks actual evidence
+{"source":"feature/退款","commit":"d07b90b10463fc9a834c027d0256a62885b84f0c","destination":"refs/heads/review/退款","remote":"d07b90b10463fc9a834c027d0256a62885b84f0c","files":["ide.txt","review me.txt"],"remaining":"later.txt","checks":[{"name":"RM-1 · 支付 · frontend","directoryId":1,"projectId":1,"requirementId":1,"group":"frontend","dirty":true,"unmerged":1,"state":"risk","reason":"推送目标待确认，预期为 refs/remotes/origin/review/退款，有未提交改动，1 个提交未合入"}]}
+ ✓ tests/git-flow/delivery.integration.ts > G5 runs the native reviewed delivery flow against a disposable bare remote, then checks actual evidence 12936ms
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  14:48:59
+   Duration  13.70s (tests 95%, transform 4%, import 1%)
