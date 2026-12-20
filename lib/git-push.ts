@@ -1,3 +1,11 @@
+// Strip one namespace only. A local branch named origin/main stays literal.
+export function mergeBaseName(raw: string) {
+  const value = raw.trim()
+  if (value.startsWith('refs/heads/')) return value.slice(11)
+  if (value.startsWith('refs/remotes/origin/')) return value.slice(20)
+  return value.startsWith('refs/') ? '' : value.replace(/^origin\//, '')
+}
+
 // Display and editing hints only. The confirmed refspec comes exclusively from GitOps.PreparePush.
 export function plannedTarget(source: string, raw: string) {
   const value = raw.trim()

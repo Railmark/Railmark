@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"railmark/internal/railmark"
+	"testing"
+)
 
 func TestR5Comparison(t *testing.T) {
 	f := newLab(t, true)
@@ -42,4 +45,27 @@ func TestR5Comparison(t *testing.T) {
 	f.git("remote", "set-url", "origin", f.bare)
 	f.git("config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/wrong/*")
 	check("", false)
+}
+
+func TestRound3ComparisonBase(t *testing.T) {
+	f := newLab(t, true)
+	f.git("switch", "-c", "feature/a")
+	f.git("push", "origin", "feature/a:refs/heads/review/a")
+	id := f.issue("feature/a", "review/a")
+	current := func() string {
+		evidence, e := f.g.Comparison(t.Context(), "local", f.dir.ProjectID, f.dir.ID, f.dir.Path, DeliveryContext{RequirementID: id, Group: "frontend", Branch: "feature/a", Target: "review/a"})
+		mustLab(t, e)
+		t.Logf("base=%s head=%s", evidence.Base, evidence.Head)
+		return evidence.Base
+	}
+	if current() != "main" {
+		t.Fatal("wrong base")
+	}
+	_, _, _, revision, e := f.d.current().DeliveryBinding(t.Context(), id, f.dir.ProjectID, f.dir.ID, "frontend")
+	mustLab(t, e)
+	_, e = f.d.current().SaveRequirement(t.Context(), railmark.SaveRequirementInput{ID: id, Revision: revision, Title: "交付", State: "in_progress", Projects: []railmark.ProjectLink{{DirectoryID: f.dir.ID, Group: "frontend", State: "in_progress", Branch: "feature/a", BaseBranch: "release/v2", PushTarget: "review/a"}}})
+	mustLab(t, e)
+	if current() != "release/v2" {
+		t.Fatal("stale base")
+	}
 }

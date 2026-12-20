@@ -8,6 +8,7 @@ import (
 
 // This only attests to local refs, never to the current state of a forge.
 type LocalComparison struct {
+	Base   string                 `json:"base"`
 	Source string                 `json:"source"`
 	Target string                 `json:"target"`
 	Head   string                 `json:"head"`
@@ -55,5 +56,5 @@ func (g *GitOps) Comparison(ctx context.Context, scope string, projectID, direct
 	if err != nil || current.target != v.target || current.profile != v.profile || store != db || remote == "" {
 		return empty, staleGit
 	}
-	return LocalComparison{Source: v.branch, Target: intent.target, Head: v.head, Remote: remote, Refs: refs}, nil
+	return LocalComparison{Base: intent.base, Source: v.branch, Target: intent.target, Head: v.head, Remote: remote, Refs: refs}, nil
 }
