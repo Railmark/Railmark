@@ -27,6 +27,7 @@ type PushPreview struct {
 }
 
 type pushIntent struct {
+	base     string
 	target   string
 	choice   string
 	revision int64
@@ -59,11 +60,11 @@ func (v reviewed) destination(ctx context.Context, db *railmark.Store, choice st
 	}
 	raw := ""
 	if d := v.delivery; d != nil {
-		source, target, revision, err := db.DeliveryBinding(ctx, d.RequirementID, v.target.ProjectID, v.target.DirectoryID, d.Group)
+		source, target, base, revision, err := db.DeliveryBinding(ctx, d.RequirementID, v.target.ProjectID, v.target.DirectoryID, d.Group)
 		if err != nil || source != d.Branch || target != d.Target || source == "" || model.LocalBranchName(source) != v.branch {
 			return p, errors.New("交付不可用或绑定与检出不一致，请重新核对需求")
 		}
-		p.revision = revision
+		p.revision, p.base = revision, base
 		raw = target
 	}
 	target, err := gitops.PushDestination(ctx, v.path, v.branch, raw, choice)

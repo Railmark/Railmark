@@ -81,9 +81,17 @@ func CreateBranch(ctx context.Context, dir model.Directory, locker *Locker, name
 
 // ResolveTargetBranch 先找 origin/目标分支，找不到再退回本地目标分支。
 func ResolveTargetBranch(ctx context.Context, path, base string) (string, string) {
-	name := strings.TrimPrefix(base, "refs/heads/")
-	name = strings.TrimPrefix(name, "refs/remotes/")
-	name = strings.TrimPrefix(name, "origin/")
+	name := strings.TrimSpace(base)
+	switch {
+	case strings.HasPrefix(name, "refs/heads/"):
+		name = strings.TrimPrefix(name, "refs/heads/")
+	case strings.HasPrefix(name, "refs/remotes/origin/"):
+		name = strings.TrimPrefix(name, "refs/remotes/origin/")
+	case strings.HasPrefix(name, "refs/"):
+		return "", ""
+	default:
+		name = strings.TrimPrefix(name, "origin/")
+	}
 	if name == "" {
 		return "", ""
 	}

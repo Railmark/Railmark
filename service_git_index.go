@@ -43,7 +43,7 @@ func (g *GitOps) indexWrite(ctx context.Context, v reviewed, c GitChange, paths 
 		}
 		if v.delivery != nil {
 			d := v.delivery
-			branch, target, _, e := db.DeliveryBinding(ctx, d.RequirementID, b.ProjectID, b.DirectoryID, d.Group)
+			branch, target, _, _, e := db.DeliveryBinding(ctx, d.RequirementID, b.ProjectID, b.DirectoryID, d.Group)
 			if e != nil || branch != v.branch || branch != d.Branch || target != d.Target {
 				return errors.New("需求交付或绑定分支已变化，请重新核对")
 			}

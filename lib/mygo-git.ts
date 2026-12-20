@@ -161,6 +161,7 @@ export interface GitWorktreeFile {
 
 /** This only attests to local refs, never to the current state of a forge. */
 export interface LocalComparison {
+  base: string;
   source: string;
   target: string;
   head: string;
