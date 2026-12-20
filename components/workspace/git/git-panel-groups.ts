@@ -1,9 +1,7 @@
 import type { GitBranch, GitHistory, GitSnapshot } from '../../../lib/mygo-git'
 import type { GitCommitGroup } from './git-commits'
 
-function stripBranchPrefix(value: string): string {
-  return value.trim().replace(/^refs\/heads\//, '').replace(/^refs\/remotes\//, '').replace(/^origin\//, '')
-}
+import { mergeBaseName as stripBranchPrefix } from '../../../lib/git-push'
 
 export function resolveMergeTarget(snapshot?: GitSnapshot, deliveryBase = '', projectBase = ''): GitBranch | undefined {
   if (!snapshot) return undefined

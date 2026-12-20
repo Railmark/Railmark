@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { gitScope } from '../../../lib/cloud/local-git-bridge'
-import { compareBranch } from '../../../lib/git-push'
+import { compareBranch, mergeBaseName } from '../../../lib/git-push'
 import { buildCompareUrl } from '../../../lib/git-remote-links'
 import { Desk } from '../../../lib/mygo'
 import { GitOps, type DeliveryContext } from '../../../lib/mygo-git'
@@ -28,7 +28,8 @@ async function resolve(input: Candidate, scope: string) {
   if (scope !== gitScope() || !proof?.head || !proof.target || !proof.source) return
   if (input.expectedHead && proof.head !== input.expectedHead) return
   if (input.expectedRemote && proof.remote !== input.expectedRemote) return
-  if (input.delivery && localBranchName(context.branch) !== proof.source) return
+  if (input.delivery && (localBranchName(context.branch) !== proof.source ||
+    !proof.base || mergeBaseName(proof.base) !== mergeBaseName(input.base))) return
   const target = compareBranch(proof.source, context.target, proof.refs)
   if (target !== proof.target || proof.refs.some(row => row.oid !== proof.head)) return
   const link = buildCompareUrl(proof.remote, input.base, target)
