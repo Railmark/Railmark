@@ -27,10 +27,18 @@ function parseRemote(value: string) {
     // to a login-relative SCP path.
     const binding = !scp && url.protocol === 'ssh:' && !url.port && host !== 'github.com'
       ? 'scp-root:' + host + '/' + path : key
-    return { key, display, binding }
+    return { key, display, binding, requiresReview: !!scp && /%[0-9a-f]{2}/i.test(scp[3]) }
   } catch {
     return
   }
+}
+
+// Old clients serialized Unicode SCP paths as percent escapes. There is no
+// provenance marker in canonical_remote. Require an explicit local choice.
+export function scpReviewAddress(value: string) {
+  if (!value.includes('%')) return
+  const parsed = parseRemote(value)
+  if (parsed?.requiresReview) return parsed.display
 }
 
 export const normalizeGitRemote = (value: string) => parseRemote(value)?.key ?? ''
