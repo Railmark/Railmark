@@ -102,6 +102,12 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 			s.mu.Unlock()
 		}
 	case "abort":
+		if v.abortIssue != "" {
+			return "", errors.New(v.abortIssue)
+		}
+		if v.abortOp == "" || v.abortOp != c.Ref {
+			return "", staleGit
+		}
 		err = gitops.AbortOperation(ctx, dir, locker, c.Ref)
 	case "stash":
 		err = gitops.StashPush(ctx, dir, locker, "", true)

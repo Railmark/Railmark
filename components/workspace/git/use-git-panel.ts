@@ -12,7 +12,7 @@ import type { GitRequest } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
 import { deliveryIssues, deliveryNotices, displayDate, localBranchName } from '../../../lib/workspace-data'
 import { useWorkspace } from '../../../lib/workspace-store'
-import { gitActionLabels, gitInProgressLabels } from './git-branch-actions'
+import { gitActionLabels, gitInProgressLabels, externalAbortHint } from './git-branch-actions'
 import type { GitBranchAction } from './git-branch-actions'
 import { gitCommitGroups, resolveMergeTarget, resolveUpstreamBranch } from './git-panel-groups'
 
@@ -44,6 +44,12 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const status = latest?.status ?? snapshot
   const checking = data?.refresh !== refresh
   const operationsDisabled = checking || fetching || !data?.review || Boolean(pending || data?.error)
+  const review = data?.review
+  const abortReview = !operationsDisabled && review && review.generation === generation() &&
+    review.target.path === request.path && review.target.directoryId === directoryId &&
+    review.snapshot.abortAllowed && review.snapshot.inProgressOp === status?.inProgressOp &&
+    latest?.order === requested.current ? review : undefined
+
   const bound = localBranchName(delivery?.branch ?? '')
   const boundBranch = bound ? snapshot?.branches.find(item => !item.remote && item.name === bound) : undefined
   const boundRef = boundBranch?.ref
@@ -61,7 +67,9 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   if (!delivery && status?.conflicted) issues.push(`工作区有 ${status.conflicted} 个冲突项`)
   if (status?.inProgressOp) {
     const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
-    issues.push(`当前正在进行${label}，可先解决冲突提交或直接中止${label}`)
+    const abortIssue = snapshot?.inProgressOp === status.inProgressOp ? snapshot.abortIssue : undefined
+    const hint = abortReview ? '可解决冲突后提交，或中止合并。' : abortIssue || externalAbortHint
+    issues.push('当前正在进行' + label + '。' + hint)
   }
   const missingBound = Boolean(bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch)
   const notices = (delivery ? deliveryNotices(delivery, status) : [])
@@ -207,7 +215,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
       : fetchError || (snapshot ? displayDate(snapshot.checkedAt, 'time') : ''))
 
   return {
-    review:data?.review, base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
+    review, abortReview, base, snapshot, status, checking, loading, operationsDisabled, bound, boundBranch, boundRef,
     currentRef, selectedRef, mergeTarget, upstreamBranch, branch, branchLabel, groups, issues, notices,
     actionError, setActionError, dataError: data?.error, setNotice, pending, merge, setMerge, deleteBranch, setDeleteBranch,
     heading, historyViewport, footerStatus, refreshKey: refresh,

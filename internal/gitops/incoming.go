@@ -93,10 +93,10 @@ func incoming(ctx context.Context, path, action, ref string) (string, error) {
 		}
 	case "abort":
 		if auto, err := Run(ctx, path, "rev-parse", "--verify", "--quiet", "MERGE_AUTOSTASH"); err == nil || auto != "" {
-			return "", unsafeTree
+			return "", errors.New("合并含自动储藏，请使用受信任的外部 Git 客户端处理中止")
 		}
 		if commitID(ctx, path, "ORIG_HEAD") != head {
-			return "", unsafeTree
+			return "", errors.New("无法确认合并的恢复来源，请使用受信任的外部 Git 客户端处理中止")
 		}
 	}
 	current, err := Run(ctx, path, "ls-files", "--cached", "--others", "--exclude-standard", "-z")

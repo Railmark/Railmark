@@ -10,11 +10,6 @@ import (
 )
 
 func AbortOperation(ctx context.Context, dir model.Directory, locker *Locker, op string) error {
-	switch op {
-	case "merge", "rebase", "cherry-pick", "revert":
-	default:
-		return errors.New("不支持中止该 Git 操作")
-	}
 	unlock, err := locker.Lock(dir.Path)
 	if err != nil {
 		return err
@@ -23,14 +18,7 @@ func AbortOperation(ctx context.Context, dir model.Directory, locker *Locker, op
 	if issue := DirectoryIssue(ctx, dir.Path); issue != "" {
 		return errors.New(issue)
 	}
-	if actual := detectInProgressOp(ctx, dir.Path); actual != op {
-		return errors.New("当前没有进行中的该 Git 操作，请刷新后重试")
-	}
-	// Sequencer rollback can restore other commits or an autostash.
-	if op != "merge" {
-		return unsafeTree
-	}
-	if _, err := incoming(ctx, dir.Path, "abort", "HEAD"); err != nil {
+	if err := checkAbortOperation(ctx, dir.Path, op); err != nil {
 		return err
 	}
 	ctxOp, cancel := context.WithTimeout(ctx, time.Minute)
@@ -39,6 +27,19 @@ func AbortOperation(ctx context.Context, dir model.Directory, locker *Locker, op
 		return errors.New("中止 Git 操作失败，请在项目目录核对状态")
 	}
 	return nil
+}
+
+// Shared by the reviewed snapshot and the execution path under the write lock.
+func checkAbortOperation(ctx context.Context, path, op string) error {
+	if op == "" || detectInProgressOp(ctx, path) != op {
+		return errors.New("当前 Git 操作已变化，请刷新后重新核对")
+	}
+	// Sequencer rollback can restore other commits or an autostash.
+	if op != "merge" {
+		return errors.New("无法安全核对恢复来源，请使用受信任的外部 Git 客户端处理中止")
+	}
+	_, err := incoming(ctx, path, "abort", "HEAD")
+	return err
 }
 
 func CheckoutRemoteBranch(ctx context.Context, dir model.Directory, locker *Locker, remoteRef string) error {
