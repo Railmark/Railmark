@@ -8,11 +8,12 @@ import (
 )
 
 type CommitPreview struct {
-	Token  string   `json:"token"`
-	Branch string   `json:"branch"`
-	Head   string   `json:"head"`
-	Author string   `json:"author"`
-	Files  []string `json:"files"`
+	Committer string   `json:"committer"`
+	Token     string   `json:"token"`
+	Branch    string   `json:"branch"`
+	Head      string   `json:"head"`
+	Author    string   `json:"author"`
+	Files     []string `json:"files"`
 }
 
 func (g *GitOps) StagePaths(ctx context.Context, token string, paths []string, undo bool) error {
@@ -73,18 +74,19 @@ func (g *GitOps) indexWrite(ctx context.Context, v reviewed, c GitChange, paths 
 			return "", err
 		}
 		v.commitTree = plan.Tree
+		v.identity = plan.Identity
 		g.guard.mu.Lock()
 		defer g.guard.mu.Unlock()
 		if !g.guard.valid(v) {
 			return "", staleGit
 		}
-		*p = CommitPreview{Token: g.guard.issue(v), Branch: v.branch, Head: v.head, Author: plan.Author, Files: plan.Files}
+		*p = CommitPreview{Token: g.guard.issue(v), Branch: v.branch, Head: v.head, Author: plan.Author, Committer: plan.Committer, Files: plan.Files}
 		return "", nil
 	case "commit":
 		if c.Ref != "" || v.commitTree == "" {
 			return "", staleGit
 		}
-		return gitops.CommitTree(ctx, v.path, v.commitTree, v.head, c.Name, verify)
+		return gitops.CommitTree(ctx, v.path, v.commitTree, v.head, c.Name, v.identity, verify)
 	}
 	return "", staleGit
 }
