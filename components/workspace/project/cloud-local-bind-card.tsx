@@ -127,7 +127,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       </div>
       {state === 'stale' && prev?.mode === 'manual' && (
         <div className="space-y-1 rounded-lg bg-danger-soft p-2 text-danger-soft-foreground">
-          <p>原目录 {prev.path || '#' + prev.id}</p>
+          <p>{prev.id?'原目录 '+(prev.path||'#'+prev.id):'旧绑定缺少本机资料标识，请重新选择'}</p>
           {prev.remote && prev.remote !== project.canonicalRemote && <p className="font-mono">{prev.remote}</p>}
           <p>目录或仓库身份已变化。重新选择前，Git 写操作已停用。</p>
         </div>
