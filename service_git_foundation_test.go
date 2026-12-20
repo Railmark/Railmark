@@ -23,10 +23,21 @@ func newLab(t *testing.T, initial bool) *gitLab {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Never inherit a test runner's worktree, index, alternate objects or credential environment.
+	for _, pair := range os.Environ() {
+		key, _, _ := strings.Cut(pair, "=")
+		if strings.HasPrefix(strings.ToUpper(key), "GIT_") {
+			t.Setenv(key, "")
+			if err := os.Unsetenv(key); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
 	t.Setenv("HOME", root)
 	t.Setenv("USERPROFILE", root)
 	t.Setenv("XDG_CONFIG_HOME", root)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	d := &Desk{}
 	d.spaces.dir = t.TempDir()
 	startTestDesk(t, d)
