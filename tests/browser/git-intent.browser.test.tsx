@@ -39,6 +39,12 @@ it('G1 explicit legacy resolution requires a confirmation and uses the server de
  await btn('按远端跟踪引用解释').click()
  await expect.element(page.getByText(head)).toBeVisible()
  expect(GitOps.applyGit).not.toHaveBeenCalled()
+ const dialog=page.getByRole('dialog')
+ await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))
+ for(let node:Element|null=dialog.element();node;node=node.parentElement){
+   await Promise.allSettled(node.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations===1).map(a=>a.finished))
+ }
+ await page.screenshot({path:'../../.vitest/foundation/push-narrow.png'})
  await btn('确认推送').click()
  await expect.poll(()=>vi.mocked(GitOps.applyGit).mock.calls).toEqual([['confirmation',{kind:'push',name:'feature/a',ref:'feature/a',force:false}]])
 })

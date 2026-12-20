@@ -36,6 +36,7 @@ export function GitHistoryPane({
   const moveToDetails = useRef(false)
   const activeTab = dirtyCount > 0 ? tab : 'commits'
   const selectedCommit = activeTab === 'commits' ? selection?.commit : undefined
+  useLayoutEffect(()=>selectWorktreeFile(undefined),[refreshKey])
   const selectedFile = activeTab === 'worktree' ? worktreeFile : undefined
   const hasDetail = Boolean(selectedCommit || selectedFile)
 
