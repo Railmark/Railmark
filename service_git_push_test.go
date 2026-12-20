@@ -112,3 +112,44 @@ func TestG1Targets(t *testing.T) {
 		}
 	}
 }
+
+func TestG1TicketScopeAndCloud(t *testing.T) {
+	f := newLab(t, true)
+	ctx := t.Context()
+	project := f.pushPreview(f.review(), "")
+	if err := f.g.ConfigureGit("other", 1, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	if f.confirm(project) == nil || f.refs() != "" {
+		t.Fatal("scope changed")
+	}
+	rows, err := f.g.LocalRepositories(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = f.g.ConfigureGit("cloud", 1, true, []GitBinding{{ProjectID: f.dir.ProjectID, DirectoryID: f.dir.ID, Identity: rows[0].Identity}}); err != nil {
+		t.Fatal(err)
+	}
+	id := f.issue("main", "")
+	review := func() GitReview {
+		v, e := f.g.ReviewDeliveryGit(ctx, "cloud", f.dir.ProjectID, f.dir.ID, f.dir.Path, "main", DeliveryContext{RequirementID: id, Group: "frontend", Branch: "main"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return v
+	}
+	if _, err = f.g.PreparePush(ctx, review().Token, ""); err == nil {
+		t.Fatal("cloud used same-number local delivery")
+	}
+	f.write("draft", "pending")
+	if err = f.g.StagePaths(ctx, review().Token, []string{"draft"}, false); err == nil {
+		t.Fatal("unverified cloud staging")
+	}
+	f.git("add", "draft")
+	if _, err = f.g.PrepareCommit(ctx, review().Token); err == nil {
+		t.Fatal("unverified cloud commit")
+	}
+	if f.refs() != "" {
+		t.Fatal("remote changed")
+	}
+}
