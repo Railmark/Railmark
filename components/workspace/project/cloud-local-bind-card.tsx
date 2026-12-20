@@ -3,11 +3,12 @@
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
+  beginBindingReview,
   changeBinding,
   listLocalDirectoriesForBinding,
   type LocalDirectoryOption,
 } from '../../../lib/cloud/local-git-bridge'
-import { normalizeGitRemote } from '../../../lib/cloud/git-remote'
+import { gitBindingKey } from '../../../lib/cloud/git-remote'
 import { bindingLabels } from '../../../lib/cloud/git-resolution'
 import { generation } from '../../../lib/cloud/scope'
 import type { Project } from '../../../lib/mygo'
@@ -24,17 +25,17 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
-  const [other, setOther] = useState('')
+  const [other, setOther] = useState<ReturnType<typeof beginBindingReview>>()
   const info = project.gitBinding
   const state = info?.state ?? 'unmatched'
   const prev = info?.previous
-  const target = normalizeGitRemote(project.canonicalRemote ?? '')
-  const same = (row: LocalDirectoryOption) => !!target && normalizeGitRemote(row.directory.remote) === target
+  const target = gitBindingKey(project.canonicalRemote ?? '')
+  const same = (row: LocalDirectoryOption) => !!target && gitBindingKey(row.directory.remote) === target
   const matching = options.filter(same)
   const others = options.filter((r) => !same(r))
   useEffect(() => {
     let active = true
-    setOther('')
+    setOther(undefined)
     listLocalDirectoriesForBinding()
       .then((rows) => {
         if (active) {
@@ -53,9 +54,10 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
     if (busy) return
     const token = generation()
     setBusy(true)
+    setOther(undefined)
     setError('')
     try {
-      if (choice) await changeBinding(project, choice)
+      if (choice) await changeBinding(project, choice, other)
       else await listLocalDirectoriesForBinding(true)
       if (token === generation()) await reload()
     } catch (e) {
@@ -93,19 +95,19 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             variant="outline"
             disabled={busy || !!issue || !identity}
             aria-label={'绑定 ' + d.path}
-            onClick={() => (confirm ? setOther(identity) : void update(row))}
+            onClick={() => (confirm ? setOther(beginBindingReview(project, row)) : void update(row))}
           >
             <Link2 />
             {selected ? '固定此目录' : '绑定此目录'}
           </Button>
         )}
-        {other === identity && !!identity && (
+        {other?.identity === identity && !!identity && (
           <div className="basis-full space-y-2">
             <p className="text-warning-soft-foreground">{info?.needsConfirmation ? '请核对百分号是否为实际路径的一部分。' : '远端与团队项目不同。'}绑定后，Git 操作将作用于此目录。</p>
             <Button size="sm" disabled={busy} onClick={() => void update(row)}>
               确认使用此目录
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setOther('')}>
+            <Button size="sm" variant="ghost" onClick={() => setOther(undefined)}>
               取消
             </Button>
           </div>
@@ -118,7 +120,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">本机仓库</h3>
         <span role="status" className={state === 'stale' ? 'text-danger' : info?.match ? 'text-success' : 'text-muted'}>
-          {info?.needsConfirmation ? '远端地址待核对' : bindingLabels[state]}
+          {info?.needsConfirmation && state !== 'off' ? '远端地址待核对' : bindingLabels[state]}
         </span>
         <Button type="button" className="ms-auto" variant="ghost" size="xs" disabled={busy} onClick={() => void update()}>
           <RefreshCw />
