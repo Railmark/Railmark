@@ -13,6 +13,8 @@ export interface ProfileList {
 }
 
 let snapshot: LocalTeamSnapshot | undefined
+const profileListeners = new Set<() => void>()
+export function onProfileChange(listener:()=>void){profileListeners.add(listener)}
 export function desktopProfile() {
   return snapshot
 }
@@ -23,7 +25,9 @@ export async function startProfile(action: 'create' | 'recover' | 'repair' | 'op
   try { window.localStorage.setItem(profileKey, saved.profile) } catch (e) {
     console.warn('无法保存桌面资料选择，下次启动时请重新选择', e)
   }
+  const changed=snapshot?.profile!==saved.profile || snapshot?.teams.find(t=>t.id===1)?.spaceKey!==saved.teams.find(t=>t.id===1)?.spaceKey
   snapshot = saved
+  if(changed)for(const listener of profileListeners)listener()
 }
 
 // Publish a new roster only after SQLite acknowledges the same revision.

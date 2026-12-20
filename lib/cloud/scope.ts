@@ -1,3 +1,4 @@
+import { onProfileChange } from './desktop-profile'
 import { isDesktopRuntime } from './runtime'
 import { useTeamStore } from './team-store'
 
@@ -9,6 +10,7 @@ export function scopeKey(state = useTeamStore.getState()) {
 }
 
 let epoch = 0
+onProfileChange(()=>{epoch++})
 useTeamStore.subscribe((next, prev) => {
   if (scopeKey(next) !== scopeKey(prev) || next.user?.id !== prev.user?.id) epoch++
 })

@@ -29,6 +29,7 @@ type GitChange struct {
 }
 
 type reviewed struct {
+	profile                                                        string
 	delivery                                                       *DeliveryContext
 	push                                                           *pushIntent
 	scope, path, hash, branch, head, upstream, base, confirmDelete string
@@ -104,6 +105,9 @@ func (g *GitOps) target(ctx context.Context, scope string, projectID, dirID int6
 	if !valid {
 		return v, nil, staleGit
 	}
+	g.desk.spaces.mu.Lock()
+	v.profile = g.desk.spaces.profile.Key(v.space)
+	g.desk.spaces.mu.Unlock()
 	store, err := g.desk.space(v.space)
 	if err != nil {
 		return v, nil, err
@@ -180,7 +184,7 @@ func (g *GitOps) ApplyGit(ctx context.Context, token string, c GitChange) (strin
 
 	b := v.target
 	current, store, err := g.target(ctx, v.scope, b.ProjectID, b.DirectoryID, v.path)
-	if err != nil || current.target != b {
+	if err != nil || current.target != b || current.profile != v.profile {
 		return "", staleGit
 	}
 	path, id := v.path, b.DirectoryID
@@ -278,7 +282,7 @@ func (g *GitOps) CheckConflict(ctx context.Context, token, branch string) (railm
 		return railmark.GitConflictCheck{}, staleGit
 	}
 	curr, _, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)
-	if err != nil || curr.target != v.target {
+	if err != nil || curr.target != v.target || curr.profile != v.profile {
 		return railmark.GitConflictCheck{}, staleGit
 	}
 	hash, e := gitops.ReviewHash(ctx, v.path)
