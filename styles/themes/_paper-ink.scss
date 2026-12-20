@@ -1,0 +1,54 @@
+// Paper and Ink reuse the Mist status roles and control geometry.
+:root[data-palette='paper-light'],
+:root[data-palette='ink-dark'] {
+  --background: light-dark(#edeae3, #191816);
+  --background-secondary: light-dark(#e9e6de, #1c1b19);
+  --background-tertiary: light-dark(#e5e1d8, #242320);
+  --surface-canvas: light-dark(#f5f3ee, #1e1d1b);
+  --surface: light-dark(#fcfbf8, #272624);
+  --surface-secondary: light-dark(#f1eee7, #302f2c);
+  --surface-tertiary: light-dark(#e9e6df, #383632);
+  --surface-hover: light-dark(#eeeae2, #393733);
+  --surface-lane: light-dark(#eeebe4, #1b1a18);
+  --surface-row-hover: light-dark(rgb(76 65 46 / 8%), rgb(254 236 206 / 9%));
+  --surface-card-hover: light-dark(#f6f4ef, #32312d);
+  --overlay: light-dark(#fffefb, #302e2b);
+  --workbench-hover: var(--surface-row-hover);
+  --workbench-rail: light-dark(#dcd8ce, #4d4a43);
+  --workbench-selected: var(--accent-soft);
+
+  --foreground: light-dark(#302f2b, #eae7df);
+  --muted: light-dark(#686359, #bcb6ab);
+  --field-placeholder: light-dark(#736d62, #aaa397);
+  --default: light-dark(#e9e5dc, #3c3934);
+  --default-hover: light-dark(#dfdace, #49463f);
+  --default-soft: light-dark(rgb(79 64 40 / 7%), rgb(247 231 203 / 10%));
+  --default-soft-hover: light-dark(rgb(79 64 40 / 12%), rgb(247 231 203 / 16%));
+  --default-soft-foreground: light-dark(#575044, #dcd7ce);
+  --segment: light-dark(#fffefc, #48463f);
+  --segment-foreground: var(--foreground);
+
+  --accent: light-dark(#165d58, #83d4be);
+  --accent-foreground: light-dark(#fff, #102923);
+  --accent-hover: light-dark(#104c49, #9ae1ce);
+  --accent-soft: light-dark(#dcece5, #304740);
+  --accent-soft-hover: light-dark(#cce3da, #38544b);
+  --accent-soft-foreground: light-dark(#15554f, #a2e0cd);
+  --focus: var(--accent);
+  --link: var(--accent-soft-foreground);
+
+  --border: light-dark(#d6d1c6, #484640);
+  --border-secondary: light-dark(#dedacf, #403e38);
+  --border-tertiary: light-dark(#b8b2a5, #58554e);
+  --border-hover: light-dark(#ada797, #746e61);
+  --border-subtle: light-dark(#e2ded5, #393834);
+  --separator: light-dark(#e3dfd5, #403d38);
+  --separator-secondary: light-dark(#dad6cb, #45413b);
+  --shell-border: var(--border);
+  --sidebar-border: var(--border);
+  --field-well: light-dark(#fffefa, #1f1e1b);
+  --field-well-hover: light-dark(#faf8f3, #2a2825);
+  --field-well-focus: light-dark(#fffefa, #1b1a18);
+  --field-border: light-dark(#ccc6ba, #57544c);
+  --field-border-hover: light-dark(#aaa393, #7b756a);
+}

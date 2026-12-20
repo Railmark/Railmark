@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
+import { useProjectSession } from '../../components/workspace/project/use-project-session'
 import { ProjectLibrary } from '../../components/workspace/project/project-library'
 import { useVersionLists } from '../../components/workspace/version/version-list-state'
 import { VersionView } from '../../components/workspace/version/version-view'
@@ -73,7 +74,7 @@ function makeReq(partial: Partial<Requirement> & { id: number, versionId: number
   }
 }
 
-describe('VersionView Direction A alignment and ProjectLibrary posture table', () => {
+describe('VersionView Direction A alignment and ProjectLibrary', () => {
   beforeEach(() => {
     useVersionLists.setState({ filters: {}, openRows: {} })
     useWorkspace.setState({ data: null, error: '' })
@@ -153,7 +154,7 @@ describe('VersionView Direction A alignment and ProjectLibrary posture table', (
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1, key: 'RM-1' }))
   })
 
-  test('ProjectLibrary displays 4-column posture table, quick filters, verifyCommand and progress', async () => {
+  test('project directory, matrix and Git workspace share selection and filters', async () => {
     await page.viewport(1280, 800)
     const project1 = makeProject(7, 'railmark-desktop', 'npm run ci')
     const project2 = makeProject(8, 'railmark-docs', '')
@@ -175,26 +176,39 @@ describe('VersionView Direction A alignment and ProjectLibrary posture table', (
       },
     })
 
-    await render(
-      <ProjectLibrary
-        projects={[project1, project2]}
-        requirements={requirements}
-        onOpen={vi.fn()}
-        onImport={vi.fn()}
-        importing={false}
-      />,
-    )
-
-    await expect.element(page.getByText('仓库名称与分组')).toBeVisible()
-    await expect.element(page.getByText('活跃版本推进')).toBeVisible()
-    await expect.element(page.getByText('railmark-desktop')).toBeVisible()
+    function Projects() {
+      const data = useWorkspace(s => s.data)!
+      const session = useProjectSession(data)
+      return <ProjectLibrary data={data} session={session} onEdit={vi.fn()} onRequirement={vi.fn()} onVersion={vi.fn()}
+        onImport={vi.fn()} importing={false} />
+    }
+    await render(<Projects />)
+    await expect.element(page.getByRole('heading', { name: 'railmark-desktop' })).toBeVisible()
     await expect.element(page.getByText('npm run ci')).toBeVisible()
     await expect.element(page.getByText('v2.4.0')).toBeVisible()
     await expect.element(page.getByText('1 / 2')).toBeVisible()
-    await expect.element(page.getByText('1 分支推进中')).toBeVisible()
+    await expect.element(page.getByText('feat/2')).toBeVisible()
+    await page.getByRole('tab', { name: '版本矩阵' }).click()
+    await expect.element(page.getByRole('button', { name: /railmark-desktop.*已完成 1 条/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('tab', { name: '项目目录' }).click()
+    await page.getByRole('option', { name: /railmark-docs/ }).click()
+    await expect.element(page.getByRole('heading', { name: 'railmark-docs' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Git 工作区' }).click()
+    await expect.element(page.getByText('网页端无法读取本机仓库')).toBeVisible()
+    await page.getByRole('button', { name: '返回项目目录' }).click()
+    await expect.element(page.getByRole('heading', { name: 'railmark-docs' })).toBeVisible()
+    await page.getByRole('button', { name: /按项目状态筛选/ }).click()
+    await page.getByRole('option', { name: /待配置校验/ }).click()
+    await expect.element(page.getByRole('option', { name: /railmark-desktop/ })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('option', { name: /railmark-docs/ })).toBeVisible()
 
-    await page.getByRole('button', { name: /待配置校验/ }).click()
-    await expect.element(page.getByText('railmark-docs')).toBeVisible()
-    await expect.element(page.getByText('railmark-desktop')).not.toBeInTheDocument()
+    await page.viewport(390, 844)
+    const repo = page.getByRole('option', { name: /railmark-docs/ })
+    await repo.click()
+    await expect.element(page.getByRole('heading', { name: 'railmark-docs' })).toBeVisible()
+    await page.getByRole('button', { name: '返回项目列表' }).click()
+    await expect.element(repo).toBeVisible()
+    await repo.click()
+    await expect.element(page.getByRole('heading', { name: 'railmark-docs' })).toBeVisible()
   })
 })

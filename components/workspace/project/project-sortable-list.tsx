@@ -10,10 +10,11 @@ import { cn, readableError } from '../../../lib/utils'
 import { useWorkspace } from '../../../lib/workspace-store'
 
 // 每个目录分组用自己的拖拽类型，别的分组拖过来的项目不会被接收。
-export function ProjectSortableList({ label, projects, groupProjects, canDrag, onOpen, children }: {
+export function ProjectSortableList({ label, projects, groupProjects, canDrag, onOpen, selectedId, children }: {
   label: string
   projects: Project[]
   groupProjects: Project[]
+  selectedId?: number
   canDrag: boolean
   onOpen: (id: number) => void
   children: (project: Project) => ReactNode
@@ -50,23 +51,23 @@ export function ProjectSortableList({ label, projects, groupProjects, canDrag, o
   return (
     <ListBox
       aria-label={label}
-      items={groupProjects}
       selectionMode="single"
       selectionBehavior="replace"
-      selectedKeys={[]}
-      dragAndDropHooks={dragAndDropHooks}
-      className="workspace-list"
+      disallowEmptySelection
+      selectedKeys={selectedId && groupProjects.some(p => p.id === selectedId) ? [selectedId] : []}
       onSelectionChange={keys => {
         if (keys === 'all') return
         const id = Number(keys.values().next().value)
         if (id > 0) onOpen(id)
       }}
+      dragAndDropHooks={dragAndDropHooks}
+      className="workspace-list"
       onAction={key => {
         const id = Number(key)
         if (id > 0) onOpen(id)
       }}
     >
-      {project => children(project)}
+      {groupProjects.map(project => children(project))}
     </ListBox>
   )
 }

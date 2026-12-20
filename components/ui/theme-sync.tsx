@@ -2,7 +2,8 @@
 
 import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
+import { useAccent, useCustomAccent } from '../../lib/appearance-options'
 import { isDesktopRuntime } from '../../lib/cloud/runtime'
 import { Desk } from '../../lib/mygo'
 import {
@@ -18,6 +19,16 @@ import {
 // Native macOS appearance changes update prefers-color-scheme in WKWebView;
 // Desktop startup also pulls Desk.appearance() so saved appearance mode stays in sync without a topbar picker.
 export function ThemeSync({ children }: { children?: ReactNode }) {
+  const accent = useAccent()
+  const custom = useCustomAccent()
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    if (accent === 'custom') root.style.setProperty('--custom-accent', custom)
+    else root.style.removeProperty('--custom-accent')
+    if (accent === 'default') delete root.dataset.accent
+    else root.dataset.accent = accent
+  }, [accent, custom])
+
   useEffect(() => {
     // WKWebView can suspend its animation clock before the first paint of a hidden window.
     const native = isDesktopRuntime()

@@ -15,8 +15,10 @@ import { Spinner } from '../../ui/spinner'
 import { GitStashPopover } from './git-stash-popover'
 
 export function GitPanelExtraActions({
+  compact,
   directoryId, snapshot, stashCount, remote, delivery, bound, boundRef, base, upstreamBranch, disabled, pulling, onPull, onMergeUpstream, onSuccess, onError, onRefresh,
 }: {
+  compact?: boolean
   directoryId: number
   snapshot: GitStatus
   stashCount: number
@@ -41,7 +43,7 @@ export function GitPanelExtraActions({
   const canCreate = Boolean(bound && !boundRef && bound !== snapshot.branch)
   const canPull = Boolean(snapshot.branch && snapshot.upstream && onPull)
   const diverged = Boolean(snapshot.ahead > 0 && snapshot.behind > 0 && upstreamBranch && onMergeUpstream)
-  const canPush = Boolean(snapshot.branch && (snapshot.ahead > 0 || !snapshot.upstream))
+  const canPush = Boolean(snapshot.branch && (snapshot.ahead > 0 || !snapshot.upstream) && (!compact || remote || snapshot.upstream))
   const canCheckConflict = Boolean(base)
   const canStash = Boolean((snapshot.staged + snapshot.unstaged + snapshot.untracked) > 0 && !snapshot.inProgressOp)
   const prLink = snapshot.upstream ? buildCompareUrl(remote, base, snapshot.branch) : null
@@ -113,7 +115,7 @@ export function GitPanelExtraActions({
   }
 
   return (
-    <div className="space-y-1.5 border-b px-2.5 py-1 text-xs">
+    <div className={compact ? 'min-w-0 max-w-full space-y-1.5 text-xs wrap-anywhere' : 'space-y-1.5 border-b px-2.5 py-1 text-xs'}>
       <div className="flex flex-wrap items-center gap-1.5">
         {canCreate && (
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
@@ -138,13 +140,15 @@ export function GitPanelExtraActions({
         )}
         {canPush && (
           <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
+            title={compact ? `推送当前分支 ${snapshot.branch}` : undefined}
             onClick={() => void pushBranch()}>
             {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            推送到 origin/{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}
+            {compact ? (snapshot.ahead > 0 ? `推送 ${snapshot.ahead} 个提交` : '推送当前分支') :
+              <>推送到 origin/{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}</>}
           </Button>
         )}
         {canCheckConflict && (
-          <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
+          <Button type="button" size="xs" variant="ghost" className={compact ? 'order-first' : undefined} disabled={disabled || Boolean(busy)}
             onClick={() => void checkConflict()}>
             {busy === 'conflict' ? <Spinner /> : <ShieldAlert aria-hidden="true" />}
             冲突预演

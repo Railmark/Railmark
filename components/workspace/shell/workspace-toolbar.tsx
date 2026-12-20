@@ -33,6 +33,7 @@ export function WorkspaceToolbar({
   const { isMobile, state } = useSidebar()
   const expandByKey = useRef(false)
   const showSidebarTrigger = isMobile || state === 'collapsed'
+  const standaloneTitle = area === '需求池' || area === '本地项目'
 
   return (
     <header className={styles.canvasHeader}>
@@ -58,8 +59,8 @@ export function WorkspaceToolbar({
           </span>
         )}
         {!area && <span className="font-semibold select-none">Railmark</span>}
-        {area && !context && !details && <span className={styles.areaTitle} aria-current="page" role={area === '需求池' ? 'heading' : undefined}
-          aria-level={area === '需求池' ? 1 : undefined}>{area}</span>}
+        {area && !context && !details && <span className={styles.areaTitle} aria-current="page" role={standaloneTitle ? 'heading' : undefined}
+          aria-level={standaloneTitle ? 1 : undefined}>{area}</span>}
         {area && (context || details) && (
           <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
             <Breadcrumbs.Item id="area" onPress={onHome}>{area}</Breadcrumbs.Item>

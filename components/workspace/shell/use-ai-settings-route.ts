@@ -45,9 +45,10 @@ function getServerSnapshot(): string {
 }
 
 function hasBlockingLayer(): boolean {
-  return Boolean(document.querySelector(
+  // The workspace stays mounted behind settings, including its inline listboxes.
+  return Array.from(document.querySelectorAll(
     '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-slot="popover-content"]',
-  ))
+  )).some(layer => !layer.closest('[inert], [data-slot="sidebar-content"]') && layer.getClientRects().length > 0)
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -110,8 +111,9 @@ export function useWorkspaceSettingsRoute() {
       event.preventDefault()
       close(true)
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // React Aria buttons may consume Escape before it bubbles back to the window.
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [open, close])
 
   return { open, section, openSection, close, toggle }

@@ -1,0 +1,156 @@
+import { Braces, ChevronRight, FileText, FolderGit2, PanelsTopLeft, Server } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import type { Project, Requirement } from '../../../lib/mygo'
+import { groupProjectsByParent } from '../../../lib/project-directory-groups'
+import { Button } from '../../ui/button'
+import { SidebarMenuButton, SidebarMenuItem } from '../../ui/sidebar-items'
+import { projectGroup } from '../project/project-summary'
+import styles from './sidebar.module.scss'
+
+interface ProjectLinks {
+  projects: Project[]
+  current: number
+  onOpen: (id: number) => void
+}
+
+export function SidebarProjects({ projects, current, active, tree, onOpen, onProjects }: ProjectLinks & {
+  active: boolean
+  tree: boolean
+  onProjects: () => void
+}) {
+  const [expanded, setExpanded] = useState(true)
+  const id = useId()
+  const showTree = tree && projects.length > 0
+  useEffect(() => {
+    if (active) setExpanded(true)
+  }, [active, current])
+
+  return (
+    <SidebarMenuItem>
+      <div className={styles.projectRoot}>
+        <SidebarMenuButton data-primary isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
+          aria-label="本地项目" className={showTree ? 'pe-8' : undefined} onClick={onProjects}>
+          <FolderGit2 /><span>本地项目</span>
+          <span className={styles.counter} title={`${projects.length} 个项目`}>{projects.length}</span>
+        </SidebarMenuButton>
+        {showTree && (
+          <Button type="button" size="icon-xs" variant="ghost" aria-expanded={expanded} aria-controls={id}
+            aria-label="项目目录树" onClick={() => setExpanded(open => !open)}>
+            <ChevronRight className={expanded ? 'rotate-90' : undefined} />
+          </Button>
+        )}
+      </div>
+      {showTree && <div id={id} hidden={!expanded}>
+        {expanded && <ProjectTree projects={projects} current={current} onOpen={onOpen} />}
+      </div>}
+    </SidebarMenuItem>
+  )
+}
+
+function ProjectTree({ projects, current, onOpen }: ProjectLinks) {
+  const groups = groupProjectsByParent(projects)
+  const groupedIds = new Set([...groups.values()].flatMap(group => group.map(project => project.id)))
+  return (
+    <ul className={styles.tree}>
+      {Array.from(groups, ([parent, children]) => (
+        <ProjectFolder key={parent} parent={parent} projects={children} current={current} onOpen={onOpen} />
+      ))}
+      {projects.filter(project => !groupedIds.has(project.id)).map(project => (
+        <ProjectLeaf key={project.id} project={project} active={project.id === current} onOpen={onOpen} />
+      ))}
+    </ul>
+  )
+}
+
+function ProjectFolder({ parent, projects, current, onOpen }: ProjectLinks & { parent: string }) {
+  const id = useId()
+  const selected = projects.some(project => project.id === current)
+  const [expanded, setExpanded] = useState(selected)
+  useEffect(() => {
+    if (selected) setExpanded(true)
+  }, [current, selected])
+
+  return (
+    <li>
+      <SidebarMenuButton aria-expanded={expanded} aria-controls={id} isActive={selected && !expanded}
+        onClick={() => setExpanded(open => !open)}>
+        <span className="truncate" title={parent}>{parent.split('/').at(-1) || parent}</span>
+        <span className={styles.counter}>{projects.length}</span>
+        <ChevronRight className={expanded ? 'rotate-90' : undefined} />
+      </SidebarMenuButton>
+      <ul id={id} hidden={!expanded} className={styles.tree}>
+        {expanded && projects.map(project => (
+          <ProjectLeaf key={project.id} project={project} active={project.id === current} onOpen={onOpen} />
+        ))}
+      </ul>
+    </li>
+  )
+}
+
+function ProjectLeaf({ project, active, onOpen }: { project: Project, active: boolean, onOpen: (id: number) => void }) {
+  return (
+    <li>
+      <SidebarMenuButton isActive={active} aria-label={`打开项目 ${project.name}`} aria-current={active ? 'page' : undefined}
+        onClick={() => onOpen(project.id)}>
+        <span className="truncate" title={project.name}>{project.name}</span>
+        <span className={styles.counter} title="目录数">{project.directories.length}</span>
+      </SidebarMenuButton>
+    </li>
+  )
+}
+
+const groupIcons = new Map([['frontend', PanelsTopLeft], ['backend', Server], ['docs', FileText]])
+
+export function QuickProjects({ projects, current, onOpen, requirements, onProjects }: ProjectLinks & {
+  requirements: Requirement[]
+  onProjects: () => void
+}) {
+  const [all, setAll] = useState(false)
+  if (!projects.length) {
+    return <Button type="button" variant="ghost" size="sm" className="w-full text-xs text-muted" onClick={onProjects}>
+      <FolderGit2 />前往本地项目
+    </Button>
+  }
+
+  const stats = new Map(projects.map(item => [item.id, { item, latest: 0, pending: 0 }]))
+  for (const issue of requirements) {
+    if (issue.parentId) continue
+    for (const id of new Set(issue.projects.map(link => link.projectId))) {
+      const summary = stats.get(id)
+      if (!summary) continue
+      summary.latest = Math.max(summary.latest, Date.parse(issue.updatedAt) || 0)
+      if (issue.state !== 'done' && issue.state !== 'canceled') summary.pending++
+    }
+  }
+  const rows = [...stats.values()].sort((a, b) => b.latest - a.latest)
+  const visible = all ? rows : rows.slice(0, 4)
+  const selected = stats.get(current)
+  if (!all && selected && !visible.includes(selected)) visible[3] = selected
+
+  return (
+    <div className="grid min-w-0 gap-0.5">
+      {visible.map(({ item, pending }) => {
+        const Icon = groupIcons.get(item.defaultGroup) ?? Braces
+        return (
+          <SidebarMenuButton key={item.id} className={styles.quickProject} isActive={current === item.id}
+            aria-label={`打开项目 ${item.name}`} aria-current={current === item.id ? 'page' : undefined}
+            onClick={() => onOpen(item.id)}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface">
+              <Icon className="size-4" />
+            </span>
+            <span className="grid min-w-0 flex-1 gap-0.5 text-start">
+              <strong className="truncate font-medium" title={item.name}>{item.name}</strong>
+              <span className="truncate text-[11px] text-muted">{projectGroup(item.defaultGroup)} · {item.directories.length} 个目录</span>
+            </span>
+            <span className="shrink-0 text-[11px] text-muted">{pending} 项未完成</span>
+          </SidebarMenuButton>
+        )
+      })}
+      {rows.length > 4 && (
+        <Button type="button" variant="ghost" size="xs" aria-expanded={all} className="text-muted" onClick={() => setAll(!all)}>
+          {all ? '收起项目' : `显示全部 ${rows.length} 个项目`}
+        </Button>
+      )}
+    </div>
+  )
+}

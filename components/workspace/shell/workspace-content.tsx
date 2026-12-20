@@ -10,7 +10,7 @@ import { Spinner } from '../../ui/spinner'
 import { Dashboard, type DashboardSession } from '../dashboard/dashboard'
 import { DashboardLoading } from '../dashboard/dashboard-loading'
 import { DirectionView } from '../direction/direction-view'
-import { ProjectDetail } from '../project/project-detail'
+import type { ProjectSession } from '../project/use-project-session'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
 import { TeamBotsPage } from '../team/team-bots-panel'
@@ -33,9 +33,9 @@ interface WorkspaceContentProps {
   version?: Version
   versionId: number
   requirement?: Requirement
-  project?: Project
+  projects: ProjectSession
+  fromProjects?: boolean
   newRequirementId: number
-  git?: GitRequest
   picking: boolean
   detailNavigation: RefObject<RequirementNavigation | null>
   backLabel: string
@@ -49,6 +49,7 @@ interface WorkspaceContentProps {
   onEditDirection: (name: string) => void
   onShowDirection: (direction: string) => void
   onShowVersion: (id: number, highlightId?: number) => void
+  onMatrixBoard: (id: number) => void
   onShowRequirement: (requirement: Requirement) => void
   onShowProjects: () => void
   onShowProject: (id: number, triggerId?: string) => void
@@ -61,16 +62,17 @@ interface WorkspaceContentProps {
 export function WorkspaceContent(props: WorkspaceContentProps) {
   const dashboardSession = useRef<DashboardSession | null>(null)
   const {
-    data, error, actionError, view, activeDirection, version, requirement, project, newRequirementId, git,
+    data, error, actionError, view, activeDirection, version, requirement, newRequirementId,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
     onEditVersion, onCreateRequirement, onCreateDirection, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
     onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
   } = props
 
+  const projectsOpen = view === 'projects' || view === 'project'
   const pool = view === 'version' && !props.versionId
   return (
     <div className={pool ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
-      : view === 'dashboard' && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
+      : (view === 'dashboard' || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && (
         <div className="mb-4 space-y-2">
           <ErrorLine message={error} />
@@ -128,10 +130,11 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings} onOpen={onShowRequirement} />
             </Activity>
           )}
-          {(view === 'version' || view === 'requirement') && version && !props.fromPool && (
+          {(view === 'version' || view === 'requirement') && version && !props.fromPool && !(view === 'requirement' && props.fromProjects) && (
             <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
               <VersionView
                 version={version}
+                onBackToMatrix={props.fromProjects ? onBack : undefined}
                 requirements={data.requirements.filter(item => item.versionId === version.id)}
                 projects={data.projects}
                 newRequirementId={newRequirementId}
@@ -159,29 +162,11 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               onGit={onGit}
             />
           )}
-          {view === 'projects' && (
-            <ProjectLibrary
-              projects={data.projects}
-              requirements={data.requirements}
-              onOpen={onShowProject}
-              importing={picking}
-              onImport={() => onPickProject()}
-            />
-          )}
-          {view === 'project' && project && (
-            <ProjectDetail
-              project={project}
-              requirements={data.requirements}
-              versions={data.versions}
-              onBack={onBack}
-              backLabel={backLabel}
-              activeDirectoryId={git?.directoryId}
-              onRename={() => onEditProject(project)}
-              onAddDirectory={() => onPickProject(project)}
-              importing={picking}
-              onRequirement={onShowRequirement}
-              onGit={onGit}
-            />
+          {(projectsOpen || (view === 'requirement' && props.fromProjects)) && (
+            <Activity mode={projectsOpen ? 'visible' : 'hidden'}>
+              <ProjectLibrary data={data} session={props.projects} onImport={onPickProject} importing={picking}
+                onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
+            </Activity>
           )}
           {view === 'team-squads' && <TeamSquadsPage onOpenWorkflow={() => onTeamSection('team-workflow')} />}
           {view === 'team-members' && <TeamMembersPage />}

@@ -1,6 +1,6 @@
 export type ThemePolarity = 'light' | 'dark'
 export type AppearanceMode = 'system' | ThemePolarity
-export type ThemeId = 'github-light' | 'mist-light' | 'linear-dark' | 'mist-dark'
+export type ThemeId = 'github-light' | 'mist-light' | 'paper-light' | 'linear-dark' | 'mist-dark' | 'ink-dark'
 
 export interface ThemeSwatches {
   canvas: string
@@ -56,6 +56,14 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
     },
   },
   {
+    id: 'paper-light',
+    name: '纸白亮色',
+    shortName: '纸白',
+    polarity: 'light',
+    description: '暖白纸面、深墨文字与松石色重点',
+    swatches: { canvas: '#f5f3ee', surface: '#fcfbf8', accent: '#165d58' },
+  },
+  {
     id: 'linear-dark',
     name: 'Linear 暗色',
     shortName: '暗色',
@@ -78,6 +86,14 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
       surface: '#21252d',
       accent: '#aab8ef',
     },
+  },
+  {
+    id: 'ink-dark',
+    name: '墨黑暗色',
+    shortName: '墨黑',
+    polarity: 'dark',
+    description: '暖炭黑底、柔白文字与浅松石色重点',
+    swatches: { canvas: '#1e1d1b', surface: '#272624', accent: '#83d4be' },
   },
 ] as const
 

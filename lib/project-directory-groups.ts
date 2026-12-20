@@ -1,7 +1,7 @@
 import type { Delivery, Project } from './mygo'
 
 export function parentDirectory(path: string): string | undefined {
-  const directory = path.replace(/\/+$/, '')
+  const directory = path.replaceAll('\\', '/').replace(/\/+$/, '')
   const separator = directory.lastIndexOf('/')
   if (separator >= 0) return directory.slice(0, separator) || '/'
 }

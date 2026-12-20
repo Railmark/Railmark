@@ -1,0 +1,115 @@
+.card {
+  display: grid;
+  flex-shrink: 0;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--workspace-radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  white-space: nowrap;
+
+  &:is(button):hover {
+    background: var(--surface-card-hover);
+  }
+
+  small {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 400;
+  }
+}
+
+.caption,
+.score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.caption {
+  font-weight: 560;
+
+  svg {
+    flex-shrink: 0;
+    inline-size: 14px;
+    block-size: 14px;
+  }
+}
+
+.score {
+  color: var(--muted);
+
+  strong {
+    color: var(--foreground);
+    font-size: 1.625rem;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    font-weight: 580;
+  }
+
+  span + small {
+    color: var(--accent-soft-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+.heat {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  margin-block-end: -9px;
+
+  span {
+    background: var(--border);
+    border-radius: 2px;
+    block-size: 7px;
+
+    &:hover {
+      outline: 1px solid var(--foreground);
+    }
+  }
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  block-size: 24px;
+
+  span {
+    flex: 1;
+    block-size: 19px;
+    background: var(--border);
+    border-radius: 1px;
+
+    &:nth-child(2n) { block-size: 22px; }
+    &:nth-child(5n + 1) { block-size: 16px; }
+    &:nth-child(7n) { block-size: 20px; }
+    &[data-filled='true'] { background: var(--accent-soft-foreground); }
+  }
+}
+
+.cover {
+  border-radius: var(--workspace-radius);
+  overflow: hidden;
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+}

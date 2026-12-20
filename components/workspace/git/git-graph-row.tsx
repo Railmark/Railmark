@@ -1,0 +1,75 @@
+import { Cloud, GitBranch } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { displayDate } from '../../../lib/workspace-data'
+import type { GraphRow } from './git-graph'
+import styles from './git-graph.module.scss'
+
+export interface GraphLabels {
+  branch: string
+  head?: string
+  remote?: boolean
+  base: string
+  baseHash?: string
+}
+
+const colors = ['var(--git-highlight)', 'var(--success-soft-foreground)', 'var(--warning-soft-foreground)', 'var(--muted)']
+const color = (lane: number) => colors[lane % colors.length]
+
+function GraphLines({ row, width, selected }: { row: GraphRow, width: number, selected: boolean }) {
+  const step = Math.min(21, 104 / Math.max(width - 1, 1))
+  const x = (lane: number) => 10 + lane * step
+  const center = x(row.lane)
+  const ink = color(row.lane)
+  return (
+    <svg aria-hidden="true" width={x(width - 1) + 10} height={36} viewBox={`0 0 ${x(width - 1) + 10} 36`}
+      preserveAspectRatio="none" className={styles.graph}>
+      <g strokeWidth={1.75} fill="none">
+        {row.through.map(lane => <path key={lane} d={`M${x(lane)} 0 V36`} stroke={color(lane)} />)}
+        {row.incoming && <path d={`M${center} 0 V18`} stroke={ink} />}
+        {row.parents.map((lane, i) => (
+          <path key={i} d={`M${center} 18 C${center} 28 ${x(lane)} 26 ${x(lane)} 36`}
+            stroke={row.through.includes(lane) ? ink : color(lane)} />
+        ))}
+      </g>
+      {selected && <circle cx={center} cy={18} r={8} fill="none" stroke={ink} strokeWidth={1.5} />}
+      <circle cx={center} cy={18} r={selected ? 5 : 4} fill={row.parents.length > 1 ? 'var(--surface)' : ink}
+        stroke={row.parents.length > 1 ? ink : 'var(--surface)'} strokeWidth={row.parents.length > 1 ? 2 : 1} />
+    </svg>
+  )
+}
+
+export const graphStyle = (width: number) =>
+  ({ '--graph-width': Math.max(4.75, Math.min(9, (width * 21 + 20) / 16)) + 'rem' } as CSSProperties)
+
+export function GraphHeader() {
+  return <div className={styles.header} aria-hidden="true">
+    <span>提交图</span><span>提交说明</span><span className={styles.ref}>分支</span>
+    <span className={styles.author}>作者</span><span className={styles.date}>提交时间</span><span>短哈希</span>
+  </div>
+}
+
+export function GraphCells({ row, labels, selected, width }: {
+  row: GraphRow, labels: GraphLabels, selected: boolean, width: number,
+}) {
+  const { commit } = row
+  const tip = commit.fullHash === labels.head
+  const branch = tip ? labels.branch : commit.fullHash === labels.baseHash ? labels.base : ''
+  const Icon = (tip ? labels.remote : branch.startsWith('origin/')) ? Cloud : GitBranch
+  const author = commit.author
+  return <>
+    <GraphLines row={row} selected={selected} width={width} />
+    <span className={styles.subject} title={commit.subject}>
+      {commit.subject || '无提交说明'}
+      {commit.parents.includes(' ') && <span className="sr-only">，合并提交</span>}
+    </span>
+    <span className={styles.ref} style={{ color: color(row.lane) }}>
+      {branch && <><Icon size={13} aria-hidden="true" /><code className="truncate" title={branch}>{branch}</code></>}
+    </span>
+    <span className={styles.author}>
+      {author && <span aria-hidden="true" className={styles.initial}>{Array.from(author)[0]}</span>}
+      <span className="truncate" title={author}>{author}</span>
+    </span>
+    <time className={styles.date} dateTime={commit.date} title={commit.date}>{displayDate(commit.date, 'time')}</time>
+    <code title={commit.fullHash} className="truncate">{commit.hash}</code>
+  </>
+}

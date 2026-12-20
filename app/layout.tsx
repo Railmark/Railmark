@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-mono/400.css'
 import './globals.css'
 import '../styles/workspace.scss'
 import { DesktopProfiles } from '../components/workspace/shell/desktop-profiles'
+import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, DEFAULT_CUSTOM_ACCENT, HEX_COLOR } from '../lib/appearance-catalog'
 import { ThemeSync } from '../components/ui/theme-sync'
 import { DEFAULT_DARK_THEME_ID, DEFAULT_LIGHT_THEME_ID, getThemesByPolarity } from '../lib/themes'
 
@@ -23,6 +24,13 @@ const themeBootstrapScript = `(() => {
   let lightId = ${JSON.stringify(DEFAULT_LIGHT_THEME_ID)};
   let darkId = ${JSON.stringify(DEFAULT_DARK_THEME_ID)};
   try {
+    const accent = localStorage.getItem(${JSON.stringify(ACCENT_KEY)});
+    if (accent === 'custom') {
+      const color = localStorage.getItem(${JSON.stringify(CUSTOM_ACCENT_KEY)});
+      root.style.setProperty('--custom-accent', ${HEX_COLOR}.test(color) ? color : ${JSON.stringify(DEFAULT_CUSTOM_ACCENT)});
+      root.dataset.accent = accent;
+    }
+    if (${JSON.stringify(ACCENTS.map(option => option.id))}.includes(accent)) root.dataset.accent = accent;
     const mode = localStorage.getItem('railmark.appearance.v1');
     isDark = mode === 'dark' || (mode !== 'light' && prefersDark);
     const raw = localStorage.getItem('railmark.theme-collection.v1');

@@ -1,5 +1,6 @@
 .patch {
-  --diff-font-family: var(--font-mono);
+  // Keep code columns aligned even when the app font has not loaded yet.
+  --diff-font-family: "IBM Plex Mono", ui-monospace, monospace;
   --diff-background-color: var(--background-secondary);
   --diff-text-color: var(--foreground);
   --diff-code-insert-background-color: light-dark(#e7f5eb, #142a20);
@@ -8,6 +9,16 @@
   --diff-gutter-delete-background-color: light-dark(#f7d9d6, #45262a);
   --diff-omit-gutter-line-color: var(--muted);
   font: 0.75rem var(--diff-font-family);
+}
+
+.context {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  background: var(--accent-soft);
+  color: var(--git-highlight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .patch :global(.diff-gutter-col) {
@@ -24,6 +35,8 @@
 .patch :global(.diff-code) {
   position: relative;
   padding-inline-start: 1.5em;
+  font-family: var(--diff-font-family);
+  white-space: pre-wrap;
   tab-size: 4;
   word-break: normal;
   overflow-wrap: anywhere;

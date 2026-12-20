@@ -22,15 +22,27 @@ function fileName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
-export function GitFileList({ files, index, onSelect }: FileSelection) {
+export interface GitLineCount { added: number, deleted: number }
+
+function FileChanges({ count }: { count: GitLineCount }) {
+  return <span className="ms-auto flex shrink-0 gap-2 font-mono text-[11px]">
+    <span className="text-success-soft-foreground">+{count.added}</span>
+    <span className="text-danger-soft-foreground">−{count.deleted}</span>
+  </span>
+}
+
+export function GitFileList({ files, index, onSelect, counts }: FileSelection & { counts?: Record<number, GitLineCount> }) {
   const byName = Map.groupBy(files, file => fileName(file.path))
+  const total = counts && files.every((_, i) => counts[i]) && Object.values(counts).reduce((a, b) =>
+    ({ added: a.added + b.added, deleted: a.deleted + b.deleted }), { added: 0, deleted: 0 })
   return (
     <section aria-label="改动文件"
       className="flex h-full min-h-0 min-w-0 flex-col bg-default/20">
       <h4 className="flex shrink-0 items-center gap-1.5 border-b px-2.5 py-1.5 font-medium">
         改动文件 <span className="tabular-nums text-muted-foreground">{files.length}</span>
+        {total && <FileChanges count={total} />}
       </h4>
-      <GitScrollArea className="flex-1">
+      <GitScrollArea className="flex-1" viewportProps={counts ? { size: 6 } : undefined}>
         <ul className="p-1">
           {files.map((file, fileIndex) => (
             <li key={file.path}>
@@ -38,8 +50,9 @@ export function GitFileList({ files, index, onSelect }: FileSelection) {
                 className="w-full justify-start text-start" aria-pressed={index === fileIndex}
                 aria-label={`${statusLabel[file.status] ?? '改动'} ${fullPath(file)}`}
                 title={`${statusLabel[file.status] ?? '改动'} · ${fullPath(file)}`} onClick={() => onSelect(fileIndex)}>
+                {counts && <FileStatus status={file.status} />}
                 <FileName file={file} showFolder={(byName.get(fileName(file.path))?.length ?? 0) > 1} />
-                <FileStatus status={file.status} />
+                {counts ? counts[fileIndex] && <FileChanges count={counts[fileIndex]} /> : <FileStatus status={file.status} />}
               </Button>
             </li>
           ))}
@@ -61,7 +74,7 @@ export function GitFilePicker({ files, index, onSelect }: FileSelection) {
         <SelectContent position="popper" align="start"
           className="max-w-[min(28rem,var(--available-width))]">
           {files.map((file, fileIndex) => (
-            <SelectItem key={file.path} value={String(fileIndex)}
+            <SelectItem key={file.path} value={String(fileIndex)} textValue={fullPath(file)}
               className="min-w-0 *:[span]:last:min-w-0" title={fullPath(file)}>
               <FileStatus status={file.status} />
               <FileName file={file} />

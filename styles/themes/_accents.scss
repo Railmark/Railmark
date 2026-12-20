@@ -1,0 +1,41 @@
+@use 'sass:list';
+
+$accents: (
+  'violet': (#854568, #e5b1d1, #f6dbc0),
+  'blush': (#a31848, #ff9bac, #ffd08e),
+  'luigi': (#21693d, #93df9a, #c2dd6c),
+  'marple': (#a83c25, #ffad78, #ffe3b3),
+  'cove': (#0663ab, #83ceff, #ffc973),
+  'jade': (#165d58, #83d4be, #e2f1da)
+);
+
+@each $name, $tones in $accents {
+  :root[data-accent='#{$name}'] {
+    --rm-accent-light: #{list.nth($tones, 1)};
+    --rm-accent-dark: #{list.nth($tones, 2)};
+    --illustration-sun: #{list.nth($tones, 3)};
+  }
+}
+
+:root[data-accent='custom'] {
+  // Keep the original hue while bounding lightness and gamut for text on both surfaces.
+  --rm-accent-light: oklch(from var(--custom-accent) clamp(0.4, l, 0.49) min(c, 0.16) h);
+  --rm-accent-dark: oklch(from var(--custom-accent) clamp(0.78, l, 0.88) min(c, 0.14) h);
+  --illustration-sun: color-mix(in oklab, var(--rm-accent-dark) 45%, #fff1ce);
+}
+
+// Only interactive roles follow the accent. Status and business-line colors stay independent.
+:root[data-accent] {
+  --accent: light-dark(var(--rm-accent-light), var(--rm-accent-dark));
+  --accent-foreground: light-dark(white, #16191e);
+  --accent-hover: color-mix(in oklab, var(--accent) 84%, var(--foreground));
+  --accent-soft: light-dark(color-mix(in oklab, var(--accent) 11%, white), color-mix(in oklab, var(--accent) 17%, var(--surface)));
+  --accent-soft-hover: light-dark(color-mix(in oklab, var(--accent) 17%, white), color-mix(in oklab, var(--accent) 24%, var(--surface)));
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 75%, var(--foreground));
+  --focus: var(--accent);
+  --field-border-focus: var(--focus);
+  --link: var(--accent-soft-foreground);
+  --workbench-selected: var(--accent-soft);
+  --surface-row-hover: color-mix(in oklab, var(--accent) 9%, transparent);
+  --workbench-hover: var(--surface-row-hover);
+}
