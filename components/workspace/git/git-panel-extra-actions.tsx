@@ -1,7 +1,9 @@
 'use client'
 
-import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert, Upload } from 'lucide-react'
+import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
+import { ReviewedPush } from './reviewed-push'
+import { compareBranch } from '../../../lib/git-push'
 import { buildCompareUrl } from '../../../lib/git-remote-links'
 import { Desk, type Delivery } from '../../../lib/mygo'
 import { GitOps, type GitBranch } from '../../../lib/mygo-git'
@@ -37,16 +39,17 @@ export function GitPanelExtraActions({
   onRefresh: () => void
 }) {
   const review=useReview()
-  const [busy, setBusy] = useState<'create' | 'push' | 'conflict' | 'stash'>()
+  const [busy, setBusy] = useState<'create' | 'conflict' | 'stash'>()
   const [conflict, setConflict] = useState<GitConflictCheck>()
 
   const canCreate = Boolean(bound && !boundRef && bound !== snapshot.branch)
   const canPull = Boolean(snapshot.branch && snapshot.upstream && onPull)
   const diverged = Boolean(snapshot.ahead > 0 && snapshot.behind > 0 && upstreamBranch && onMergeUpstream)
-  const canPush = Boolean(snapshot.branch && (snapshot.ahead > 0 || !snapshot.upstream) && (!compact || remote || snapshot.upstream))
+  const canPush = !!review && !!remote
   const canCheckConflict = Boolean(base)
   const canStash = Boolean((snapshot.staged + snapshot.unstaged + snapshot.untracked) > 0 && !snapshot.inProgressOp)
-  const prLink = snapshot.upstream ? buildCompareUrl(remote, base, snapshot.branch) : null
+  const published=compareBranch(snapshot.branch,delivery?.pushTarget??'',review?.snapshot.branches??[])
+  const prLink = (!delivery || bound===snapshot.branch) && published ? buildCompareUrl(remote,base,published) : null
 
   if (!canCreate && !canPull && !canPush && !canCheckConflict && !canStash && stashCount <= 0 && !prLink) return null
 
@@ -58,22 +61,6 @@ export function GitPanelExtraActions({
     try {
       await applyGit(review,'create-switch','',bound)
       onSuccess(`已创建并切换到 ${bound}`)
-      onRefresh()
-    } catch (problem) {
-      onError(readableError(problem))
-      onRefresh()
-    } finally {
-      setBusy(undefined)
-    }
-  }
-
-  async function pushBranch(): Promise<void> {
-    if (busy || disabled) return
-    setBusy('push')
-    onError('')
-    try {
-      await applyGit(review,'push',delivery?.pushTarget)
-      onSuccess(`已推送 ${snapshot.branch}`)
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -138,15 +125,8 @@ export function GitPanelExtraActions({
             合并上游
           </Button>
         )}
-        {canPush && (
-          <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
-            title={compact ? `推送当前分支 ${snapshot.branch}` : undefined}
-            onClick={() => void pushBranch()}>
-            {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            {compact ? (snapshot.ahead > 0 ? `推送 ${snapshot.ahead} 个提交` : '推送当前分支') :
-              <>推送到 origin/{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}</>}
-          </Button>
-        )}
+        {canPush && <ReviewedPush key={review.token} review={review} bound={delivery?bound:undefined} target={delivery?.pushTarget??''}
+          disabled={disabled||!!busy} onSuccess={onSuccess} onError={onError} onRefresh={onRefresh}/>}
         {canCheckConflict && (
           <Button type="button" size="xs" variant="ghost" className={compact ? 'order-first' : undefined} disabled={disabled || Boolean(busy)}
             onClick={() => void checkConflict()}>
