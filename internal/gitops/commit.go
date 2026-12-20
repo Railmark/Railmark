@@ -33,6 +33,9 @@ func commitPolicy(ctx context.Context, path string) (string, error) {
 
 func PlanIndex(ctx context.Context, path string) (IndexPlan, error) {
 	var p IndexPlan
+	if err := CheckFilters(ctx, path); err != nil {
+		return p, err
+	}
 	author, err := commitPolicy(ctx, path)
 	if err != nil {
 		return p, err
@@ -58,6 +61,9 @@ func PlanIndex(ctx context.Context, path string) (IndexPlan, error) {
 func CommitTree(ctx context.Context, path, tree, head, message string, verify func() error) (string, error) {
 	if strings.TrimSpace(message) == "" || strings.ContainsRune(message, 0) || !utf8.ValidString(message) {
 		return "", errors.New("请填写有效的提交说明")
+	}
+	if err := CheckFilters(ctx, path); err != nil {
+		return "", err
 	}
 	if _, err := commitPolicy(ctx, path); err != nil {
 		return "", err
