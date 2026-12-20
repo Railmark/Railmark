@@ -29,6 +29,9 @@ func effectiveIdent(ctx context.Context, path, variable string) string {
 	return name + ">"
 }
 func commitPolicy(ctx context.Context, path string) (Identity, error) {
+	if err := checkSparse(ctx, path); err != nil {
+		return Identity{}, err
+	}
 	if err := CheckHooks(ctx, path, "pre-commit", "prepare-commit-msg", "commit-msg", "post-commit", "post-index-change", "reference-transaction", "post-rewrite"); err != nil {
 		return Identity{}, err
 	}
@@ -51,7 +54,7 @@ func PlanIndex(ctx context.Context, path string) (IndexPlan, error) {
 	if err != nil {
 		return p, err
 	}
-	names, err := Run(ctx, path, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "--ignore-submodules=none", "-z")
+	names, err := Run(ctx, path, "diff", "--cached", "--ita-invisible-in-index", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-only", "--ignore-submodules=none", "-z")
 	if err != nil || !utf8.ValidString(names) {
 		return p, changedIndex
 	}

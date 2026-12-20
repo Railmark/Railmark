@@ -62,6 +62,9 @@ func dirtyDigest(root *os.Root, name string) (string, error) {
 // Use only paths returned by the repo's own current porcelain output. One
 // invocation, literal pathspecs, and NUL framing keep the selection exact.
 func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo bool, verify func() error) error {
+	if e := checkSparse(ctx, dir.Path); e != nil {
+		return e
+	}
 	if len(paths) == 0 {
 		return errors.New("请选择要操作的文件")
 	}
@@ -125,7 +128,7 @@ func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo 
 	if err = verify(); err != nil {
 		return err
 	}
-	live, err := Run(op, dir.Path, "ls-files", "--stage", "-z")
+	live, err := Run(op, dir.Path, "ls-files", "--stage", "-v", "-z")
 	if err != nil || live != baseline {
 		return changedIndex
 	}
@@ -138,7 +141,7 @@ func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo 
 // A literal pathspec can still displace an indexed ancestor or descendants.
 // Let Git perform the exact operation privately, then compare the full trees.
 func previewPaths(ctx context.Context, path string, selected []string, candidate *exec.Cmd) (string, error) {
-	before, err := Run(ctx, path, "ls-files", "--stage", "-z")
+	before, err := Run(ctx, path, "ls-files", "--stage", "-v", "-z")
 	if err != nil {
 		return "", changedIndex
 	}
@@ -160,16 +163,25 @@ func previewPaths(ctx context.Context, path string, selected []string, candidate
 	if private("read-tree", Line(tree)).Run() != nil {
 		return "", changedIndex
 	}
-	copyStage, err := private("ls-files", "--stage", "-z").Output()
-	if err != nil || string(copyStage) != before {
+	copyStage, err := private("ls-files", "--stage", "-v", "-z").Output()
+	if err != nil {
 		return "", changedIndex
+	}
+	if string(copyStage) != before {
+		if e := restoreIndexFlags(ctx, path, Line(tree), private); e != nil {
+			return "", e
+		}
+		copyStage, err = private("ls-files", "--stage", "-v", "-z").Output()
+		if err != nil || string(copyStage) != before {
+			return "", specialIndex
+		}
 	}
 	candidate.Env = append(candidate.Env, env)
 	scope := errors.New("文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对")
 	if candidate.Run() != nil {
 		return "", scope
 	}
-	diff, err := private("diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", Line(tree), "--").Output()
+	diff, err := private("diff", "--cached", "--ita-invisible-in-index", "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", Line(tree), "--").Output()
 	if err != nil {
 		return "", changedIndex
 	}
