@@ -4,6 +4,14 @@ import { call, event } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface CommitPreview {
+  token: string;
+  branch: string;
+  head: string;
+  author: string;
+  files: string[];
+}
+
 export interface DeliveryContext {
   requirementId: number;
   group: string;
@@ -211,6 +219,9 @@ export const GitOps = {
   localRepositories(): Promise<Repository[]> {
     return call("GitOps.LocalRepositories");
   },
+  prepareCommit(token: string): Promise<CommitPreview> {
+    return call("GitOps.PrepareCommit", token);
+  },
   preparePush(token: string, choice: string): Promise<PushPreview> {
     return call("GitOps.PreparePush", token, choice);
   },
@@ -219,6 +230,9 @@ export const GitOps = {
   },
   reviewGit(scope: string, projectID: number, dirID: number, path: string, base: string): Promise<GitReview> {
     return call("GitOps.ReviewGit", scope, projectID, dirID, path, base);
+  },
+  stagePaths(token: string, paths: string[], undo: boolean): Promise<void> {
+    return call("GitOps.StagePaths", token, paths, undo);
   },
   worktreeFilePatch(directoryID: number, filePath: string, untracked: boolean, staged: boolean): Promise<GitFilePatch> {
     return call("GitOps.WorktreeFilePatch", directoryID, filePath, untracked, staged);

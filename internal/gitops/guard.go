@@ -13,10 +13,19 @@ import (
 // Fingerprint mutable inputs privately. In particular, never serialize raw config
 // (credential helpers, push URLs, includes) into the WebView or an error.
 func ReviewHash(ctx context.Context, path string) (string, error) {
+	if err := CheckFilters(ctx, path); err != nil {
+		return "", err
+	}
+	root, err := os.OpenRoot(path)
+	if err != nil {
+		return "", changedIndex
+	}
+	defer root.Close()
 	h := sha256.New()
 	for _, args := range [][]string{
 		{"config", "--null", "--list"},
 		{"for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)", "refs/heads", "refs/remotes", "refs/stash"},
+		{"ls-files", "--stage", "-z"},
 		{"status", "--branch", "--porcelain=v2", "-z", "--untracked-files=all"},
 		{"stash", "list", "--format=%H"},
 	} {
@@ -44,6 +53,19 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 		}
 		if err != nil {
 			return "", errors.New("工作区文件已变化，请刷新")
+		}
+		if info.Mode().IsRegular() {
+			digest, err := dirtyDigest(root, file)
+			if err != nil {
+				return "", err
+			}
+			fmt.Fprintln(h, digest)
+		} else if info.Mode()&os.ModeSymlink != 0 {
+			to, e := root.Readlink(filepath.FromSlash(file))
+			if e != nil {
+				return "", changedIndex
+			}
+			fmt.Fprintln(h, to)
 		}
 		fmt.Fprintln(h, file, info.Mode(), info.Size(), info.ModTime().UnixNano())
 	}

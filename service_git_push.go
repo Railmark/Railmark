@@ -80,7 +80,7 @@ func (g *GitOps) PreparePush(ctx context.Context, token, choice string) (PushPre
 	s.mu.Lock()
 	v, ok := s.tickets[token]
 	s.mu.Unlock()
-	if !ok || v.push != nil || v.confirmDelete != "" || v.cloud {
+	if !ok || v.push != nil || v.commitTree != "" || v.confirmDelete != "" || v.cloud {
 		return out, staleGit
 	}
 	current, db, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)

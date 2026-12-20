@@ -96,7 +96,7 @@ func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnaps
 	return runBranchOperation(ctx, dir.Path, "pull", "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", upstreamRef)
 }
 
-func CheckOperationState(ctx context.Context, path string, state model.GitSnapshot) error {
+func CheckNoOperation(ctx context.Context, path string, state model.GitSnapshot) error {
 	if state.Conflicted > 0 {
 		return errors.New("工作区有冲突，请先解决冲突或中止正在进行的 Git 操作")
 	}
@@ -111,6 +111,13 @@ func CheckOperationState(ctx context.Context, path string, state model.GitSnapsh
 			}
 			return errors.New("仓库已有一项 Git 操作正在进行，请先完成或中止该操作")
 		}
+	}
+	return nil
+}
+
+func CheckOperationState(ctx context.Context, path string, state model.GitSnapshot) error {
+	if err := CheckNoOperation(ctx, path, state); err != nil {
+		return err
 	}
 	if state.Staged > 0 || state.Unstaged > 0 {
 		return errors.New("工作区有未提交的改动，请先提交或使用 git stash 保存改动")
