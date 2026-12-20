@@ -133,20 +133,21 @@ it('R2 keeps branch browsing available without a write ticket', async () => {
   expect(GitOps.applyGit).not.toHaveBeenCalled()
 })
 
-for(const view of ['panel','summary']) {
-  it('R5 '+view+' checks both Git objects before rendering and again before opening', async()=>{
+for(const view of ['panel','summary']) for(const reason of ['moved','base']) {
+  it('R5 '+view+' '+reason+' checks both Git objects before rendering and again before opening', async()=>{
     const open = vi.spyOn(Desk,'openLink').mockResolvedValue()
     const compare = vi.spyOn(GitOps,'comparison').mockResolvedValue({
-      remote,source:'feature/a',head,target:'review/a',
+      remote,base:'main',source:'feature/a',head,target:'review/a',
       refs:[{ref:'refs/heads/feature/a',oid:head},{ref:'refs/remotes/origin/review/a',oid:head}],
     })
     await setup('feature/a','review/a',false,view==='summary')
     const link=btn(/GitHub PR.*本机跟踪/)
     await expect.element(link,{timeout:1500}).toBeVisible()
     expect(compare.mock.calls.at(-1)?.[4]).toMatchObject({requirementId:3,branch:'feature/a',target:'review/a'})
-    compare.mockRejectedValue(new Error('stale'))
+    if (reason === 'moved') compare.mockRejectedValue(new Error('stale'))
+    else compare.mockResolvedValue({...await compare.mock.results.at(-1)!.value,base:'release/v2'})
     await link.click()
-    await expect.element(link).not.toBeInTheDocument()
+    await expect.element(link,{timeout:1500}).not.toBeInTheDocument()
     expect(open).not.toHaveBeenCalled()
   })
 }
