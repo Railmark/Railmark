@@ -1,0 +1,74 @@
+[red/new-go]
+=== RUN   TestRecheckTargetAttributes
+    followup_test.go:23: checkout err=<nil> original head=c74677af8298ea3a780f1aee1739c12b1b496fa0 new branch=assets worktree="ORIGINAL" subsequent review=仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作
+    followup_test.go:25: target filter ran on branch switch before read-only fallback
+--- FAIL: TestRecheckTargetAttributes (1.06s)
+=== RUN   TestRecheckIntentToAdd
+    followup_test.go:36: before=" A draft\n?? wanted" after=" A draft\n?? wanted" err=暂存区、分支或文件已变化，请刷新后重新核对
+    followup_test.go:38: unrelated intent-to-add blocks selection
+--- FAIL: TestRecheckIntentToAdd (0.92s)
+FAIL
+FAIL	railmark	2.945s
+FAIL
+
+[red/new-ts]
+stored https://gitlab.example/team/%E9%A1%B9%E7%9B%AE.git keys [
+  url: 'https://github.com/example/app/compare/refs/remotes/origin/main...review/a?expand=1'
+  url: 'https://gitlab.example/team/%E9%A1%B9%E7%9B%AE/-/merge_requests/new?merge_request[source_branch]=feature&merge_request[target_branch]=main'
+ FAIL  |unit| tests/unit/recheck2.unit.test.ts > R3 HTTPS Unicode project never selects literal percent SCP
+AssertionError: expected 'git@gitlab.example:team/%E9%A1%B9%E7%…' not to be 'git@gitlab.example:team/%E9%A1%B9%E7%…' // Object.is equality
+ FAIL  |unit| tests/unit/recheck2.unit.test.ts > R5 full origin base should link to main
+AssertionError: expected 'https://github.com/example/app/compar…' to contain 'compare/main...review/a'
+Expected: "compare/main...review/a"
+Received: "https://github.com/example/app/compare/refs/remotes/origin/main...review/a?expand=1"
+ FAIL  |unit| tests/unit/recheck2.unit.test.ts > R5 literal SCP percent remains literal on GitLab
+AssertionError: expected '/team/项目/-/merge_requests/new' to contain '/team/%E9%A1%B9%E7%9B%AE/'
+Expected: "/team/%E9%A1%B9%E7%9B%AE/"
+Received: "/team/项目/-/merge_requests/new"
+      Tests  3 failed (3)
+
+[red/new-browser]
+selected auto git@gitlab.example:team/%E9%A1%B9%E7%9B%AE.git registered [{"projectId":85,"directoryId":2,"identity":"repo1"}]
+after one click manual [{"projectId":85,"directoryId":2,"identity":"repo1"}]
+ FAIL  |browser (chromium)| tests/browser/recheck2.browser.test.tsx > HTTPS Unicode project must not register percent-literal SSH directory
+AssertionError: expected true to be false // Object.is equality
+ FAIL  |browser (chromium)| tests/browser/recheck2.browser.test.tsx > SCP ambiguity survives a prior off preference until user confirms
+AssertionError: expected { directory: { id: 2, …(3) }, …(5) } to be undefined
+      Tests  2 failed (2)
+
+[ared]
+AssertionError: https://gitlab.example/team/项目.git 1: expected [] to deeply equal [ { projectId: 85, …(2) } ]
+      Tests  1 failed (1)
+
+[bred]
+--- FAIL: TestRound3IncomingTree (11.54s)
+    --- FAIL: TestRound3IncomingTree/checkout (1.13s)
+    --- FAIL: TestRound3IncomingTree/checkout-remote (1.15s)
+    --- FAIL: TestRound3IncomingTree/create-at (1.13s)
+    --- FAIL: TestRound3IncomingTree/create-switch (1.24s)
+    --- FAIL: TestRound3IncomingTree/merge (1.09s)
+    --- FAIL: TestRound3IncomingTree/pull (1.34s)
+    --- FAIL: TestRound3IncomingTree/pop (1.17s)
+    --- FAIL: TestRound3IncomingTree/abort (1.11s)
+    --- FAIL: TestRound3IncomingTree/mixed (1.14s)
+
+[cred]
+AssertionError: expected { mode: 'manual', id: 2, …(5) } to deeply equal { mode: 'off' }
+      Tests  1 failed (1)
+
+[dred]
+AssertionError: expected '/team/项目/compare/refs/remotes/origin/…' to be '/team/项目/compare/main...review/退款' // Object.is equality
+AssertionError: expected '/team/unit/项目/-/merge_requests/new' to be '/team/unit/%E9%A1%B9%E7%9B%AE/-/merge…' // Object.is equality
+      Tests  2 failed (2)
+
+[duired]
+      Tests  2 failed | 5 skipped (7)
+
+[ered]
+--- FAIL: TestRound3SpecialIndex (5.18s)
+    --- FAIL: TestRound3SpecialIndex/intent (0.98s)
+    --- FAIL: TestRound3SpecialIndex/unborn (0.81s)
+    --- FAIL: TestRound3SpecialIndex/linked (1.23s)
+    --- FAIL: TestRound3SpecialIndex/flags (1.02s)
+    --- FAIL: TestRound3SpecialIndex/sparse (1.14s)
+        service_git_special_index_test.go:46: missing sparse handoff 暂存区、分支或文件已变化，请刷新后重新核对

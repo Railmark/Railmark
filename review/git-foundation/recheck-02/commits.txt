@@ -1,0 +1,7 @@
+7d8bc8eabcf554c60d42d8f932ae03019a227b54 A fix(git): 按协议和路径段核对仓库身份，区分字面百分号
+5bccdbd351aacaf87cf5ccb7b3d5a218c1997f1b B fix(git): 写入前用原生树和属性查询核对目标及恢复来源
+694c6ce967223a2c6bad46a122e64da242e53b4a C fix(git): 独立保存关闭偏好并按目录与作用域消费一次性确认
+ba804cb36d6cc63e315047538f70a8185169d87c C UI 歧义地址从不绑定恢复时仍须明确核对
+8ad0257d68d57302307cb6db65fe63fcd0e748c0 D fix(git): 复用分段仓库地址和合入引用规则，回读交付合入目标
+ff47c5cda9da90e580ac901b84bb2b5b4af05480 D UI 两处比较入口复核最新合入分支并撤下失效链接
+f089ec30dee410e153b3885db42bab18af405408 E fix(git): 用原生临时索引保留意向添加和特殊标志
