@@ -3,6 +3,8 @@
 @use './themes/_mist-light.scss' as mist-light;
 @use './themes/linear-dark';
 @use './themes/_mist-dark.scss' as mist-dark;
+@use './themes/_paper-ink.scss' as paper-ink;
+@use './themes/_accents.scss' as accents;
 
 .input--secondary {
   --input-bg: var(--field-well);

@@ -20,32 +20,189 @@
 
 .sidebarTitlebar {
   --app-region: drag;
+  container-type: inline-size;
   display: flex;
-  min-block-size: max(2.875rem, var(--mygo-titlebar-height, 0px));
+  min-block-size: max(3.375rem, var(--mygo-titlebar-height, 0px));
   flex-shrink: 0;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  overflow: hidden;
-  padding-block-start: 2px;
-  padding-inline: calc(var(--mygo-titlebar-inset-left, 0px) + 10px) 2px;
+  gap: 2px;
+  padding-inline-start: var(--mygo-titlebar-inset-left, 0px);
 
-  :is(button, a) {
+  &[data-mobile='true'] {
     --app-region: no-drag;
+    padding-inline: 0 38px;
+  }
+
+  button {
+    --app-region: no-drag;
+    flex-shrink: 0;
+    color: var(--muted);
+    inline-size: 30px;
   }
 }
 
 .sidebarBrand {
-  overflow: hidden;
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: auto;
+  font-size: 1.125rem;
+  font-weight: 665;
+  letter-spacing: -0.04em;
   white-space: nowrap;
   user-select: none;
 }
 
-.sidebarCollapseBtn {
+// Native window controls reserve the leading inset. Search is also in the workspace toolbar.
+@container (max-width: 179px) {
+  .sidebarSearch { display: none; }
+}
+
+@container (max-width: 139px) {
+  .sidebarBrand span { position: absolute; clip-path: inset(50%); }
+}
+
+.content {
+  gap: 12px;
+  padding: 2px 12px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  overscroll-behavior: contain;
+
+  > * { flex-shrink: 0; }
+
+  [data-sidebar='menu-button'] {
+    gap: 10px;
+    height: 34px;
+    padding-inline-start: 10px;
+    border-radius: var(--rm-radius-lg);
+    color: var(--foreground);
+
+    > svg { color: var(--muted); }
+  }
+
+  [data-sidebar='menu-button'][data-active='true'],
+  .teamSubmenuItem[aria-current='page'],
+  .version[aria-selected='true'] {
+    background: var(--accent-soft);
+    color: var(--foreground);
+    font-weight: 560;
+
+    > svg { color: var(--accent-soft-foreground); }
+    &:hover { background: var(--accent-soft-hover); }
+  }
+
+  [data-sidebar='menu-button'].quickProject {
+    height: 50px;
+    gap: 8px;
+    padding-inline: 6px;
+
+    &[aria-current='page'] svg { color: var(--accent-soft-foreground); }
+  }
+
+  .section [data-sidebar='menu-button'],
+  .tree [data-sidebar='menu-button'] {
+    height: 29px;
+    gap: 8px;
+    padding-inline: 8px;
+  }
+}
+
+.counter {
   flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.projectRoot {
+  position: relative;
+
+  > button[aria-expanded] {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 2px;
+    color: var(--muted);
+  }
+}
+
+.tree {
+  padding-inline-start: 32px;
+
+  .tree { padding-inline-start: 18px; }
+
+  > li {
+    position: relative;
+    padding-block-start: 2px;
+
+    &::before,
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: -14px;
+      border-inline-start: 1px solid var(--sidebar-border);
+      block-size: 100%;
+      pointer-events: none;
+    }
+
+    &::before {
+      block-size: 16px;
+      inline-size: 12px;
+      border-block-end: 1px solid var(--sidebar-border);
+      border-end-start-radius: var(--rm-radius-lg);
+    }
+  }
+}
+
+.section {
+  min-width: 0;
+  padding: 6px 0 0;
+  border-block-start: 1px solid var(--border-subtle);
+
+  [data-layout='pulse'] &,
+  [role='tabpanel'] &:first-child {
+    padding-block-start: 0;
+    border-block-start: none;
+  }
+}
+
+.version {
+  padding-block: 4px;
+  min-block-size: 29px;
+  color: var(--foreground);
+
+  &:hover { background: var(--surface-row-hover); }
+}
+
+.shortcuts {
+  min-inline-size: 0;
+
+  :global(.tabs__list-container) {
+    border-radius: var(--rm-radius-lg);
+  }
+
+  [role='tablist'] {
+    width: 100%;
+    padding: 3px;
+  }
+
+  [role='tab'] {
+    flex: 1;
+    height: 29px;
+    padding-inline: 2px;
+    font-size: 0.75rem;
+  }
+
+  [role='tab'],
+  :global(.tabs__indicator) { border-radius: var(--rm-radius-md); }
+
+  [role='tabpanel'] {
+    padding: 0;
+    min-inline-size: 0;
+  }
 }
 
 .teamSubmenu {

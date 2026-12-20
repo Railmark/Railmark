@@ -1,7 +1,7 @@
 'use client'
 
 import { ListBox } from '@heroui/react/list-box'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { DropItem, Key } from 'react-aria-components'
 import { DropIndicator, isTextDropItem, useDragAndDrop } from 'react-aria-components'
 import { directionsByVersion } from '../../../lib/business-lines'
@@ -11,17 +11,22 @@ import { isVersionSortMode, moveVersionToState, moveVersions, placementsFrom, si
 import type { VersionSortMode } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { ReleaseCheckDialog } from '../version/release-check-dialog'
+import { ContextMenu, ContextMenuTrigger } from '../../ui/context-menu'
 import { VersionEditor } from '../../editors/version-editor'
 import { availableOwner } from '../../../lib/planning/lifecycle'
 import { SidebarVersionItem } from './sidebar-version-item'
+import { SidebarSection } from './sidebar-section'
+import styles from './sidebar.module.scss'
 
 const versionType = 'railmark/version'
 
-export function SidebarVersionList({ versions, requirements = [], versionId, mode, onOpen, onEdit, onDelete }: {
+export function SidebarVersionList({ versions, requirements = [], versionId, mode, onOpen, onEdit, onDelete, actions, archiveOnly }: {
   versions: Version[]
   requirements?: Requirement[]
   versionId: number
   mode: string
+  actions?: ReactNode
+  archiveOnly?: boolean
   onOpen: (id: number) => void
   onEdit: (id: number) => void
   onDelete: (version: Version, trigger: HTMLElement | null) => void
@@ -36,7 +41,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   const [releasing, setReleasing] = useState<{ version: Version, next: Version[], expected?:number }>()
   const ordered = sidebarVersions(versions, sortMode)
   const versionDirections = directionsByVersion(requirements)
-  const canDrag = sortMode === 'custom' && !renamingId && !releasing
+  const canDrag = sortMode === 'custom' && !renamingId && !releasing && !archiveOnly
 
   async function commit(next: Version[],expected=revision): Promise<void> {
     try {
@@ -62,9 +67,10 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   }
 
   return (
-    <div className="space-y-2 pt-1.5">
-      {versionStates.map(group => (
-        <SidebarVersionGroup key={group.id} label={group.label} versions={ordered}
+    <div className="grid gap-2">
+      {versionStates.filter(group => !archiveOnly || group.id === 'released').map(group => (
+        <SidebarVersionGroup key={group.id} label={group.label} released={group.id === 'released'}
+          actions={group.id === 'open' ? actions : undefined}
           items={versionsInState(ordered, group.id, sortMode)} versionDirections={versionDirections} versionId={versionId} canDrag={canDrag}
           renamingId={renamingId} moveDisabled={!!releasing} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete}
           onRename={setRenamingId} onMove={(ids, target) => requestMove(moveVersions(ordered, ids, group.id, target), ids, group.id)}
@@ -90,9 +96,10 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   )
 }
 
-function SidebarVersionGroup({ label, versions, items, versionDirections, versionId, canDrag, renamingId, moveDisabled, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
+function SidebarVersionGroup({ label, released, actions, items, versionDirections, versionId, canDrag, renamingId, moveDisabled, onOpen, onEdit, onDelete, onRename, onMove, onMoveState, onPin }: {
   label: string
-  versions: Version[]
+  released: boolean
+  actions?: ReactNode
   items: Version[]
   versionDirections: Map<number, Array<{ name: string, count: number }>>
   versionId: number
@@ -126,16 +133,16 @@ function SidebarVersionGroup({ label, versions, items, versionDirections, versio
     ),
   })
 
-  if (!versions.length) return null
+  if (released && !items.length && !canDrag) return null
+  const selected = selectedKey(versionId, items)
 
   return (
-    <section className="pb-1.5">
-      <h2 className="px-2 pb-1 text-xs text-muted-foreground">{label}</h2>
+    <SidebarSection label={`${label}版本`} actions={actions} active={selected[0]} collapsed={released}>
       <ListBox aria-label={label} items={items} selectionMode="single" selectionBehavior="replace"
-        selectedKeys={selectedKey(versionId, items)}
+        selectedKeys={selected}
         dragAndDropHooks={dragAndDropHooks} renderEmptyState={({ isDropTarget }) => (
           <p className={cn('min-h-8 px-2 py-2 text-xs text-muted', isDropTarget && 'text-foreground')}>
-            {canDrag && isDropTarget ? '拖到这里即可移入此分组' : canDrag ? '可以把版本拖到这里' : ''}
+            {canDrag && isDropTarget ? '拖到这里即可移入此分组' : `暂无${label}版本`}
           </p>
         )}
         className="workspace-list min-h-8 gap-0.5 border-0 bg-transparent p-0 shadow-none outline-none"
@@ -143,9 +150,15 @@ function SidebarVersionGroup({ label, versions, items, versionDirections, versio
         onAction={key => openVersion(key, renamingId, onOpen)}>
         {item => (
           <ListBox.Item id={item.id} textValue={item.name} className={cn(
-            'my-0.5 flex items-center rounded-lg px-2 py-1.5 text-sm font-normal text-muted outline-none transition-colors hover:text-foreground',
-            'selected:bg-default selected:font-medium selected:text-foreground data-[selected=true]:bg-default data-[selected=true]:font-medium data-[selected=true]:text-foreground',
+            styles.version,
+            'flex items-center rounded-lg px-2 text-sm font-normal transition-colors',
             'data-[dragging=true]:opacity-60 data-[pressed=true]:scale-100',
+          )} render={props => (
+            <ContextMenu>
+              <ContextMenuTrigger asChild disabled={renamingId === item.id}>
+                {'href' in props ? <a {...props} /> : <div {...props} />}
+              </ContextMenuTrigger>
+            </ContextMenu>
           )}>
             <SidebarVersionItem version={item} directions={versionDirections.get(item.id) ?? []} canDrag={canDrag} renaming={renamingId === item.id}
               onEdit={() => onEdit(item.id)} onDelete={trigger => onDelete(item, trigger)}
@@ -156,7 +169,7 @@ function SidebarVersionGroup({ label, versions, items, versionDirections, versio
           </ListBox.Item>
         )}
       </ListBox>
-    </section>
+    </SidebarSection>
   )
 }
 

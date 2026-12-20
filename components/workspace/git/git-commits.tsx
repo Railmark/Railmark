@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { GitOps, type GitCommit, type GitHistory } from '../../../lib/mygo-git'
 import { readableError } from '../../../lib/utils'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
+import { commitGraph } from './git-graph'
+import { GraphCells, GraphHeader, graphStyle, type GraphLabels } from './git-graph-row'
+import styles from './git-graph.module.scss'
 
 export interface GitCommitGroup {
   title: string
@@ -15,10 +18,11 @@ export interface GitCommitGroup {
   more?: boolean
 }
 
-export function CommitList({ directoryId, group, selectedHash, onSelect }: {
+export function CommitList({ directoryId, group, selectedHash, graph, onSelect }: {
   directoryId: number
   group: GitCommitGroup
   selectedHash?: string
+  graph?: GraphLabels
   onSelect: (commit: GitCommit, button: HTMLButtonElement, keyboard: boolean) => void
 }) {
   const { title, head, exclude = '', commits, empty = '暂无提交', error, more } = group
@@ -29,8 +33,10 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
   const list = useRef<HTMLUListElement>(null)
   const pageTrigger = useRef<HTMLButtonElement>(null)
   const focusIndex = useRef<number | null>(null)
-  const items = [...(commits ?? []), ...(older?.commits ?? [])]
+  const items = useMemo(() => [...(commits ?? []), ...(older?.commits ?? [])], [commits, older])
   const canLoad = Boolean(head && (older?.more ?? more))
+  const drawGraph = Boolean(graph)
+  const layout = useMemo(() => drawGraph ? commitGraph(items, canLoad) : null, [drawGraph, items, canLoad])
   const tabHash = items.some(commit => commit.fullHash === activeHash) ? activeHash : selectedHash ?? items[0]?.fullHash
 
   useLayoutEffect(() => {
@@ -57,14 +63,15 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
   }
 
   return (
-    <section aria-label={title} className="group/commits">
-      <h3 className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0"
-        title={title}>{title}</h3>
+    <section aria-label={title} className="group/commits" style={layout ? graphStyle(layout.width) : undefined}>
+      {graph ? <GraphHeader /> :
+        <h3 className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0"
+          title={title}>{title}</h3>}
       {error && <div className="p-2"><ErrorLine message={error} /></div>}
       {!commits ? (
         !error && <p role="status" className="p-2.5 text-xs text-muted-foreground">正在读取分支提交…</p>
       ) : items.length ? (
-        <ul ref={list} className="divide-y divide-border/70 px-1.5" onKeyDown={event => {
+        <ul ref={list} className={graph ? undefined : 'divide-y divide-border/70 px-1.5'} onKeyDown={event => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
           if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
           const buttons = [...event.currentTarget.querySelectorAll('button')]
@@ -75,7 +82,17 @@ export function CommitList({ directoryId, group, selectedHash, onSelect }: {
           event.preventDefault()
           buttons[next]?.focus()
         }}>
-          {items.map(commit => {
+          {layout && graph ? layout.rows.map(row => {
+            const commit = row.commit
+            const selected = selectedHash === commit.fullHash
+            return <li key={commit.fullHash}>
+              <button type="button" className={styles.row} aria-pressed={selected}
+                tabIndex={tabHash === commit.fullHash ? 0 : -1} onFocus={() => setActiveHash(commit.fullHash)}
+                onClick={event => onSelect(commit, event.currentTarget, event.detail === 0)}>
+                <GraphCells row={row} labels={graph} width={layout.width} selected={selected} />
+              </button>
+            </li>
+          }) : items.map(commit => {
             const selected = selectedHash === commit.fullHash
             return (
               <li key={commit.fullHash} className="py-0.5">

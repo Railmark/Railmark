@@ -1,12 +1,13 @@
 import { FieldError } from '@heroui/react/field-error'
 import { TextField } from '@heroui/react/textfield'
-import { PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
+import { Archive, Box, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Version } from '../../../lib/mygo'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { cn, readableError } from '../../../lib/utils'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '../../ui/context-menu'
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '../../ui/context-menu'
 import { Input } from '../../ui/input'
+import { dateLabel } from '../dashboard/dashboard-data'
 import { DirectionDots } from '../shared/direction-badge'
 
 export function SidebarVersionItem({ version, directions = [], canDrag, renaming, moveDisabled, onEdit, onDelete, onRename, onRenamed, onCancelRename, onPin, onMoveState }: {
@@ -25,27 +26,35 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
 }) {
   const trigger = useRef<HTMLDivElement>(null)
   const afterClose = useRef<(() => void) | null>(null)
+  const Icon = version.pinned ? Pin : version.state === 'released' ? Archive : Box
+  const late = version.state === 'open' && version.health === 'off_track'
+
+  const option = () => trigger.current?.closest<HTMLElement>('[role="option"]') ?? null
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <div ref={trigger} tabIndex={-1} className={cn(
-          'flex min-w-0 flex-1 items-center gap-1.5 outline-none',
-          canDrag && !renaming && 'cursor-grab',
-        )}>
-          {renaming ? (
-            <VersionNameEditor version={version} onSaved={onRenamed} onCancel={onCancelRename} />
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-xs tracking-tight" title={version.name}>{version.name}</span>
-          )}
-          {!renaming && directions.length > 0 && <DirectionDots directions={directions} />}
-          {version.pinned && !renaming && <Pin aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
-        </div>
-      </ContextMenuTrigger>
+    <>
+      <div ref={trigger} className={cn(
+        'flex min-w-0 flex-1 items-center gap-2 outline-none',
+        canDrag && !renaming && 'cursor-grab',
+      )}>
+        {renaming ? (
+          <VersionNameEditor version={version} onSaved={onRenamed} onCancel={onCancelRename} />
+        ) : (
+          <>
+            <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 truncate tracking-tight" title={version.name}>{version.name}</span>
+            {directions.length > 0 && <DirectionDots directions={directions} />}
+            {version.state === 'open' && (
+              <span className={cn('shrink-0 text-[11px] tabular-nums', late ? 'text-danger-soft-foreground' : 'text-muted')}
+                title={version.releaseDate || undefined}>{late ? '延期' : dateLabel(version.releaseDate)}</span>
+            )}
+          </>
+        )}
+      </div>
       <ContextMenuContent aria-label={`版本 ${version.name} 的操作`} className="text-sm data-[state=closed]:animate-none! motion-reduce:animate-none! [&_svg]:size-4"
         onCloseAutoFocus={event => {
           event.preventDefault()
-          trigger.current?.focus({ preventScroll: true })
+          option()?.focus({ preventScroll: true })
           const action = afterClose.current
           afterClose.current = null
           action?.()
@@ -67,11 +76,11 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
           <Pencil aria-hidden="true" className="size-4" />编辑版本
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem textValue="删除版本" variant="destructive" onSelect={() => { afterClose.current = () => onDelete(trigger.current) }}>
+        <ContextMenuItem textValue="删除版本" variant="destructive" onSelect={() => { afterClose.current = () => onDelete(option()) }}>
           <Trash2 aria-hidden="true" className="size-4" />删除版本
         </ContextMenuItem>
       </ContextMenuContent>
-    </ContextMenu>
+    </>
   )
 }
 

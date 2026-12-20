@@ -1,7 +1,7 @@
 'use client'
 
 import { Chip } from '@heroui/react/chip'
-import { ArrowRight, CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BatchPlanning } from './batch-planning'
 import { directions, filterRequirements } from './requirement-filters'
@@ -34,6 +34,7 @@ interface VersionProps {
   projects: Project[]
   newRequirementId: number
   onEdit?: () => void
+  onBackToMatrix?: () => void
   onCreate: (direction?: string, versionId?: number, squadId?: number) => void
   onOpen: (requirement: Requirement) => void
   onDirection?: (direction: string) => void
@@ -117,7 +118,11 @@ export function VersionView(props: VersionProps) {
             )}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {versionProjects.size > 0 && (
+            {props.onBackToMatrix ? (
+              <Button type="button" variant="outline" size="xs" onClick={props.onBackToMatrix}>
+                <ArrowLeft aria-hidden />返回版本矩阵
+              </Button>
+            ) : versionProjects.size > 0 && (
               <Button type="button" variant="outline" size="xs" onClick={openProjects}>
                 查看关联 {versionProjects.size} 项目
                 <ArrowRight aria-hidden="true" className="size-3" />

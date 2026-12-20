@@ -1,5 +1,6 @@
 'use client'
 
+import { AppearanceChoices } from './appearance-choices'
 import { ProfileSwitch } from './desktop-profiles'
 import { Chip } from '@heroui/react/chip'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
@@ -37,8 +38,8 @@ const THEME_OPTIONS: ThemeOption[] = [
 function ThemePreviewThumb({ theme }: { theme: ThemeDefinition }) {
   const { canvas, surface, accent } = theme.swatches
   return (
-    <div aria-hidden="true" className="flex h-[4.5rem] w-full gap-2 overflow-hidden rounded-lg border border-border p-2"
-      style={{ backgroundColor: canvas, color: accent }}>
+    <div aria-hidden="true" className="flex h-14 w-full gap-2 overflow-hidden rounded-lg border border-border p-2"
+      style={{ backgroundColor: canvas, color: `var(--rm-accent-${theme.polarity}, ${accent})` }}>
       <span className="flex w-1/5 flex-col gap-1 pt-1">
         <span className="h-1.5 rounded-xs bg-current opacity-40" />
         <span className="h-1.5 w-4/5 rounded-xs bg-current opacity-20" />
@@ -127,7 +128,9 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
         选择后立即生效，下次打开工作区时沿用。
       </p>
 
-      <div role="radiogroup" aria-label="外观模式选择" className="grid grid-cols-1 gap-3 @min-[25rem]:grid-cols-2 @min-[52rem]:grid-cols-4">
+      <AppearanceChoices onError={onError} />
+      <div role="radiogroup" aria-label="外观模式选择" className="grid grid-cols-2 gap-2 @min-[29rem]:grid-cols-3">
+        <h3 className="col-span-full text-sm font-semibold">基础主题</h3>
         {THEME_OPTIONS.map(option => {
           const selected = current === option.id
           const ModeIcon = !option.theme ? Monitor : option.theme.polarity === 'light' ? Sun : Moon
@@ -138,13 +141,14 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
               role="radio"
               aria-checked={selected}
               disabled={savingMode !== null}
+              title={option.subtitle}
               onClick={() => void selectMode(option)}
               className={cn('group min-w-0 rounded-xl text-start', !option.theme && 'col-span-full')}
             >
               <Card
                 variant="default"
                 className={cn(
-                  'h-full gap-2.5 rounded-xl border p-3 shadow-none transition-[border-color,background-color] duration-150',
+                  'h-full gap-2 rounded-xl border p-2.5 shadow-none transition-[border-color,background-color] duration-150',
                   !option.theme && 'flex-row items-center',
                   selected ? 'border-focus bg-surface' : 'border-border bg-surface hover:border-[var(--border-hover)] hover:bg-[var(--surface-card-hover)]',
                 )}
@@ -155,14 +159,13 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
                     <ModeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                     <span className="truncate">{option.title}</span>
                   </span>
-                  {!option.theme && <span className="flex-1 text-xs text-muted">{option.subtitle}</span>}
+                  {!option.theme && <span className="hidden flex-1 text-xs text-muted @min-[27rem]:inline">{option.subtitle}</span>}
                   {selected && (
                     <span className="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
                       <Check aria-hidden="true" className="size-2.5" />
                     </span>
                   )}
                 </div>
-                {option.theme && <p className="text-xs leading-relaxed text-muted">{option.subtitle}</p>}
               </Card>
             </button>
           )

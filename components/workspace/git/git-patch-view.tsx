@@ -1,9 +1,14 @@
-import { type CSSProperties, useMemo } from 'react'
-import { Diff, Hunk, parseDiff } from 'react-diff-view'
+import { type CSSProperties, useEffect, useMemo } from 'react'
+import { Decoration, Diff, Hunk, parseDiff } from 'react-diff-view'
 import 'react-diff-view/style/index.css'
 import styles from './git-patch.module.scss'
+import type { GitLineCount } from './git-commit-files'
 
-export default function GitPatchView({ patch }: { patch: string }) {
+export default function GitPatchView({ patch, showContext, onCount }: {
+  patch: string
+  showContext?: boolean
+  onCount?: (count: GitLineCount) => void
+}) {
   const files = useMemo(() => {
     try {
       return parseDiff(patch)
@@ -12,6 +17,17 @@ export default function GitPatchView({ patch }: { patch: string }) {
     }
   }, [patch])
   const file = files[0]
+  useEffect(() => {
+    if (!onCount || files.length !== 1 || file.isBinary || !file.hunks.length) return
+    const count = { added: 0, deleted: 0 }
+    for (const hunk of file.hunks) {
+      for (const change of hunk.changes) {
+        if (change.type === 'insert') count.added++
+        else if (change.type === 'delete') count.deleted++
+      }
+    }
+    onCount(count)
+  }, [onCount, files, file])
 
   if (file?.isBinary || /^Binary files .* differ$/m.test(patch)) {
     return <p className="p-2 text-muted-foreground">二进制文件已改动</p>
@@ -27,7 +43,15 @@ export default function GitPatchView({ patch }: { patch: string }) {
   return (
     <div className={styles.patch} style={{ '--git-diff-gutter-digits': gutterDigits } as CSSProperties}>
       <Diff viewType="unified" diffType={file.type} hunks={file.hunks}>
-        {hunks => hunks.map(hunk => <Hunk key={hunk.content} hunk={hunk} />)}
+        {hunks => hunks.flatMap(hunk => {
+          const changes = <Hunk key={hunk.content} hunk={hunk} />
+          return showContext ? [
+            <Decoration key={'context-' + hunk.content}>
+              <code className={styles.context} title={hunk.content}>{hunk.content}</code>
+            </Decoration>,
+            changes,
+          ] : [changes]
+        })}
       </Diff>
     </div>
   )

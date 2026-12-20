@@ -1,0 +1,20 @@
+.workspace {
+  width: 100%;
+  min-width: 0;
+  height: max(30rem, calc(100dvh - 9rem));
+  container: project-git / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--workspace-radius);
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  --git-highlight: light-dark(var(--accent-hover), var(--accent-soft-foreground));
+  --git-selected: var(--workbench-selected, color-mix(in oklab, var(--accent) 18%, var(--surface)));
+}
+
+.workspace [aria-label='改动文件'] {
+  [aria-pressed=true] { background-color: var(--git-selected); }
+  button { height: 2.125rem; border-radius: var(--rm-radius-md); }
+  [data-slot='select-value'] { font-size: 0.75rem; }
+}

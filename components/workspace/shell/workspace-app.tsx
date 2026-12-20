@@ -14,6 +14,7 @@ import type { ProjectEditorInput } from '../../editors/project-editor'
 import { ScrollArea } from '../../ui/scroll-area'
 import { SidebarInset } from '../../ui/sidebar'
 import { SidebarProvider } from '../../ui/sidebar-provider'
+import { useProjectSession } from '../project/use-project-session'
 import type { PoolActions } from '../pool/requirement-pool'
 import { Sidebar } from '../sidebar/sidebar'
 import { InviteClaimDialog } from '../team/invite-claim-dialog'
@@ -62,14 +63,14 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const git = useMemo(() => resolveGitRequest(data, gitRequest), [data, gitRequest])
   const version = data?.versions.find(item => item.id === versionId)
   const requirement = data?.requirements.find(item => item.id === requirementId)
-  const project = data?.projects.find(item => item.id === projectId)
   const projectView = view === 'projects' || view === 'project'
+  const projects = useProjectSession(projectView || view === 'requirement' ? data : null)
   const directionView = view === 'direction'
   const teamView = view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
   const { viewport, detailNavigation, showDashboard, showDirection, showVersion, showRequirement,
-    showProjects, showProject, showTeam, back, backLabel, fromPool } =
-    useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data })
+    showProjects, showProject, showMatrixBoard, showTeam, back, backLabel, fromPool, fromProjects } =
+    useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
   useEffect(() => {
     if (ready) void reload().catch(() => {})
@@ -141,10 +142,20 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     setDirectionEditor({ open: true, editing: summary })
   }
 
-  const poolArea = inPool || (view === 'requirement' && (fromPool || !versionId))
-  const breadcrumb = poolArea ? '需求池' : teamView ? '组织与 Bot' : projectView ? '本地项目' : directionView ? '业务线' : '版本工作台'
-  const context = poolArea ? undefined : projectView
-    ? (view === 'project' ? project?.name : undefined)
+  const projectArea = projectView || (view === 'requirement' && fromProjects)
+  const poolArea = inPool || (view === 'requirement' && !projectArea && (fromPool || !versionId))
+  const breadcrumb = poolArea ? '需求池' : teamView ? '组织与 Bot' : projectArea ? '本地项目' : directionView ? '业务线' : '版本工作台'
+  function goHome() {
+    if (settingsOpen) settings.close(false)
+    else if ((poolArea && fromPool) || (projectArea && !projectView)) back()
+    else if (poolArea) showVersion(0)
+    else if (teamView) showTeam('team-squads')
+    else if (projectView) showProjects()
+    else showDashboard()
+  }
+
+  const context = poolArea ? undefined : projectArea
+    ? (view === 'project' ? projects.project?.name : undefined)
     : teamView
       ? (view === 'team-squads' ? '小团队' : view === 'team-members' ? '成员' : view === 'team-bots' ? 'Bot 机器' : '编排流')
       : directionView
@@ -159,7 +170,10 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           requirements={data?.requirements ?? []}
           versionId={poolArea ? 0 : versionId}
           activeDirection={activeDirection}
-          view={settingsOpen ? undefined : poolArea ? 'version' : view}
+          view={settingsOpen ? undefined : poolArea ? 'version' : projectArea ? 'projects' : view}
+          selectedProjectId={projectArea ? (projects.project?.id ?? 0) : undefined}
+          onSearch={() => setSearching(true)}
+          onProject={id => showWorkspace(() => showProject(id))}
           onDashboard={() => showWorkspace(showDashboard)}
           onDirection={dir => showWorkspace(() => showDirection(dir))}
           onNewDirection={() => setDirectionEditor({ open: true })}
@@ -170,13 +184,13 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           onTeamSection={section => showWorkspace(() => showTeam(section))}
         />
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
-          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || inPool) && !settingsOpen}>
+          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || inPool || projectArea) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={breadcrumb}
               context={settingsOpen ? '工作区设置' : context}
               details={!settingsOpen && view === 'requirement'}
-              onHome={settingsOpen ? () => settings.close(false) : poolArea ? (fromPool ? back : () => showVersion(0)) : (teamView ? () => showTeam('team-squads') : projectView ? showProjects : showDashboard)}
+              onHome={goHome}
               onContext={settingsOpen ? undefined : (view === 'requirement' ? () => showVersion(versionId) : undefined)}
               onSearch={() => setSearching(true)}
               loaded={!!data}
@@ -196,13 +210,13 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': view === 'dashboard' || inPool ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                style: { '--scroll-shadow-size': view === 'dashboard' || inPool || projectArea ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
                   data={data} error={teamError || error} actionError={actionError} view={view} activeDirection={activeDirection}
-                  version={version} versionId={versionId} requirement={requirement} project={project}
-                  newRequirementId={newRequirementId} git={git} picking={picking}
+                  version={version} versionId={versionId} requirement={requirement} projects={projects} fromProjects={fromProjects}
+                  newRequirementId={newRequirementId} picking={picking}
                   detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
                   onReload={() => teamError ? void useTeamStore.getState().bootstrap() : reloadThen()} onChanged={() => reloadThen()}
                   onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
@@ -210,7 +224,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                   onCreateDirection={() => setDirectionEditor({ open: true })}
                   onEditDirection={openEditDirection}
                   onShowDirection={showDirection}
-                  onShowVersion={showVersion} onShowRequirement={showRequirement}
+                  onShowVersion={showVersion} onMatrixBoard={showMatrixBoard} onShowRequirement={showRequirement}
                   onShowProjects={showProjects} onShowProject={showProject}
                   onPickProject={target => void pickProject(target)}
                   onEditProject={target => editProject({ kind: 'rename', project: target })}
@@ -243,11 +257,20 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
         onCloseProjectEditor={() => editProject(undefined)}
         onSavedProject={id => {
           editProject(undefined)
-          reloadThen(() => { if (id) showProject(id); else showProjects() })
+          if (projectView && id && projects.project?.id === id) {
+            projects.retainSaved(id)
+            reloadThen()
+            return
+          }
+          reloadThen(() => {
+            if (id) showProject(id)
+            else showProjects()
+          })
         }}
         onCloseSearch={() => setSearching(false)}
         onShowDirection={name => showWorkspace(() => showDirection(name))}
-        onShowRequirement={showRequirement} onShowProject={showProject}
+        onShowRequirement={item => showWorkspace(() => showRequirement(item))}
+        onShowProject={id => showWorkspace(() => showProject(id))}
         onShowDashboard={() => showWorkspace(showDashboard)}
         onShowProjects={() => showWorkspace(showProjects)}
       />

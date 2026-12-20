@@ -1,27 +1,31 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { ListTodo, FolderGit2, LayoutDashboard, Plus } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ListTodo, LayoutDashboard, Plus, Search } from 'lucide-react'
+import { useSidebarLayout } from '../../../lib/appearance-options'
 import type { Requirement, Version } from '../../../lib/mygo'
 import type { TeamView, View } from '../../../lib/types'
 import { readableError } from '../../../lib/utils'
-import { isVersionSortMode } from '../../../lib/version-order'
-import type { VersionSortMode } from '../../../lib/version-order'
+import { isVersionSortMode, versionsInState } from '../../../lib/version-order'
 import { useWorkspace } from '../../../lib/workspace-store'
+import { Button } from '../../ui/button'
 import { Sidebar as UISidebar, SidebarTrigger } from '../../ui/sidebar'
 import {
-  SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupActions, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator,
+  SidebarContent, SidebarFooter, SidebarGroupAction, SidebarHeader, SidebarMenu, SidebarMenuButton,
+  SidebarMenuItem, SidebarSeparator,
 } from '../../ui/sidebar-items'
 import { useSidebar } from '../../ui/sidebar-provider'
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
 import { DeleteVersionDialog } from '../version/delete-version-dialog'
 import { TeamSwitcher } from '../team/team-switcher'
 import { SidebarDirections } from './sidebar-directions'
+import { ActivityHeatmap, useSidebarActivity, VersionProgress, WorkspaceIdentity } from './sidebar-insights'
+import { QuickProjects, SidebarProjects } from './sidebar-projects'
 import { SidebarTeamMenu } from './sidebar-team-menu'
 import { SidebarVersionList } from './sidebar-version-list'
 import { SidebarVersionSort } from './sidebar-version-sort'
-import sidebarStyles from './sidebar.module.scss'
+import styles from './sidebar.module.scss'
+import motion from './sidebar-motion.module.scss'
 
 interface SidebarProps {
   versions: Version[]
@@ -29,6 +33,7 @@ interface SidebarProps {
   versionId: number
   activeDirection?: string
   view?: View
+  selectedProjectId?: number
   onDashboard: () => void
   onDirection: (direction: string) => void
   onNewDirection: () => void
@@ -36,126 +41,131 @@ interface SidebarProps {
   onNewVersion: () => void
   onEditVersion: (id: number) => void
   onProjects: () => void
+  onProject?: (id: number) => void
+  onSearch?: () => void
   onTeamSection: (section: TeamView) => void
 }
 
 export function Sidebar({
-  versions, requirements = [], versionId, activeDirection = '', view,
-  onDashboard, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects, onTeamSection,
+  versions, requirements = [], versionId, activeDirection = '', view, selectedProjectId,
+  onDashboard, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
+  onProject, onSearch, onTeamSection,
 }: SidebarProps) {
-  const { isMobile, setOpenMobile } = useSidebar()
+  const layout = useSidebarLayout()
+  const previousLayout = useRef(layout)
+  const content = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (previousLayout.current !== layout && content.current) content.current.dataset.switched = 'true'
+    previousLayout.current = layout
+  }, [layout])
+  const { setOpenMobile } = useSidebar()
   const dashboard = useRef<HTMLButtonElement>(null)
-  const collapseByKey = useRef(false)
   const [deletion, setDeletion] = useState<{ version: Version, trigger: HTMLElement | null }>()
   const sortMode = useWorkspace(state => {
     const value = state.data?.versionSortMode ?? 'custom'
     return isVersionSortMode(value) ? value : 'custom'
   })
+  const projects = useWorkspace(state => state.data?.projects) ?? []
+  const projectId = useWorkspace(state => state.projectId)
   const setVersionSortMode = useWorkspace(state => state.setVersionSortMode)
   const [sortError, setSortError] = useState('')
-  const versionView = view === 'version' || view === 'requirement'
-  const workspaceActive = view === 'dashboard'
+  const activeVersion = view === 'version' || view === 'requirement' ? versionId : 0
+  const poolActive = view === 'version' && !versionId
   const projectsActive = view === 'projects' || view === 'project'
+  const primary = view === 'dashboard' ? 'dashboard' : poolActive ? 'pool' : projectsActive ? 'projects' : undefined
+  const current = projectsActive ? selectedProjectId ?? (view === 'project' ? projectId : 0) : 0
+  const openVersions = versionsInState(versions, 'open', sortMode)
+  const pending = requirements.filter(item => !item.parentId && item.state !== 'done' && item.state !== 'canceled').length
+  const activity = useSidebarActivity(layout === 'pulse', requirements)
+  const context = activeVersion ? 'versions' : view === 'direction' ? 'directions' : 'projects'
+  const [tab, setTab] = useState<string>(context)
+  useEffect(() => {
+    setTab(context)
+  }, [layout, context, activeVersion, current, activeDirection])
 
-  function openVersion(id: number): void {
+  function navigate(action: () => void) {
     setOpenMobile(false)
-    onVersion(id)
+    action()
   }
+
+  const openVersion = (id: number) => navigate(() => onVersion(id))
+  const openProjects = () => navigate(onProjects)
+  const projectLinks = { projects, current, onProjects: openProjects, onOpen: (id: number) => navigate(() => onProject ? onProject(id) : onProjects()) }
+  const directions = (
+    <SidebarDirections requirements={requirements} activeDirection={activeDirection} directionActive={view === 'direction'}
+      collapsed={layout === 'atrium'} activity={activity?.pending} onSelect={onDirection} onNewDirection={onNewDirection} />
+  )
+  const versionList = (archiveOnly = false) => (
+    <>
+      {sortError && !archiveOnly && <p role="alert" className="px-2 py-1 text-xs text-danger">{sortError}</p>}
+      <SidebarVersionList versions={versions} requirements={requirements} versionId={activeVersion} mode={sortMode}
+        archiveOnly={archiveOnly} onOpen={openVersion} onEdit={id => navigate(() => onEditVersion(id))}
+        onDelete={(version, trigger) => setDeletion({ version, trigger })}
+        actions={<>
+          {versions.length > 0 && (
+            <SidebarVersionSort mode={sortMode} onChange={async mode => {
+              setSortError('')
+              try {
+                await setVersionSortMode(mode)
+              } catch (error) {
+                setSortError(readableError(error))
+              }
+            }} />
+          )}
+          <SidebarGroupAction title="新建版本" aria-label="新建版本" onClick={() => navigate(onNewVersion)}>
+            <Plus />
+          </SidebarGroupAction>
+        </>} />
+    </>
+  )
 
   return (
     <>
-      <UISidebar variant="inset" collapsible="offcanvas" aria-label="工作区导航" className={`${sidebarStyles.sidebarChrome} absolute h-full`}>
-        <SidebarHeader className="shrink-0 gap-1.5 px-2.5 pt-0 pb-2">
-          {!isMobile ? (
-            <div className={sidebarStyles.sidebarTitlebar}>
-              <span className={sidebarStyles.sidebarBrand}>Railmark</span>
-              <SidebarTrigger
-                id="sidebar-collapse-trigger"
-                aria-label="收起侧栏"
-                onKeyDown={event => {
-                  if (event.key === 'Enter' || event.key === ' ') collapseByKey.current = true
-                }}
-                onClick={event => {
-                  if (collapseByKey.current) {
-                    collapseByKey.current = false
-                    requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.focus({ preventScroll: true }))
-                  } else {
-                    event.currentTarget.blur()
-                    requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.blur())
-                  }
-                }}
-                className={sidebarStyles.sidebarCollapseBtn}
-              />
-            </div>
-          ) : (
-            <div className="flex h-11 items-center px-1 font-semibold tracking-tight select-none">Railmark</div>
-          )}
-          <SidebarGroup className="p-0">
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
-                <SidebarMenuItem>
-                  <SidebarMenuButton ref={dashboard} isActive={workspaceActive} tooltip="版本工作台" aria-current={view === 'dashboard' ? 'page' : undefined}
-                    onClick={() => { setOpenMobile(false); onDashboard() }}>
-                    <LayoutDashboard /><span>版本工作台</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton isActive={view === 'version' && !versionId} tooltip="需求池" onClick={() => openVersion(0)}>
-                    <ListTodo /><span>需求池</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton isActive={projectsActive} tooltip="本地项目" aria-current={projectsActive ? 'page' : undefined}
-                    onClick={() => { setOpenMobile(false); onProjects() }}>
-                    <FolderGit2 /><span>本地项目</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarTeamMenu view={view} onSelect={section => { setOpenMobile(false); onTeamSection(section) }} />
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarHeader>
-        <SidebarSeparator />
-        <SidebarContent className={view === 'dashboard' ? 'gap-1 overscroll-none' : 'overscroll-none'}>
-          <SidebarDirections
-            requirements={requirements}
-            activeDirection={activeDirection}
-            directionActive={view === 'direction'}
-            onSelect={onDirection}
-            onNewDirection={onNewDirection}
-          />
-          <SidebarSeparator />
-          <SidebarGroup>
-            <SidebarGroupLabel className="font-medium">版本</SidebarGroupLabel>
-            <SidebarGroupActions>
-              {versions.length > 0 && (
-                <SidebarVersionSort mode={sortMode} onChange={async mode => {
-                  setSortError('')
-                  try {
-                    await setVersionSortMode(mode)
-                  } catch (error) {
-                    setSortError(readableError(error))
-                  }
-                }} />
-              )}
-              <SidebarGroupAction title="新建版本" aria-label="新建版本"
-                onClick={() => { setOpenMobile(false); onNewVersion() }}>
-                <Plus />
-              </SidebarGroupAction>
-            </SidebarGroupActions>
-            <SidebarGroupContent>
-              {sortError && <p role="alert" className="px-2 py-1 text-xs text-danger">{sortError}</p>}
-              {!versions.length && (
-                <p className="px-2 py-2 text-xs text-muted">暂无版本，点右侧 + 新建</p>
-              )}
-              {!!versions.length && (
-                <SidebarVersionList versions={versions} requirements={requirements} versionId={versionView ? versionId : 0} mode={sortMode}
-                  onOpen={openVersion}
-                  onEdit={id => { setOpenMobile(false); onEditVersion(id) }}
-                  onDelete={(version, trigger) => setDeletion({ version, trigger })} />
-              )}
-            </SidebarGroupContent>
-          </SidebarGroup>
+      <UISidebar variant="inset" collapsible="offcanvas" aria-label="工作区导航" className={`${styles.sidebarChrome} absolute h-full`}>
+        <SidebarBrand onSearch={onSearch && (() => navigate(onSearch))} />
+        <SidebarContent key={layout} ref={content} className={`${styles.content} ${motion.content}`} data-layout={layout}>
+          {activity && <ActivityHeatmap activity={activity} />}
+          {layout === 'atrium' && <WorkspaceIdentity count={projects.length} />}
+          <nav aria-label="工作区" className={motion.primary} data-current={primary}>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton ref={dashboard} data-primary isActive={view === 'dashboard'} aria-label="版本工作台"
+                  aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
+                  <LayoutDashboard /><span>版本工作台</span>
+                  <span className={styles.counter} title="进行中版本">{openVersions.length}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton data-primary isActive={poolActive} aria-label="需求池" aria-current={poolActive ? 'page' : undefined}
+                  onClick={() => openVersion(0)}>
+                  <ListTodo /><span>需求池</span>
+                  <span className={styles.counter} title="未完成主需求">{pending}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarProjects {...projectLinks} active={projectsActive} tree={layout === 'atrium' && !!onProject} />
+              <SidebarTeamMenu view={view} onSelect={section => navigate(() => onTeamSection(section))} />
+            </SidebarMenu>
+          </nav>
+          {layout === 'pulse' && directions}
+          {layout === 'accord' ? (
+            <>
+              <VersionProgress version={openVersions[0]} requirements={requirements} onOpen={openVersion} onCreate={() => navigate(onNewVersion)} />
+              <Tabs value={tab} onValueChange={setTab} className={styles.shortcuts}>
+                <TabsList className="w-full" aria-label="快捷入口">
+                  <TabsTrigger value="projects">常用项目</TabsTrigger>
+                  <TabsTrigger value="versions">版本</TabsTrigger>
+                  <TabsTrigger value="directions">业务线</TabsTrigger>
+                </TabsList>
+                <TabsContent value="projects">
+                  <QuickProjects {...projectLinks} requirements={requirements} />
+                </TabsContent>
+                <TabsContent value="versions">{versionList()}</TabsContent>
+                <TabsContent value="directions">{directions}</TabsContent>
+              </Tabs>
+              {tab !== 'versions' && versions.some(version => version.state === 'released') && versionList(true)}
+            </>
+          ) : versionList()}
+          {layout === 'atrium' && directions}
         </SidebarContent>
         <SidebarSeparator />
         <SidebarFooter className="px-2 py-2">
@@ -170,5 +180,43 @@ export function Sidebar({
           }} />
       )}
     </>
+  )
+}
+
+function SidebarBrand({ onSearch }: { onSearch?: () => void }) {
+  const { isMobile } = useSidebar()
+  const collapseByKey = useRef(false)
+  return (
+    <SidebarHeader className="shrink-0 px-2.5 py-0">
+      <div className={styles.sidebarTitlebar} data-mobile={isMobile}>
+        <span className={styles.sidebarBrand}>
+          <svg width="26" height="26" viewBox="4 4 24 24" fill="none" aria-hidden="true">
+            <path d="M9 23V9h7.2a5.2 5.2 0 0 1 0 10.4H12.4M16 19.4 22 23" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="24" cy="9" r="2.4" fill="var(--accent-soft-foreground)" />
+          </svg>
+          <span>Railmark</span>
+        </span>
+        {onSearch && <Button type="button" size="icon-sm" variant="ghost" className={styles.sidebarSearch}
+          title="搜索工作区" onClick={onSearch}><Search /></Button>}
+        {!isMobile && (
+          <SidebarTrigger
+            id="sidebar-collapse-trigger"
+            aria-label="收起侧栏"
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') collapseByKey.current = true
+            }}
+            onClick={event => {
+              if (collapseByKey.current) {
+                collapseByKey.current = false
+                requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.focus({ preventScroll: true }))
+              } else {
+                event.currentTarget.blur()
+                requestAnimationFrame(() => document.getElementById('sidebar-expand-trigger')?.blur())
+              }
+            }}
+          />
+        )}
+      </div>
+    </SidebarHeader>
   )
 }

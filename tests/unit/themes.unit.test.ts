@@ -80,8 +80,16 @@ describe('Base theme collection & preference resolution', () => {
   })
 
   it('registers the light and dark palette pairs', () => {
-    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual(['github-light', 'mist-light', 'linear-dark', 'mist-dark'])
+    expect(THEME_COLLECTION.map(theme => theme.id)).toEqual([
+      'github-light', 'mist-light', 'paper-light', 'linear-dark', 'mist-dark', 'ink-dark',
+    ])
     expect(THEME_COLLECTION.every(theme => Boolean(theme.swatches.canvas && theme.swatches.accent))).toBe(true)
+  })
+
+  it('remembers the paper and ink pair independently in system mode', () => {
+    saveThemePreference({ mode: 'system', lightThemeId: 'paper-light', darkThemeId: 'ink-dark' })
+    expect(resolveActiveTheme(readThemePreference(), false).id).toBe('paper-light')
+    expect(resolveActiveTheme(readThemePreference(), true).id).toBe('ink-dark')
   })
 
   it('resolves active theme across system, explicit polarity, and legacy/unknown fallback IDs', () => {

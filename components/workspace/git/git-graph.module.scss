@@ -1,0 +1,87 @@
+.header, .row {
+  display: grid;
+  grid-template-columns: var(--graph-width) minmax(0, 1fr) minmax(9rem, 22%) minmax(5rem, 9.5%) 8.25rem 4.75rem;
+  align-items: center;
+  padding-inline: 1rem;
+  text-align: start;
+  width: 100%;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  > * { min-width: 0; }
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  background: var(--surface-canvas);
+  z-index: 1;
+  height: 1.8125rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.row {
+  height: 2.25rem;
+  cursor: pointer;
+  background-color: transparent;
+  scroll-margin-top: 1.8125rem;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); }
+  &[aria-pressed=true] {
+    background: var(--git-selected);
+    > code { color: var(--git-highlight); }
+  }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+
+.subject {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--foreground);
+  padding-inline-end: 0.75rem;
+  font-weight: 500;
+}
+
+.ref, .author {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline-end: 0.625rem;
+  > svg { flex: none; }
+}
+
+.graph { height: 100%; max-width: 100%; }
+.author { color: var(--foreground); }
+.initial {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.6875rem;
+  border-radius: 50%;
+  background-color: var(--git-selected);
+  color: var(--git-highlight);
+}
+
+@container project-git (width < 52rem) {
+  .header, .row { grid-template-columns: var(--graph-width) minmax(0, 1fr) 6rem 7.75rem 4.5rem; }
+  .ref { display: none; }
+}
+
+@container project-git (width < 40rem) {
+  .header, .row { grid-template-columns: min(var(--graph-width), 18%) minmax(0, 1fr) 5rem 4.25rem; padding-inline: 0.5rem; }
+  .date { display: none; }
+}
+
+@container project-git (width < 28rem) {
+  .header, .row { grid-template-columns: min(var(--graph-width), 18%) minmax(0, 1fr) 4rem; }
+  .author { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row { transition: none; }
+}

@@ -42,7 +42,8 @@ function nextReturn(entry: ReturnEntry | undefined, data: Workspace | null): Ret
   return entry
 }
 
-export function useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data }: {
+export function useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject }: {
+  enterProject: (id?: number) => void
   view: View
   activeDirection: string
   versionId: number
@@ -84,7 +85,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     if (latest.view === 'requirement' && item.id === latest.requirementId) return
     navigate(() => {
       const activeView = latestRef.current.view
-      const trigger = activeView === 'project' ? `project-requirement-${item.id}`
+      const trigger = (activeView === 'project' || activeView === 'projects') ? `project-requirement-${item.id}`
         : activeView === 'version' ? `requirement-link-${sourceGit?.requirementId ?? item.id}`
         : activeView === 'dashboard' ? document.activeElement?.id || undefined
         : activeView === 'requirement' ? 'requirement-detail-title' : undefined
@@ -95,13 +96,18 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
 
   function showProject(id: number, triggerId?: string, sourceGit?: GitRequest): void {
     const latest = latestRef.current
-    if (latest.view === 'project' && id === latest.projectId) return
+    if (latest.view === 'project' && id === latest.projectId) {
+      enterProject(id)
+      return
+    }
     navigate(() => {
       const activeView = latestRef.current.view
       const trigger = triggerId ?? (activeView === 'projects' ? `project-link-${id}`
         : sourceGit && activeView === 'version' ? `requirement-link-${sourceGit.requirementId}`
         : sourceGit && activeView === 'requirement' ? 'requirement-detail-title' : undefined)
-      recordVisit({ view: 'project', id }, trigger, sourceGit)
+      enterProject(id)
+      if (activeView === 'project') setRoute({ destination: 'project:' + id, entry: latestRef.current.entry })
+      else recordVisit({ view: 'project', id }, trigger, sourceGit)
       useWorkspace.getState().openProject(id)
     })
   }
@@ -110,6 +116,15 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     navigate(() => {
       setRoute(undefined)
       useWorkspace.getState().openDirection(name)
+    })
+  }
+
+  function showMatrixBoard(id: number): void {
+    navigate(() => {
+      const { filters, setFilters } = useVersionLists.getState()
+      setFilters(id, { ...(filters[id] ?? emptyVersionFilters), viewMode: 'board' })
+      recordVisit({ view: 'version', id }, 'matrix-version-link')
+      useWorkspace.getState().openVersion(id)
     })
   }
 
@@ -130,7 +145,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       setRoute(undefined)
       const { openDashboard, openProjects, openTeam } = useWorkspace.getState()
       if (view === 'dashboard') openDashboard()
-      else if (view === 'projects') openProjects()
+      else if (view === 'projects') { enterProject(); openProjects() }
       else openTeam(view)
     })
   }
@@ -199,8 +214,9 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       : view === 'project' && !target ? '返回本地项目' : '返回版本'
 
   return {
+    fromProjects: target?.view === 'project' || target?.view === 'projects',
     fromPool: target?.view === 'version' && !target.id,
-    viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, back, backLabel,
+    viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
     showTeam: (section?: TeamView) => showRoot(section ?? useWorkspace.getState().lastTeamView),
