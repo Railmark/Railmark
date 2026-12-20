@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { format } from 'date-fns'
 import { Plus } from 'lucide-react'
@@ -32,14 +33,14 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
     if (req && canMove(req) && req.state !== state)
       void run(() => useWorkspace.getState().moveRequirementState(req.id, state, req.sortOrder))
   }
-  return <section className={styles.scene} aria-label="状态看板">
+  return <section className={styles.scene} aria-label={t('状态看板')}>
     <header className={styles.head}>
-      <h2>{state === 'open' ? '未完成' : '主需求'} {rows.length}</h2>
-      <span className="border-s border-separator ps-3">待排期 {pending}</span><span>已入版 {rows.length - pending}</span>
+      <h2>{state === 'open' ? t('未完成') : t('主需求')} {rows.length}</h2>
+      <span className="border-s border-separator ps-3">{t('待排期')} {pending}</span><span>{t('已入版')} {rows.length - pending}</span>
       <div className="ms-auto flex items-center gap-3">
         {['open', 'all'].includes(state) && <Checkbox isSelected={state === 'all'} onChange={v => onState(v ? 'all' : 'open')}>
           <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-            <span className="text-xs text-muted">显示已完成和已取消</span></Checkbox.Content>
+            <span className="text-xs text-muted">{t('显示已完成和已取消')}</span></Checkbox.Content>
         </Checkbox>}
         <PoolSort byDate={byDate} onSort={onSort} />
       </div>
@@ -54,7 +55,7 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
           onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setTarget('') }}
           onDrop={e => { e.preventDefault(); drop(col.id) }}>
           <h3><StateGlyph state={col.id} />{col.label}<span>{items.length}</span>
-            {onCreate && <Button className="ms-auto" size="icon-xs" variant="ghost" title={`在${col.label}新建需求`}
+            {onCreate && <Button className="ms-auto" size="icon-xs" variant="ghost" title={t('在{0}新建需求', col.label)}
               onClick={() => onCreate(col.id)}><Plus aria-hidden /></Button>}
           </h3>
           <div className={styles.stack}>
@@ -64,8 +65,8 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
               onDragEnd={() => { drag(undefined); setTarget('') }}>
               <Ticket item={r} version={versions.get(r.versionId)} compact today={today} />
             </button>)}
-            {items.length > limit && <Button variant="ghost" size="xs" onClick={() => setLimits({ ...limits, [col.id]: limit + 40 })}>显示更多</Button>}
-            {!items.length && <p className="p-4 text-center text-muted">暂无需求</p>}
+            {items.length > limit && <Button variant="ghost" size="xs" onClick={() => setLimits({ ...limits, [col.id]: limit + 40 })}>{t('显示更多')}</Button>}
+            {!items.length && <p className="p-4 text-center text-muted">{t('暂无需求')}</p>}
           </div>
         </section>
       })}

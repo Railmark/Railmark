@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import type { ReactNode } from 'react'
 import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { ArrowLeft, FileText, Pencil, Terminal } from 'lucide-react'
@@ -65,10 +66,10 @@ export function RequirementDetailHeader({
           <div className="flex flex-wrap items-center gap-1">
             {isLocalGitAvailable() && requirement.projects.length > 0 && <>
             <Button type="button" size="xs" variant="outline" onClick={onSummarize}>
-              <FileText aria-hidden="true" />提测/MR 摘要
+              <FileText aria-hidden="true" />{t('提测/MR 摘要')}
             </Button>
             <Button type="button" size="xs" variant="outline" onClick={onAutomate}>
-              <Terminal aria-hidden="true" />CLI 自动化
+              <Terminal aria-hidden="true" />{t('CLI 自动化')}
             </Button>
             <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
             </>}
@@ -82,7 +83,7 @@ export function RequirementDetailHeader({
         {editing || released ? requirement.title : (
           <button id="edit-request-title" type="button"
             className={`${styles.titleTrigger} inline-flex max-w-full items-center gap-2 rounded-md text-start outline-none hover:text-foreground/85 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-0`}
-            aria-label={`编辑需求标题「${requirement.title}」`} title="编辑需求标题" onClick={() => onBeginEdit('request-title')}>
+            aria-label={t('编辑需求标题「{0}」', requirement.title)} title={t('编辑需求标题')} onClick={() => onBeginEdit('request-title')}>
             <span className="min-w-0 wrap-anywhere">{requirement.title}</span>
             <Pencil aria-hidden="true" className={`${styles.editIcon} size-3.5 shrink-0 text-muted`} />
           </button>

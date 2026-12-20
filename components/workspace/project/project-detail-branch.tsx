@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { GitBranch, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { gitScope } from '../../../lib/cloud/local-git-bridge'
@@ -43,21 +45,22 @@ export function useProjectBranch(project: Project, directory?: Directory): strin
 
 export function ProjectDetailBranch({ project, directory }: { project: Project, directory: Directory }) {
   const checkout = useCheckout(project, directory)
-  if (!checkout) return <span className="text-muted">未连接本机</span>
+  if (!checkout) return <span className="text-muted">{t('未连接本机')}</span>
   const { branch, head, error } = checkout
   if (error) return (
     <span className="flex min-w-0 items-center gap-1.5 text-warning-soft-foreground" title={error}>
       <TriangleAlert size={13} aria-hidden className="shrink-0" />
-      <span className="truncate">读取失败 · {error}</span>
+      <span className="truncate">{t('读取失败 ·')} {error}</span>
     </span>
   )
-  const label = branch === undefined ? '正在读取…' : branch || (head ? '分离 HEAD' : '未检出')
+  if (branch === undefined) return <ContentSkeleton rows={1} label={t('正在读取…')} />
+  const label = branch || (head ? t('分离 HEAD') : t('未检出'))
   return (
     <span className="flex min-w-0 items-center gap-1.5" title={label}>
       <GitBranch aria-hidden size={13} className="shrink-0 text-muted" />
-      {!project.gitBinding?.match && <span className="sr-only">当前分支 </span>}
+      {!project.gitBinding?.match && <span className="sr-only">{t('当前分支')} </span>}
       <span className="min-w-0 truncate font-mono">
-        {project.gitBinding?.match && '当前分支 · '}{label}
+        {project.gitBinding?.match && t('当前分支 · ')}{label}
       </span>
     </span>
   )

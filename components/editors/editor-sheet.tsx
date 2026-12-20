@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { primaryKey, usePlatform } from '../../lib/platform'
 import { Tooltip } from '@heroui/react/tooltip'
 import { ArrowDown, X } from 'lucide-react'
@@ -16,7 +17,7 @@ import { useEditorScroll } from './use-editor-scroll'
 
 type SubmitEditor = (event: FormEvent<HTMLFormElement>) => Promise<(() => void) | undefined>
 
-export function EditorSheet({ title, description, headerAction, submitLabel, cancelLabel = '取消', busy,
+export function EditorSheet({ title, description, headerAction, submitLabel, cancelLabel = t('取消'), busy,
   submitDisabled, footerActions, dirty, error, wide, initialFocus, children, onBack, onClose, onInterrupt, onSubmit }: {
   title: string
   description?: string
@@ -90,7 +91,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
               {headerAction}
               {canDismiss && (
                 <SheetClose asChild>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label="关闭">
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={t('关闭')}>
                     <X aria-hidden="true" />
                   </Button>
                 </SheetClose>
@@ -126,7 +127,7 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
           <SheetFooter className="shrink-0 flex-row flex-wrap items-center justify-end border-t border-separator pt-3">
             {more && (
               <span aria-hidden="true" className="me-auto flex items-center gap-1 text-xs text-muted-foreground">
-                <ArrowDown className="size-3" />{footerActions ? '下方还有内容' : '下方还有字段'}
+                <ArrowDown className="size-3" />{footerActions ? t('下方还有内容') : t('下方还有字段')}
               </span>
             )}
             {footerActions ?? <>
@@ -134,9 +135,9 @@ export function EditorSheet({ title, description, headerAction, submitLabel, can
               <Tooltip delay={400} isDisabled={!canSubmit}>
                 <Button type="submit" variant={canSubmit || busy ? 'default' : 'secondary'} isPending={busy}
                   disabled={!canSubmit && !busy}>
-                  {busy ? (submitLabel.startsWith('正在') ? submitLabel : '正在保存…') : submitLabel}
+                  {busy ? (submitLabel.startsWith(t('正在')) ? submitLabel : t('正在保存…')) : submitLabel}
                 </Button>
-                <Tooltip.Content>快捷提交（{chord('Enter')}）</Tooltip.Content>
+                <Tooltip.Content>{t('快捷提交（{0}）', chord('Enter'))}</Tooltip.Content>
               </Tooltip>
             </>}
           </SheetFooter>

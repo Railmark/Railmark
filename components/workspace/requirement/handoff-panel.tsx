@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { CircleCheck, History, MessagesSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -17,8 +18,8 @@ import { HandoffReview } from './handoff-review'
 import { HandoffEditor } from './handoff-editor'
 
 const labels = {
-  product: '待产品确认', returned: '待研发补充', confirmed: '已确认，待研发继续',
-  continued: '研发已继续', canceled: '已取消', transfer: '待转交',
+  product: t('待产品确认'), returned: t('待研发补充'), confirmed: t('已确认，待研发继续'),
+  continued: t('研发已继续'), canceled: t('已取消'), transfer: t('待转交'),
 }
 
 export function HandoffPanel({ requirement, readOnly, onDirty }: {
@@ -85,24 +86,24 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
       if (top < 60 || top > window.innerHeight - 180) node.scrollIntoView({ block: 'start' })
     })
   }
-  const person = (id: number) => id ? (actors.find(a => a.id === id)?.displayName || '待核对') + ' #' + id : '待转交'
+  const person = (id: number) => id ? (actors.find(a => a.id === id)?.displayName || t('待核对')) + ' #' + id : t('待转交')
 
   const actions = <>
-    {canTransfer && <Button type="button" size="sm" variant="outline" onClick={() => setEditor('transfer')}>转交</Button>}
+    {canTransfer && <Button type="button" size="sm" variant="outline" onClick={() => setEditor('transfer')}>{t('转交')}</Button>}
     {canSubmit && <Button type="button" size="sm" variant="outline" onClick={() => setEditor('submit')}>
-      {round ? '补充并重新提交' : '发给产品确认'}
+      {round ? t('补充并重新提交') : t('发给产品确认')}
     </Button>}
   </>
-  const title = historical && !editor ? '历史结论' : signed && !stale && !editor ? '产品结论' : '待确认事项'
+  const title = historical && !editor ? t('历史结论') : signed && !stale && !editor ? t('产品结论') : t('待确认事项')
   return (
     <section ref={section} tabIndex={-1} data-workspace-dirty={!!editor || dirtyRound} aria-label={title}
       className="@container min-w-0 scroll-mt-12 wrap-anywhere focus-visible:outline-focus">
-      <SectionHeader title={latest && !editor ? '交接时间线' : title}
+      <SectionHeader title={latest && !editor ? t('交接时间线') : title}
         icon={latest ? <History aria-hidden="true" className="size-4 text-muted" /> : <MessagesSquare aria-hidden="true" className="size-4 text-muted" />}
-        meta={latest?.local && <span className="ms-1 text-xs font-normal text-muted">本地记录</span>}
+        meta={latest?.local && <span className="ms-1 text-xs font-normal text-muted">{t('本地记录')}</span>}
         actions={!latest && !editor && actions} />
       {task?.frozen && <p role="status" className="my-2 text-sm text-muted">
-        版本已发布，交接已冻结。请由版本管理员重新打开版本后继续处理。
+        {t('版本已发布，交接已冻结。请由版本管理员重新打开版本后继续处理。')}
       </p>}
       {latest && !editor && <HandoffTimeline rounds={rounds} selected={past?.revision ?? latest.revision}
         stale={stale} engineer={person(latest.engineerId)}
@@ -119,15 +120,15 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
             heading={<div className="min-w-0 space-y-1">
               <p className="flex items-center gap-2 text-base font-semibold">
                 {signed && !stale && task?.state !== 'transfer' && <CircleCheck aria-hidden="true" className="size-4.5 text-success" />}
-                {historical ? '历史结论 · 研发已继续' : task?.label ?? labels[latest.status]}
+                {historical ? t('历史结论 · 研发已继续') : task?.label ?? labels[latest.status]}
               </p>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                 {signed && signature ? <>
-                  <span>产品 · {signature.actorName} #{signature.actorId} 于 {displayDate(signature.createdAt, 'time')} 最终确认</span>
-                  {latest.status === 'continued' && <span>研发 · {latest.actorName} #{latest.actorId} 已接收</span>}
+                  <span>{t('产品 ·')} {signature.actorName} #{signature.actorId} {t('于')} {displayDate(signature.createdAt, 'time')} {t('最终确认')}</span>
+                  {latest.status === 'continued' && <span>{t('研发 ·')} {latest.actorName} #{latest.actorId} {t('已接收')}</span>}
                 </> : <>
-                  <span>产品 {person(latest.productActorId)}</span>
-                  <span>研发 {person(latest.engineerId)}</span>
+                  <span>{t('产品')} {person(latest.productActorId)}</span>
+                  <span>{t('研发')} {person(latest.engineerId)}</span>
                 </>}
               </div>
             </div>}

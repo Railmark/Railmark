@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Cloud, GitBranch } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { displayDate } from '../../../lib/workspace-data'
@@ -43,8 +44,8 @@ export const graphStyle = (width: number) =>
 
 export function GraphHeader() {
   return <div className={styles.header} aria-hidden="true">
-    <span>提交图</span><span>提交说明</span><span className={styles.ref}>分支</span>
-    <span className={styles.author}>作者</span><span className={styles.date}>提交时间</span><span>短哈希</span>
+    <span>{t('提交图')}</span><span>{t('提交说明')}</span><span className={styles.ref}>{t('分支')}</span>
+    <span className={styles.author}>{t('作者')}</span><span className={styles.date}>{t('提交时间')}</span><span>{t('短哈希')}</span>
   </div>
 }
 
@@ -59,8 +60,8 @@ export function GraphCells({ row, labels, selected, width }: {
   return <>
     <GraphLines row={row} selected={selected} width={width} />
     <span className={styles.subject} title={commit.subject}>
-      {commit.subject || '无提交说明'}
-      {commit.parents.includes(' ') && <span className="sr-only">，合并提交</span>}
+      {commit.subject || t('无提交说明')}
+      {commit.parents.includes(' ') && <span className="sr-only">{t('，合并提交')}</span>}
     </span>
     <span className={styles.ref} style={{ color: color(row.lane) }}>
       {branch && <><Icon size={13} aria-hidden="true" /><code className="truncate" title={branch}>{branch}</code></>}

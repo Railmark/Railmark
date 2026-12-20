@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { usePlatform } from '../../../lib/platform'
 import { ChevronRight, Search, Settings } from 'lucide-react'
 import { useRef } from 'react'
@@ -29,11 +30,11 @@ export function WorkspaceToolbar({
   onSettings: () => void
 }) {
   const { chord } = usePlatform()
-  const searchLabel = `搜索或命令 (${chord("K")})`
+  const searchLabel = t('搜索或命令 ({0})', chord("K"))
   const { isMobile, state } = useSidebar()
   const expandByKey = useRef(false)
   const showSidebarTrigger = isMobile || state === 'collapsed'
-  const standaloneTitle = area === '需求池' || area === '本地项目'
+  const standaloneTitle = area === t('需求池') || area === t('本地项目')
 
   return (
     <header className={styles.canvasHeader}>
@@ -42,7 +43,7 @@ export function WorkspaceToolbar({
           <span className={isMobile ? 'inline-flex items-center gap-2' : styles.canvasExpandEnter}>
             <SidebarTrigger
               id="sidebar-expand-trigger"
-              aria-label={isMobile ? '打开导航菜单' : '展开侧栏'}
+              aria-label={isMobile ? t('打开导航菜单') : t('展开侧栏')}
               onKeyDown={!isMobile ? event => {
                 if (event.key === 'Enter' || event.key === ' ') expandByKey.current = true
               } : undefined}
@@ -62,10 +63,10 @@ export function WorkspaceToolbar({
         {area && !context && !details && <span className={styles.areaTitle} aria-current="page" role={standaloneTitle ? 'heading' : undefined}
           aria-level={standaloneTitle ? 1 : undefined}>{area}</span>}
         {area && (context || details) && (
-          <Breadcrumbs aria-label="当前位置" className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
+          <Breadcrumbs aria-label={t('当前位置')} className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
             <Breadcrumbs.Item id="area" onPress={onHome}>{area}</Breadcrumbs.Item>
             {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
-            {details && <Breadcrumbs.Item id="detail">需求详情</Breadcrumbs.Item>}
+            {details && <Breadcrumbs.Item id="detail">{t('需求详情')}</Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
       </div>
@@ -74,11 +75,11 @@ export function WorkspaceToolbar({
           aria-label={searchLabel} title={searchLabel}
           className={`${styles.searchTrigger} gap-1.5 px-2 font-normal`}>
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="hidden sm:inline">搜索或命令</span>
+          <span className="hidden sm:inline">{t('搜索或命令')}</span>
           <Kbd className="hidden text-[11px] sm:inline-flex">{chord('K')}</Kbd>
         </Button>
         {messages}
-        <SettingsLink id={settingsTriggerId} href={settingsRoute} label={`工作区设置 (${chord(',')})`} open={settingsOpen} onToggle={onSettings}>
+        <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('工作区设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>
           <Settings aria-hidden="true" />
         </SettingsLink>
       </div>

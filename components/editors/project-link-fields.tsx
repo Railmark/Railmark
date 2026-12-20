@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { ChevronDown, FolderGit2, X } from 'lucide-react'
 import { useId } from 'react'
 import { Badge } from '../ui/badge'
@@ -24,54 +25,54 @@ export function ProjectLinkFields({ link, onChange, onRemove, invalid }: {
         <div className="flex flex-wrap items-start gap-2">
           <FolderGit2 className="mt-1 size-3.5 shrink-0 text-muted" />
           <div className="min-w-24 flex-1">
-            <p className="font-medium [overflow-wrap:anywhere]">{link.projectName || '本地项目'}</p>
+            <p className="font-medium [overflow-wrap:anywhere]">{link.projectName || t('本地项目')}</p>
             <p className={`text-xs [overflow-wrap:anywhere] ${invalid ? 'text-danger' : 'text-muted'}`}>{link.path}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <CollapsibleTrigger asChild>
               <Button type="button" variant="ghost" size="xs" className="group"
-                aria-label={`${link.projectName} 的进度与分支`}>
-                <ChevronDown className="motion-safe:transition-transform group-data-[state=closed]:-rotate-90" />进度与分支
+                aria-label={t('{0} 的进度与分支', link.projectName)}>
+                <ChevronDown className="motion-safe:transition-transform group-data-[state=closed]:-rotate-90" />{t('进度与分支')}
               </Button>
             </CollapsibleTrigger>
-            <Button variant="ghost" type="button" size="icon-sm" title="移除关联"
-              aria-label={`移除项目 ${link.projectName}`} onClick={onRemove}><X /></Button>
+            <Button variant="ghost" type="button" size="icon-sm" title={t('移除关联')}
+              aria-label={t('移除项目 {0}', link.projectName)} onClick={onRemove}><X /></Button>
           </div>
         </div>
         <CollapsibleContent className="space-y-3 pt-3">
           {!link.projectId && (
-            <Field id={`${id}-name`} label="项目显示名">
+            <Field id={`${id}-name`} label={t('项目显示名')}>
               <Input id={`${id}-name`} value={link.projectName}
                 onChange={event => onChange({ ...link, projectName: event.target.value })} />
             </Field>
           )}
           <div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <Field id={`${id}-state`} label="交付进度">
+            <Field id={`${id}-state`} label={t('交付进度')}>
               <StateSelect id={`${id}-state`} value={link.state} onChange={state => onChange({ ...link, state })} />
             </Field>
             <DevelopmentBranchFields id={`${id}-branch`} link={link} onChange={onChange} />
           </div>
           {link.currentBranch && (
             <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-              <span>当前分支 <code className="font-mono text-xs [overflow-wrap:anywhere]">{link.currentBranch}</code></span>
-              <Button type="button" variant="ghost" size="xs" onClick={() => onChange({ ...link, branch: link.currentBranch })}>填入预期分支</Button>
+              <span>{t('当前分支')} <code className="font-mono text-xs [overflow-wrap:anywhere]">{link.currentBranch}</code></span>
+              <Button type="button" variant="ghost" size="xs" onClick={() => onChange({ ...link, branch: link.currentBranch })}>{t('填入预期分支')}</Button>
             </div>
           )}
           <Collapsible>
             <CollapsibleTrigger asChild>
               <Button type="button" variant="ghost" size="sm" className="group">
-                <ChevronDown className="size-3 motion-safe:transition-transform group-data-[state=closed]:-rotate-90" />合入和推送目标
-                {(link.baseBranch || link.pushTarget) && <Badge variant="secondary">已设置</Badge>}
+                <ChevronDown className="size-3 motion-safe:transition-transform group-data-[state=closed]:-rotate-90" />{t('合入和推送目标')}
+                {(link.baseBranch || link.pushTarget) && <Badge variant="secondary">{t('已设置')}</Badge>}
               </Button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
-              <BranchNameField id={`${id}-base`} label="目标合入分支"
-                description="合入目标主干，用于冲突预检与未合并提交统计。"
-                placeholder="例如 origin/release-5.27.0"
+              <BranchNameField id={`${id}-base`} label={t('目标合入分支')}
+                description={t('合入目标主干，用于冲突预检与未合并提交统计。')}
+                placeholder={t('例如 origin/release-5.27.0')}
                 value={link.baseBranch} onChange={baseBranch => onChange({ ...link, baseBranch })} />
-              <BranchNameField id={`${id}-push`} label="预期推送目标"
-                description="远端推送分支（选填），留空时默认推送到同名远端分支。"
-                placeholder="例如 origin/feature-5.27.0/order-detail"
+              <BranchNameField id={`${id}-push`} label={t('预期推送目标')}
+                description={t('远端推送分支（选填），留空时默认推送到同名远端分支。')}
+                placeholder={t('例如 origin/feature-5.27.0/order-detail')}
                 value={link.pushTarget} onChange={pushTarget => onChange({ ...link, pushTarget })} />
             </CollapsibleContent>
           </Collapsible>

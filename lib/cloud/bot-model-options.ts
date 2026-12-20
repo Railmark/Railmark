@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { BotEngine, BotReasoningEffort } from './types'
 
 export type BotReasoningChoice = 'default' | BotReasoningEffort
@@ -16,34 +17,34 @@ export const BOT_REASONING_META: Record<BotReasoningChoice, {
   description: string
 }> = {
   default: {
-    label: '默认',
+    label: t('默认'),
     badge: '',
-    description: '沿用 CLI / 模型默认思考策略',
+    description: t('沿用 CLI / 模型默认思考策略'),
   },
   off: {
-    label: '关闭',
-    badge: '关闭思考',
-    description: '关闭深度思考，追求最低延迟与成本',
+    label: t('关闭'),
+    badge: t('关闭思考'),
+    description: t('关闭深度思考，追求最低延迟与成本'),
   },
   low: {
-    label: '低',
-    badge: '低思考',
-    description: '轻量推理，适合简单问答与快速修改',
+    label: t('低'),
+    badge: t('低思考'),
+    description: t('轻量推理，适合简单问答与快速修改'),
   },
   medium: {
-    label: '中',
-    badge: '中思考',
-    description: '均衡推理深度与响应速度，适合日常开发',
+    label: t('中'),
+    badge: t('中思考'),
+    description: t('均衡推理深度与响应速度，适合日常开发'),
   },
   high: {
-    label: '高',
-    badge: '高思考',
-    description: '深度推理，适合架构设计与复杂代码修改',
+    label: t('高'),
+    badge: t('高思考'),
+    description: t('深度推理，适合架构设计与复杂代码修改'),
   },
   xhigh: {
-    label: '极高',
-    badge: '极高思考',
-    description: '最高推理预算（xhigh / max），适合疑难排障与严审',
+    label: t('极高'),
+    badge: t('极高思考'),
+    description: t('最高推理预算（xhigh / max），适合疑难排障与严审'),
   },
 }
 

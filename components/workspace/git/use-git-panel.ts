@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { applyGit, reviewGit, type Review } from '../../../lib/git-operations'
 import { generation } from '../../../lib/cloud/scope'
@@ -52,21 +53,21 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   const selectedRef = chosenRef === '' || snapshot?.branches.some(item => item.ref === chosenRef)
     ? chosenRef ?? '' : boundRef || ''
   const branch = snapshot?.branches.find(item => item.ref === selectedRef && item.ref !== currentRef)
-  const branchLabel = branch?.name || snapshot?.branch || (snapshot?.head ? '分离 HEAD' : '未产生提交')
+  const branchLabel = branch?.name || snapshot?.branch || (snapshot?.head ? t('分离 HEAD') : t('未产生提交'))
   const history = branchData?.ref === branch?.ref ? branchData : undefined
   const loading = checking || Boolean(branch && history?.refresh !== refresh)
 
   const issues = delivery ? deliveryIssues(delivery, status) : status?.issue ? [status.issue] : []
-  if (!delivery && status?.conflicted) issues.push(`工作区有 ${status.conflicted} 个冲突项`)
+  if (!delivery && status?.conflicted) issues.push(t('工作区有 {0} 个冲突项', status.conflicted))
   if (status?.inProgressOp) {
     const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
-    issues.push(`当前正在进行${label}，可先解决冲突提交或直接中止${label}`)
+    issues.push(t('当前正在进行{0}，可先解决冲突提交或直接中止{1}', label, label))
   }
   const missingBound = Boolean(bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch)
   const notices = (delivery ? deliveryNotices(delivery, status) : [])
-    .filter(item => !(missingBound && item.startsWith('本地检出 ') && item.includes('需求绑定 ')))
+    .filter(item => !(missingBound && item.startsWith(t('本地检出 ')) && item.includes(t('需求绑定 '))))
   if (missingBound) {
-    issues.push(`本地尚未创建需求分支 ${bound}（当前检出 ${snapshot?.branch || '分离 HEAD'}）`)
+    issues.push(t('本地尚未创建需求分支 {0}（当前检出 {1}）', bound, snapshot?.branch || t('分离 HEAD')))
   }
   const groups = gitCommitGroups({ snapshot, base, branch, history, boundRef, branchLabel })
 
@@ -151,7 +152,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   function copyBranch(value: string): void {
     setActionError('')
     setNotice('')
-    void Desk.copyText(value).then(() => setNotice(`已复制 ${value}`))
+    void Desk.copyText(value).then(() => setNotice(t('已复制 {0}', value)))
       .catch(error => setActionError(readableError(error)))
   }
 
@@ -168,7 +169,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
     setActionError('')
     setNotice('')
     try {
-      if (target!==snapshot?.branch) throw new Error('目标分支已变化，请重新核对')
+      if (target!==snapshot?.branch) throw new Error(t('目标分支已变化，请重新核对'))
       await applyGit(confirmed,action.kind,source?.ref)
       if (action.kind !== 'pull') selectBranch('')
       setNotice(`${gitActionLabels[action.kind].done} ${source?.name ?? upstream}`)
@@ -190,7 +191,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   }
 
   const footerStatus = pending ? gitActionLabels[pending].pending
-    : notice || (fetching ? '正在拉取远端…' : loading ? '读取中…' : data?.error || history?.error ? '读取失败'
+    : notice || (fetching ? t('正在拉取远端…') : loading ? '' : data?.error || history?.error ? t('读取失败')
       : fetchError || (snapshot ? displayDate(snapshot.checkedAt, 'time') : ''))
 
   return {

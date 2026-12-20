@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { Chip } from '@heroui/react/chip'
 import { ArrowDown, ChevronRight, CornerDownLeft, Play, ShieldCheck, Trash2 } from 'lucide-react'
@@ -91,18 +92,18 @@ export function WorkflowMobileList({
                     )}
                     {node.data.triggerState && (
                       <Chip size="sm" variant="secondary">
-                        <Chip.Label className="text-[11px] font-medium">入口 · {requirementStateLabel(node.data.triggerState)}</Chip.Label>
+                        <Chip.Label className="text-[11px] font-medium">{t('入口 ·')} {requirementStateLabel(node.data.triggerState)}</Chip.Label>
                       </Chip>
                     )}
                     {node.data.onPassState && (
                       <Chip size="sm" variant="soft" color="accent">
-                        <Chip.Label className="text-[11px] font-medium">通过 → {requirementStateLabel(node.data.onPassState)}</Chip.Label>
+                        <Chip.Label className="text-[11px] font-medium">{t('通过 →')} {requirementStateLabel(node.data.onPassState)}</Chip.Label>
                       </Chip>
                     )}
                     {loopTarget && (
                       <Chip size="sm" variant="soft" color="warning">
                         <CornerDownLeft aria-hidden="true" className="size-3 shrink-0" />
-                        <Chip.Label className="text-[11px]">打回 → {loopTarget.data.title}</Chip.Label>
+                        <Chip.Label className="text-[11px]">{t('打回 →')} {loopTarget.data.title}</Chip.Label>
                       </Chip>
                     )}
                   </div>
@@ -113,7 +114,7 @@ export function WorkflowMobileList({
             {nextNode && (
               <div aria-hidden="true" className="flex items-center justify-center gap-1.5 text-[11px] text-muted">
                 <ArrowDown className="size-3" />
-                <span>{forwardEdge?.label ? String(forwardEdge.label) : '进入下一阶段'}</span>
+                <span>{forwardEdge?.label ? String(forwardEdge.label) : t('进入下一阶段')}</span>
               </div>
             )}
           </div>
@@ -123,7 +124,7 @@ export function WorkflowMobileList({
       <Dialog open={!!selectedNode} onOpenChange={open => { if (!open) onCloseDialog() }}>
         <DialogContent scroll="inside" className="sm:max-w-md md:hidden">
           <DialogHeader>
-            <DialogTitle>{selectedNode?.data.title ?? '节点属性'}</DialogTitle>
+            <DialogTitle>{selectedNode?.data.title ?? t('节点属性')}</DialogTitle>
           </DialogHeader>
           {selectedNode && (
             <>
@@ -147,7 +148,7 @@ export function WorkflowMobileList({
                     className="text-danger hover:bg-danger/10"
                     onClick={() => onRemoveNode(selectedNode.id)}
                   >
-                    <Trash2 aria-hidden="true" className="size-3.5" />删除节点
+                    <Trash2 aria-hidden="true" className="size-3.5" />{t('删除节点')}
                   </Button>
                 </DialogFooter>
               )}

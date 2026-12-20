@@ -87,7 +87,7 @@ func (d *Desk) AddNote(ctx context.Context, id int64, note string) error {
 
 func (d *Desk) PickDirectory(ctx context.Context) (railmark.DirectoryPreview, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent: mygo.CallerWindow(ctx), Title: "选择本地项目目录", Directory: true,
+		Parent: mygo.CallerWindow(ctx), Title: desktopText("选择本地项目目录", "Choose local project folder"), Directory: true,
 	})
 	if err != nil || len(paths) == 0 {
 		return railmark.DirectoryPreview{}, err

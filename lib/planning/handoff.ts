@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { transferRound } from './handoff-ownership'
 import { revise, answer } from './questions'
 import type { Requirement } from '../mygo'
@@ -38,7 +39,7 @@ export function closeCanceled(data: Board) {
         action: 'cancel',
         status: 'canceled',
         createdAt: new Date().toISOString(),
-        actorName: '本地记录',
+        actorName: t('本地记录'),
         actorId: 0,
       })
   }
@@ -46,12 +47,12 @@ export function closeCanceled(data: Board) {
 
 export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>) {
   const r = data.requirements.find((i) => i.id === cmd.requirementId)
-  check(r && !r.parentId && r.state !== 'canceled', '需求已取消或不存在')
+  check(r && !r.parentId && r.state !== 'canceled', t('需求已取消或不存在'))
   if (r.versionId) open(data, r.versionId)
   const { handoffs } = data.planning
   const prior = latestHandoff(handoffs, r.id)
   const prev = activeRound(data.planning, r.id)
-  check(cmd.expectedRound === (prior?.revision ?? 0), '确认修订冲突')
+  check(cmd.expectedRound === (prior?.revision ?? 0), t('确认修订冲突'))
   const { action } = cmd
   const submit = action === 'submit'
   const transfer = action === 'transfer'
@@ -59,7 +60,7 @@ export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>)
     (submit || transfer ? cmd.productActorId : undefined) ?? prev?.productActorId ?? r.productActorId ?? 0
   const engineerId =
     (submit || transfer ? cmd.engineerId : undefined) ?? prev?.engineerId ?? (r.engineerId || r.assigneeActorId || 0)
-  check(productActorId && engineerId, '请指定产品确认人和人类研发接收人')
+  check(productActorId && engineerId, t('请指定产品确认人和人类研发接收人'))
   const product = actor(productActorId)
   const engineer = actor(engineerId)
   const by = ['return', 'draft', 'confirm'].includes(action) ? product : engineer
@@ -81,32 +82,32 @@ export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>)
     revision: prior?.revision ?? 0,
   }
   if (submit) {
-    check(!prev || prev.status === 'returned' || prev.snapshot !== snapshot, '已有进行中的确认')
-    check(!prev || (prev.engineerId === engineerId && prev.productActorId === productActorId), '请先转交确认')
+    check(!prev || prev.status === 'returned' || prev.snapshot !== snapshot, t('已有进行中的确认'))
+    check(!prev || (prev.engineerId === engineerId && prev.productActorId === productActorId), t('请先转交确认'))
     const lines = r.acceptance.split('\n').map(line=>line.trim())
-    check(cmd.questions?.every(q=>!q.clause || lines.includes(q.clause)), '请重新核对关联验收条款')
+    check(cmd.questions?.every(q=>!q.clause || lines.includes(q.clause)), t('请重新核对关联验收条款'))
     event.revision++
     event.summary = cmd.summary?.trim() ?? ''
     event.questions = revise(cmd.questions ?? [], handoffs, prev, prev?.snapshot !== snapshot)
-    check(event.summary && event.questions.length && event.questions.every((q) => q.question.trim()), '请补充拆分摘要和问题')
+    check(event.summary && event.questions.length && event.questions.every((q) => q.question.trim()), t('请补充拆分摘要和问题'))
   } else {
-    check(prev, '没有进行中的确认')
+    check(prev, t('没有进行中的确认'))
     if (transfer) {
-      check(cmd.reason?.trim(), '请说明转交原因')
+      check(cmd.reason?.trim(), t('请说明转交原因'))
       Object.assign(event, transferRound(prev, productActorId, engineerId, cmd.reason ?? ''), {
         actorId: by.id, actorName: by.displayName,
       })
     } else {
-      check(snapshot === prev.snapshot, '标题、拆分、交付范围或验收条件已变更，请研发核对并重新提交')
+      check(snapshot === prev.snapshot, t('标题、拆分、交付范围或验收条件已变更，请研发核对并重新提交'))
       if (action === 'continue') {
-        check(prev.status === 'confirmed', '尚未最终确认')
+        check(prev.status === 'confirmed', t('尚未最终确认'))
         event.status = 'continued'
       } else {
-        check(prev.status === 'product', '当前没有待产品确认的事项')
+        check(prev.status === 'product', t('当前没有待产品确认的事项'))
         event.questions = answer(cmd.questions ?? [], prev, event)
         if (action === 'return') {
           event.reason = cmd.reason?.trim() ?? ''
-          check(event.reason, '请填写退回原因')
+          check(event.reason, t('请填写退回原因'))
           event.status = 'returned'
         } else if (action === 'confirm') event.status = 'confirmed'
       }

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { ArrowRight, Play, ShieldCheck, Trash2, X } from 'lucide-react'
@@ -40,7 +41,7 @@ export function WorkflowInspectorBody({
 
   return (
     <div key={node.id} className="rm-enter space-y-3.5 p-3.5">
-      <Field id="wf-node-title" label="节点名称">
+      <Field id="wf-node-title" label={t('节点名称')}>
         <Input
           id="wf-node-title"
           disabled={!isAdmin}
@@ -49,25 +50,25 @@ export function WorkflowInspectorBody({
         />
       </Field>
 
-      <Field id="wf-node-subtitle" label="阶段说明">
+      <Field id="wf-node-subtitle" label={t('阶段说明')}>
         <Textarea
           id="wf-node-subtitle"
           rows={2}
           disabled={!isAdmin}
           className="resize-none"
-          placeholder="说明此节点的执行范围或验收要求"
+          placeholder={t('说明此节点的执行范围或验收要求')}
           value={node.data.subtitle ?? ''}
           onChange={e => onPatch(node.id, { subtitle: e.target.value })}
         />
       </Field>
 
       {node.data.kind === 'bot' && (
-        <Field id="wf-node-bot" label="绑定 Bot 机器">
+        <Field id="wf-node-bot" label={t('绑定 Bot 机器')}>
           {(() => {
             const matchedBot = bots.find(b => b.id === node.data.botActorId)
             const botSelectValue = matchedBot ? String(matchedBot.id) : '__unassigned__'
             const botOptions = [
-              ...(!matchedBot ? [{ value: '__unassigned__', label: '未绑定（请重新选择 Bot）' }] : []),
+              ...(!matchedBot ? [{ value: '__unassigned__', label: t('未绑定（请重新选择 Bot）') }] : []),
               ...bots.map(b => ({ value: String(b.id), label: b.displayName })),
             ]
             return (
@@ -95,7 +96,7 @@ export function WorkflowInspectorBody({
         </Field>
       )}
 
-      <Field id="wf-node-state" label={node.data.kind === 'trigger' ? '入口状态' : '通过后流转状态'}>
+      <Field id="wf-node-state" label={node.data.kind === 'trigger' ? t('入口状态') : t('通过后流转状态')}>
         <OptionSelect
           id="wf-node-state"
           className="w-full"
@@ -111,7 +112,7 @@ export function WorkflowInspectorBody({
 
       {(incoming.length > 0 || outgoing.length > 0) && (
         <div className="space-y-2 border-t border-border/70 pt-3">
-          <p className="text-[11px] font-medium text-muted">流转关系</p>
+          <p className="text-[11px] font-medium text-muted">{t('流转关系')}</p>
           <div className="space-y-1.5 text-xs">
             {incoming.map(edge => {
               const source = nodeById.get(edge.source)
@@ -124,10 +125,10 @@ export function WorkflowInspectorBody({
                   className="group flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border hover:bg-[var(--surface-row-hover)]"
                 >
                   <span className="min-w-0 truncate text-foreground/90">
-                    上游：{source.data.title}
+                    {t('上游：')}{source.data.title}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
-                    {edge.label ? String(edge.label) : '进入'}
+                    {edge.label ? String(edge.label) : t('进入')}
                     <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
                   </span>
                 </button>
@@ -144,10 +145,10 @@ export function WorkflowInspectorBody({
                   className="group flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-2.5 py-1.5 text-start transition-colors hover:border-border hover:bg-[var(--surface-row-hover)]"
                 >
                   <span className="min-w-0 truncate text-foreground/90">
-                    下游：{target.data.title}
+                    {t('下游：')}{target.data.title}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
-                    {edge.label ? String(edge.label) : '通过'}
+                    {edge.label ? String(edge.label) : t('通过')}
                     <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
                   </span>
                 </button>
@@ -200,11 +201,11 @@ export function WorkflowInspector({
 
   const kind = current?.data.kind ?? 'bot'
   const KindIcon = kind === 'trigger' ? Play : ShieldCheck
-  const kindLabel = kind === 'trigger' ? '触发入口' : kind === 'review' ? '人类审阅' : 'Bot 节点'
+  const kindLabel = kind === 'trigger' ? t('触发入口') : kind === 'review' ? t('人类审阅') : t('Bot 节点')
 
   return (
     <aside
-      aria-label="节点属性检查器"
+      aria-label={t('节点属性检查器')}
       aria-hidden={!open}
       inert={!open}
       data-open={open}
@@ -220,10 +221,10 @@ export function WorkflowInspector({
             )}
             <span className="truncate text-xs font-semibold">{kindLabel}</span>
             {!isAdmin && (
-              <Chip size="sm" variant="secondary"><Chip.Label>只读</Chip.Label></Chip>
+              <Chip size="sm" variant="secondary"><Chip.Label>{t('只读')}</Chip.Label></Chip>
             )}
           </div>
-          <Button type="button" size="icon-sm" variant="ghost" aria-label="收起节点属性" onClick={onClose}>
+          <Button type="button" size="icon-sm" variant="ghost" aria-label={t('收起节点属性')} onClick={onClose}>
             <X aria-hidden="true" />
           </Button>
         </header>
@@ -251,10 +252,10 @@ export function WorkflowInspector({
             <Separator />
             <footer className="mt-auto flex shrink-0 items-center justify-between gap-2 px-3.5 py-2.5">
               {current.data.kind === 'trigger' ? (
-                <span className="text-[11px] text-muted">触发入口为编排起点，不可删除</span>
+                <span className="text-[11px] text-muted">{t('触发入口为编排起点，不可删除')}</span>
               ) : isAdmin ? (
                 <>
-                  <span className="text-[11px] text-muted">点击连线节点可快速切换</span>
+                  <span className="text-[11px] text-muted">{t('点击连线节点可快速切换')}</span>
                   <Button
                     type="button"
                     size="xs"
@@ -262,7 +263,7 @@ export function WorkflowInspector({
                     className="text-muted hover:bg-danger/10 hover:text-danger"
                     onClick={() => onRemove(current.id)}
                   >
-                    <Trash2 aria-hidden="true" className="size-3" />删除节点
+                    <Trash2 aria-hidden="true" className="size-3" />{t('删除节点')}
                   </Button>
                 </>
               ) : null}

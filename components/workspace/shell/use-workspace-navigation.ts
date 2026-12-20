@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { useRef, useState } from 'react'
 import { UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
 import type { Requirement, Workspace } from '../../../lib/mygo'
@@ -200,18 +201,18 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   }
 
   const target = returnEntry?.location
-  const backLabel = target?.view === 'project' ? '返回项目'
-    : target?.view === 'requirement' ? view === 'requirement' ? '返回原需求' : '返回需求'
-    : target?.view === 'dashboard' ? '返回版本工作台'
-    : target?.view === 'direction' ? `返回 ${target.name === UNASSIGNED_DIRECTION ? '未归属业务线' : target.name}`
-    : target?.view === 'projects' ? '返回本地项目'
-    : target?.view === 'team-squads' ? '返回小团队'
-    : target?.view === 'team-members' ? '返回成员'
-    : target?.view === 'team-bots' ? '返回 Bot 机器'
-    : target?.view === 'team-workflow' ? '返回编排流'
+  const backLabel = target?.view === 'project' ? t('返回项目')
+    : target?.view === 'requirement' ? view === 'requirement' ? t('返回原需求') : t('返回需求')
+    : target?.view === 'dashboard' ? t('返回版本工作台')
+    : target?.view === 'direction' ? t('返回 {0}', target.name === UNASSIGNED_DIRECTION ? t('未归属业务线') : target.name)
+    : target?.view === 'projects' ? t('返回本地项目')
+    : target?.view === 'team-squads' ? t('返回小团队')
+    : target?.view === 'team-members' ? t('返回成员')
+    : target?.view === 'team-bots' ? t('返回 Bot 机器')
+    : target?.view === 'team-workflow' ? t('返回编排流')
     : target?.view === 'version'
-      ? !target.id ? '返回 需求池' : `返回 ${data?.versions.find(item => item.id === target.id)?.name ?? '版本'}`
-      : view === 'project' && !target ? '返回本地项目' : '返回版本'
+      ? !target.id ? t('返回 需求池') : t('返回 {0}', data?.versions.find(item => item.id === target.id)?.name ?? t('版本'))
+      : view === 'project' && !target ? t('返回本地项目') : t('返回版本')
 
   return {
     fromProjects: target?.view === 'project' || target?.view === 'projects',

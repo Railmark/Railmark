@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Circle, CircleCheck, CircleDashed, CircleDot, CircleDotDashed, CircleX, Eye } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -43,7 +44,7 @@ export function VersionStatus({ state }: { state: string }) {
   const open = state === 'open'
   return (
     <Chip size="sm" variant="soft" color={open ? 'accent' : 'success'} className="px-2">
-      <Chip.Label>{open ? '进行中' : '已发布'}</Chip.Label>
+      <Chip.Label>{open ? t('进行中') : t('已发布')}</Chip.Label>
     </Chip>
   )
 }

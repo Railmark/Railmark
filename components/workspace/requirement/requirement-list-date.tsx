@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import type { Requirement } from '../../../lib/mygo'
@@ -19,7 +20,7 @@ export function RequirementListDate({ item, compact }: { item: Requirement, comp
   const { busy, error, run, clearError } = useAsyncAction()
   const planned = item.plannedDate || ''
   const invalid = version && outside(planned, version)
-  const label = planned || '未定日期'
+  const label = planned || t('未定日期')
 
   async function save(plannedDate: string) {
     if (!draft) return
@@ -36,29 +37,29 @@ export function RequirementListDate({ item, compact }: { item: Requirement, comp
       setDraft(open ? { date: planned, revision: useWorkspace.getState().data?.planning?.revision ?? 0 } : undefined)
     }}>
       <PopoverTrigger>
-        <Button type="button" size="xs" variant="ghost" aria-label={`${item.key} 计划日 · ${label}`}
+        <Button type="button" size="xs" variant="ghost" aria-label={t('{0} 计划日 · {1}', item.key, label)}
           className={cn('h-7 gap-1 px-1.5 text-xs tabular-nums', invalid ? 'text-warning' : 'text-muted')}>
-          <CalendarDays aria-hidden="true" />{compact ? '改期' : label}{invalid && ' · 越界'}
+          <CalendarDays aria-hidden="true" />{compact ? t('改期') : label}{invalid && t(' · 越界')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60">
         {draft && (
           <form className="space-y-2" onSubmit={e => { e.preventDefault(); void save(draft.date) }}>
-            <p className="text-xs text-muted">{item.key} · 计划日</p>
-            <Input aria-label="计划日期" type="date" value={draft.date} disabled={busy}
+            <p className="text-xs text-muted">{item.key} {t('· 计划日')}</p>
+            <Input aria-label={t('计划日期')} type="date" value={draft.date} disabled={busy}
               onChange={event => setDraft({ ...draft, date: event.target.value })} />
-            {version && outside(draft.date, version) && <p className="text-xs text-warning">超出版本时间，保存后将标记越界。</p>}
+            {version && outside(draft.date, version) && <p className="text-xs text-warning">{t('超出版本时间，保存后将标记越界。')}</p>}
             <ErrorLine message={error} />
             {error && <div className="flex flex-wrap items-center gap-1">
-              <p className="text-xs text-muted">当前计划日 · {label}</p>
+              <p className="text-xs text-muted">{t('当前计划日 ·')} {label}</p>
               <Button type="button" variant="outline" size="xs" disabled={busy} onClick={() => void run(async () => {
                 await useWorkspace.getState().reload()
                 setDraft({ ...draft, revision: useWorkspace.getState().data?.planning?.revision ?? 0 })
-              })}>重新核对</Button>
+              })}>{t('重新核对')}</Button>
             </div>}
             <div className="flex justify-end gap-1.5">
-              <Button type="button" size="xs" variant="ghost" disabled={!planned || busy} onClick={() => void save('')}>清空日期</Button>
-              <Button type="submit" size="xs" disabled={busy || draft.date === planned} isPending={busy}>保存</Button>
+              <Button type="button" size="xs" variant="ghost" disabled={!planned || busy} onClick={() => void save('')}>{t('清空日期')}</Button>
+              <Button type="submit" size="xs" disabled={busy || draft.date === planned} isPending={busy}>{t('保存')}</Button>
             </div>
           </form>
         )}

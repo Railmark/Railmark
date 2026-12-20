@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { primaryKey, usePlatform } from '../../../lib/platform'
 import { AlertCircle, Sparkles, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -102,28 +103,28 @@ export function BotAiAssistBar({
     ...directList.map(item => ({
       id: `api:${item.id}`,
       label: item.label,
-      badge: '直连 API',
+      badge: t('直连 API'),
       iconEngine: DIRECT_ICON_ENGINE[item.id] ?? 'custom',
     })),
     ...assistRunners.map(item => ({
       id: item.id,
       label: BOT_ENGINE_LABELS[item.id as BotEngine] ?? item.id,
-      badge: '本机',
+      badge: t('本机'),
       iconEngine: item.id as BotEngine,
     })),
-    { id: 'offline', label: '离线推演' },
+    { id: 'offline', label: t('离线推演') },
   ]
 
   async function handleGenerate(): Promise<void> {
     if (busy) return
     if (!goal.trim()) {
-      setError('请先描述希望这个 Bot 承担什么职责')
+      setError(t('请先描述希望这个 Bot 承担什么职责'))
       document.getElementById('bot-ai-goal')?.focus()
       return
     }
     setBusy(true)
     setError('')
-    setProgress('正在生成配置草案…')
+    setProgress(t('正在生成配置草案…'))
     try {
       const result = await generateBotDraftClient(
         {
@@ -140,7 +141,7 @@ export function BotAiAssistBar({
       onApplyDraft(result.draft)
       setAppliedInfo({
         label: result.providerLabel,
-        rationale: result.draft.rationale || '已自动填充配置',
+        rationale: result.draft.rationale || t('已自动填充配置'),
         skillCount: result.draft.skillIds.length,
         hasPrompt: Boolean(result.draft.botPrompt.trim()),
       })
@@ -158,24 +159,24 @@ export function BotAiAssistBar({
       <div className={cn(styles.assistStrip, 'flex flex-wrap items-center justify-between gap-2')}>
         <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
           <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
-          <span className="leading-snug">用一句话描述职责，自动填充角色、Skills 与执行规则</span>
+          <span className="leading-snug">{t('用一句话描述职责，自动填充角色、Skills 与执行规则')}</span>
         </div>
         <Button type="button" size="xs" variant="outline" aria-expanded={false} className="shrink-0" onClick={onOpen}>
           <Sparkles aria-hidden="true" className="size-3 text-accent" />
-          <span>AI 生成</span>
+          <span>{t('AI 生成')}</span>
         </Button>
       </div>
     )
   }
 
   const activeOption = providerOptions.find(opt => opt.id === provider)
-  const activeLabel = activeOption?.label ?? '离线推演'
+  const activeLabel = activeOption?.label ?? t('离线推演')
 
   if (!open && appliedInfo) {
     const scopeParts = [
-      '身份',
+      t('身份'),
       appliedInfo.skillCount > 0 ? `${appliedInfo.skillCount} Skills` : '',
-      appliedInfo.hasPrompt ? '规则' : '',
+      appliedInfo.hasPrompt ? t('规则') : '',
     ].filter(Boolean)
 
     return (
@@ -183,21 +184,21 @@ export function BotAiAssistBar({
         <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-accent" />
         <span className="min-w-0 flex-1 truncate text-xs text-muted">
           <span className="font-medium text-foreground">{appliedInfo.label}</span>
-          <span>（已填 {scopeParts.join(' · ')}）：{appliedInfo.rationale}</span>
+          <span>{t('（已填')} {scopeParts.join(' · ')}）：{appliedInfo.rationale}</span>
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
           {onJumpStep && appliedInfo.skillCount > 0 ? (
             <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={() => onJumpStep(1)}>
-              看 Skills
+              {t('看 Skills')}
             </Button>
           ) : null}
           {onJumpStep && appliedInfo.hasPrompt ? (
             <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={() => onJumpStep(2)}>
-              看规则
+              {t('看规则')}
             </Button>
           ) : null}
           <Button type="button" size="xs" variant="ghost" className="text-muted hover:text-foreground" onClick={onOpen}>
-            继续调整
+            {t('继续调整')}
           </Button>
           {canUndo ? (
             <Button
@@ -210,7 +211,7 @@ export function BotAiAssistBar({
                 setAppliedInfo(undefined)
               }}
             >
-              <Undo2 aria-hidden="true" className="size-3" />撤销填充
+              <Undo2 aria-hidden="true" className="size-3" />{t('撤销填充')}
             </Button>
           ) : null}
         </div>
@@ -224,9 +225,9 @@ export function BotAiAssistBar({
         id="bot-ai-goal"
         rows={2}
         className="w-full"
-        aria-label="描述想要的 Bot"
+        aria-label={t('描述想要的 Bot')}
         aria-invalid={error ? 'true' : undefined}
-        placeholder={`描述职责、技能偏好和限制（${chord('Enter')} 生成）…`}
+        placeholder={t('描述职责、技能偏好和限制（{0} 生成）…', chord('Enter'))}
         value={goal}
         onChange={e => {
           setGoal(e.target.value)
@@ -237,7 +238,7 @@ export function BotAiAssistBar({
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Select aria-label="选择 AI 草拟引擎" value={provider} className="w-40"
+        <Select aria-label={t('选择 AI 草拟引擎')} value={provider} className="w-40"
           onValueChange={next => { userPickedRef.current = true; setProvider(next) }}>
           <SelectTrigger className="h-7 w-full text-xs">
             <SelectValue>
@@ -264,10 +265,10 @@ export function BotAiAssistBar({
 
         <div className="flex items-center gap-1.5">
           {busy && progress ? <span role="status" className="text-xs text-muted">{progress}</span> : null}
-          <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onClose}>收起</Button>
+          <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onClose}>{t('收起')}</Button>
           <Button type="button" size="xs" variant="secondary" disabled={busy} onClick={() => void handleGenerate()}>
             {busy ? <Spinner className="size-3.5" /> : <Sparkles aria-hidden="true" className="size-3.5 text-accent" />}
-            <span>{busy ? '生成中' : '生成配置'}</span>
+            <span>{busy ? t('生成中') : t('生成配置')}</span>
           </Button>
         </div>
       </div>

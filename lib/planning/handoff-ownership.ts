@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useTeamStore } from '../cloud/team-store'
 import type { TeamActor } from '../cloud/types'
 import type { Requirement } from '../mygo'
@@ -22,7 +23,7 @@ export function transferRound(round: Handoff, productActorId: number, engineerId
     ...round,
     action: 'transfer',
     actorId: 0,
-    actorName: '本地记录',
+    actorName: t('本地记录'),
     createdAt: new Date().toISOString(),
     reason,
     productActorId,
@@ -55,7 +56,7 @@ export function onWebReopen(data: Board & { profiles?: Profiles }) {
     const valid = (id: number) => eligible.has(id) && data.profiles?.[id]?.enabled !== false
     for (const v of data.versions) {
       if (!reopened.has(v.id) || !v.ownerId || valid(v.ownerId)) continue
-      if (v.ownerId !== frozen.get(v.id)) throw new Error('版本负责人已失效，请重新选择')
+      if (v.ownerId !== frozen.get(v.id)) throw new Error(t('版本负责人已失效，请重新选择'))
       v.ownerId = 0
     }
     function resolve(id: number) {
@@ -70,7 +71,7 @@ export function onWebReopen(data: Board & { profiles?: Profiles }) {
       const product = resolve(round.productActorId)
       const engineer = resolve(round.engineerId)
       if (product === round.productActorId && engineer === round.engineerId) continue
-      recordTransfer(data, item, transferRound(round, product, engineer, '版本重开，原交接成员已失效'))
+      recordTransfer(data, item, transferRound(round, product, engineer, t('版本重开，原交接成员已失效')))
     }
   }
 }

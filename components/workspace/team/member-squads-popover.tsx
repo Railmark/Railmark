@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ListBox } from '@heroui/react/list-box'
 import type { Key } from '@heroui/react/rac'
@@ -88,11 +89,11 @@ export function MemberSquadsPopover({
           size="xs"
           variant="outline"
           disabled={disabled}
-          aria-label={`调整 ${member.displayName} 所属小团队`}
+          aria-label={t('调整 {0} 所属小团队', member.displayName)}
           className="h-8 px-2.5 text-xs text-muted hover:text-foreground @min-[48rem]:h-7"
         >
           <Plus aria-hidden="true" className="size-3" />
-          {hasSquads ? '编入' : '编入小团队'}
+          {hasSquads ? t('编入') : t('编入小团队')}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -105,7 +106,7 @@ export function MemberSquadsPopover({
         <div className="space-y-2 px-3 pt-2.5 pb-2">
           <div className="flex items-center justify-between gap-2">
             <PopoverTitle className="min-w-0 truncate text-xs font-semibold">
-              {member.displayName} 的小团队
+              {member.displayName} {t('的小团队')}
             </PopoverTitle>
             <Chip size="sm" variant="secondary" className="shrink-0">
               <Chip.Label className="font-mono text-[11px] tabular-nums">
@@ -117,8 +118,8 @@ export function MemberSquadsPopover({
             <InputGroup variant="secondary" className="w-full">
               <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
               <InputGroupInput
-                aria-label={`搜索 ${member.displayName} 可编入的小团队`}
-                placeholder="按名称或前缀筛选…"
+                aria-label={t('搜索 {0} 可编入的小团队', member.displayName)}
+                placeholder={t('按名称或前缀筛选…')}
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -126,7 +127,7 @@ export function MemberSquadsPopover({
                 <InputGroupAddon align="inline-end">
                   <button
                     type="button"
-                    aria-label="清空小团队搜索"
+                    aria-label={t('清空小团队搜索')}
                     className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
                     onClick={() => setQuery('')}
                   >
@@ -139,14 +140,14 @@ export function MemberSquadsPopover({
         </div>
         <Separator />
         <ListBox
-          aria-label={`${member.displayName} 所属小团队`}
+          aria-label={t('{0} 所属小团队', member.displayName)}
           selectionMode="multiple"
           escapeKeyBehavior="none"
           selectedKeys={selectedKeys}
           onSelectionChange={handleSelection}
           className="max-h-56 overflow-y-auto p-1.5 scrollbar outline-none"
           renderEmptyState={() => (
-            <p className="py-4 text-center text-xs text-muted">没有匹配的小团队</p>
+            <p className="py-4 text-center text-xs text-muted">{t('没有匹配的小团队')}</p>
           )}
         >
           {visible.map(sq => {

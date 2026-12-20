@@ -1,5 +1,5 @@
+import { t } from '../../lib/i18n'
 import { format, parseISO } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '../../lib/utils'
@@ -25,7 +25,7 @@ export function VersionDatePicker({ id, value, min, onChange }: {
             'w-full justify-start rounded-[var(--radius-field,0.75rem)] border border-[var(--field-border)] bg-[var(--field-well)] font-normal tabular-nums hover:border-[var(--field-border-hover)] hover:bg-[var(--field-well-hover)]',
             !value && 'text-muted',
           )}>
-          <CalendarDays className="text-muted" />{value || '选择日期'}
+          <CalendarDays className="text-muted" />{value || t('选择日期')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={8}
@@ -34,7 +34,6 @@ export function VersionDatePicker({ id, value, min, onChange }: {
         <Calendar
           mode="single"
           autoFocus
-          locale={zhCN}
           selected={selected}
           defaultMonth={selected ?? earliest}
           disabled={earliest && { before: earliest }}
@@ -46,7 +45,7 @@ export function VersionDatePicker({ id, value, min, onChange }: {
         {value && (
           <div className="border-t px-2 py-1">
             <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => { onChange(''); setOpen(false) }}>
-              清除日期
+              {t('清除日期')}
             </Button>
           </div>
         )}

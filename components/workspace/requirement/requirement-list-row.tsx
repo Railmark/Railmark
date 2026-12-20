@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import type { GitChecksByDirectory } from '../../../lib/git-checks'
 import type { Requirement } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
@@ -61,7 +62,7 @@ export function RequirementListRow({
             {hasDetails ? (
               <CollapsibleTrigger asChild>
                 <Button type="button" size="icon-sm" variant="ghost" className="text-muted hover:text-foreground"
-                  aria-label={`${open ? '收起' : '展开'} ${requirement.title} 的详情`}>
+                  aria-label={t('{0} {1} 的详情', open ? t('收起') : t('展开'), requirement.title)}>
                   <ChevronRight aria-hidden="true" className={cn(styles.chevron, 'size-3.5', open && 'rotate-90')} />
                 </Button>
               </CollapsibleTrigger>
@@ -118,7 +119,7 @@ export function RequirementListRow({
         {hasDetails && (
           <CollapsibleContent className="space-y-2 px-3 pb-3 pt-0.5 @min-[24rem]:ps-11">
             {childrenItems.length > 0 && (
-              <ul aria-label={`${requirement.title} 的子任务`} className={cn(styles.subissueTray, 'divide-y divide-border-subtle/70')}>
+              <ul aria-label={t('{0} 的子任务', requirement.title)} className={cn(styles.subissueTray, 'divide-y divide-border-subtle/70')}>
                 {childrenItems.map(child => (
                   <li key={child.id} className="flex flex-wrap items-center justify-between gap-2 px-1 py-1.5 text-xs">
                     <div className="flex min-w-0 items-center gap-1.5">

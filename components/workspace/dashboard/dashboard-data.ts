@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, format, parseISO } from 'date-fns'
 import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
 import { priorityRank } from '../../../lib/constants'
@@ -5,8 +6,8 @@ import type { Requirement, Version, Workspace } from '../../../lib/mygo'
 import { dashboardVersions, isVersionSortMode } from '../../../lib/version-order'
 import { topLevelRequirements } from '../../../lib/workspace-data'
 
-export const views = { list: '版本列表', schedule: '发布排期', business: '业务看板' }
-export const statuses = { all: '全部状态', open: '进行中', attention: '需关注', released: '已发布' }
+export const views = { list: t('版本列表'), schedule: t('发布排期'), business: t('业务看板') }
+export const statuses = { all: t('全部状态'), open: t('进行中'), attention: t('需关注'), released: t('已发布') }
 export type BoardView = keyof typeof views
 export type HealthFilter = keyof typeof statuses
 export type Row = ReturnType<typeof summarize>
@@ -17,10 +18,10 @@ export function directionOf(item: Requirement) {
 }
 
 export function directionTitle(name: string) {
-  return name === UNASSIGNED_DIRECTION ? '未归属业务线' : name
+  return name === UNASSIGNED_DIRECTION ? t('未归属业务线') : name
 }
 
-export function needsAttention({ version }: Row) {
+export function needsAttention({ version }: Pick<Row, 'version'>) {
   return version.state === 'open' && ['at_risk', 'off_track'].includes(version.health)
 }
 
@@ -54,16 +55,16 @@ export function boardData(data: Workspace, direction: string, status: HealthFilt
 }
 
 export function dateLabel(iso: string) {
-  return iso ? iso.slice(5).replace('-', '/') : '未排期'
+  return iso ? iso.slice(5).replace('-', '/') : t('未排期')
 }
 
 export function dueLabel(v: Version, today: string) {
-  if (v.state === 'released') return '已发布'
+  if (v.state === 'released') return t('已发布')
   if (!v.releaseDate) return ''
   const days = differenceInCalendarDays(parseISO(v.releaseDate), parseISO(today))
-  if (days < 0) return `超期 ${-days} 天`
-  if (!days) return '今天到期'
-  return days === 1 ? '明天到期' : `还剩 ${days} 天`
+  if (days < 0) return t('超期 {0} 天', -days)
+  if (!days) return t('今天到期')
+  return days === 1 ? t('明天到期') : t('还剩 {0} 天', days)
 }
 
 export function monthBounds(month: string) {

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from './i18n'
 import { Channel } from 'mygo-runtime'
 import { BOT_BLUEPRINT_DEFAULT_PROMPTS, BOT_ROLE_DEFAULT_PROMPTS, composeStructuredGoalPrompt } from './cloud/bot-prompt-presets'
 import { BUILTIN_BOT_SKILLS } from './cloud/bot-skills-catalog'
@@ -45,7 +46,7 @@ export async function generateBotDraftClient(
 ): Promise<{ draft: BotDraft; via: 'cli' | 'direct' | 'offline'; providerLabel: string }> {
   const goal = params.goal.trim()
   if (!goal) {
-    throw new Error('请先输入一句话描述你希望这个 Bot 承担的职责')
+    throw new Error(t('请先输入一句话描述你希望这个 Bot 承担的职责'))
   }
 
   const isDirect = params.provider.startsWith('api:')
@@ -69,7 +70,7 @@ export async function generateBotDraftClient(
         channel,
       )
       const label = matchedDirect
-        ? `直连 ${matchedDirect.label}`
+        ? t('直连 {0}', matchedDirect.label)
         : (BOT_ENGINE_LABELS[params.provider as BotEngine] ?? params.provider)
       return { draft, via: matchedDirect ? 'direct' : 'cli', providerLabel: label }
     } finally {
@@ -77,9 +78,9 @@ export async function generateBotDraftClient(
     }
   }
 
-  onProgress?.('正在结合内置技能库智能合成草案…')
+  onProgress?.(t('正在结合内置技能库智能合成草案…'))
   const draft = synthesizeOfflineDraft(goal, params.currentPrompt)
-  return { draft, via: 'offline', providerLabel: '离线智能推演' }
+  return { draft, via: 'offline', providerLabel: t('离线智能推演') }
 }
 
 function synthesizeOfflineDraft(goal: string, currentPrompt?: string): BotDraft {
@@ -93,27 +94,27 @@ function synthesizeOfflineDraft(goal: string, currentPrompt?: string): BotDraft 
 
   if (isFrontend) {
     return {
-      displayName: '前端 UI 精修 Bot',
+      displayName: t('前端 UI 精修 Bot'),
       botRole: 'coder',
-      roleLabel: '前端 UI / 动效精修',
+      roleLabel: t('前端 UI / 动效精修'),
       botEngine: 'claude',
       triggerMode,
       skillIds: ['oil-ui'],
       botPrompt: composeStructuredGoalPrompt(goal, BOT_BLUEPRINT_DEFAULT_PROMPTS.frontendUi),
-      rationale: '识别到前端界面与动效诉求，推荐 Claude Code 并挂载 Oil UI 技能。',
+      rationale: t('识别到前端界面与动效诉求，推荐 Claude Code 并挂载 Oil UI 技能。'),
     }
   }
 
   if (isPrd) {
     return {
-      displayName: '需求深挖与 PRD Bot',
+      displayName: t('需求深挖与 PRD Bot'),
       botRole: 'planner',
-      roleLabel: '需求深挖与规格',
+      roleLabel: t('需求深挖与规格'),
       botEngine: 'claude',
       triggerMode,
       skillIds: ['grill-me', 'to-prd'],
       botPrompt: composeStructuredGoalPrompt(goal, BOT_BLUEPRINT_DEFAULT_PROMPTS.specWriter),
-      rationale: '识别到需求澄清与规格沉淀诉求，组合 Grill Me + To PRD 技能。',
+      rationale: t('识别到需求澄清与规格沉淀诉求，组合 Grill Me + To PRD 技能。'),
     }
   }
 
@@ -122,46 +123,46 @@ function synthesizeOfflineDraft(goal: string, currentPrompt?: string): BotDraft 
     return {
       displayName: bp.defaultName,
       botRole: 'planner',
-      roleLabel: '需求分析与纵向拆解',
+      roleLabel: t('需求分析与纵向拆解'),
       botEngine: 'claude',
       triggerMode,
       skillIds: ['grill-me', 'prd-to-issues'],
       botPrompt: composeStructuredGoalPrompt(goal, BOT_ROLE_DEFAULT_PROMPTS.planner),
-      rationale: '识别到方案分析与拆解诉求，挂载 Grill Me 与 PRD → Issues。',
+      rationale: t('识别到方案分析与拆解诉求，挂载 Grill Me 与 PRD → Issues。'),
     }
   }
 
   if (isVerifier) {
     const isSecurity = /安全|漏洞|审计/.test(lower)
     return {
-      displayName: isSecurity ? '安全与验收审计 Bot' : '严审与验收 Bot',
+      displayName: isSecurity ? t('安全与验收审计 Bot') : t('严审与验收 Bot'),
       botRole: 'verifier',
-      roleLabel: isSecurity ? '安全审计与严审' : '严审与测试验收',
+      roleLabel: isSecurity ? t('安全审计与严审') : t('严审与测试验收'),
       botEngine: 'claude',
       triggerMode,
       skillIds: ['pstack-review', ...(lower.includes('tdd') || lower.includes('单测') ? ['tdd'] : [])],
       botPrompt: composeStructuredGoalPrompt(goal, BOT_ROLE_DEFAULT_PROMPTS.verifier),
-      rationale: '识别到验证与审查诉求，挂载 PStack 严审以强化真实校验闭环。',
+      rationale: t('识别到验证与审查诉求，挂载 PStack 严审以强化真实校验闭环。'),
     }
   }
 
   const isCoder = /编码|开发|重构|实现|修复|bug|tdd|后端|接口|go|ts/.test(lower)
   if (isCoder) {
     return {
-      displayName: '专项编码交付 Bot',
+      displayName: t('专项编码交付 Bot'),
       botRole: 'coder',
-      roleLabel: '编码实现与测试',
+      roleLabel: t('编码实现与测试'),
       botEngine: 'codex',
       triggerMode,
       skillIds: ['tdd'],
       botPrompt: composeStructuredGoalPrompt(goal, BOT_ROLE_DEFAULT_PROMPTS.coder),
-      rationale: '识别到工程实现诉求，推荐 Codex CLI + TDD 技能保证修改收敛。',
+      rationale: t('识别到工程实现诉求，推荐 Codex CLI + TDD 技能保证修改收敛。'),
     }
   }
 
   const role: BotRole = 'custom'
   return {
-    displayName: '专项协作者 Bot',
+    displayName: t('专项协作者 Bot'),
     botRole: role,
     roleLabel: goal.slice(0, 12),
     botEngine: 'opencode',
@@ -170,6 +171,6 @@ function synthesizeOfflineDraft(goal: string, currentPrompt?: string): BotDraft 
     botPrompt: currentPrompt?.trim()
       ? `${currentPrompt.trim()}\n\n## 补充职责\n- ${goal}`
       : composeStructuredGoalPrompt(goal, BOT_ROLE_DEFAULT_PROMPTS.custom),
-    rationale: '已根据你的描述生成开放式自定义角色与规则草案。',
+    rationale: t('已根据你的描述生成开放式自定义角色与规则草案。'),
   }
 }

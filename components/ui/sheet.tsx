@@ -1,4 +1,5 @@
 'use client'
+import { t } from '../../lib/i18n'
 import { Description } from '@heroui/react/description'
 import { Drawer } from '@heroui/react/drawer'
 import { X } from 'lucide-react'
@@ -29,7 +30,7 @@ export function SheetContent({ children, className, overlayClassName, overlaySta
         }}>
           {children}
         </div>
-        {showCloseButton && <Drawer.CloseTrigger aria-label="关闭"><X aria-hidden="true" /></Drawer.CloseTrigger>}
+        {showCloseButton && <Drawer.CloseTrigger aria-label={t('关闭')}><X aria-hidden="true" /></Drawer.CloseTrigger>}
       </SheetSurface>
     </Drawer.Content>
   </Drawer.Backdrop>

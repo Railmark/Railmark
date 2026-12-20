@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Braces, ChevronRight, FileText, FolderGit2, PanelsTopLeft, Server } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { Project, Requirement } from '../../../lib/mygo'
@@ -29,13 +30,13 @@ export function SidebarProjects({ projects, current, active, tree, onOpen, onPro
     <SidebarMenuItem>
       <div className={styles.projectRoot}>
         <SidebarMenuButton data-primary isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
-          aria-label="本地项目" className={showTree ? 'pe-8' : undefined} onClick={onProjects}>
-          <FolderGit2 /><span>本地项目</span>
-          <span className={styles.counter} title={`${projects.length} 个项目`}>{projects.length}</span>
+          aria-label={t('本地项目')} className={showTree ? 'pe-8' : undefined} onClick={onProjects}>
+          <FolderGit2 /><span>{t('本地项目')}</span>
+          <span className={styles.counter} title={t('{0} 个项目', projects.length)}>{projects.length}</span>
         </SidebarMenuButton>
         {showTree && (
           <Button type="button" size="icon-xs" variant="ghost" aria-expanded={expanded} aria-controls={id}
-            aria-label="项目目录树" onClick={() => setExpanded(open => !open)}>
+            aria-label={t('项目目录树')} onClick={() => setExpanded(open => !open)}>
             <ChevronRight className={expanded ? 'rotate-90' : undefined} />
           </Button>
         )}
@@ -90,10 +91,10 @@ function ProjectFolder({ parent, projects, current, onOpen }: ProjectLinks & { p
 function ProjectLeaf({ project, active, onOpen }: { project: Project, active: boolean, onOpen: (id: number) => void }) {
   return (
     <li>
-      <SidebarMenuButton isActive={active} aria-label={`打开项目 ${project.name}`} aria-current={active ? 'page' : undefined}
+      <SidebarMenuButton isActive={active} aria-label={t('打开项目 {0}', project.name)} aria-current={active ? 'page' : undefined}
         onClick={() => onOpen(project.id)}>
         <span className="truncate" title={project.name}>{project.name}</span>
-        <span className={styles.counter} title="目录数">{project.directories.length}</span>
+        <span className={styles.counter} title={t('目录数')}>{project.directories.length}</span>
       </SidebarMenuButton>
     </li>
   )
@@ -108,7 +109,7 @@ export function QuickProjects({ projects, current, onOpen, requirements, onProje
   const [all, setAll] = useState(false)
   if (!projects.length) {
     return <Button type="button" variant="ghost" size="sm" className="w-full text-xs text-muted" onClick={onProjects}>
-      <FolderGit2 />前往本地项目
+      <FolderGit2 />{t('前往本地项目')}
     </Button>
   }
 
@@ -133,22 +134,22 @@ export function QuickProjects({ projects, current, onOpen, requirements, onProje
         const Icon = groupIcons.get(item.defaultGroup) ?? Braces
         return (
           <SidebarMenuButton key={item.id} className={styles.quickProject} isActive={current === item.id}
-            aria-label={`打开项目 ${item.name}`} aria-current={current === item.id ? 'page' : undefined}
+            aria-label={t('打开项目 {0}', item.name)} aria-current={current === item.id ? 'page' : undefined}
             onClick={() => onOpen(item.id)}>
             <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface">
               <Icon className="size-4" />
             </span>
             <span className="grid min-w-0 flex-1 gap-0.5 text-start">
               <strong className="truncate font-medium" title={item.name}>{item.name}</strong>
-              <span className="truncate text-[11px] text-muted">{projectGroup(item.defaultGroup)} · {item.directories.length} 个目录</span>
+              <span className="truncate text-[11px] text-muted">{projectGroup(item.defaultGroup)} · {t('{0} 个目录', item.directories.length)}</span>
             </span>
-            <span className="shrink-0 text-[11px] text-muted">{pending} 项未完成</span>
+            <span className="shrink-0 text-[11px] text-muted">{pending} {t('项未完成')}</span>
           </SidebarMenuButton>
         )
       })}
       {rows.length > 4 && (
         <Button type="button" variant="ghost" size="xs" aria-expanded={all} className="text-muted" onClick={() => setAll(!all)}>
-          {all ? '收起项目' : `显示全部 ${rows.length} 个项目`}
+          {all ? t('收起项目') : t('显示全部 {0} 个项目', rows.length)}
         </Button>
       )}
     </div>

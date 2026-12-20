@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Package } from 'lucide-react'
 import { useState } from 'react'
 import { requirementCategoryLabel } from '../../../lib/constants'
@@ -30,22 +31,22 @@ export function PoolReader({ data, rows, item, childrenItems, source, onBack, on
   async function copy() {
     try {
       try { await Desk.copyText(item.key) } catch { await navigator.clipboard.writeText(item.key) }
-      setCopied('已复制')
-    } catch { setCopied('复制失败') }
+      setCopied(t('已复制'))
+    } catch { setCopied(t('复制失败')) }
     setTimeout(() => setCopied(''), 1800)
   }
   const header = <header className={styles.bar}>
-    {source && <Button size="xs" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden />返回{views[source]}</Button>}
+    {source && <Button size="xs" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden />{t('返回')}{views[source]}</Button>}
     <span className="font-mono text-accent-soft-foreground">{item.key}</span>
-    <Button size="icon-xs" variant="ghost" title="复制需求编号" onClick={() => void copy()}>
-      {copied === '已复制' ? <Check aria-hidden /> : <Copy aria-hidden />}</Button>
+    <Button size="icon-xs" variant="ghost" title={t('复制需求编号')} onClick={() => void copy()}>
+      {copied === t('已复制') ? <Check aria-hidden /> : <Copy aria-hidden />}</Button>
     <span role="status">{copied}</span>
     <div className="ms-auto flex items-center gap-1">
-      <Button size="icon-xs" variant="ghost" title="上一条" disabled={index < 1} onClick={() => onRead(rows[index - 1])}><ChevronUp aria-hidden /></Button>
+      <Button size="icon-xs" variant="ghost" title={t('上一条')} disabled={index < 1} onClick={() => onRead(rows[index - 1])}><ChevronUp aria-hidden /></Button>
       <span className="font-mono">{index + 1} / {rows.length}</span>
-      <Button size="icon-xs" variant="ghost" title="下一条" disabled={!next} onClick={() => onRead(next)}><ChevronDown aria-hidden /></Button>
+      <Button size="icon-xs" variant="ghost" title={t('下一条')} disabled={!next} onClick={() => onRead(next)}><ChevronDown aria-hidden /></Button>
       <span className={styles.divider} />
-      <Button size="xs" variant="ghost" onClick={() => onOpen(item)}>打开详情<ArrowUpRight aria-hidden /></Button>
+      <Button size="xs" variant="ghost" onClick={() => onOpen(item)}>{t('打开详情')}<ArrowUpRight aria-hidden /></Button>
     </div>
   </header>
   const notes = item.acceptance.trim().split(/\n+|(?<=。)/).map(s => s.trim()).filter(Boolean)
@@ -59,18 +60,18 @@ export function PoolReader({ data, rows, item, childrenItems, source, onBack, on
       {item.labels.map(label => <span key={label}>#{label}</span>)}
     </div>
     <div className={styles.facts}>
-      <div><span>经办人</span><Person name={item.assignee} /></div>
-      <div><span>优先级</span>{readOnly ? <PriorityLabel priority={item.priority} /> :
+      <div><span>{t('经办人')}</span><Person name={item.assignee} /></div>
+      <div><span>{t('优先级')}</span>{readOnly ? <PriorityLabel priority={item.priority} /> :
         <PriorityPicker requirement={item} className="-ms-1 px-1" />}</div>
-      <div><span>计划日</span>{readOnly ? <span>{item.plannedDate || '未定日期'}</span> : <RequirementListDate item={item} />}</div>
-      <div><span>所属版本</span>{version ?
+      <div><span>{t('计划日')}</span>{readOnly ? <span>{item.plannedDate || t('未定日期')}</span> : <RequirementListDate item={item} />}</div>
+      <div><span>{t('所属版本')}</span>{version ?
         <button type="button" title={version.name} onClick={() => store.openVersion(version.id)}>
-          <Package size={13} aria-hidden /><span className="truncate">{version.name}</span></button> : <span>待排期</span>}</div>
+          <Package size={13} aria-hidden /><span className="truncate">{version.name}</span></button> : <span>{t('待排期')}</span>}</div>
     </div>
     <div className={styles.notes}>
-      <div><h3>需求背景</h3><p>{item.background || <span className="text-muted">暂无背景说明</span>}</p></div>
-      <div><h3>验收标准</h3>
-        {notes.length ? <ol>{notes.map((note, i) => <li key={i}>{note}</li>)}</ol> : <p className="text-muted">暂未填写验收标准</p>}
+      <div><h3>{t('需求背景')}</h3><p>{item.background || <span className="text-muted">{t('暂无背景说明')}</span>}</p></div>
+      <div><h3>{t('验收标准')}</h3>
+        {notes.length ? <ol>{notes.map((note, i) => <li key={i}>{note}</li>)}</ol> : <p className="text-muted">{t('暂未填写验收标准')}</p>}
       </div>
     </div>
     {childrenItems.map(child => <div key={child.id} className={styles.line}>
@@ -80,13 +81,13 @@ export function PoolReader({ data, rows, item, childrenItems, source, onBack, on
         <PriorityPicker requirement={child} compact /><RequirementListDate item={child} /></>}
     </div>)}
     {!!item.projects.length && <details className={styles.more}>
-      <summary>关联项目 · {item.projects.length}</summary>
+      <summary>{t('关联项目 ·')} {item.projects.length}</summary>
       <DeliveryGroups scope="version" requirementId={item.id} editable={!readOnly} deliveries={item.projects}
         onProject={store.openProject} onGit={store.setGit} />
     </details>}
   </>
-  if (readOnly) return <section className={styles.panel} aria-label="需求审阅">{header}
-    <div className={`${styles.body} rm-enter`}>{body}<p className="py-4 text-muted">所属版本已发布或不可用，需求只读。</p></div>
+  if (readOnly) return <section className={styles.panel} aria-label={t('需求审阅')}>{header}
+    <div className={`${styles.body} rm-enter`}>{body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p></div>
   </section>
   return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header}
     onCancel={() => { if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId} onSaved={onSaved}>{body}</PoolPlanner>

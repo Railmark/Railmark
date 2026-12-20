@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { buildCompareUrl } from '../../../lib/git-remote-links'
@@ -57,7 +58,7 @@ export function GitPanelExtraActions({
     setConflict(undefined)
     try {
       await applyGit(review,'create-switch','',bound)
-      onSuccess(`已创建并切换到 ${bound}`)
+      onSuccess(t('已创建并切换到 {0}', bound))
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -73,7 +74,7 @@ export function GitPanelExtraActions({
     onError('')
     try {
       await applyGit(review,'push',delivery?.pushTarget)
-      onSuccess(`已推送 ${snapshot.branch}`)
+      onSuccess(t('已推送 {0}', snapshot.branch))
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -104,7 +105,7 @@ export function GitPanelExtraActions({
     onError('')
     try {
       await applyGit(review,'stash')
-      onSuccess('已暂存工作区改动')
+      onSuccess(t('已暂存工作区改动'))
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -121,44 +122,44 @@ export function GitPanelExtraActions({
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
             onClick={() => void createAndCheckout()}>
             {busy === 'create' ? <Spinner /> : <GitBranchPlus aria-hidden="true" />}
-            创建并切换到 {bound}
+            {t('创建并切换到')} {bound}
           </Button>
         )}
         {canPull && (
           <Button type="button" size="xs" variant={snapshot.behind > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
             onClick={onPull}>
             {pulling ? <Spinner /> : <Download aria-hidden="true" />}
-            拉取上游{snapshot.behind > 0 ? <span className="tabular-nums">↓{snapshot.behind}</span> : null}
+            {t('拉取上游')}{snapshot.behind > 0 ? <span className="tabular-nums">↓{snapshot.behind}</span> : null}
           </Button>
         )}
         {diverged && upstreamBranch && (
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
             onClick={() => onMergeUpstream?.(upstreamBranch)}>
             <GitMerge aria-hidden="true" />
-            合并上游
+            {t('合并上游')}
           </Button>
         )}
         {canPush && (
           <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
-            title={compact ? `推送当前分支 ${snapshot.branch}` : undefined}
+            title={compact ? t('推送当前分支 {0}', snapshot.branch) : undefined}
             onClick={() => void pushBranch()}>
             {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            {compact ? (snapshot.ahead > 0 ? `推送 ${snapshot.ahead} 个提交` : '推送当前分支') :
-              <>推送到 origin/{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}</>}
+            {compact ? (snapshot.ahead > 0 ? t('推送 {0} 个提交', snapshot.ahead) : t('推送当前分支')) :
+              <>{t('推送到 origin/')}{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}</>}
           </Button>
         )}
         {canCheckConflict && (
           <Button type="button" size="xs" variant="ghost" className={compact ? 'order-first' : undefined} disabled={disabled || Boolean(busy)}
             onClick={() => void checkConflict()}>
             {busy === 'conflict' ? <Spinner /> : <ShieldAlert aria-hidden="true" />}
-            冲突预演
+            {t('冲突预演')}
           </Button>
         )}
         {canStash && (
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
             onClick={() => void stashChanges()}>
             {busy === 'stash' ? <Spinner /> : <Archive aria-hidden="true" />}
-            暂存改动
+            {t('暂存改动')}
           </Button>
         )}
         {stashCount > 0 && (
@@ -169,7 +170,7 @@ export function GitPanelExtraActions({
           <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
             onClick={() => void Desk.openLink(prLink.url).catch(problem => onError(readableError(problem)))}>
             <ExternalLink aria-hidden="true" />
-            打开 {prLink.hostLabel}
+            {t('打开')} {prLink.hostLabel}
           </Button>
         )}
       </div>
@@ -179,11 +180,11 @@ export function GitPanelExtraActions({
         ) : conflict.clean ? (
           <p className="flex items-center gap-1 text-success">
             <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
-            <span><code className="font-mono">{conflict.targetRef}</code> 可干净合入 <code className="font-mono">{conflict.baseRef}</code></span>
+            <span><code className="font-mono">{conflict.targetRef}</code> {t('可干净合入')} <code className="font-mono">{conflict.baseRef}</code></span>
           </p>
         ) : (
           <div className="rounded-xl border border-danger/30 bg-danger/5 px-2.5 py-2 text-danger">
-            <p className="font-medium">预演检测到 {conflict.conflictingFiles.length} 个冲突文件：</p>
+            <p className="font-medium">{t('预演检测到')} {conflict.conflictingFiles.length} {t('个冲突文件：')}</p>
             <ul className="mt-1 space-y-0.5 font-mono">
               {conflict.conflictingFiles.map(file => <li key={file} className="wrap-anywhere">{file}</li>)}
             </ul>

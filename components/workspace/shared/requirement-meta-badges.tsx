@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { AlertTriangle, User } from 'lucide-react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { Requirement } from '../../../lib/mygo'
@@ -34,7 +35,7 @@ export function RequirementMetaBadges({
       ))}
       {assignee && (
         <span className={compact ? 'inline-flex items-center gap-1 text-muted' : 'hidden max-w-28 items-center gap-1.5 truncate text-xs text-muted @min-[30rem]:inline-flex @min-[50rem]:max-w-40 @min-[72rem]:max-w-52'}
-          title={`负责人：${assignee}`}>
+          title={t('负责人：{0}', assignee)}>
           {isBot ? (
             <BotEngineIcon engine={matchedActor?.botEngine} className="size-3.5 shrink-0" />
           ) : matchedActor ? (
@@ -50,14 +51,14 @@ export function RequirementMetaBadges({
           ) : (
             <User aria-hidden="true" className="size-3 shrink-0" />
           )}
-          <span className="truncate">{assignee}{matchedActor && matches.length > 1 ? ' #' + matchedActor.id : !matchedActor ? ' · 待核对' : ''}</span>
+          <span className="truncate">{assignee}{matchedActor && matches.length > 1 ? ' #' + matchedActor.id : !matchedActor ? t(' · 待核对') : ''}</span>
         </span>
       )}
       {issueCount > 0 && (
-        <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-danger" title={`${issueCount} 个异常项目`}>
+        <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-danger" title={t('{0} 个异常项目', issueCount)}>
           <AlertTriangle aria-hidden="true" className="size-3" />
           {issueCount}
-          <span className="sr-only"> 个异常项目</span>
+          <span className="sr-only"> {t('个异常项目')}</span>
         </span>
       )}
     </>

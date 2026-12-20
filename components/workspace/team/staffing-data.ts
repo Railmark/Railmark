@@ -1,10 +1,11 @@
+import { t } from '../../../lib/i18n'
 import type { TeamActor } from '../../../lib/cloud/types'
 import { overloads } from '../../../lib/planning/capacity'
 import type { Requirement, Workspace, Version } from '../../../lib/mygo'
 import type { Assignment } from '../../../lib/planning/types'
 
 export function memberLabel(actor: TeamActor) {
-  return `${actor.displayName} · #${actor.id}${!actor.enabled ? ' · 已停用' : actor.userId ? '' : ' · 占位'}`
+  return `${actor.displayName} · #${actor.id}${!actor.enabled ? t(' · 已停用') : actor.userId ? '' : t(' · 占位')}`
 }
 
 export function pendingAssignment(versionId: number, actorId: number, squadId = 0): Assignment {
@@ -16,7 +17,7 @@ export function scheduledDates(version?: Version) {
 }
 
 export function describeAssignment(row: Assignment) {
-  return row.percent ? `${row.startDate} 至 ${row.endDate} · ${row.percent}%` : '待排时间'
+  return row.percent ? t('{0} 至 {1} · {2}%', row.startDate, row.endDate, row.percent) : t('待排时间')
 }
 
 export function isOpenTask(item: Requirement) {

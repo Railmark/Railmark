@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Check, ChevronDown, ChevronRight, Code2, Copy, Eye, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
@@ -26,7 +27,7 @@ export function BotBlueprintStrip({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className="me-0.5 shrink-0 text-xs text-muted">快速模板：</span>
+      <span className="me-0.5 shrink-0 text-xs text-muted">{t('快速模板：')}</span>
       {BOT_BLUEPRINTS.map(bp => (
         <Button
           key={bp.id}
@@ -52,7 +53,7 @@ export function BotPromptGuards({
 }) {
   return (
     <div className="space-y-1.5 pt-0.5">
-      <span className="block text-[11px] font-medium text-muted">常用约束</span>
+      <span className="block text-[11px] font-medium text-muted">{t('常用约束')}</span>
       <div className="flex flex-wrap items-center gap-1.5">
         {PROMPT_GUARD_PRESETS.map(guard => {
           const included = isGuardIncluded(prompt, guard)
@@ -109,9 +110,9 @@ export function BotComposedPromptPreview({
           onClick={() => setOpen(prev => !prev)}
         >
           {open ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" /> : <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
-          <span className="truncate">已生效完整指令预览</span>
+          <span className="truncate">{t('已生效完整指令预览')}</span>
           <span className="shrink-0 font-mono text-[11px] text-muted">
-            {skillCount > 0 ? `规则 + ${skillCount} Skills · ` : ''}{composed.length} 字
+            {skillCount > 0 ? t('规则 + {0} Skills · ', skillCount) : ''}{composed.length} {t('字')}
           </span>
         </button>
 
@@ -126,7 +127,7 @@ export function BotComposedPromptPreview({
                 className="h-5 px-2 text-[11px]"
                 onClick={() => setMode('preview')}
               >
-                <Eye aria-hidden="true" className="size-3" />预览
+                <Eye aria-hidden="true" className="size-3" />{t('预览')}
               </Button>
               <Button
                 type="button"
@@ -136,7 +137,7 @@ export function BotComposedPromptPreview({
                 className="h-5 px-2 text-[11px]"
                 onClick={() => setMode('raw')}
               >
-                <Code2 aria-hidden="true" className="size-3" />原文
+                <Code2 aria-hidden="true" className="size-3" />{t('原文')}
               </Button>
             </div>
           ) : null}
@@ -150,7 +151,7 @@ export function BotComposedPromptPreview({
             onClick={() => void handleCopy()}
           >
             {copied ? <Check aria-hidden="true" className="size-3 text-success" /> : <Copy aria-hidden="true" className="size-3" />}
-            <span>{copied ? '已复制' : '复制'}</span>
+            <span>{copied ? t('已复制') : t('复制')}</span>
           </Button>
         </div>
       </div>
@@ -162,11 +163,11 @@ export function BotComposedPromptPreview({
               composed ? (
                 <MarkdownView content={composed} />
               ) : (
-                <p className="text-xs text-muted">暂无有效指令内容</p>
+                <p className="text-xs text-muted">{t('暂无有效指令内容')}</p>
               )
             ) : (
               <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-foreground/85">
-                {composed || '暂无有效指令内容'}
+                {composed || t('暂无有效指令内容')}
               </pre>
             )}
           </ScrollShadow>
@@ -195,7 +196,7 @@ export function BotPromptStep({
     <div className="space-y-3">
       <FormField className="min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <FieldLabel id="bot-prompt-label" htmlFor="bot-prompt">执行规则（Prompt）</FieldLabel>
+          <FieldLabel id="bot-prompt-label" htmlFor="bot-prompt">{t('执行规则（Prompt）')}</FieldLabel>
           <div className="flex items-center gap-2">
             {promptModified ? (
               <Button
@@ -205,17 +206,17 @@ export function BotPromptStep({
                 className="-my-1 text-muted hover:text-foreground"
                 onClick={onResetPrompt}
               >
-                <RotateCcw aria-hidden="true" className="size-3" />恢复默认
+                <RotateCcw aria-hidden="true" className="size-3" />{t('恢复默认')}
               </Button>
             ) : null}
-            <span className="shrink-0 text-xs tabular-nums text-muted">{prompt.trim().length} 字</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted">{prompt.trim().length} {t('字')}</span>
           </div>
         </div>
         <Textarea
           id="bot-prompt"
           rows={8}
           className="w-full font-mono text-xs leading-relaxed"
-          placeholder="1) 职责与边界  2) 执行协议  3) 硬性红线  4) 交付证据"
+          placeholder={t('1) 职责与边界  2) 执行协议  3) 硬性红线  4) 交付证据')}
           value={prompt}
           onChange={e => onChangePrompt(e.target.value)}
         />

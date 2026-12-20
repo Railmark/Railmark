@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ArrowRight, Bot, GitFork, Pencil, Trash2, Users } from 'lucide-react'
 import type { CSSProperties } from 'react'
@@ -64,19 +65,19 @@ export function SquadCard({
                 type="button"
                 size="xs"
                 variant="ghost"
-                aria-label={`编辑 ${squad.name}`}
+                aria-label={t('编辑 {0}', squad.name)}
                 className="h-7 px-2 text-xs"
                 onClick={event => onEdit(event.currentTarget, squad)}
               >
-                <Pencil aria-hidden="true" className="size-3" />编辑
+                <Pencil aria-hidden="true" className="size-3" />{t('编辑')}
               </Button>
               <Separator orientation="vertical" isDecorative className="mx-0.5 h-3.5" />
               <Button
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                title={`删除 ${squad.name}`}
-                aria-label={`删除 ${squad.name}`}
+                title={t('删除 {0}', squad.name)}
+                aria-label={t('删除 {0}', squad.name)}
                 disabled={removing}
                 className="size-7 text-foreground/70 hover:bg-danger/10 hover:text-danger"
                 onClick={event => onRemove(event.currentTarget, squad)}
@@ -91,13 +92,13 @@ export function SquadCard({
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
               <Users aria-hidden="true" className="size-3.5" />
-              成员 <span className="tabular-nums">({squadHumans.length})</span>
+              {t('成员')} <span className="tabular-nums">({squadHumans.length})</span>
             </span>
             {squadHumans.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
                 {squadHumans.map(member => {
-                  const isSelf = myActorId === member.id && !member.displayName.startsWith('我')
-                  const displayName = isSelf ? `${member.displayName}（我）` : member.displayName
+                  const isSelf = myActorId === member.id && !member.displayName.startsWith(t('我'))
+                  const displayName = isSelf ? t('{0}（我）', member.displayName) : member.displayName
                   return (
                     <Chip key={member.id} size="sm" variant="secondary" className="max-w-full gap-1.5 ps-1">
                       <span
@@ -115,7 +116,7 @@ export function SquadCard({
                 })}
               </div>
             ) : (
-              <p className="text-xs text-muted">暂未编入成员</p>
+              <p className="text-xs text-muted">{t('暂未编入成员')}</p>
             )}
           </div>
 
@@ -130,7 +131,7 @@ export function SquadCard({
               <div className="flex flex-wrap gap-1.5">
                 {squadBots.map(bot => {
                   const engineLabel = bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : undefined
-                  const tooltip = [engineLabel, !bot.enabled ? '已停用' : undefined].filter(Boolean).join(' · ')
+                  const tooltip = [engineLabel, !bot.enabled ? t('已停用') : undefined].filter(Boolean).join(' · ')
                   return (
                     <Chip
                       key={bot.id}
@@ -142,14 +143,14 @@ export function SquadCard({
                       <BotEngineIcon engine={bot.botEngine} className="size-3.5 shrink-0" />
                       <Chip.Label>
                         {bot.displayName}
-                        {!bot.enabled ? ' · 已停用' : ''}
+                        {!bot.enabled ? t(' · 已停用') : ''}
                       </Chip.Label>
                     </Chip>
                   )
                 })}
               </div>
             ) : (
-              <p className="text-xs text-muted">暂未编入 Bot</p>
+              <p className="text-xs text-muted">{t('暂未编入 Bot')}</p>
             )}
           </div>
         </div>
@@ -171,7 +172,7 @@ export function SquadCard({
               <ArrowRight aria-hidden="true" className={cn(styles.workflowArrow, 'size-3 shrink-0 opacity-75')} />
             </Button>
           ) : (
-            <span className="min-w-0 flex-1 truncate text-xs text-muted">未绑定默认编排流</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-muted">{t('未绑定默认编排流')}</span>
           )}
           {isAdmin && (
             <div className="shrink-0 @min-[26rem]:ms-auto">

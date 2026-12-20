@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { useEffect, useRef, useState } from 'react'
 import type { TeamActor, TeamSquad } from '../../../lib/cloud/types'
@@ -67,11 +68,11 @@ export function RemoveSquadDialog({
         className="sm:max-w-md"
       >
         <DialogHeader className="min-w-0 text-left">
-          <DialogTitle className="wrap-anywhere">移除小团队「{squad.name}」？</DialogTitle>
+          <DialogTitle className="wrap-anywhere">{t('移除小团队「{0}」？', squad.name)}</DialogTitle>
           <DialogDescription>
             {hasMembers
-              ? '确认移除后将解除以下成员与 Bot 机器的编组绑定（不会删除其账号或 Bot 配置），此操作无法撤销。'
-              : '该小团队暂未编入任何成员或 Bot。确认移除后编组将被删除且无法撤销。'}
+              ? t('确认移除后将解除以下成员与 Bot 机器的编组绑定（不会删除其账号或 Bot 配置），此操作无法撤销。')
+              : t('该小团队暂未编入任何成员或 Bot。确认移除后编组将被删除且无法撤销。')}
           </DialogDescription>
         </DialogHeader>
 
@@ -80,14 +81,14 @@ export function RemoveSquadDialog({
             <ScrollShadow size={24} orientation="vertical" className="max-h-40 divide-y divide-border/60 overscroll-contain text-xs">
               {humans.map(member => (
                 <div key={`hm-${member.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">成员 · {member.displayName}</span>
-                  <span className="shrink-0 text-[11px] text-muted">解除编组</span>
+                  <span className="min-w-0 truncate text-foreground">{t('成员 ·')} {member.displayName}</span>
+                  <span className="shrink-0 text-[11px] text-muted">{t('解除编组')}</span>
                 </div>
               ))}
               {bots.map(bot => (
                 <div key={`bt-${bot.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
                   <span className="min-w-0 truncate text-foreground">Bot · {bot.displayName}</span>
-                  <span className="shrink-0 text-[11px] text-muted">解除编组</span>
+                  <span className="shrink-0 text-[11px] text-muted">{t('解除编组')}</span>
                 </div>
               ))}
             </ScrollShadow>
@@ -97,10 +98,10 @@ export function RemoveSquadDialog({
         <ErrorLine message={error} />
 
         <DialogFooter className="flex-row justify-end gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleConfirm()}>
             {busy && <Spinner aria-hidden="true" />}
-            {busy ? '正在移除…' : '确认移除'}
+            {busy ? t('正在移除…') : t('确认移除')}
           </Button>
         </DialogFooter>
       </DialogContent>

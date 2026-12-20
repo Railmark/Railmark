@@ -79,8 +79,9 @@
   border-radius: var(--rm-radius-lg);
   padding-right: 6px;
   transition: background-color var(--dur-micro) var(--ease-workspace);
-  button:first-child {
+  > button:first-child {
     flex: 1;
+    background-color: transparent;
     justify-content: space-between;
     min-height: 36px;
     font-weight: 600;
@@ -113,6 +114,7 @@
   }
   &:has(.cardTitle:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
   .cardTitle:focus-visible { outline: none; }
+  > .cardTitle:active { background-color: transparent; }
 }
 .cardTitle {
   display: grid;
@@ -158,10 +160,20 @@
     }
   }
   .cardTitle:hover { color: var(--board-link); }
-  .laneHead:hover { background: color-mix(in oklab, var(--foreground) 7%, var(--surface-tertiary)); }
+  .laneHead:has(> button:first-child:hover) { background: color-mix(in oklab, var(--foreground) 7%, var(--surface-tertiary)); }
   .task:hover, .more:hover, .rail section > button:hover {
     background: var(--board-hover);
   }
+}
+// Paint the whole hit area once. A held button stays :active even after dragging out.
+.laneHead:has(> button:first-child:active:hover) {
+  background-color: color-mix(in oklab, var(--foreground) 13%, var(--surface-tertiary));
+  transition-duration: var(--dur-press);
+}
+.card:has(> .cardTitle:active:hover) {
+  background-color: color-mix(in oklab, var(--foreground) 11%, var(--board-panel));
+  transition-duration: var(--dur-press);
+  &[data-active=true] { background-color: color-mix(in oklab, var(--foreground) 6%, var(--board-selected-hover)); }
 }
 @container (width < 40rem) {
   .boardHeading button { margin-left: -10px; }

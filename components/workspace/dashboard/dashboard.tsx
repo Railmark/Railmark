@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { format } from 'date-fns'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines } from '../../../lib/business-lines'
@@ -9,7 +10,7 @@ import type { TeamView } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { DashboardToolbar } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
-import { boardData, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
+import { boardData, needsAttention, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
 import { DashboardGroupedStream } from './dashboard-grouped-stream'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import { DashboardPreview } from './dashboard-preview'
@@ -99,7 +100,10 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
   const selected = rows.find(r => r.version.id === state.selected)?.version.id ?? rows[0]?.version.id ?? 0
   const active = target?.direction ? groups.get(target.direction) : rows
   const row = active?.find(r => r.version.id === target?.versionId)
-  const showRisks = !!model.risks.length && state.riskOpen
+  // Filtering changes the contents of the risk area, never its layout.
+  const riskCount = data.versions.filter(version => needsAttention({ version })).length
+  const showRiskArea = riskCount > 0 && status !== 'released'
+  const showRisks = showRiskArea && state.riskOpen
 
   useLayoutEffect(() => {
     if (session) session.current = state
@@ -164,25 +168,25 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
     if (!next.list) update({ selected: next.versionId, selectedDirection: next.direction ?? '' })
   }
 
-  return <section ref={workspace} className={styles.workspace} aria-label="版本工作台">
-    <h1 className="sr-only" tabIndex={-1}>版本工作台</h1>
+  return <section ref={workspace} className={styles.workspace} aria-label={t('版本工作台')}>
+    <h1 className="sr-only" tabIndex={-1}>{t('版本工作台')}</h1>
     <DashboardToolbar view={view} direction={direction} status={status} directions={names} counts={model.counts}
       onView={changeView} onDirection={choose} onStatus={status => {
         scrollToTop()
         update({ status, expanded: true })
       }}
       onCreate={onCreate} onCreateDirection={canManage ? onCreateDirection : undefined} />
+    {showRiskArea && <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
+      single={riskCount === 1} reset={() => choose('')} toggle={toggleRisk} locate={locate} preview={preview} />}
     {!data.versions.length ? <DashboardGuide onCreate={onCreate} onProjects={onProjects} projectCount={data.projects.length}
       onPickProject={onPickProject} /> : !rows.length ? <div className={styles.empty} role="status">
-      当前筛选下没有版本
-      <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>清除筛选</Button>
-      {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>进入业务看板</Button>}
+      {t('当前筛选下没有版本')}
+      <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>
+      {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>{t('进入业务看板')}</Button>}
     </div> : <>
-      <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
-        toggle={toggleRisk} locate={locate} preview={preview} />
       <div ref={board} key={view} className={styles.board}>
         {view === 'schedule' && <DashboardSchedule rows={rows} today={today} month={month} selected={state.selected}
-          expanded={showRisks} toggle={model.risks.length ? toggleRisk : undefined}
+          expanded={showRisks} toggle={showRiskArea ? toggleRisk : undefined}
           focusRequest={focusRequest} changeMonth={month => update({ month })}
           onSelect={id => update({ selected: id, selectedDirection: '' })} preview={preview} />}
         {view === 'list' && <div className={stream.layout}>

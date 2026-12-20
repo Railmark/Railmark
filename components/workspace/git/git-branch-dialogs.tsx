@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -58,17 +59,17 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent size="sm" showCloseButton={!busy}>
         <DialogHeader>
-          <DialogTitle>新建本地分支</DialogTitle>
-          <DialogDescription>从选定的本地或远程跟踪分支创建新的开发分支</DialogDescription>
+          <DialogTitle>{t('新建本地分支')}</DialogTitle>
+          <DialogDescription>{t('从选定的本地或远程跟踪分支创建新的开发分支')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <DialogBody className="space-y-3">
-            <Field id={id} label="分支名称">
-              <Input id={id} value={name} disabled={busy} placeholder="例如 feat/order-export"
+            <Field id={id} label={t('分支名称')}>
+              <Input id={id} value={name} disabled={busy} placeholder={t('例如 feat/order-export')}
                 className="font-mono" autoCapitalize="off" autoComplete="off" spellCheck={false}
                 onChange={event => setName(event.target.value)} />
             </Field>
-            <Field id={startId} label="起点分支">
+            <Field id={startId} label={t('起点分支')}>
               <OptionSelect id={startId} value={startRef} onChange={setStartRef} disabled={busy}
                 className="w-full font-mono text-xs"
                 options={branches.map(b => ({ value: b.ref, label: b.name }))} />
@@ -79,19 +80,19 @@ export function CreateBranchDialog({ directoryId, branches, currentBranch, defau
                 <Checkbox.Control className="shrink-0 border border-muted/60 bg-surface">
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <Checkbox.Content className="flex-row items-center text-xs">创建后立即切换到该分支</Checkbox.Content>
+                <Checkbox.Content className="flex-row items-center text-xs">{t('创建后立即切换到该分支')}</Checkbox.Content>
               </Checkbox>
               {hasDirtyWorktree && (
-                <p className="ps-6 text-xs text-muted">工作区有未提交改动，暂不能自动切换</p>
+                <p className="ps-6 text-xs text-muted">{t('工作区有未提交改动，暂不能自动切换')}</p>
               )}
             </div>
             <ErrorLine message={error} />
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
             <Button type="submit" disabled={!canSubmit}>
               {busy && <Spinner aria-hidden="true" />}
-              {busy ? '创建中…' : checkoutAfter ? '创建并切换' : '创建分支'}
+              {busy ? t('创建中…') : checkoutAfter ? t('创建并切换') : t('创建分支')}
             </Button>
           </DialogFooter>
         </form>
@@ -132,9 +133,9 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent size="sm" showCloseButton={!busy}>
         <DialogHeader>
-          <DialogTitle>删除本地分支</DialogTitle>
+          <DialogTitle>{t('删除本地分支')}</DialogTitle>
           <DialogDescription>
-            将删除本地分支 <code className="font-mono text-foreground wrap-anywhere">{branch.name}</code>，远程跟踪分支不受影响。
+            {t('将删除本地分支')} <code className="font-mono text-foreground wrap-anywhere">{branch.name}</code>{t('，远程跟踪分支不受影响。')}
           </DialogDescription>
         </DialogHeader>
         {error && (
@@ -143,16 +144,16 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
           </DialogBody>
         )}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>{t('取消')}</Button>
           {needsForce ? (
             <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove(true)}>
               {busy && <Spinner aria-hidden="true" />}
-              {busy ? '删除中…' : '强制删除分支'}
+              {busy ? t('删除中…') : t('强制删除分支')}
             </Button>
           ) : (
             <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove(false)}>
               {busy && <Spinner aria-hidden="true" />}
-              {busy ? '删除中…' : '确认删除'}
+              {busy ? t('删除中…') : t('确认删除')}
             </Button>
           )}
         </DialogFooter>

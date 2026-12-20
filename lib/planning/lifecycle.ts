@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Requirement, Version, Workspace } from '../mygo'
 import type { Command, Assignment } from './types'
 import { assign } from './capacity'
@@ -23,13 +24,13 @@ export function availableOwner(id?: number) {
 export function validateVersion(data: Workspace, v: Version) {
   check(
     v.name.trim() && !data.versions.some((other) => other.id !== v.id && other.name === v.name.trim()),
-    '版本名称为空或重复',
+    t('版本名称为空或重复'),
   )
   check(
     (!v.startDate || validDate(v.startDate)) &&
       (!v.releaseDate || validDate(v.releaseDate)) &&
       (!v.releaseDate || v.startDate <= v.releaseDate),
-    '版本日期无效',
+    t('版本日期无效'),
   )
   if (v.ownerId) actor(v.ownerId)
 }
@@ -37,18 +38,18 @@ export function validateVersion(data: Workspace, v: Version) {
 export function adjust(data: Board, cmd: Extract<Command, { kind: 'version' }>) {
   const v = { ...cmd.version }
   const old = data.versions.find((x) => x.id === v.id)
-  check(old && old.revision === v.revision, '版本修订冲突')
-  check(old.state === 'open' || v.state === 'open', '请先重新打开版本')
+  check(old && old.revision === v.revision, t('版本修订冲突'))
+  check(old.state === 'open' || v.state === 'open', t('请先重新打开版本'))
   if (old.state === 'released' && old.ownerId === v.ownerId && !availableOwner(v.ownerId)) v.ownerId = 0
   validateVersion(data, v)
   const { assignments, issues } = impact(data, v)
   if (old.startDate !== v.startDate || old.releaseDate !== v.releaseDate) {
-    check(cmd.adjust || !(assignments.length + issues.length), '版本日期调整导致人员或需求越界，请核对')
+    check(cmd.adjust || !(assignments.length + issues.length), t('版本日期调整导致人员或需求越界，请核对'))
     const clamp = (date: string) =>
       date < v.startDate ? v.startDate : v.releaseDate && date > v.releaseDate ? v.releaseDate : date
     for (const r of issues) change(data, r, { plannedDate: clamp(r.plannedDate!) })
     for (const a of assignments) {
-      check(a.startDate <= clamp(a.endDate) && a.endDate >= clamp(a.startDate), '安排完全超出新窗口，请先移除或手动改期')
+      check(a.startDate <= clamp(a.endDate) && a.endDate >= clamp(a.startDate), t('安排完全超出新窗口，请先移除或手动改期'))
       a.startDate = clamp(a.startDate)
       a.endDate = clamp(a.endDate)
       a.revision++
@@ -63,9 +64,9 @@ export function depart(data: Board, cmd: Extract<Command, { kind: 'depart' }>) {
   check(
     person.role !== 'owner' ||
       useTeamStore.getState().actors.some((a) => a.enabled && a.role === 'owner' && a.id !== actorId),
-    '不能停用最后一名所有者',
+    t('不能停用最后一名所有者'),
   )
-  check(validDate(date) && actorId !== replacementId, '交接信息无效')
+  check(validDate(date) && actorId !== replacementId, t('交接信息无效'))
   const next = replacementId ? actor(replacementId) : null
   const p = data.planning
   const released = new Set(data.versions.filter((v) => v.state === 'released').map((v) => v.id))
@@ -84,7 +85,7 @@ export function depart(data: Board, cmd: Extract<Command, { kind: 'depart' }>) {
     if (affected) {
       const product = round.productActorId === actorId ? replacementId : round.productActorId
       const engineer = round.engineerId === actorId ? replacementId : round.engineerId
-      p.handoffs.push(transferRound(round, product, engineer, person.displayName + ' 离队'))
+      p.handoffs.push(transferRound(round, product, engineer, person.displayName + t(' 离队')))
       Object.assign(patch, {productActorId: product, engineerId: engineer})
     }
     if (r.state !== 'done') {

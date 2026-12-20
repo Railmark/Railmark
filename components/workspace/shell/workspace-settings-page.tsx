@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ArrowLeft, Bot, Globe, Palette } from 'lucide-react'
 import { useIsDesktopRuntime } from '../../../lib/cloud/runtime'
 import { cn } from '../../../lib/utils'
@@ -18,9 +19,9 @@ interface WorkspaceSettingsPageProps {
 }
 
 const ALL_ITEMS: Array<{ id: SettingsSection, label: string, Icon: typeof Palette, desktopOnly?: boolean }> = [
-  { id: 'appearance', label: '外观与主题', Icon: Palette },
-  { id: 'ai', label: 'AI 引擎与模型', Icon: Bot },
-  { id: 'browser', label: '网页读取', Icon: Globe, desktopOnly: true },
+  { id: 'appearance', label: t('外观与主题'), Icon: Palette },
+  { id: 'ai', label: t('AI 引擎与模型'), Icon: Bot },
+  { id: 'browser', label: t('网页读取'), Icon: Globe, desktopOnly: true },
 ]
 
 export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: WorkspaceSettingsPageProps) {
@@ -37,20 +38,20 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
             tabIndex={-1}
             className="text-[length:var(--text-heading-page)] font-semibold tracking-tight text-foreground outline-none"
           >
-            工作区设置
+            {t('工作区设置')}
           </h1>
           <p className="text-xs text-muted">
-            统一管理工作区外观主题、AI 引擎{showBrowser ? '与网页读取配置' : '配置'}。
+            {showBrowser ? t('统一管理工作区外观主题、AI 引擎与网页读取配置。') : t('统一管理工作区外观主题、AI 引擎配置。')}
           </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={onBack} className="shrink-0">
-          <ArrowLeft aria-hidden="true" />返回工作区
+          <ArrowLeft aria-hidden="true" />{t('返回工作区')}
         </Button>
       </header>
 
       <div className="@min-[46rem]:hidden">
         <Tabs
-          aria-label="设置分类"
+          aria-label={t('设置分类')}
           value={section}
           onValueChange={next => onSection(next as SettingsSection)}
         >
@@ -66,7 +67,7 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 @min-[46rem]:grid-cols-[11.5rem_minmax(0,1fr)]">
-        <nav aria-label="设置导航" className="hidden flex-col gap-1 @min-[46rem]:flex">
+        <nav aria-label={t('设置导航')} className="hidden flex-col gap-1 @min-[46rem]:flex">
           {navItems.map(item => {
             const active = section === item.id
             return (

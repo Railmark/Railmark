@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { FileText } from 'lucide-react'
 import { useRef } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
@@ -21,14 +22,14 @@ export function RequirementBackground({ background }: { background: string }) {
             content.scrollTop += event.key === 'ArrowDown' ? 32 : -32
           }}>
           <FileText aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
-          <span className="sr-only">需求背景：</span>
+          <span className="sr-only">{t('需求背景：')}</span>
           <span className="truncate">{summary}</span>
         </p>
       </TooltipTrigger>
       <TooltipContent side="bottom" align="start" sideOffset={5} collisionPadding={12} showArrow={false}
         className="w-96 max-w-(--available-width) text-start text-popover-foreground text-wrap">
         <div ref={preview} className="max-h-[min(22rem,var(--available-height))] overflow-auto overscroll-contain px-3 py-2.5">
-          <p className="mb-1 text-xs font-medium text-muted-foreground">需求背景</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">{t('需求背景')}</p>
           <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{text}</p>
         </div>
       </TooltipContent>

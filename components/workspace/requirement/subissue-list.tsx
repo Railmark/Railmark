@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ListChecks, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -51,7 +52,7 @@ export function SubIssueList({ parentId, squadId, subIssues, onOpen, readOnly }:
       <SectionHeader
         id="subissues-heading"
         icon={<ListChecks aria-hidden="true" className="size-4 shrink-0" />}
-        title="子任务"
+        title={t('子任务')}
         meta={<SubIssueProgress subIssues={subIssues} />}
       />
       {subIssues.length > 0 && (
@@ -80,13 +81,13 @@ export function SubIssueList({ parentId, squadId, subIssues, onOpen, readOnly }:
           ))}
         </ul>
       )}
-      {!readOnly && <form aria-label="新建子任务" onSubmit={event => void submit(event)} className="flex flex-wrap items-center gap-2">
-        <Input ref={inputRef} aria-label="快速添加子任务" placeholder="输入子任务标题…"
+      {!readOnly && <form aria-label={t('新建子任务')} onSubmit={event => void submit(event)} className="flex flex-wrap items-center gap-2">
+        <Input ref={inputRef} aria-label={t('快速添加子任务')} placeholder={t('输入子任务标题…')}
           value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="min-w-32 flex-1" />
         <ActorPicker compact disabled={busy} value={owner.name} actorId={owner.actorId} squadId={squadId}
           onChange={(name, actorId) => setOwner({ name, actorId })} />
         <Button type="submit" size="sm" variant="outline" className="rounded-lg" disabled={busy || !title.trim()}>
-          {busy ? <Spinner /> : <Plus aria-hidden="true" />}添加
+          {busy ? <Spinner /> : <Plus aria-hidden="true" />}{t('添加')}
         </Button>
       </form>}
       <ErrorLine message={error} />

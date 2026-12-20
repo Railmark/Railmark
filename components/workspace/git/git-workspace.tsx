@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { Popover } from '@heroui/react/popover'
 import { ArrowUpRight, ChevronDown, Folder, FolderGit2, FolderOpen, GitBranch, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -40,17 +42,17 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
   const { snapshot, branch, branchLabel } = panel
   const ready = snapshot && !snapshot.issue
   const { directories, onDirectory, onEdit, onRequirement } = options
-  const current = snapshot?.branch || '分离 HEAD'
+  const current = snapshot?.branch || t('分离 HEAD')
   const message = panel.footerStatus !== displayDate(snapshot?.checkedAt ?? '', 'time') ? panel.footerStatus : ''
   return <>
     <header className={styles.tools}>
       <div className={styles.first}>
-        <h2 ref={panel.heading} tabIndex={-1} aria-label={`Git 工作区，${request.name}`} title={request.name}>
+        <h2 ref={panel.heading} tabIndex={-1} aria-label={t('Git 工作区，{0}', request.name)} title={request.name}>
           <FolderGit2 size={17} aria-hidden /><span className="truncate">{request.name}</span>
         </h2>
         <div className={styles.directory}>
           {directories.length > 1 ? (
-            <Select aria-label="选择本地目录" value={String(request.directoryId)} onValueChange={id => onDirectory(Number(id))}
+            <Select aria-label={t('选择本地目录')} value={String(request.directoryId)} onValueChange={id => onDirectory(Number(id))}
               disabled={!!panel.pending} className="min-w-0">
               <SelectTrigger className={styles.selector} title={request.path}>
                 <Folder size={14} aria-hidden /><SelectValue className={styles.path}>{request.path}</SelectValue>
@@ -68,11 +70,11 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
         </div>
         {ready && (
           <Popover isOpen={open} onOpenChange={setOpen}>
-            <Button size="xs" variant="ghost" className={styles.branch} aria-label={`浏览 Git 分支，${branchLabel}`}>
+            <Button size="xs" variant="ghost" className={styles.branch} aria-label={t('浏览 Git 分支，{0}', branchLabel)}>
               <GitBranch aria-hidden /><code className="truncate">{branchLabel}</code><ChevronDown aria-hidden />
             </Button>
             <Popover.Content placement="bottom start" className={styles.popover}>
-              <Popover.Dialog aria-label="分支与工作区状态" className={styles.branchDialog}>
+              <Popover.Dialog aria-label={t('分支与工作区状态')} className={styles.branchDialog}>
                 {metadata}
                 <div className="min-h-0 flex-1">
                   {renderBranches(ref => { panel.showBranch(ref); setOpen(false) })}
@@ -81,16 +83,16 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
             </Popover.Content>
           </Popover>
         )}
-        <div className={styles.controls} role="group" aria-label="仓库操作">
-          <Button size="xs" variant="ghost" aria-label="刷新 Git" disabled={panel.loading || !!panel.pending}
+        <div className={styles.controls} role="group" aria-label={t('仓库操作')}>
+          <Button size="xs" variant="ghost" aria-label={t('刷新 Git')} disabled={panel.loading || !!panel.pending}
             onClick={ready ? panel.refreshGit : panel.bumpRefresh}>
-            <RefreshCw aria-hidden className={panel.loading ? 'motion-safe:animate-spin' : undefined} /><span>刷新</span>
+            <RefreshCw aria-hidden className={panel.loading ? 'motion-safe:animate-spin' : undefined} /><span>{t('刷新')}</span>
           </Button>
-          <Button size="xs" variant="ghost" aria-label="打开目录" tooltip={openFolder} onClick={panel.openDirectory}>
-            <FolderOpen aria-hidden /><span>打开目录</span>
+          <Button size="xs" variant="ghost" aria-label={t('打开目录')} tooltip={openFolder} onClick={panel.openDirectory}>
+            <FolderOpen aria-hidden /><span>{t('打开目录')}</span>
           </Button>
-          <Button size="xs" variant="ghost" aria-label="项目设置" onClick={onEdit}>
-            <SlidersHorizontal aria-hidden /><span>项目设置</span>
+          <Button size="xs" variant="ghost" aria-label={t('项目设置')} onClick={onEdit}>
+            <SlidersHorizontal aria-hidden /><span>{t('项目设置')}</span>
           </Button>
         </div>
       </div>
@@ -99,22 +101,24 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
           <GitRequirements request={request} branch={branch?.name || snapshot.branch} base={panel.base} onOpen={onRequirement} />
           {branch ? (
             <Button size="xs" variant="outline" className="min-w-0 max-w-full" onClick={() => panel.showBranch('')}>
-              <span className="truncate">返回本地检出 {current}</span>
+              <span className="truncate">{t('返回本地检出')} {current}</span>
             </Button>
           ) : actions}
         </div>
       )}
-      {message && <p role="status" className="text-muted wrap-anywhere">{message}</p>}
+      {message && !panel.checking && <p role="status" className="text-muted wrap-anywhere">{message}</p>}
       {ready && alerts}
     </header>
     {ready ? (
       <GitWorkspaceHistory key={branch?.ref ?? panel.currentRef} directoryId={request.directoryId} panel={panel}
         dirtyCount={branch ? 0 : dirtyCount} />
-    ) : !panel.checking && (
+    ) : panel.checking ? (
+      <ContentSkeleton rows={10} label={t('正在读取本地 Git 状态…')} />
+    ) : (
       <EmptyPanel variant="inline" surface="outline" className="m-3" icon={<FolderGit2 size={16} />}
-        title="无法打开本地 Git 仓库"
-        body={snapshot?.issue || '请检查本机目录是否可用，或返回项目目录重新绑定。'}
-        action={<Button size="sm" variant="outline" onClick={options.onBind}>返回项目目录</Button>} />
+        title={t('无法打开本地 Git 仓库')}
+        body={snapshot?.issue || t('请检查本机目录是否可用，或返回项目目录重新绑定。')}
+        action={<Button size="sm" variant="outline" onClick={options.onBind}>{t('返回项目目录')}</Button>} />
     )}
   </>
 }
@@ -136,28 +140,28 @@ function GitRequirements({ request, branch, base, onOpen }: {
     const version = versions.get(item.versionId)
     const ongoing = (!item.versionId || version?.state === 'open') && !['done', 'canceled'].includes(item.state)
     const score = Number(matching) * 4 + Number(ongoing) * 2 + Number(active === item.id)
-    const branches = [...new Set(links.map(link => link.branch || '分支待绑定'))].join('、')
-    return [{ item, matching, score, version: version?.name || '待排期', branches }]
+    const branches = [...new Set(links.map(link => link.branch || t('分支待绑定')))].join('、')
+    return [{ item, matching, score, version: version?.name || t('待排期'), branches }]
   }).sort((a, b) => b.score - a.score) ?? []
   const primary = linked[0]?.matching ? linked[0] : undefined
   return (
     <div className={styles.requirements}>
       {primary ? <>
-        <span className="shrink-0">关联需求</span>
+        <span className="shrink-0">{t('关联需求')}</span>
         <Button variant="ghost" size="xs" className={styles.related} onClick={() => onOpen(primary.item)}>
           <code>{primary.item.key}</code><span className="truncate">{primary.item.title}</span><ArrowUpRight aria-hidden />
         </Button>
         <span className={styles.state}><StateGlyph state={primary.item.state} />{requirementStateLabel(primary.item.state)}</span>
         <span className={styles.version} title={primary.version}>{primary.version}</span>
-      </> : <span className="shrink-0">{branch ? '此分支暂无关联需求' : '未检出分支'}</span>}
+      </> : <span className="shrink-0">{branch ? t('此分支暂无关联需求') : t('未检出分支')}</span>}
       {linked.length > Number(!!primary) && (
         <Popover>
-          <Button variant="ghost" size="xs" aria-label={`目录关联需求，共 ${linked.length} 条`}>
-            {primary ? `+${linked.length - 1}` : `目录需求 ${linked.length}`}<ChevronDown aria-hidden />
+          <Button variant="ghost" size="xs" aria-label={t('目录关联需求，共 {0} 条', linked.length)}>
+            {primary ? `+${linked.length - 1}` : t('目录需求 {0}', linked.length)}<ChevronDown aria-hidden />
           </Button>
           <Popover.Content className={styles.popover} placement="bottom start">
-            <Popover.Dialog aria-label="目录关联需求" className={styles.linked}>
-              <Popover.Heading className="p-2 text-xs text-muted">目录关联需求</Popover.Heading>
+            <Popover.Dialog aria-label={t('目录关联需求')} className={styles.linked}>
+              <Popover.Heading className="p-2 text-xs text-muted">{t('目录关联需求')}</Popover.Heading>
               {linked.map(({ item, branches, version }) => (
                 <Button key={item.id} size="xs" variant="ghost" className="h-auto w-full justify-start py-2 text-start"
                   onClick={() => onOpen(item)}>
@@ -171,7 +175,7 @@ function GitRequirements({ request, branch, base, onOpen }: {
           </Popover.Content>
         </Popover>
       )}
-      {base && <span className={styles.base} title={base}>基准分支 <code>{base}</code></span>}
+      {base && <span className={styles.base} title={base}>{t('基准分支')} <code>{base}</code></span>}
     </div>
   )
 }

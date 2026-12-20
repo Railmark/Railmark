@@ -1,5 +1,6 @@
 "use client"
 
+import { t } from "../../lib/i18n"
 import * as React from "react"
 import { PanelLeftIcon } from "lucide-react"
 import { cn } from "../../lib/utils"
@@ -62,8 +63,8 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>工作区导航</SheetTitle>
-            <SheetDescription>选择版本或浏览本地项目。</SheetDescription>
+            <SheetTitle>{t('工作区导航')}</SheetTitle>
+            <SheetDescription>{t('选择版本或浏览本地项目。')}</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -152,7 +153,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon aria-hidden="true" className="size-4" />
-      <span className="sr-only">切换侧栏</span>
+      <span className="sr-only">{t('切换侧栏')}</span>
     </Button>
   )
 }

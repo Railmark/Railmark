@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ArrowLeft, ArrowRight, Inbox } from 'lucide-react'
 import { Activity, useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -17,6 +18,7 @@ import { PoolBoard } from './pool-board'
 import { PoolCalendar } from './pool-calendar'
 import { PoolCompose } from './pool-compose'
 import { PoolPlanner } from './pool-planner'
+import { EmptyPanel } from '../shared/empty-panel'
 import { PoolQueue } from './pool-queue'
 import { PoolResult, type Result } from './pool-result'
 import { PoolReader } from './pool-reader'
@@ -124,7 +126,7 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
     const item = useWorkspace.getState().data?.requirements.find(r => r.id === id)
     select(id)
     showDetail(true)
-    setMessage({ text: refreshed && item ? `已创建 ${item.key}` : '已创建，重新读取后可查看。', created: refreshed ? id : undefined,
+    setMessage({ text: refreshed && item ? t('已创建 {0}', item.key) : t('已创建，重新读取后可查看。'), created: refreshed ? id : undefined,
       revision: useWorkspace.getState().data?.planning?.revision })
   }
   function endBatch(saved?: Result) {
@@ -142,11 +144,11 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
     setMessage(result)
   }
   function clear() { setFilters(0, { ...poolFilters, state: 'all', viewMode: view }) }
-  const reset = !current && data.requirements.length > 0
+  const reset = !current && (data.requirements.length > 0 || readOnly)
   const queue = view === 'list'
   const active = !composing && !batch ? current?.id : 0
 
-  return <section className={`${ui.workspace} ${styles.pool} rm-enter`} aria-label="需求池"
+  return <section className={`${ui.workspace} ${styles.pool} rm-enter`} aria-label={t('需求池')}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing ||
         !event.currentTarget.contains(event.target as Node) || document.querySelector('[role=dialog],[role=listbox],[role=menu]')) return
@@ -175,34 +177,39 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
           setMessage(undefined)
         } else {
           select(id)
-          setMessage({ text: '已撤销调整' })
+          setMessage({ text: t('已撤销调整') })
         }
       }} />}
-    {batch && hidden > 0 && <div className={styles.notice}>有 {hidden} 条已选需求不在筛选范围内，仍会参与调整。
-      <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>清空选择</Button></div>}
-    <div className={styles.layout} hidden={!queue} data-detail={detail && (!!current || composing || batch)}>
-      <PoolQueue selected={active || 0} groups={groups} versions={versions} childrenById={children} empty={!data.requirements.length}
+    {batch && hidden > 0 && <div className={styles.notice}>{t('有')} {hidden} {t('条已选需求不在筛选范围内，仍会参与调整。')}
+      <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>{t('清空选择')}</Button></div>}
+    {queue && !current && !composing && !batch && <div className="pt-3.5">
+      <EmptyPanel icon={<Inbox />} title={reset ? t('没有符合条件的需求') : t('需求池还是空的')}
+        body={reset ? t('请调整筛选条件') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
+        action={reset ? <Button size="sm" variant="outline" onClick={clear}>{t('清除筛选')}</Button>
+          : !draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
+    </div>}
+    <div className={styles.layout} hidden={!queue || (!current && !composing && !batch)} data-detail={detail && (!!current || composing || batch)}>
+      {(current || batch || composing) && <PoolQueue selected={active || 0} groups={groups} versions={versions} childrenById={children} empty={!data.requirements.length}
         onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort} onSelectAll={ids => setChecked(new Set(ids))}
         selection={batch ? { ids: checked, toggle: (id, value) => {
           const next = new Set(checked)
           if (value) next.add(id)
           else next.delete(id)
           setChecked(next)
-        } } : undefined} />
+        } } : undefined} />}
       {draft && (!draft.saved || message?.created === draft.saved) && <PoolCompose key={draft.key} data={data} preset={draft.preset} visible={composing} onStash={() => closeDraft()} onCancel={() => closeDraft(true)}
         onCreated={created} onBrowserSettings={onBrowserSettings} />}
       {batchFrom && <div className={styles.batch} hidden={!batch}>
         <PoolPlanner data={data} ids={[...checked]} onCancel={() => endBatch()} onSaved={endBatch} />
       </div>}
-      {queue && !composing && !batch && (current ? <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
+      {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
         childrenItems={children.get(current.id) ?? []} source={source} onBack={() => switchTo(source || 'list')}
-        onRead={review} onOpen={onOpen} onSaved={singleSaved} /> :
-        <div className={styles.empty}><Inbox size={25} aria-hidden />{reset ? '请调整筛选条件' : '只需标题就能记录需求，版本和负责人可以稍后安排。'}</div>)}
+        onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
       {!composing && (batch || current) && <div className={styles.mobile}>
         <Button variant="secondary" size="xs" disabled={!detail && batch && !pending}
           onClick={() => showDetail(!detail)}>
-          {detail ? <><ArrowLeft aria-hidden />返回队列</> :
-            <>{batch ? `预览调整 · ${checked.size}` : '审阅需求'}<ArrowRight aria-hidden /></>}
+          {detail ? <><ArrowLeft aria-hidden />{t('返回队列')}</> :
+            <>{batch ? t('预览调整 · {0}', checked.size) : t('审阅需求')}<ArrowRight aria-hidden /></>}
         </Button>
       </div>}
     </div>

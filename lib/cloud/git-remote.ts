@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 // Never pass the input string through on parse failure. Only network remotes may leave the device.
 function parseRemote(value: string) {
   const raw = value.trim()
@@ -36,6 +37,6 @@ export const displayRemote = (value: string) => parseRemote(value)?.display ?? '
 
 export function sharedRemote(value = '') {
   const safe = displayRemote(value)
-  if (!safe && value.trim()) throw new Error('请填写 HTTPS、HTTP、SSH 或 SCP 仓库地址，不要填写本机路径')
+  if (!safe && value.trim()) throw new Error(t('请填写 HTTPS、HTTP、SSH 或 SCP 仓库地址，不要填写本机路径'))
   return safe
 }

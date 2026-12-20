@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { Chip } from '@heroui/react/chip'
 import { Check, Link2, Trash2 } from 'lucide-react'
@@ -15,8 +16,8 @@ import { actorInitials } from './squad-actor-picker'
 import styles from './team-members.module.scss'
 
 const memberRoleOptions = [
-  { value: 'member', label: '成员' },
-  { value: 'admin', label: '管理员' },
+  { value: 'member', label: t('成员') },
+  { value: 'admin', label: t('管理员') },
 ]
 
 export function MemberDirectoryRow({
@@ -63,13 +64,13 @@ export function MemberDirectoryRow({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
             <Button type="button" variant="ghost" size="xs" className="-ms-2 min-w-0 px-2"
-              aria-label={`查看 ${memberLabel(member)} 的工作`} onClick={onOpen}>
+              aria-label={t('查看 {0} 的工作', memberLabel(member))} onClick={onOpen}>
               <span className="truncate text-sm font-medium text-foreground">{member.displayName}</span>
               <span className="shrink-0 font-mono text-xs text-muted">#{member.id}</span>
             </Button>
             {isSelf && (
               <Chip size="sm" variant="soft" color="accent" className="shrink-0">
-                <Chip.Label>我</Chip.Label>
+                <Chip.Label>{t('我')}</Chip.Label>
               </Chip>
             )}
           </div>
@@ -91,14 +92,14 @@ export function MemberDirectoryRow({
         {isAdmin ? (
           <MemberSquadsPopover member={member} hasSquads={squads.length > 0} />
         ) : !squads.length ? (
-          <span className="text-xs text-muted">未编入</span>
+          <span className="text-xs text-muted">{t('未编入')}</span>
         ) : null}
       </div>
 
       <div className={styles.memberMetaMobile}>
         <Chip size="sm" variant="secondary" className="w-fit shrink-0">
           <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : 'bg-warning')} />
-          <Chip.Label>{member.userId ? '已绑定' : cloud ? '占位待认领' : '本地占位'}</Chip.Label>
+          <Chip.Label>{member.userId ? t('已绑定') : cloud ? t('占位待认领') : t('本地占位')}</Chip.Label>
         </Chip>
 
         <div className="flex items-center justify-between gap-2">
@@ -107,7 +108,7 @@ export function MemberDirectoryRow({
               <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS.owner}</Chip.Label></Chip>
             ) : isAdmin && member.userId ? (
               <OptionSelect
-                aria-label={`调整 ${member.displayName} 权限`}
+                aria-label={t('调整 {0} 权限', member.displayName)}
                 className="w-24"
                 disabled={updatingRole || removing}
                 value={member.role ?? 'member'}
@@ -131,7 +132,7 @@ export function MemberDirectoryRow({
                 {copied
                   ? <Check aria-hidden="true" className={cn(styles.copyIconPop, 'size-3 text-success')} />
                   : <Link2 aria-hidden="true" className="size-3" />}
-                {copied ? '已复制' : '专属邀请'}
+                {copied ? t('已复制') : t('专属邀请')}
               </Button>
             )}
             {isAdmin && member.role !== 'owner' && (
@@ -141,7 +142,7 @@ export function MemberDirectoryRow({
                 variant="ghost"
                 disabled={removing}
                 data-busy={removing ? 'true' : undefined}
-                aria-label={`移除 ${member.displayName}`}
+                aria-label={t('移除 {0}', member.displayName)}
                 className={cn(styles.rowDangerAction, 'text-muted hover:text-danger')}
                 onClick={event => onRemove(event.currentTarget, member)}
               >

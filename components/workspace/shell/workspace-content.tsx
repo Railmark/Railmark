@@ -1,12 +1,12 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Activity, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { Project, Requirement, Version, Workspace } from '../../../lib/mygo'
 import type { GitRequest, TeamView, View } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 import { Dashboard, type DashboardSession } from '../dashboard/dashboard'
 import { DashboardLoading } from '../dashboard/dashboard-loading'
 import { DirectionView } from '../direction/direction-view'
@@ -76,7 +76,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
       {error && (
         <div className="mb-4 space-y-2">
           <ErrorLine message={error} />
-          <Button type="button" size="sm" variant="outline" onClick={onReload}>重试读取</Button>
+          <Button type="button" size="sm" variant="outline" onClick={onReload}>{t('重试读取')}</Button>
         </div>
       )}
       {actionError && (
@@ -84,15 +84,9 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
           <ErrorLine message={actionError} />
         </div>
       )}
-      {!data && !error && view !== 'dashboard' && (
-        <p role="status" className="flex items-center gap-2 text-muted">
-          <Spinner aria-hidden="true" />
-          正在读取工作区…
-        </p>
-      )}
-      {view === 'dashboard' && (data || !error) && (
-        <DashboardLoading loading={!data}>
-          {data && <Dashboard
+      {(data || !error) && (
+        <DashboardLoading loading={!data} page={pool ? 'pool' : view}>
+          {data && view === 'dashboard' && <Dashboard
             session={dashboardSession}
             data={data}
             onCreate={onCreateVersion}
@@ -105,79 +99,79 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
             onPickProject={() => onPickProject()}
             onTeamSection={onTeamSection}
           />}
+          {data && view !== 'dashboard' && (
+            <div className={pool ? 'h-full min-h-0 min-w-0 text-sm' : 'text-sm'}>
+              {view === 'direction' && (
+                <DirectionView
+                  direction={activeDirection}
+                  versions={data.versions}
+                  versionSortMode={data.versionSortMode}
+                  requirements={data.requirements}
+                  projects={data.projects}
+                  onCreateRequirement={onCreateRequirement}
+                  onEditDirection={onEditDirection}
+                  onOpenRequirement={onShowRequirement}
+                  onOpenVersion={id => onShowVersion(id)}
+                  onSelectDirection={onShowDirection}
+                  onProject={onShowProject}
+                  onGit={onGit}
+                />
+              )}
+              {(pool || (view === 'requirement' && props.fromPool)) && (
+                <Activity mode={pool ? 'visible' : 'hidden'}>
+                  <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings} onOpen={onShowRequirement} />
+                </Activity>
+              )}
+              {(view === 'version' || view === 'requirement') && version && !props.fromPool && !(view === 'requirement' && props.fromProjects) && (
+                <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
+                  <VersionView
+                    version={version}
+                    onBackToMatrix={props.fromProjects ? onBack : undefined}
+                    requirements={data.requirements.filter(item => item.versionId === version.id)}
+                    projects={data.projects}
+                    newRequirementId={newRequirementId}
+                    onEdit={() => onEditVersion(version.id)}
+                    onCreate={onCreateRequirement}
+                    onOpen={onShowRequirement}
+                    onDirection={onShowDirection}
+                    onProject={onShowProject}
+                    onGit={onGit}
+                  />
+                </Activity>
+              )}
+              {view === 'requirement' && requirement && (
+                <RequirementDetail
+                  ref={detailNavigation}
+                  requirement={requirement}
+                  projects={data.projects}
+                  requirements={data.requirements}
+                  versions={data.versions}
+                  onBack={onBack}
+                  backLabel={backLabel}
+                  onChanged={onChanged}
+                  onOpenRequirement={onShowRequirement}
+                  onProject={onShowProject}
+                  onGit={onGit}
+                />
+              )}
+              {(projectsOpen || (view === 'requirement' && props.fromProjects)) && (
+                <Activity mode={projectsOpen ? 'visible' : 'hidden'}>
+                  <ProjectLibrary data={data} session={props.projects} onImport={onPickProject} importing={picking}
+                    onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
+                </Activity>
+              )}
+              {view === 'team-squads' && <TeamSquadsPage onOpenWorkflow={() => onTeamSection('team-workflow')} />}
+              {view === 'team-members' && <TeamMembersPage />}
+              {view === 'team-bots' && (
+                <TeamBotsPage
+                  onOpenSquads={() => onTeamSection('team-squads')}
+                  onOpenWorkflow={() => onTeamSection('team-workflow')}
+                />
+              )}
+              {view === 'team-workflow' && <TeamWorkflowPage />}
+            </div>
+          )}
         </DashboardLoading>
-      )}
-      {data && view !== 'dashboard' && (
-        <div className={pool ? 'min-h-0 min-w-0 flex-1 text-sm' : 'text-sm'}>
-          {view === 'direction' && (
-            <DirectionView
-              direction={activeDirection}
-              versions={data.versions}
-              versionSortMode={data.versionSortMode}
-              requirements={data.requirements}
-              projects={data.projects}
-              onCreateRequirement={onCreateRequirement}
-              onEditDirection={onEditDirection}
-              onOpenRequirement={onShowRequirement}
-              onOpenVersion={id => onShowVersion(id)}
-              onSelectDirection={onShowDirection}
-              onProject={onShowProject}
-              onGit={onGit}
-            />
-          )}
-          {(pool || (view === 'requirement' && props.fromPool)) && (
-            <Activity mode={pool ? 'visible' : 'hidden'}>
-              <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings} onOpen={onShowRequirement} />
-            </Activity>
-          )}
-          {(view === 'version' || view === 'requirement') && version && !props.fromPool && !(view === 'requirement' && props.fromProjects) && (
-            <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
-              <VersionView
-                version={version}
-                onBackToMatrix={props.fromProjects ? onBack : undefined}
-                requirements={data.requirements.filter(item => item.versionId === version.id)}
-                projects={data.projects}
-                newRequirementId={newRequirementId}
-                onEdit={() => onEditVersion(version.id)}
-                onCreate={onCreateRequirement}
-                onOpen={onShowRequirement}
-                onDirection={onShowDirection}
-                onProject={onShowProject}
-                onGit={onGit}
-              />
-            </Activity>
-          )}
-          {view === 'requirement' && requirement && (
-            <RequirementDetail
-              ref={detailNavigation}
-              requirement={requirement}
-              projects={data.projects}
-              requirements={data.requirements}
-              versions={data.versions}
-              onBack={onBack}
-              backLabel={backLabel}
-              onChanged={onChanged}
-              onOpenRequirement={onShowRequirement}
-              onProject={onShowProject}
-              onGit={onGit}
-            />
-          )}
-          {(projectsOpen || (view === 'requirement' && props.fromProjects)) && (
-            <Activity mode={projectsOpen ? 'visible' : 'hidden'}>
-              <ProjectLibrary data={data} session={props.projects} onImport={onPickProject} importing={picking}
-                onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
-            </Activity>
-          )}
-          {view === 'team-squads' && <TeamSquadsPage onOpenWorkflow={() => onTeamSection('team-workflow')} />}
-          {view === 'team-members' && <TeamMembersPage />}
-          {view === 'team-bots' && (
-            <TeamBotsPage
-              onOpenSquads={() => onTeamSection('team-squads')}
-              onOpenWorkflow={() => onTeamSection('team-workflow')}
-            />
-          )}
-          {view === 'team-workflow' && <TeamWorkflowPage />}
-        </div>
       )}
     </div>
   )

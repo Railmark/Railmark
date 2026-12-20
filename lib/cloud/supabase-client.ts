@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../i18n'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import type { CloudUser } from './types'
 
@@ -14,7 +15,7 @@ export function isSupabaseConfigured(): boolean {
 
 export function getSupabase(): SupabaseClient {
   if (!isSupabaseConfigured()) {
-    throw new Error('尚未配置 Supabase 环境变量（NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY）')
+    throw new Error(t('尚未配置 Supabase 环境变量（NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY）'))
   }
   if (!client) {
     client = createClient(supabaseUrl, supabaseKey, {
@@ -42,7 +43,7 @@ export function mapAuthUser(user: User | null | undefined): CloudUser | null {
   return {
     id: user.id,
     email,
-    name: rawName.trim() || email.split('@')[0] || '研发成员',
+    name: rawName.trim() || email.split('@')[0] || t('研发成员'),
   }
 }
 
@@ -50,7 +51,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
   const { data, error } = await getSupabase().auth.signInWithPassword({ email, password })
   if (error) throw error
   const mapped = mapAuthUser(data.user)
-  if (!mapped) throw new Error('登录未返回用户信息')
+  if (!mapped) throw new Error(t('登录未返回用户信息'))
   return mapped
 }
 

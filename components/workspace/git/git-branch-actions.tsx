@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GitBranch } from '../../../lib/mygo-git'
@@ -10,18 +11,18 @@ export type GitBranchAction =
   | { kind: 'checkout' | 'merge' | 'checkout-remote' | 'delete', branch: GitBranch }
 
 export const gitActionLabels = {
-  checkout: { pending: '正在切换分支…', done: '已切换到' },
-  'checkout-remote': { pending: '正在检出远程分支…', done: '已检出本地分支' },
-  pull: { pending: '正在拉取上游…', done: '已拉取' },
-  merge: { pending: '正在合并分支…', done: '已合并' },
-  delete: { pending: '正在删除分支…', done: '已删除分支' },
+  checkout: { pending: t('正在切换分支…'), done: t('已切换到') },
+  'checkout-remote': { pending: t('正在检出远程分支…'), done: t('已检出本地分支') },
+  pull: { pending: t('正在拉取上游…'), done: t('已拉取') },
+  merge: { pending: t('正在合并分支…'), done: t('已合并') },
+  delete: { pending: t('正在删除分支…'), done: t('已删除分支') },
 }
 
 export const gitInProgressLabels: Record<string, string> = {
-  merge: '合并',
-  rebase: '变基',
-  'cherry-pick': '拣选',
-  revert: '回退',
+  merge: t('合并'),
+  rebase: t('变基'),
+  'cherry-pick': t('拣选'),
+  revert: t('回退'),
 }
 
 export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
@@ -32,15 +33,15 @@ export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent size="sm" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>中止{label}操作</DialogTitle>
+          <DialogTitle>{t('中止')}{label}{t('操作')}</DialogTitle>
           <DialogDescription>
-            将放弃当前未完成的{label}并恢复到操作开始前的分支状态，未提交的独立改动请先确认安全。
+            {t('将放弃当前未完成的')}{label}{t('并恢复到操作开始前的分支状态，未提交的独立改动请先确认安全。')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose} autoFocus>{t('取消')}</Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={onConfirm}>
-            {busy ? '中止中…' : `确认中止${label}`}
+            {busy ? t('中止中…') : t('确认中止{0}', label)}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -55,15 +56,15 @@ export function ConfirmGitMerge({ source, target, onClose, onConfirm }: {
     <Dialog open onOpenChange={open => { if (!open) onClose() }}>
       <DialogContent size="sm" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>合并分支</DialogTitle>
+          <DialogTitle>{t('合并分支')}</DialogTitle>
           <DialogDescription className="space-y-1.5">
-            <span className="block">来源分支 <code className="font-mono text-foreground wrap-anywhere">{source.name}</code></span>
-            <span className="block">当前目标 <code className="font-mono text-foreground wrap-anywhere">{target}</code></span>
+            <span className="block">{t('来源分支')} <code className="font-mono text-foreground wrap-anywhere">{source.name}</code></span>
+            <span className="block">{t('当前目标')} <code className="font-mono text-foreground wrap-anywhere">{target}</code></span>
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} autoFocus>取消</Button>
-          <Button type="button" onClick={onConfirm}>确认合并</Button>
+          <Button type="button" variant="outline" onClick={onClose} autoFocus>{t('取消')}</Button>
+          <Button type="button" onClick={onConfirm}>{t('确认合并')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,3 +1,4 @@
+import { t, appLocale } from '../../../lib/i18n'
 import { eligibleRecipients } from '../../../lib/planning/handoff-ownership'
 import { handoffTasks } from '../../../lib/planning/handoff-tasks'
 import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
@@ -15,8 +16,8 @@ export function directions(items: Requirement[]) {
   const groups = Map.groupBy(items, lineKey)
   const hasUnassigned = groups.delete(UNASSIGNED_DIRECTION)
   const list = [...groups].map(([key, rows]) => ({
-    key, name: normalizeDirectionName(rows[0].direction) || `待核对 #${rows[0].businessLineId}`, count: rows.length,
-  })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'))
+    key, name: normalizeDirectionName(rows[0].direction) || t('待核对 #{0}', rows[0].businessLineId), count: rows.length,
+  })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, appLocale))
   return { list, hasUnassigned }
 }
 
@@ -26,12 +27,12 @@ export function staffingStatus(data: Workspace | null, actors: TeamActor[]) {
   return (req: Requirement, version?: Version) => {
     if (!req.assigneeActorId || !version || bots.has(req.assigneeActorId)) return ''
     const rows = byActor.get(req.assigneeActorId)?.filter(r => r.versionId === version.id)
-    if (!rows?.length) return '未入版'
+    if (!rows?.length) return t('未入版')
     const planned = rows.filter(r => r.startDate && r.endDate)
-    if (!planned.length) return '待排时间'
+    if (!planned.length) return t('待排时间')
     const date = req.plannedDate
     if (date && !planned.some(r => r.startDate <= date && r.endDate >= date)) {
-      return '超出参与期'
+      return t('超出参与期')
     }
     return ''
   }

@@ -13,7 +13,7 @@
   --git-selected: var(--workbench-selected, color-mix(in oklab, var(--accent) 18%, var(--surface)));
 }
 
-.workspace [aria-label='改动文件'] {
+.workspace [data-git-files] {
   [aria-pressed=true] { background-color: var(--git-selected); }
   button { height: 2.125rem; border-radius: var(--rm-radius-md); }
   [data-slot='select-value'] { font-size: 0.75rem; }

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { Disclosure } from '@heroui/react/disclosure'
 import { FieldError } from '@heroui/react/field-error'
 import { Input } from '@heroui/react/input'
@@ -22,7 +23,7 @@ export function RequirementExtraFields({ draft, onChange }: DetailsFieldsProps<E
     <Disclosure defaultExpanded={hasDetails} className="border-t pt-2">
       <Button slot="trigger" type="button" variant="ghost" size="sm" className="-ms-2.5">
         <Disclosure.Indicator aria-hidden="true" />
-        更多需求详情<span className="font-normal text-muted-foreground">选填</span>
+        {t('更多需求详情')}<span className="font-normal text-muted-foreground">{t('选填')}</span>
       </Button>
       <Disclosure.Content className="-mx-1">
         <div className="px-1 pt-2 pb-1">
@@ -41,10 +42,10 @@ export function RequirementBackgroundField({ value, onChange, compact = false }:
   return (
     <TextField id="request-background" variant="secondary" fullWidth value={value} onChange={onChange}>
       <div className="flex items-baseline justify-between gap-2">
-        <Label>需求背景</Label>
-        {compact && <span className="text-[11px] font-normal text-muted">选填</span>}
+        <Label>{t('需求背景')}</Label>
+        {compact && <span className="text-[11px] font-normal text-muted">{t('选填')}</span>}
       </div>
-      <TextArea rows={compact ? 2 : undefined} className="resize-none" placeholder={compact ? '这条需求要解决什么问题？' : undefined} />
+      <TextArea rows={compact ? 2 : undefined} className="resize-none" placeholder={compact ? t('这条需求要解决什么问题？') : undefined} />
     </TextField>
   )
 }
@@ -56,10 +57,10 @@ export function RequirementImplementationField({ value, onChange }: {
   return (
     <TextField id="request-implementation" variant="secondary" fullWidth value={value} onChange={onChange}>
       <div className="flex items-baseline justify-between gap-2">
-        <Label>实现逻辑</Label>
-        <span className="text-[11px] font-normal text-muted">选填</span>
+        <Label>{t('实现逻辑')}</Label>
+        <span className="text-[11px] font-normal text-muted">{t('选填')}</span>
       </div>
-      <TextArea className="resize-none" placeholder="简述主要处理流程、关键判断或涉及的模块" />
+      <TextArea className="resize-none" placeholder={t('简述主要处理流程、关键判断或涉及的模块')} />
     </TextField>
   )
 }
@@ -79,18 +80,18 @@ function ExtraFields({ draft, onChange }: DetailsFieldsProps<ExtraDetails>) {
     <FieldGroup>
       <div className="grid gap-4 @min-[24rem]:grid-cols-2">
         <TextField id="request-scope" variant="secondary" fullWidth value={draft.scope} onChange={scope => onChange({ scope })}>
-          <Label>交付范围</Label>
+          <Label>{t('交付范围')}</Label>
           <TextArea />
         </TextField>
         <TextField id="request-acceptance" variant="secondary" fullWidth value={draft.acceptance} onChange={acceptance => onChange({ acceptance })}>
-          <Label>验收条件</Label>
+          <Label>{t('验收条件')}</Label>
           <TextArea />
         </TextField>
       </div>
       <TextField id="request-source" type="url" variant="secondary" fullWidth value={draft.sourceUrl} onChange={sourceUrl => onChange({ sourceUrl })}>
-        <Label>原始需求链接</Label>
+        <Label>{t('原始需求链接')}</Label>
         <Input placeholder="https://" />
-        <FieldError>请输入有效的链接。</FieldError>
+        <FieldError>{t('请输入有效的链接。')}</FieldError>
       </TextField>
     </FieldGroup>
   )

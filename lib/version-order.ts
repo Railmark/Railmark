@@ -1,9 +1,10 @@
+import { t, appLocale } from './i18n'
 import type { Version } from './mygo'
 
 export const versionSortModes = [
-  { value: 'custom', label: '自定义顺序' },
-  { value: 'created', label: '创建时间（新的在前）' },
-  { value: 'name', label: '名称（A–Z）' },
+  { value: 'custom', label: t('自定义顺序') },
+  { value: 'created', label: t('创建时间（新的在前）') },
+  { value: 'name', label: t('名称（A–Z）') },
 ] as const
 
 export type VersionSortMode = (typeof versionSortModes)[number]['value']
@@ -11,8 +12,8 @@ export type VersionSortMode = (typeof versionSortModes)[number]['value']
 export type VersionPlacement = { id: number, state: string }
 
 export const versionStates = [
-  { id: 'open', label: '进行中' },
-  { id: 'released', label: '已发布' },
+  { id: 'open', label: t('进行中') },
+  { id: 'released', label: t('已发布') },
 ] as const
 
 export function isVersionSortMode(value: string): value is VersionSortMode {
@@ -35,7 +36,7 @@ function compareSidebarVersions(a: Version, b: Version, mode: VersionSortMode): 
   if (a.state !== b.state) return a.state.localeCompare(b.state)
   if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
   if (mode === 'created') return b.id - a.id
-  if (mode === 'name') return a.name.localeCompare(b.name, 'zh-CN', { numeric: true, sensitivity: 'base' })
+  if (mode === 'name') return a.name.localeCompare(b.name, appLocale, { numeric: true, sensitivity: 'base' })
   return a.sortOrder - b.sortOrder || b.id - a.id
 }
 

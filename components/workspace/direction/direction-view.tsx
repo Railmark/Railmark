@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Compass, Layers, Pencil, Pin, PinOff, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -53,7 +54,7 @@ export function DirectionView({
 }) {
   const isUnassigned = direction === UNASSIGNED_DIRECTION
   const cleanDirection = isUnassigned ? '' : normalizeDirectionName(direction)
-  const displayName = isUnassigned ? '未归属业务线' : cleanDirection
+  const displayName = isUnassigned ? t('未归属业务线') : cleanDirection
 
   const catalog = useBusinessLines(state => state.catalog)
   const upsertLine = useBusinessLines(state => state.upsertLine)
@@ -131,35 +132,35 @@ export function DirectionView({
             <h1 tabIndex={-1} className="min-w-0 text-[length:var(--text-heading-page)] font-semibold break-words tracking-tight outline-none">
               {displayName}
             </h1>
-            {archived && <span className="text-xs text-muted">已归档</span>}
-            {line?.ownerId ? <span className="min-w-0 truncate text-xs text-muted">负责人 {owner?.displayName ?? '待核对'} · #{line.ownerId}</span> : null}
+            {archived && <span className="text-xs text-muted">{t('已归档')}</span>}
+            {line?.ownerId ? <span className="min-w-0 truncate text-xs text-muted">{t('负责人')} {owner?.displayName ?? t('待核对')} · #{line.ownerId}</span> : null}
             {lineRequirements.length > 0 && (
               <Chip size="sm" variant="soft" color={validCount && doneCount === validCount ? 'success' : 'default'}>
-                <Chip.Label className="font-mono text-[11px] tabular-nums">{validCount ? `${doneCount} / ${validCount} 已完成` : '暂无有效需求'}</Chip.Label>
+                <Chip.Label className="font-mono text-[11px] tabular-nums">{validCount ? t('{0} / {1} 已完成', doneCount, validCount) : t('暂无有效需求')}</Chip.Label>
               </Chip>
             )}
             {coveredVersions.length > 1 && (
               <Chip size="sm" variant="secondary" className="gap-1">
                 <Layers aria-hidden="true" className="size-3 text-muted" />
-                <Chip.Label className="font-mono text-[11px] tabular-nums">跨 {coveredVersions.length} 个版本</Chip.Label>
+                <Chip.Label className="font-mono text-[11px] tabular-nums">{t('跨')} {coveredVersions.length} {t('个版本')}</Chip.Label>
               </Chip>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {line?.id && (
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={line.pinned ? '取消置顶' : '置顶业务线'}
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={line.pinned ? t('取消置顶') : t('置顶业务线')}
                 aria-pressed={Boolean(line.pinned)} onClick={() => upsertLine({ name: line.name, pinned: !line.pinned })}>
                 {line.pinned ? <PinOff /> : <Pin />}
               </Button>
             )}
             {!isUnassigned && canManage && (
-              <Button type="button" variant="outline" size="sm" aria-label="编辑业务线" onClick={() => onEditDirection(cleanDirection)}>
-                <Pencil aria-hidden="true" className="size-3.5" />编辑业务线
+              <Button type="button" variant="outline" size="sm" aria-label={t('编辑业务线')} onClick={() => onEditDirection(cleanDirection)}>
+                <Pencil aria-hidden="true" className="size-3.5" />{t('编辑业务线')}
               </Button>
             )}
             {create && (
               <Button type="button" size="sm" variant="default" onClick={() => create()}>
-                <Plus aria-hidden="true" className="size-3.5" />新建需求
+                <Plus aria-hidden="true" className="size-3.5" />{t('新建需求')}
               </Button>
             )}
           </div>
@@ -241,14 +242,14 @@ export function DirectionView({
           className="mt-3"
           variant="page"
           icon={<Compass aria-hidden="true" className="size-4.5" />}
-          title={lineRequirements.length ? '没有符合筛选条件的需求' : `「${displayName}」下还没有需求`}
+          title={lineRequirements.length ? t('没有符合筛选条件的需求') : t('「{0}」下还没有需求', displayName)}
           body={lineRequirements.length
-            ? '尝试放宽版本、状态或关键词筛选。'
-            : archived ? '恢复业务线后可以继续登记需求。' : '先记下需求，有了版本再排期。'}
+            ? t('尝试放宽版本、状态或关键词筛选。')
+            : archived ? t('恢复业务线后可以继续登记需求。') : t('先记下需求，有了版本再排期。')}
           action={lineRequirements.length ? (
             <Button type="button" size="sm" variant="outline" onClick={() => {
               setVersionFilter('all'); setProjectId(0); setStateFilter('all'); setPriority('all'); setCategory('all'); setQuery('')
-            }}>清除筛选</Button>
+            }}>{t('清除筛选')}</Button>
           ) : undefined}
         />
       )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from './i18n'
 import { useSyncExternalStore } from 'react'
 import {
   ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, DEFAULT_CUSTOM_ACCENT, HEX_COLOR, LAYOUT_KEY, SIDEBAR_LAYOUTS,
@@ -55,7 +56,7 @@ export function useAccent(): AccentId {
 
 export function saveAppearanceOption(...[key, value]:
   [typeof LAYOUT_KEY, SidebarLayout] | [typeof ACCENT_KEY, AccentId] | [typeof CUSTOM_ACCENT_KEY, string]) {
-  if (key === CUSTOM_ACCENT_KEY && !HEX_COLOR.test(value)) throw new Error('请输入六位 HEX 颜色')
+  if (key === CUSTOM_ACCENT_KEY && !HEX_COLOR.test(value)) throw new Error(t('请输入六位 HEX 颜色'))
   window.localStorage.setItem(key, value)
   window.dispatchEvent(new Event(optionsChanged))
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -73,10 +74,10 @@ export function BotModelFields({
   }, [botEngine, isUnknownOverride])
 
   const defaultLabel = botEngine === 'grok'
-    ? '默认模型'
+    ? t('默认模型')
     : detectedModel
-      ? `沿用 CLI 默认 (${detectedModel})`
-      : '沿用 CLI 默认'
+      ? t('沿用 CLI 默认 ({0})', detectedModel)
+      : t('沿用 CLI 默认')
 
   const selectValue = customMode || isUnknownOverride
     ? CUSTOM_MODEL_KEY
@@ -86,16 +87,16 @@ export function BotModelFields({
   const selectedLabel = selectValue === DEFAULT_MODEL_KEY
     ? defaultLabel
     : selectValue === CUSTOM_MODEL_KEY
-      ? (trimmed ? `自定义 · ${trimmed}` : '自定义模型 ID')
+      ? (trimmed ? t('自定义 · {0}', trimmed) : t('自定义模型 ID'))
       : matchedPreset?.label ?? selectValue
 
   const modelOptions: ModelListItem[] = [
     { value: DEFAULT_MODEL_KEY, label: defaultLabel },
     ...(detectedModel && !presets.some(p => p.value === detectedModel)
-      ? [{ value: detectedModel, label: detectedModel, tag: '本机检测', mono: true, tagSuccess: true }]
+      ? [{ value: detectedModel, label: detectedModel, tag: t('本机检测'), mono: true, tagSuccess: true }]
       : []),
     ...presets.map(item => ({ value: item.value, label: item.label, tag: item.tag })),
-    { value: CUSTOM_MODEL_KEY, label: '自定义模型 ID…', muted: true },
+    { value: CUSTOM_MODEL_KEY, label: t('自定义模型 ID…'), muted: true },
   ]
 
   function handleChange(next: string): void {
@@ -128,14 +129,14 @@ export function BotModelFields({
     <>
       <FormField className="min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <FieldLabel id="bot-model-label" htmlFor="bot-model">模型</FieldLabel>
+          <FieldLabel id="bot-model-label" htmlFor="bot-model">{t('模型')}</FieldLabel>
           {isDesktop && onRefreshRunners ? (
             <Button
               type="button"
               size="icon-xs"
               variant="ghost"
-              aria-label="重新检测本机 CLI"
-              title="重新检测本机 CLI"
+              aria-label={t('重新检测本机 CLI')}
+              title={t('重新检测本机 CLI')}
               disabled={refreshingRunners}
               className="-my-1 size-5 text-muted hover:text-foreground"
               onClick={onRefreshRunners}
@@ -180,11 +181,11 @@ export function BotModelFields({
 
       {customMode || isUnknownOverride ? (
         <div className="sm:col-span-2">
-          <Field id="bot-model-custom" label="自定义模型 ID">
+          <Field id="bot-model-custom" label={t('自定义模型 ID')}>
             <Input
               id="bot-model-custom"
               className="font-mono text-xs"
-              placeholder="输入完整模型 ID，如 deepseek-reasoner"
+              placeholder={t('输入完整模型 ID，如 deepseek-reasoner')}
               value={modelOverride}
               onChange={e => onChangeModelOverride(e.target.value)}
             />
@@ -195,7 +196,7 @@ export function BotModelFields({
       <div className="sm:col-span-2">
         <FormField className="min-w-0">
           <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-            <FieldLabel id="bot-effort-label" className="shrink-0 whitespace-nowrap">思考等级</FieldLabel>
+            <FieldLabel id="bot-effort-label" className="shrink-0 whitespace-nowrap">{t('思考等级')}</FieldLabel>
             <span key={activeChoice} className={cn(styles.contextSwap, 'text-[11px] leading-snug text-muted sm:truncate')}>
               {effortMeta.description}
             </span>

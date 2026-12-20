@@ -1,4 +1,5 @@
 .schedule {
+  &:lang(en) { --health-width: 72px; }
   --frozen: 330px;
   --row: 44px;
   --heading: 54px;
@@ -145,7 +146,7 @@ button.row:focus-visible .info { outline: 2px solid var(--board-accent); outline
   align-items: center;
   background: var(--row-bg);
   transition: background-color var(--dur-micro) var(--ease-workspace);
-  grid-template-columns: minmax(0,1fr) 58px 57px 56px;
+  grid-template-columns: minmax(0,1fr) var(--health-width, 58px) 57px 56px;
   padding-inline: 10px 4px;
   gap: 3px;
   border-right: 1px solid var(--border);
@@ -226,7 +227,7 @@ button .info > :first-child { font-size: var(--board-body); font-weight: 500; }
 }
 @container (width < 58rem) {
   .schedule { --frozen: 260px; }
-  .info { grid-template-columns: minmax(0,1fr) 58px 50px; > :last-child { display: none; } }
+  .info { grid-template-columns: minmax(0,1fr) var(--health-width, 58px) 50px; > :last-child { display: none; } }
 }
 @container (width < 42rem) {
   .schedule { --frozen: 134px; }
@@ -251,7 +252,7 @@ button .info > :first-child { font-size: var(--board-body); font-weight: 500; }
   }
 }
 @container (width < 29rem) {
-  .schedule { --frozen: 118px; }
+  .schedule { --frozen: 118px; &:lang(en) { --frozen: 136px; } }
   .table { min-width: calc(var(--frozen) + max(21px,(100cqi - var(--frozen)) / 9) * var(--days)); }
   button .info > :first-child { font-size: var(--board-small); }
   .tools { gap: 3px; }

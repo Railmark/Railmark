@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -135,7 +136,7 @@ export function RequirementBoard({
                   <span>{col.label}</span>
                   <span className="font-normal tabular-nums text-muted">{cards.length}</span>
                 </div>
-                {!readOnly && !released.has(versionId ?? 0) && <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${col.label}快速添加需求`}
+                {!readOnly && !released.has(versionId ?? 0) && <Button type="button" size="icon-xs" variant="ghost" aria-label={t('在{0}快速添加需求', col.label)}
                   onClick={() => { setAddingLane(col.id); setDraftTitle('') }}>
                   <Plus aria-hidden="true" className="size-3.5" />
                 </Button>}
@@ -165,18 +166,18 @@ export function RequirementBoard({
                 ))}
                 {cards.length > limit && (
                   <Button type="button" variant="ghost" size="xs" className="w-full"
-                    onClick={() => setLimits({ ...limits, [col.id]: limit + 40 })}>再显示 {Math.min(40, cards.length - limit)} 条</Button>
+                    onClick={() => setLimits({ ...limits, [col.id]: limit + 40 })}>{t('再显示')} {Math.min(40, cards.length - limit)} {t('条')}</Button>
                 )}
                 {addingLane === col.id && (
                   <form className="space-y-1.5 rounded-lg border border-border bg-surface p-2"
                     onSubmit={e => { e.preventDefault(); void submitQuickAdd(col.id) }}>
-                    <Input autoFocus value={draftTitle} disabled={savingLane} placeholder="输入需求标题，回车创建…"
+                    <Input autoFocus value={draftTitle} disabled={savingLane} placeholder={t('输入需求标题，回车创建…')}
                       className="text-xs"
                       onChange={e => setDraftTitle(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Escape') { setAddingLane(undefined); setDraftTitle('') } }} />
                     <div className="flex justify-end gap-1">
-                      <Button type="button" size="xs" variant="ghost" onClick={() => setAddingLane(undefined)}>取消</Button>
-                      <Button type="submit" size="xs" isPending={savingLane} disabled={savingLane || !draftTitle.trim()}>创建</Button>
+                      <Button type="button" size="xs" variant="ghost" onClick={() => setAddingLane(undefined)}>{t('取消')}</Button>
+                      <Button type="submit" size="xs" isPending={savingLane} disabled={savingLane || !draftTitle.trim()}>{t('创建')}</Button>
                     </div>
                   </form>
                 )}

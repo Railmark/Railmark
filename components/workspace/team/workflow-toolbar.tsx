@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Bot, Check, LayoutGrid, List, Pencil, Plus, Save, ShieldCheck, Undo2 } from 'lucide-react'
 import { useState } from 'react'
@@ -72,15 +73,15 @@ export function WorkflowToolbar({
                 tabIndex={-1}
                 className="shrink-0 text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none"
               >
-                编排流
+                {t('编排流')}
               </h1>
               <span className="shrink-0 text-xs tabular-nums text-muted @min-[52rem]:hidden @min-[70rem]:inline">
-                {workflows.length} 条流 · {nodeCount} 节点
+                {workflows.length} {t('条流 ·')} {nodeCount} {t('节点')}
               </span>
             </div>
 
             <OptionSelect
-              aria-label="选择编排流"
+              aria-label={t('选择编排流')}
               className="order-last w-full @min-[52rem]:order-none @min-[52rem]:w-64 @min-[68rem]:w-84"
               value={String(current.id)}
               options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
@@ -107,7 +108,7 @@ export function WorkflowToolbar({
                         type="button"
                         size="icon-sm"
                         variant="ghost"
-                        aria-label="重命名编排流"
+                        aria-label={t('重命名编排流')}
                         className="shrink-0 text-muted hover:text-foreground"
                       >
                         <Pencil aria-hidden="true" className="size-3.5" />
@@ -121,15 +122,15 @@ export function WorkflowToolbar({
                           void submitRename()
                         }}
                       >
-                        <PopoverTitle className="text-xs font-semibold">重命名编排流</PopoverTitle>
+                        <PopoverTitle className="text-xs font-semibold">{t('重命名编排流')}</PopoverTitle>
                         <Input
-                          aria-label="编排流名称"
+                          aria-label={t('编排流名称')}
                           value={draftName}
                           onChange={e => setDraftName(e.target.value)}
                         />
                         <div className="flex justify-end gap-1.5">
-                          <Button type="button" size="xs" variant="outline" onClick={() => setRenameOpen(false)}>取消</Button>
-                          <Button type="submit" size="xs" disabled={busy || !draftName.trim()}>保存</Button>
+                          <Button type="button" size="xs" variant="outline" onClick={() => setRenameOpen(false)}>{t('取消')}</Button>
+                          <Button type="submit" size="xs" disabled={busy || !draftName.trim()}>{t('保存')}</Button>
                         </div>
                       </form>
                     </PopoverContent>
@@ -142,7 +143,7 @@ export function WorkflowToolbar({
                     className="shrink-0 px-2.5 text-muted hover:text-foreground"
                     onClick={onCreateWorkflow}
                   >
-                    <Plus aria-hidden="true" />新建流
+                    <Plus aria-hidden="true" />{t('新建流')}
                   </Button>
                 </>
               )}
@@ -150,8 +151,8 @@ export function WorkflowToolbar({
                 type="button"
                 size="icon-sm"
                 variant="outline"
-                aria-label={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
-                title={mobileView === 'list' ? '切换到画布视图' : '切换到阶段列表'}
+                aria-label={mobileView === 'list' ? t('切换到画布视图') : t('切换到阶段列表')}
+                title={mobileView === 'list' ? t('切换到画布视图') : t('切换到阶段列表')}
                 className="shrink-0 md:hidden"
                 onClick={onToggleMobileView}
               >
@@ -162,8 +163,8 @@ export function WorkflowToolbar({
             {dirty && (
               <Chip size="sm" variant="soft" color="warning" className="inline-flex shrink-0">
                 <Chip.Label>
-                  <span className="sm:hidden">未保存</span>
-                  <span className="hidden sm:inline">未保存改动</span>
+                  <span className="sm:hidden">{t('未保存')}</span>
+                  <span className="hidden sm:inline">{t('未保存改动')}</span>
                 </Chip.Label>
               </Chip>
             )}
@@ -173,10 +174,10 @@ export function WorkflowToolbar({
             <div className="flex items-center justify-between gap-1.5 @min-[52rem]:justify-end">
               <div className="flex items-center gap-1.5">
                 <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('bot')}>
-                  <Bot aria-hidden="true" className="hidden sm:inline" />+ Bot 节点
+                  <Bot aria-hidden="true" className="hidden sm:inline" />{t('+ Bot 节点')}
                 </Button>
                 <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('review')}>
-                  <ShieldCheck aria-hidden="true" className="hidden sm:inline" />+ 审阅节点
+                  <ShieldCheck aria-hidden="true" className="hidden sm:inline" />{t('+ 审阅节点')}
                 </Button>
               </div>
               <Separator orientation="vertical" isDecorative className="mx-0.5 hidden h-4 @min-[52rem]:block" />
@@ -190,21 +191,21 @@ export function WorkflowToolbar({
                 onClick={onPersist}
               >
                 {!busy && (savedFlag ? <Check aria-hidden="true" /> : <Save aria-hidden="true" />)}
-                {savedFlag ? '已保存' : '保存编排'}
+                {savedFlag ? t('已保存') : t('保存编排')}
               </Button>
             </div>
           ) : (
             <Chip size="sm" variant="secondary">
-              <Chip.Label>只读预览（点节点可查看说明）</Chip.Label>
+              <Chip.Label>{t('只读预览（点节点可查看说明）')}</Chip.Label>
             </Chip>
           )}
         </div>
 
         {undoTitle && onUndo && (
           <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-[var(--surface-lane)] px-3 py-1.5 text-xs">
-            <span className="truncate text-muted">已移除节点「<span className="font-medium text-foreground">{undoTitle}</span>」</span>
+            <span className="truncate text-muted">{t('已移除节点「')}<span className="font-medium text-foreground">{undoTitle}</span>」</span>
             <Button type="button" size="xs" variant="secondary" className="shrink-0" onClick={onUndo}>
-              <Undo2 aria-hidden="true" className="size-3" />撤销删除
+              <Undo2 aria-hidden="true" className="size-3" />{t('撤销删除')}
             </Button>
           </div>
         )}
@@ -212,7 +213,7 @@ export function WorkflowToolbar({
 
       {pendingWfId !== undefined && (
         <DiscardChangesDialog
-          description="切换编排流后，当前画布上未保存的节点与连线修改会丢失。"
+          description={t('切换编排流后，当前画布上未保存的节点与连线修改会丢失。')}
           onKeep={() => setPendingWfId(undefined)}
           onDiscard={() => {
             const target = pendingWfId

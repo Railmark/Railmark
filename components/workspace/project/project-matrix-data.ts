@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import type { Project, Requirement, Version } from '../../../lib/mygo'
 import { isVersionSortMode, versionsInState } from '../../../lib/version-order'
 import { topLevelRequirements } from '../../../lib/workspace-data'
@@ -5,8 +6,8 @@ import { dateLabel, summarize } from '../dashboard/dashboard-data'
 
 export function matrixSchedule(version: Version) {
   const date = dateLabel(version.releaseDate)
-  if (version.health === 'off_track') return (version.releaseDate ? '原定 ' + date : date) + ' · 延期'
-  return version.releaseDate ? '计划发布 ' + date : date
+  if (version.health === 'off_track') return (version.releaseDate ? t('原定 ') + date : date) + t(' · 延期')
+  return version.releaseDate ? t('计划发布 ') + date : date
 }
 
 function summarizeCell(projectId: number, version: Version, items: Requirement[]) {

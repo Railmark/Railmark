@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useState } from 'react'
 import { ensureCurrent, generation, scopeKey } from '../../../lib/cloud/scope'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -44,7 +45,7 @@ export function CalendarImport({ requirements }: { requirements: Requirement[] }
       ensureCurrent(token)
       const current = useWorkspace.getState().data?.requirements.find(row => row.id === item.id)
       if (!current || current.plannedDate || localStorage.getItem(key) || readScheduleMap()[item.id] !== date) {
-        throw new Error('计划日已变更，请重新核对。')
+        throw new Error(t('计划日已变更，请重新核对。'))
       }
       await plan({ kind: 'batch', ids: [item.id], plannedDate: date }, revision)
       localStorage.setItem(key, scope)
@@ -55,18 +56,18 @@ export function CalendarImport({ requirements }: { requirements: Requirement[] }
   return (
     <div className="text-xs">
       <Button type="button" size="xs" variant="outline" aria-expanded={opened} onClick={() => setOpened(!opened)}>
-        核对旧日历 · {items.length}
+        {t('核对旧日历 ·')} {items.length}
       </Button>
       {opened && (
         <section className="mt-1.5 space-y-1 rounded-xl border border-border bg-surface p-3">
-          <p className="text-muted">旧日历只记录了编号。请核对标题，确认归属后再写入「{team?.name ?? '当前工作区'}」。</p>
+          <p className="text-muted">{t('旧日历只记录了编号。请核对标题，确认归属后再写入「{0}」。', team?.name ?? t('当前工作区'))}</p>
           {items.map(({ item, date }) => (
             <div key={item.id} className="flex flex-wrap items-center gap-2">
               <span className="font-mono">{item.key}</span>
               <span className="min-w-0 flex-1 wrap-anywhere">{item.title}</span>
               <time>{date}</time>
-              <Button type="button" size="xs" variant="secondary" aria-label={`确认认领 ${item.key}`}
-                disabled={busy} onClick={() => claim(item, date)}>确认认领</Button>
+              <Button type="button" size="xs" variant="secondary" aria-label={t('确认认领 {0}', item.key)}
+                disabled={busy} onClick={() => claim(item, date)}>{t('确认认领')}</Button>
             </div>
           ))}
           <ErrorLine message={error} />

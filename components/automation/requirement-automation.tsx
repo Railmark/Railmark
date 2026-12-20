@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { FolderOpen, GitBranch } from 'lucide-react'
 import { useState } from 'react'
 import { GROUPS } from '../../lib/constants'
@@ -33,26 +34,26 @@ export function RequirementAutomation({ requirement, onClose }: { requirement: R
   const task = useAutomationRun()
   const target = projects.find(item => deliveryKey(item) === selected)
   const running = Boolean(task.status)
-  const submitLabel = running ? '正在执行…' : providerLabel ? `运行 ${providerLabel}` : '运行自动化'
+  const submitLabel = running ? t('正在执行…') : providerLabel ? t('运行 {0}', providerLabel) : t('运行自动化')
 
   return (
-    <EditorSheet title="CLI 自动化" description={requirement.title}
-      submitLabel={running ? (task.status || '正在执行…') : submitLabel}
-      busy={running} cancelLabel={running ? '停止' : '关闭'} submitDisabled={!target || !available || running} dirty={false}
+    <EditorSheet title={t('CLI 自动化')} description={requirement.title}
+      submitLabel={running ? (task.status || t('正在执行…')) : submitLabel}
+      busy={running} cancelLabel={running ? t('停止') : t('关闭')} submitDisabled={!target || !available || running} dirty={false}
       error={task.error} onClose={onClose} onInterrupt={running ? task.cancel : undefined}
       onSubmit={async event => {
         event.preventDefault()
         if (!target || !available || !provider || running) return
         setResult(undefined)
         const run = await task.run(channel => Automation.runRequirementAutomation(requirement.id, target.directoryId, target.group,
-          target.branch, provider, channel), '正在准备分支副本…')
+          target.branch, provider, channel), t('正在准备分支副本…'))
         if (run) setResult(run)
       }}>
       <fieldset disabled={running} className="min-w-0 space-y-3">
-        <Field id="automation-project" label="执行项目">
+        <Field id="automation-project" label={t('执行项目')}>
           {projects.length ? <DeliveryPicker projects={projects} value={target ? selected : ''}
             onChange={value => { setSelected(value); setResult(undefined); task.clearFeedback() }} /> : (
-              <p className="text-xs text-muted-foreground">关闭面板后，在「关联项目」里绑定开发分支。</p>
+              <p className="text-xs text-muted-foreground">{t('关闭面板后，在「关联项目」里绑定开发分支。')}</p>
             )}
           {target && (
             <div className="space-y-0.5 text-xs text-muted-foreground">
@@ -65,7 +66,7 @@ export function RequirementAutomation({ requirement, onClose }: { requirement: R
         <ExecutionProvider settings={settings} />
       </fieldset>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        {providerLabel ?? '执行工具'}会读取已保存的需求和项目代码。改动保存在所选分支的独立副本，供你检查和验证。
+        {providerLabel ?? t('执行工具')}{t('会读取已保存的需求和项目代码。改动保存在所选分支的独立副本，供你检查和验证。')}
       </p>
       {task.notice && <p className="text-xs text-muted-foreground" role="status">{task.notice}</p>}
       {result && <AutomationResult result={result} />}
@@ -75,8 +76,8 @@ export function RequirementAutomation({ requirement, onClose }: { requirement: R
 
 function DeliveryPicker({ projects, value, onChange }: { projects: Delivery[]; value: string; onChange: (value: string) => void }) {
   return (
-    <Select aria-label="执行项目" value={value} onValueChange={onChange}>
-      <SelectTrigger id="automation-project" className="w-full"><SelectValue placeholder="选择执行项目" /></SelectTrigger>
+    <Select aria-label={t('执行项目')} value={value} onValueChange={onChange}>
+      <SelectTrigger id="automation-project" className="w-full"><SelectValue placeholder={t('选择执行项目')} /></SelectTrigger>
       <SelectContent position="popper" align="start" className="max-w-[calc(100vw-2rem)]">
         {GROUPS.map(group => {
           const members = projects.filter(item => item.group === group.id)
@@ -100,18 +101,18 @@ function AutomationResult({ result }: { result: RunResult }) {
   return (
     <Card aria-live="polite">
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle role="heading" aria-level={2}>执行结果</CardTitle>
+        <CardTitle role="heading" aria-level={2}>{t('执行结果')}</CardTitle>
         {result.directory && <Button type="button" size="sm" variant="outline" onClick={() => {
           setError('')
           void Automation.openAutomationDirectory(result.directory).catch(error => setError(readableError(error)))
-        }}><FolderOpen aria-hidden="true" />打开副本</Button>}
+        }}><FolderOpen aria-hidden="true" />{t('打开副本')}</Button>}
       </CardHeader>
       <CardContent className="space-y-2">
-        <p className="text-xs text-muted-foreground">基于 <code>{result.baseCommit.slice(0, 8)}</code></p>
+        <p className="text-xs text-muted-foreground">{t('基于')} <code>{result.baseCommit.slice(0, 8)}</code></p>
         {result.summary && <p className="text-sm wrap-anywhere whitespace-pre-wrap">{result.summary}</p>}
         {result.changes.length > 0 ? (
           <ScrollArea type="hover" scrollbarSize="thin" className="max-h-48 min-w-0 overflow-hidden rounded-md border"
-            viewportProps={{ tabIndex: 0, 'aria-label': '变更文件', className: 'max-h-48 [&>div]:block!' }}>
+            viewportProps={{ tabIndex: 0, 'aria-label': t('变更文件'), className: 'max-h-48 [&>div]:block!' }}>
             <ItemGroup className="divide-y">
               {result.changes.map(change => <Item key={change.path} role="listitem" size="sm" className="gap-2 rounded-none px-2.5 py-1.5">
                 <Badge variant="outline" className="font-mono">{change.status}</Badge>
@@ -119,8 +120,8 @@ function AutomationResult({ result }: { result: RunResult }) {
               </Item>)}
             </ItemGroup>
           </ScrollArea>
-        ) : <p className="text-xs text-muted-foreground">没有产生文件变更。</p>}
-        {result.moreChanges && <p className="text-xs text-muted-foreground">打开副本可查看其余变更。</p>}
+        ) : <p className="text-xs text-muted-foreground">{t('没有产生文件变更。')}</p>}
+        {result.moreChanges && <p className="text-xs text-muted-foreground">{t('打开副本可查看其余变更。')}</p>}
         {error && <ErrorLine message={error} />}
       </CardContent>
     </Card>

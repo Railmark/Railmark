@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ChevronLeft, ChevronRight, GitFork } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -113,7 +114,7 @@ export function BotEditorDialog({
   const totalSkillCount = form.builtinSkillIds.length + form.customSkills.length
   const refParts = [
     usedSquads.length > 0 ? `${usedSquads[0].issuePrefix}${usedSquads.length > 1 ? ` +${usedSquads.length - 1}` : ''}` : '',
-    usedWorkflows.length > 0 ? `${usedWorkflows.length} 条编排流` : '',
+    usedWorkflows.length > 0 ? t('{0} 条编排流', usedWorkflows.length) : '',
   ].filter(Boolean)
 
   return (
@@ -129,9 +130,9 @@ export function BotEditorDialog({
       >
         <DialogHeader className="pb-2">
           <div className="flex flex-wrap items-center gap-2 pe-8">
-            <DialogTitle>{bot ? '编辑 Bot 机器' : '新建 Bot 机器'}</DialogTitle>
+            <DialogTitle>{bot ? t('编辑 Bot 机器') : t('新建 Bot 机器')}</DialogTitle>
             {bot && refParts.length > 0 ? (
-              <Chip size="sm" variant="secondary" aria-label={`生效范围：${refParts.join(' · ')}`}>
+              <Chip size="sm" variant="secondary" aria-label={t('生效范围：{0}', refParts.join(' · '))}>
                 <GitFork aria-hidden="true" className="size-3 text-muted" />
                 <Chip.Label className="font-mono text-[11px]">{refParts.join(' · ')}</Chip.Label>
               </Chip>
@@ -231,12 +232,12 @@ export function BotEditorDialog({
             <div>
               {step > 0 ? (
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => goToStep((step - 1) as BotEditorStep)}>
-                  <ChevronLeft aria-hidden="true" className="size-3.5" />上一步
+                  <ChevronLeft aria-hidden="true" className="size-3.5" />{t('上一步')}
                 </Button>
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
               {step < 2 ? (
                 <Button
                   type="button"
@@ -244,12 +245,12 @@ export function BotEditorDialog({
                   disabled={busy || !form.name.trim()}
                   onClick={() => goToStep((step + 1) as BotEditorStep)}
                 >
-                  下一步<ChevronRight aria-hidden="true" className="size-3.5" />
+                  {t('下一步')}<ChevronRight aria-hidden="true" className="size-3.5" />
                 </Button>
               ) : null}
               {bot || step === 2 ? (
                 <Button type="submit" disabled={busy || !form.name.trim()}>
-                  {busy && <Spinner />}{bot ? '保存 Bot' : '创建 Bot'}
+                  {busy && <Spinner />}{bot ? t('保存 Bot') : t('创建 Bot')}
                 </Button>
               ) : null}
             </div>

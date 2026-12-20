@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
 import { VERSION_HEALTHS } from '../../../lib/constants'
@@ -19,7 +20,7 @@ export function VersionHealthPicker({ version }: { version: Version }) {
   const updateHealth = useWorkspace(state => state.updateVersionHealth)
   const { busy, error, run } = useAsyncAction()
   const current = version.health || 'on_track'
-  const label = VERSION_HEALTHS.find(item => item.id === current)?.label ?? '正常'
+  const label = VERSION_HEALTHS.find(item => item.id === current)?.label ?? t('正常')
   const color = healthColors[current] ?? 'success'
 
   function save(next: string): void {
@@ -30,7 +31,7 @@ export function VersionHealthPicker({ version }: { version: Version }) {
   return (
     <div className="inline-flex items-center gap-1.5">
       <Dropdown>
-        <Button type="button" variant="ghost" size="xs" disabled={busy} aria-label={`版本健康度：${label}`}
+        <Button type="button" variant="ghost" size="xs" disabled={busy} aria-label={t('版本健康度：{0}', label)}
           className="h-auto px-0 py-0">
           {busy ? <Spinner /> : (
             <Chip size="sm" variant="soft" color={color}>
@@ -39,7 +40,7 @@ export function VersionHealthPicker({ version }: { version: Version }) {
           )}
         </Button>
         <Dropdown.Popover>
-          <Dropdown.Menu aria-label="版本健康度" selectionMode="single" selectedKeys={[current]}
+          <Dropdown.Menu aria-label={t('版本健康度')} selectionMode="single" selectedKeys={[current]}
             onAction={key => save(String(key))}>
             {VERSION_HEALTHS.map(item => (
               <Dropdown.Item id={item.id} key={item.id} textValue={item.label}>

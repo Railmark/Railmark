@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { useRef } from 'react'
 import { Button } from '../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
@@ -20,15 +21,15 @@ export function DiscardChangesDialog({ onKeep, onDiscard, description }: { onKee
         }}
         className="sm:max-w-sm">
         <DialogHeader className="text-left">
-          <DialogTitle>放弃未保存的修改？</DialogTitle>
-          <DialogDescription>{description ?? '关闭后，本次表单修改会丢失。'}</DialogDescription>
+          <DialogTitle>{t('放弃未保存的修改？')}</DialogTitle>
+          <DialogDescription>{description ?? t('关闭后，本次表单修改会丢失。')}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row justify-end">
-          <Button type="button" variant="outline" onClick={onKeep}>继续编辑</Button>
+          <Button type="button" variant="outline" onClick={onKeep}>{t('继续编辑')}</Button>
           <Button type="button" variant="destructive" onClick={() => {
             discarded.current = true
             onDiscard()
-          }}>放弃修改</Button>
+          }}>{t('放弃修改')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

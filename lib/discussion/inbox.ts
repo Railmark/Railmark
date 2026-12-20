@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { create } from 'zustand'
 import { generation, scopeKey } from '../cloud/scope'
 import { getSupabase } from '../cloud/supabase-client'
@@ -34,7 +35,7 @@ useTeamStore.subscribe((next, prev) => {
 
 export function denied() {
   request++
-  useInbox.setState({ items: [], target: undefined, error: '讨论权限已变化，请重新核对团队。' })
+  useInbox.setState({ items: [], target: undefined, error: t('讨论权限已变化，请重新核对团队。') })
   window.dispatchEvent(new Event('railmark:discussion-denied'))
   // Invalidate the old generation before a slow re-authentication can display cached titles.
   useTeamStore.setState({ initialized: false, teams: [], actors: [], squads: [], invites: [], workflows: [] })

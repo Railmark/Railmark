@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ArrowUpDown, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ListFilter } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { requirementStateLabel } from '../../../lib/constants'
@@ -86,21 +87,21 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
     }
   }, [current.id, queue.page, reverse])
   return (
-    <nav aria-label="需求队列" className={styles.queue}>
+    <nav aria-label={t('需求队列')} className={styles.queue}>
       <div className="flex items-center gap-1 px-2">
         <h2 className="me-auto text-sm font-semibold">
-          {current.parentId ? '同级子任务' : current.versionId ? '版本需求' : '待排期需求'}
+          {current.parentId ? t('同级子任务') : current.versionId ? t('版本需求') : t('待排期需求')}
           <span className="ms-2 font-normal text-muted">{items.length}</span>
         </h2>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="筛选需求队列" aria-expanded={query !== undefined}
+        <Button type="button" variant="ghost" size="icon-xs" data-queue-filter aria-label={t('筛选需求队列')} aria-expanded={query !== undefined}
           onClick={() => setQuery(query === undefined ? '' : undefined)}><ListFilter /></Button>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="组内倒序" aria-pressed={reverse}
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('组内倒序')} aria-pressed={reverse}
           onClick={() => setReverse(!reverse)}><ArrowUpDown /></Button>
       </div>
-      {query !== undefined && <Input type="search" autoFocus fullWidth aria-label="搜索队列" placeholder="标题、编号、负责人或业务线"
+      {query !== undefined && <Input type="search" autoFocus fullWidth aria-label={t('搜索队列')} placeholder={t('标题、编号、负责人或业务线')}
         className="mt-2" value={query} onChange={e => setQuery(e.target.value)} />}
       <div className={styles.queueList} ref={list}>
-        {!items.length && <p role="status" className="p-3 text-sm text-muted">没有匹配的需求</p>}
+        {!items.length && <p role="status" className="p-3 text-sm text-muted">{t('没有匹配的需求')}</p>}
         {groups.map(({ state, count, items: group }) => {
           const closed = collapsed.includes(state)
           return (
@@ -117,14 +118,14 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
                   <span className="flex items-center gap-1.5">
                     <PriorityGlyph priority={item.priority} />{item.key}
                     <span className="ms-auto flex items-center gap-1 tabular-nums">
-                      {item.plannedDate ? <><CalendarDays aria-hidden="true" className="size-3" />{item.plannedDate.slice(5)}</> : '未定日期'}
+                      {item.plannedDate ? <><CalendarDays aria-hidden="true" className="size-3" />{item.plannedDate.slice(5)}</> : t('未定日期')}
                     </span>
                   </span>
                   <span className="line-clamp-2 text-sm font-medium whitespace-normal text-foreground wrap-anywhere">{item.title}</span>
                   <span className="flex min-w-0 items-center gap-1.5">
                     <DirectionDot direction={item.direction} />
-                    <span className="truncate">{item.direction || '未归属'}</span>
-                    <span className="ms-auto max-w-[55%] truncate">{item.assignee || '未分配'}{item.assigneeActorId ? ' #' + item.assigneeActorId : ''}</span>
+                    <span className="truncate">{item.direction || t('未归属')}</span>
+                    <span className="ms-auto max-w-[55%] truncate">{item.assignee || t('未分配')}{item.assigneeActorId ? ' #' + item.assigneeActorId : ''}</span>
                   </span>
                 </Button>
               ))}
@@ -133,10 +134,10 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
         })}
       </div>
       {queue.pages > 1 && <div className="flex items-center justify-between gap-2 border-t border-separator pt-2 text-xs text-muted">
-        <Button size="icon-sm" variant="ghost" aria-label="上一页需求" disabled={!queue.page}
+        <Button size="icon-sm" variant="ghost" aria-label={t('上一页需求')} disabled={!queue.page}
           onClick={() => queue.setPage(queue.page - 1)}><ChevronLeft /></Button>
-        第 {queue.page + 1} / {queue.pages} 页
-        <Button size="icon-sm" variant="ghost" aria-label="下一页需求" disabled={queue.page + 1 >= queue.pages}
+        {t('第 {0} / {1} 页', queue.page + 1, queue.pages)}
+        <Button size="icon-sm" variant="ghost" aria-label={t('下一页需求')} disabled={queue.page + 1 >= queue.pages}
           onClick={() => queue.setPage(queue.page + 1)}><ChevronRight /></Button>
       </div>}
     </nav>
@@ -155,9 +156,9 @@ export function DetailNavigation({ queue, onOpen, showQueue, showProperties }: {
       {showQueue}
       {available && index >= 0 && <>
         <span className="tabular-nums">{index + 1} / {items.length}</span>
-        <Button variant="ghost" size="icon-xs" aria-label="上一条需求" disabled={index === 0}
+        <Button variant="ghost" size="icon-xs" aria-label={t('上一条需求')} disabled={index === 0}
           onClick={() => onOpen(items[index - 1])}><ChevronLeft /></Button>
-        <Button variant="ghost" size="icon-xs" aria-label="下一条需求" disabled={index === items.length - 1}
+        <Button variant="ghost" size="icon-xs" aria-label={t('下一条需求')} disabled={index === items.length - 1}
           onClick={() => onOpen(items[index + 1])}><ChevronRight /></Button>
       </>}
       {showProperties}

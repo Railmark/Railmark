@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { AppearanceChoices } from './appearance-choices'
 import { ProfileSwitch } from './desktop-profiles'
 import { Chip } from '@heroui/react/chip'
@@ -31,7 +32,7 @@ interface ThemeOption {
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
-  { id: 'system', title: '跟随系统', subtitle: '按系统外观切换上次选择的亮色和暗色主题' },
+  { id: 'system', title: t('跟随系统'), subtitle: t('按系统外观切换上次选择的亮色和暗色主题') },
   ...THEME_COLLECTION.map(theme => ({ id: theme.id, title: theme.name, subtitle: theme.description, theme })),
 ]
 
@@ -82,7 +83,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
       applyThemeToDocument(next)
       setPref(next)
     }).catch(error => {
-      if (!ignore) onError(`无法读取外观偏好：${readableError(error)}`)
+      if (!ignore) onError(t('无法读取外观偏好：{0}', readableError(error)))
     })
     return () => { ignore = true }
   }, [onError])
@@ -105,7 +106,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
       applyThemeToDocument(next)
       setPref(next)
     } catch (error) {
-      onError(`无法保存外观偏好：${readableError(error)}`)
+      onError(t('无法保存外观偏好：{0}', readableError(error)))
     } finally {
       setSavingMode(null)
     }
@@ -115,22 +116,22 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
     <section aria-labelledby="appearance-settings-heading" className="@container space-y-4">
       <SectionHeader
         id="appearance-settings-heading"
-        title="外观与主题"
+        title={t('外观与主题')}
         actions={
           <Chip size="sm" variant="soft" color="default">
             <Chip.Label className="text-[11px]">
-              当前：{THEME_OPTIONS.find(item => item.id === current)?.title ?? '跟随系统'}
+              {t('当前：')}{THEME_OPTIONS.find(item => item.id === current)?.title ?? t('跟随系统')}
             </Chip.Label>
           </Chip>
         }
       />
       <p className="text-xs text-muted">
-        选择后立即生效，下次打开工作区时沿用。
+        {t('选择后立即生效，下次打开工作区时沿用。')}
       </p>
 
       <AppearanceChoices onError={onError} />
-      <div role="radiogroup" aria-label="外观模式选择" className="grid grid-cols-2 gap-2 @min-[29rem]:grid-cols-3">
-        <h3 className="col-span-full text-sm font-semibold">基础主题</h3>
+      <div role="radiogroup" aria-label={t('外观模式选择')} className="grid grid-cols-2 gap-2 @min-[29rem]:grid-cols-3">
+        <h3 className="col-span-full text-sm font-semibold">{t('基础主题')}</h3>
         {THEME_OPTIONS.map(option => {
           const selected = current === option.id
           const ModeIcon = !option.theme ? Monitor : option.theme.polarity === 'light' ? Sun : Moon

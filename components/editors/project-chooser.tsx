@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
 import { Description } from '@heroui/react/description'
@@ -23,20 +24,20 @@ export function ProjectChooser({ projects, preferredIds, linkedPaths, onChoose, 
   const { contains } = useFilter({ sensitivity: 'base' })
   const isPreferred = (project: Project) => preferredIds.has(project.id) || (!!group && project.defaultGroup === group)
   const groups = [
-    { title: `推荐${label}项目`, projects: projects.filter(isPreferred) },
-    { title: '其他项目', projects: projects.filter(project => !isPreferred(project)) },
+    { title: t('推荐{0}项目', label), projects: projects.filter(isPreferred) },
+    { title: t('其他项目'), projects: projects.filter(project => !isPreferred(project)) },
   ]
   const hasPreferred = groups[0].projects.length > 0
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
       <Autocomplete.Filter filter={contains}>
-        <PickerSearchField autoFocus label={`筛选${label}项目`} placeholder="搜索项目名或本地目录" />
-        <ListBox aria-label={`${label}已有项目`} className="max-h-48 overflow-y-auto scrollbar"
-          renderEmptyState={() => projects.length ? '没有匹配的项目' : '项目库为空，请先导入目录'}>
+        <PickerSearchField autoFocus label={t('筛选{0}项目', label)} placeholder={t('搜索项目名或本地目录')} />
+        <ListBox aria-label={t('{0}已有项目', label)} className="max-h-48 overflow-y-auto scrollbar"
+          renderEmptyState={() => projects.length ? t('没有匹配的项目') : t('项目库为空，请先导入目录')}>
           {groups.filter(g => g.projects.length > 0).map(g => (
             <ListBox.Section key={g.title}>
-              <Header>{hasPreferred ? g.title : '项目'}</Header>
+              <Header>{hasPreferred ? g.title : t('项目')}</Header>
               {g.projects.flatMap(project => project.directories.map(dir => {
                 const key = linkKey({ ...dir, directoryId: dir.id })
                 const linked = linkedPaths.has(key)
@@ -49,7 +50,7 @@ export function ProjectChooser({ projects, preferredIds, linkedPaths, onChoose, 
                       <Label className="block max-w-full wrap-anywhere">{project.name}</Label>
                       <Description className="block wrap-anywhere">{dir.path}</Description>
                     </div>
-                    {linked && <Chip size="sm" variant="soft">已关联</Chip>}
+                    {linked && <Chip size="sm" variant="soft">{t('已关联')}</Chip>}
                   </ListBox.Item>
                 )
               }))}

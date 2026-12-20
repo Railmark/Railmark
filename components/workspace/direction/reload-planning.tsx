@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
@@ -11,7 +12,7 @@ export function ReloadPlanning() {
   return (
     <>
       <Button type="button" size="xs" variant="outline" disabled={busy} isPending={busy} onClick={() => void run(reload)}>
-        读取最新规划
+        {t('读取最新规划')}
       </Button>
       <ErrorLine message={error} />
     </>

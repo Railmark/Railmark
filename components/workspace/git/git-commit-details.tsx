@@ -1,3 +1,5 @@
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { Popover } from '@heroui/react/popover'
 import { ArrowLeft, ArrowRight, Copy, FileCode2, GitCommitHorizontal, Info, PanelRightClose, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -7,7 +9,6 @@ import { readableError } from '../../../lib/utils'
 import { displayDate } from '../../../lib/workspace-data'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 import { ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
 import { GitColumnHandle } from './git-column-handle'
 import { GitFileList, GitFilePicker, type GitLineCount } from './git-commit-files'
@@ -51,9 +52,9 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
       <div className="flex shrink-0 items-center gap-1">
         <GitCommitHorizontal aria-hidden className="size-3.5 text-muted" />
         <code title={hash} className="text-(--git-highlight)">{commit.hash}</code>
-        <Button size="icon-xs" variant="ghost" title="复制完整哈希" onClick={() => onCopyHash(hash)}><Copy /></Button>
+        <Button size="icon-xs" variant="ghost" title={t('复制完整哈希')} onClick={() => onCopyHash(hash)}><Copy /></Button>
       </div>
-      <h3 title={commit.subject} className="truncate font-medium">{commit.subject || '无提交说明'}</h3>
+      <h3 title={commit.subject} className="truncate font-medium">{commit.subject || t('无提交说明')}</h3>
     </header>
   )
   const pathHeader = file && onCopyHash && (
@@ -64,12 +65,12 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
       <FileCode2 aria-hidden className="hidden size-3.5 shrink-0 @min-[36rem]/git-details:block" />
       <code title={file.path} className="hidden min-w-0 flex-1 truncate @min-[36rem]/git-details:block">{file.path}</code>
       {data?.parent && <span className="hidden shrink-0 items-center gap-1.5 text-muted @min-[48rem]/git-details:flex">
-        {commit.parents.includes(' ') ? '第一父提交' : '父提交'}
+        {commit.parents.includes(' ') ? t('第一父提交') : t('父提交')}
         <code title={data.parent}>{data.parent.slice(0, commit.hash.length)}</code>
         <ArrowRight size={12} aria-hidden /><code className="text-(--git-highlight)">{commit.hash}</code>
       </span>}
       <CommitInfo commit={commit} parent={data?.parent} />
-      <Button size="icon-xs" variant="ghost" onClick={onClose} title="关闭提交差异"><X /></Button>
+      <Button size="icon-xs" variant="ghost" onClick={onClose} title={t('关闭提交差异')}><X /></Button>
     </header>
   )
   return (
@@ -77,12 +78,12 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
       {summary && file ? <div className="@min-[36rem]/git-details:hidden">{summary}</div> :
       <header className="flex shrink-0 items-start gap-1.5 border-b bg-surface px-2 py-1.5">
         <Button type="button" size="icon-xs" variant="ghost" onClick={onClose}
-          aria-label="返回提交列表" title="返回提交列表" className="@min-[44rem]/git-history:order-last">
+          aria-label={t('返回提交列表')} title={t('返回提交列表')} className="@min-[44rem]/git-history:order-last">
           <ArrowLeft className="@min-[44rem]/git-history:hidden" />
           <PanelRightClose className="hidden @min-[44rem]/git-history:block" />
         </Button>
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-sm font-medium wrap-anywhere" title={commit.subject}>{commit.subject || '无提交说明'}</h3>
+          <h3 className="line-clamp-2 text-sm font-medium wrap-anywhere" title={commit.subject}>{commit.subject || t('无提交说明')}</h3>
           <div className="mt-0.5 flex min-w-0 items-baseline gap-2 text-muted-foreground">
             <code className="shrink-0 font-mono text-muted-foreground" title={hash}>{commit.hash}</code>
             <span className="truncate" title={commit.author}>{commit.author}</span>
@@ -95,15 +96,13 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
       {error && (
         <div className="space-y-2 overflow-auto p-2">
           <ErrorLine message={error} />
-          <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>重试</Button>
+          <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
         </div>
       )}
       {!data && !error && (
-        <p role="status" className="flex items-center gap-1.5 p-2 text-muted-foreground">
-          <Spinner aria-hidden="true" />正在读取改动文件…
-        </p>
+        <ContentSkeleton rows={3} label={t('正在读取改动文件…')} />
       )}
-      {data && files.length === 0 && <p className="p-2 text-muted-foreground">此提交没有文件改动</p>}
+      {data && files.length === 0 && <p className="p-2 text-muted-foreground">{t('此提交没有文件改动')}</p>}
       {file && (
         <ResizablePanelGroup orientation="horizontal"
           defaultLayout={filesLayout}
@@ -117,7 +116,7 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
               <GitFileList files={files} index={index} onSelect={selectFile} counts={onCopyHash ? counts : undefined} />
             </div>
           </ResizablePanel>
-          <GitColumnHandle label="调整改动文件与差异宽度" className="@max-[36rem]/git-details:hidden" />
+          <GitColumnHandle label={t('调整改动文件与差异宽度')} className="@max-[36rem]/git-details:hidden" />
           <ResizablePanel id="git-file-diff" minSize="14rem" className="flex min-h-0 min-w-0 flex-col touch-auto!"
             style={{ overflow: 'hidden' }}>
             {!pathHeader && <GitFilePicker files={files} index={index} onSelect={selectFile} />}
@@ -133,21 +132,21 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
 function CommitInfo({ commit, parent }: { commit: GitCommit, parent?: string }) {
   return (
     <Popover>
-      <Button type="button" size="icon-xs" variant="ghost" aria-label="查看提交信息" title="查看提交信息">
+      <Button type="button" size="icon-xs" variant="ghost" aria-label={t('查看提交信息')} title={t('查看提交信息')}>
         <Info aria-hidden="true" />
       </Button>
       <Popover.Content placement="top end" offset={6} className="w-80 max-w-[calc(100vw-1.5rem)]">
-        <Popover.Dialog aria-label="提交信息"
+        <Popover.Dialog aria-label={t('提交信息')}
           className="max-h-[min(22rem,var(--available-height,22rem))] space-y-3 overflow-auto text-xs wrap-anywhere select-text">
-          <Popover.Heading className="text-sm">{commit.subject || '无提交说明'}</Popover.Heading>
+          <Popover.Heading className="text-sm">{commit.subject || t('无提交说明')}</Popover.Heading>
           {commit.body && <p className="whitespace-pre-wrap">{commit.body}</p>}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t pt-2">
-            <dt className="text-muted-foreground">提交哈希</dt><dd className="font-mono">{commit.fullHash}</dd>
-            <dt className="text-muted-foreground">作者</dt><dd>{commit.author}</dd>
-            <dt className="text-muted-foreground">时间</dt><dd><time dateTime={commit.date}>{displayDate(commit.date, 'time')}</time></dd>
+            <dt className="text-muted-foreground">{t('提交哈希')}</dt><dd className="font-mono">{commit.fullHash}</dd>
+            <dt className="text-muted-foreground">{t('作者')}</dt><dd>{commit.author}</dd>
+            <dt className="text-muted-foreground">{t('时间')}</dt><dd><time dateTime={commit.date}>{displayDate(commit.date, 'time')}</time></dd>
             {parent && (
               <>
-                <dt className="text-muted-foreground">{commit.parents.includes(' ') ? '对比第一父提交' : '对比父提交'}</dt>
+                <dt className="text-muted-foreground">{commit.parents.includes(' ') ? t('对比第一父提交') : t('对比父提交')}</dt>
                 <dd className="font-mono">{parent}</dd>
               </>
             )}

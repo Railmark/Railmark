@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -6,10 +7,10 @@ import { Spinner } from '../ui/spinner'
 export type EgoState = 'detecting' | 'ready' | 'missing' | 'error' | 'unknown'
 
 const treatments: Record<Exclude<EgoState, 'detecting'>, { Icon: LucideIcon, color: 'success' | 'warning' | 'danger' | 'default', label: string }> = {
-  ready: { Icon: CircleCheck, color: 'success', label: '已就绪' },
-  missing: { Icon: CircleAlert, color: 'warning', label: '未安装' },
-  error: { Icon: CircleX, color: 'danger', label: '检测失败' },
-  unknown: { Icon: CircleDashed, color: 'default', label: '待检测' },
+  ready: { Icon: CircleCheck, color: 'success', label: t('已就绪') },
+  missing: { Icon: CircleAlert, color: 'warning', label: t('未安装') },
+  error: { Icon: CircleX, color: 'danger', label: t('检测失败') },
+  unknown: { Icon: CircleDashed, color: 'default', label: t('待检测') },
 }
 
 export function egoState({ ego, detecting, error }: { ego?: boolean, detecting: boolean, error?: string }): EgoState {
@@ -25,7 +26,7 @@ export function EgoStatus({ state, prefix = '' }: { state: EgoState, prefix?: st
     return (
       <Chip size="sm" variant="soft">
         <Spinner aria-hidden="true" className="size-3" />
-        <Chip.Label>{prefix}检测中</Chip.Label>
+        <Chip.Label>{prefix}{t('检测中')}</Chip.Label>
       </Chip>
     )
   }

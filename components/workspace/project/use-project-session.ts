@@ -1,8 +1,9 @@
+import { t } from '../../../lib/i18n'
 import { useMemo, useState } from 'react'
 import type { Workspace } from '../../../lib/mygo'
 import { matchesProject, summarizeProjects, type ProjectFilter } from './project-summary'
 
-export const projectViews = { directory: '项目目录', matrix: '版本矩阵', git: 'Git 工作区' }
+export const projectViews = { directory: t('项目目录'), matrix: t('版本矩阵'), git: t('Git 工作区') }
 export type ProjectView = keyof typeof projectViews
 
 interface Selection {

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../lib/i18n'
 import { useWorkspace } from '../../lib/workspace-store'
 import { ActorPicker } from '../workspace/shared/actor-picker'
 import { availableOwner, impact } from '../../lib/planning/lifecycle'
@@ -52,7 +53,7 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
         setRelease(undefined)
         if (!confirmed) return
       }
-      if (needsAdjust && adjust !== dates) throw new Error('请核对越界的需求和人员安排')
+      if (needsAdjust && adjust !== dates) throw new Error(t('请核对越界的需求和人员安排'))
       if (draft.id) {
         await WorkspaceAdapter.plan({kind:'version',version:opening ? { ...draft, ownerId: owner?.id ?? 0 } : draft,adjust:adjust === dates},base?.planning?.revision ?? 0)
         return () => onSaved(draft.id)
@@ -67,64 +68,64 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
   }
 
   return (
-    <EditorSheet title={version ? '编辑版本' : '新建版本'}
-      submitLabel={version ? '保存版本' : '创建版本'} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(version ?? blankVersion)} error={error} onClose={onClose} onSubmit={save}>
+    <EditorSheet title={version ? t('编辑版本') : t('新建版本')}
+      submitLabel={version ? t('保存版本') : t('创建版本')} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(version ?? blankVersion)} error={error} onClose={onClose} onSubmit={save}>
       <FieldGroup className={fieldColumns}>
-        <Field id="version-name" label="版本名称" required>
-          <Input id="version-name" required placeholder="例如 v2.5.0" value={draft.name}
+        <Field id="version-name" label={t('版本名称')} required>
+          <Input id="version-name" required placeholder={t('例如 v2.5.0')} value={draft.name}
             onChange={event => setDraft({ ...draft, name: event.target.value })} />
         </Field>
-        <Field id="version-state" label="版本状态">
+        <Field id="version-state" label={t('版本状态')}>
           <OptionSelect id="version-state" className="w-full" value={draft.state}
-            options={[{ value: 'open', label: '进行中' }, { value: 'released', label: '已发布' }]}
+            options={[{ value: 'open', label: t('进行中') }, { value: 'released', label: t('已发布') }]}
             onChange={state => setDraft({ ...draft, state })} />
         </Field>
       </FieldGroup>
       {opening && <div className="space-y-2 text-sm">
         <div className="flex items-center gap-3">
-          版本负责人
+          {t('版本负责人')}
           <ActorPicker humansOnly compact actorId={owner?.id ?? 0} value={owner?.displayName ?? ''}
             disabled={busy} onChange={(_, ownerId) => setDraft({ ...draft, ownerId })} />
         </div>
-        {invalid && <p className="text-xs text-muted">原负责人 #{version.ownerId} 已离队。可重新选择，留空保存后版本待指派。研发交接单独处理。</p>}
+        {invalid && <p className="text-xs text-muted">{t('原负责人 #')}{version.ownerId} {t('已离队。可重新选择，留空保存后版本待指派。研发交接单独处理。')}</p>}
       </div>}
       {version && (
         <p className="-mt-1 text-xs leading-relaxed text-muted">
-          切换为「已发布」前会自动检查未完成需求与未合入分支。
+          {t('切换为「已发布」前会自动检查未完成需求与未合入分支。')}
         </p>
       )}
       <FieldGroup role="group" aria-labelledby="version-schedule" className="gap-2">
         <div className="flex items-baseline justify-between gap-2">
-          <p id="version-schedule" className="text-sm font-medium">迭代排期</p>
-          <span className="text-[11px] font-normal text-muted">选填</span>
+          <p id="version-schedule" className="text-sm font-medium">{t('迭代排期')}</p>
+          <span className="text-[11px] font-normal text-muted">{t('选填')}</span>
         </div>
         <div className={fieldColumns}>
-          <Field id="version-start" label="开始日期">
+          <Field id="version-start" label={t('开始日期')}>
             <VersionDatePicker id="version-start" value={draft.startDate}
               onChange={startDate => setDraft({ ...draft, startDate })} />
           </Field>
-          <Field id="version-release" label="发布日期">
+          <Field id="version-release" label={t('发布日期')}>
             <VersionDatePicker id="version-release" value={draft.releaseDate} min={draft.startDate || undefined}
               onChange={releaseDate => setDraft({ ...draft, releaseDate })} />
           </Field>
         </div>
         {needsAdjust && (
           <div className="space-y-2 text-xs">
-            <p className="font-medium">超出新版本日期</p>
+            <p className="font-medium">{t('超出新版本日期')}</p>
             {affected.issues.map(r => <p key={r.id}>{r.key} · {r.title} · {r.plannedDate}</p>)}
-            {affected.assignments.map(a => <p key={a.id}>成员 #{a.actorId} · {a.startDate} 至 {a.endDate} · {a.percent}%</p>)}
+            {affected.assignments.map(a => <p key={a.id}>{t('成员 #')}{a.actorId} · {a.startDate} {t('至')} {a.endDate} · {a.percent}%</p>)}
             <Checkbox isSelected={adjust === dates} onChange={checked => setAdjust(checked ? dates : '')}>
               <Checkbox.Content className="gap-2">
                 <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                <span>将越界日期收至最近的版本边界，完全不相交的安排需先手动处理</span>
+                <span>{t('将越界日期收至最近的版本边界，完全不相交的安排需先手动处理')}</span>
               </Checkbox.Content>
             </Checkbox>
           </div>
         )}
       </FieldGroup>
-      <Field id="version-description" label="版本备注" hint="选填" description="展示在版本工作台和版本详情中。">
+      <Field id="version-description" label={t('版本备注')} hint={t('选填')} description={t('展示在版本工作台和版本详情中。')}>
         <Textarea id="version-description" rows={4} className="resize-none" aria-describedby="version-description-description"
-          placeholder="记录本次版本目标、上线窗口或注意事项" value={draft.description}
+          placeholder={t('记录本次版本目标、上线窗口或注意事项')} value={draft.description}
           onChange={event => setDraft({ ...draft, description: event.target.value })} />
       </Field>
       {release && version && <ReleaseCheckDialog versionId={version.id} name={version.name} onDone={release} />}

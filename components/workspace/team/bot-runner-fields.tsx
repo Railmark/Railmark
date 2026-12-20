@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { MousePointerClick, Zap } from 'lucide-react'
 import type { BotRunnerSnapshot } from '../../../lib/bot-assist-client'
 import { BOT_ENGINE_META, BOT_ENGINE_ORDER } from '../../../lib/cloud/bot-templates'
@@ -13,10 +14,10 @@ import { BotEngineIcon } from './bot-engine-avatar'
 import { BotModelFields } from './bot-model-select'
 
 const ROLE_OPTIONS: { value: BotRole; label: string }[] = [
-  { value: 'planner', label: '需求分析' },
-  { value: 'coder', label: '编码实现' },
-  { value: 'verifier', label: '测试验收' },
-  { value: 'custom', label: '自定义' },
+  { value: 'planner', label: t('需求分析') },
+  { value: 'coder', label: t('编码实现') },
+  { value: 'verifier', label: t('测试验收') },
+  { value: 'custom', label: t('自定义') },
 ]
 
 export function BotRunnerFields({
@@ -62,24 +63,24 @@ export function BotRunnerFields({
 }) {
   const engineMeta = BOT_ENGINE_META[botEngine]
   const detected = runnerSnapshot.runners.find(item => item.id === botEngine)
-  const roleLabelText = ROLE_OPTIONS.find(item => item.value === botRole)?.label ?? '自定义'
+  const roleLabelText = ROLE_OPTIONS.find(item => item.value === botRole)?.label ?? t('自定义')
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="bot-name" label="Bot 名称" required>
+        <Field id="bot-name" label={t('Bot 名称')} required>
           <Input
             id="bot-name"
             required
-            placeholder="例如 前端 UI 精修 Bot"
+            placeholder={t('例如 前端 UI 精修 Bot')}
             value={name}
             onChange={e => onChangeName(e.target.value)}
           />
         </Field>
-        <Field id="bot-role-display" label="职责标签">
+        <Field id="bot-role-display" label={t('职责标签')}>
           <Input
             id="bot-role-display"
-            placeholder="如 前端 UI 精修 / 安全审计"
+            placeholder={t('如 前端 UI 精修 / 安全审计')}
             value={roleLabel}
             onChange={e => onChangeRoleLabel(e.target.value)}
           />
@@ -87,7 +88,7 @@ export function BotRunnerFields({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field id="bot-role" label="阶段分类">
+        <Field id="bot-role" label={t('阶段分类')}>
           <Select
             aria-labelledby="bot-role-label"
             className="w-full"
@@ -108,14 +109,14 @@ export function BotRunnerFields({
         </Field>
 
         <FormField className="min-w-0">
-          <FieldLabel id="bot-trigger-label">触发方式</FieldLabel>
+          <FieldLabel id="bot-trigger-label">{t('触发方式')}</FieldLabel>
           <Tabs value={triggerMode} onValueChange={v => onChangeTriggerMode(v as BotTriggerMode)}>
             <TabsList aria-labelledby="bot-trigger-label" className="w-full">
               <TabsTrigger value="manual" className="flex-1">
-                <MousePointerClick aria-hidden="true" className="size-3.5" />手动确认
+                <MousePointerClick aria-hidden="true" className="size-3.5" />{t('手动确认')}
               </TabsTrigger>
               <TabsTrigger value="auto" className="flex-1">
-                <Zap aria-hidden="true" className="size-3.5" />自动唤醒
+                <Zap aria-hidden="true" className="size-3.5" />{t('自动唤醒')}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -125,13 +126,13 @@ export function BotRunnerFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField className="min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <FieldLabel id="bot-engine-label" htmlFor="bot-engine">执行引擎</FieldLabel>
+            <FieldLabel id="bot-engine-label" htmlFor="bot-engine">{t('执行引擎')}</FieldLabel>
             {detected?.available ? (
-              <span className="text-[11px] font-medium text-success">已安装</span>
+              <span className="text-[11px] font-medium text-success">{t('已安装')}</span>
             ) : botEngine === 'grok' ? (
-              <span className="text-[11px] text-muted">云端 API</span>
+              <span className="text-[11px] text-muted">{t('云端 API')}</span>
             ) : runnerSnapshot.runtime === 'desktop' && botEngine !== 'custom' ? (
-              <span className="text-[11px] text-muted">未检测到</span>
+              <span className="text-[11px] text-muted">{t('未检测到')}</span>
             ) : null}
           </div>
           <Select
@@ -158,7 +159,7 @@ export function BotRunnerFields({
                         <span className="truncate text-sm font-medium">{meta.label}</span>
                       </span>
                       <span className="shrink-0 text-[11px] text-muted">
-                        {runner?.available ? <span className="text-success">已安装</span> : meta.runtime}
+                        {runner?.available ? <span className="text-success">{t('已安装')}</span> : meta.runtime}
                       </span>
                     </div>
                   </SelectItem>
@@ -182,11 +183,11 @@ export function BotRunnerFields({
       </div>
 
       {botEngine === 'custom' && (
-        <Field id="bot-custom-cmd" label="自定义 CLI 命令">
+        <Field id="bot-custom-cmd" label={t('自定义 CLI 命令')}>
           <Input
             id="bot-custom-cmd"
             className="font-mono text-xs"
-            placeholder="例如 aider --yes --message-file"
+            placeholder={t('例如 aider --yes --message-file')}
             value={customCommand}
             onChange={e => onChangeCustomCommand(e.target.value)}
           />
@@ -195,9 +196,9 @@ export function BotRunnerFields({
 
       {detected?.available && (detected.detectedModel || (detected.customGateway && detected.gatewayHost)) ? (
         <p className="truncate text-[11px] text-muted">
-          本机已安装
-          {detected.detectedModel ? <> · 模型 <span className="font-mono text-foreground/85">{detected.detectedModel}</span></> : null}
-          {detected.customGateway && detected.gatewayHost ? ` · 网关 ${detected.gatewayHost}` : null}
+          {t('本机已安装')}
+          {detected.detectedModel ? <> {t('· 模型')} <span className="font-mono text-foreground/85">{detected.detectedModel}</span></> : null}
+          {detected.customGateway && detected.gatewayHost ? t(' · 网关 {0}', detected.gatewayHost) : null}
         </p>
       ) : null}
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { FolderGit2 } from 'lucide-react'
 import type { GitChecksByDirectory } from '../../../lib/git-checks'
@@ -13,11 +14,11 @@ import styles from './requirement-board.module.scss'
 type GitBadgeColor = 'default' | 'accent' | 'warning' | 'success' | 'danger'
 
 function deliveryStatusBadge(delivery: Delivery, issueCount: number): { label: string, color: GitBadgeColor } {
-  if (issueCount > 0) return { label: 'Git 异常', color: 'danger' }
-  if (!delivery.branch) return { label: '待绑分支', color: 'warning' }
-  if (delivery.state === 'done' || delivery.state === 'merged') return { label: '已合入', color: 'success' }
-  if (delivery.state === 'testing' || delivery.state === 'in_review') return { label: '分支待评审', color: 'default' }
-  return { label: '分支进行中', color: 'default' }
+  if (issueCount > 0) return { label: t('Git 异常'), color: 'danger' }
+  if (!delivery.branch) return { label: t('待绑分支'), color: 'warning' }
+  if (delivery.state === 'done' || delivery.state === 'merged') return { label: t('已合入'), color: 'success' }
+  if (delivery.state === 'testing' || delivery.state === 'in_review') return { label: t('分支待评审'), color: 'default' }
+  return { label: t('分支进行中'), color: 'default' }
 }
 
 function formatCompactBranch(delivery: Delivery): string {

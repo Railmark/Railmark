@@ -1,14 +1,15 @@
+import { t } from '../i18n'
 import type { Requirement, Workspace } from '../mygo'
 import { encodeHandoffSource } from './handoff'
 import { eligibleRecipients } from './handoff-ownership'
 import type { Handoff } from './types'
 
 const labels = {
-  product: '待产品确认',
-  returned: '待研发补充',
-  confirmed: '已确认，待研发继续',
-  transfer: '待转交',
-  stale: '待研发重新提交',
+  product: t('待产品确认'),
+  returned: t('待研发补充'),
+  confirmed: t('已确认，待研发继续'),
+  transfer: t('待转交'),
+  stale: t('待研发重新提交'),
 } as const
 
 export function handoffTask(item: Requirement, round: Handoff | undefined, snapshot: string, released: boolean, eligible = eligibleRecipients()) {

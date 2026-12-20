@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n'
 import { Channel } from 'mygo-runtime'
 import { useEffect, useRef, useState } from 'react'
 import { readableError } from '../../lib/utils'
@@ -37,7 +38,7 @@ export function useAutomationRun() {
     active.current = null
     channel?.close()
     setStatus('')
-    if (channel) setNotice('任务已停止')
+    if (channel) setNotice(t('任务已停止'))
   }
 
   function clearFeedback(): void {

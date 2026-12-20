@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Compass } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import {
@@ -68,7 +69,7 @@ export function DirectionBadge({
 
   if (!clean && !showEmpty) return null
 
-  const label = clean || '未归属业务线'
+  const label = clean || t('未归属业务线')
   const style = clean
     ? ({
         '--dir-dot': tone.dot,
@@ -108,7 +109,7 @@ export function DirectionBadge({
 
   if (onClick) {
     return (
-      <button type="button" style={style} className={baseClass} title={`业务线：${label}`} onClick={event => {
+      <button type="button" style={style} className={baseClass} title={t('业务线：{0}', label)} onClick={event => {
         event.stopPropagation()
         onClick()
       }}>
@@ -118,7 +119,7 @@ export function DirectionBadge({
   }
 
   return (
-    <span style={style} className={baseClass} title={`业务线：${label}`}>
+    <span style={style} className={baseClass} title={t('业务线：{0}', label)}>
       {content}
     </span>
   )
@@ -143,8 +144,8 @@ export function DirectionDots({
   return (
     <span
       className={cn('inline-flex shrink-0 items-center gap-1', className)}
-      title={`业务线：${summary}`}
-      aria-label={`关联业务线：${summary}`}
+      title={t('业务线：{0}', summary)}
+      aria-label={t('关联业务线：{0}', summary)}
     >
       <span className="inline-flex items-center -space-x-0.5">
         {visible.map(item => (

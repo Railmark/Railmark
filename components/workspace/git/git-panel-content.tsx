@@ -1,5 +1,7 @@
 'use client'
 
+import { ContentSkeleton } from '../../ui/content-skeleton'
+import { t } from '../../../lib/i18n'
 import { GitPullRequestArrow } from 'lucide-react'
 import { useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
@@ -60,7 +62,7 @@ export function GitPanelContent(props: GitPanelProps) {
     panel.setActionError('')
     try {
       await applyGit(abortOp.review,'abort',abortOp.op)
-      panel.setNotice(`已中止${gitInProgressLabels[abortOp.op] ?? abortOp.op}`)
+      panel.setNotice(t('已中止{0}', gitInProgressLabels[abortOp.op] ?? abortOp.op))
       setAbortOp(undefined)
       panel.onMutated()
     } catch (error) {
@@ -102,7 +104,7 @@ export function GitPanelContent(props: GitPanelProps) {
         {currentStatus?.inProgressOp && (
           <Button type="button" size="xs" variant="destructive" disabled={panel.operationsDisabled}
             onClick={() => setAbortOp({op:currentStatus.inProgressOp,review:panel.review})}>
-            中止{gitInProgressLabels[currentStatus.inProgressOp] ?? currentStatus.inProgressOp}
+            {t('中止')}{gitInProgressLabels[currentStatus.inProgressOp] ?? currentStatus.inProgressOp}
           </Button>
         )}
         {panel.boundBranch && panel.boundRef !== panel.currentRef && (
@@ -111,7 +113,7 @@ export function GitPanelContent(props: GitPanelProps) {
               panel.heading.current?.focus({ preventScroll: true })
               panel.requestBranchAction({ kind: 'checkout', branch: panel.boundBranch! })
             }}>
-            <GitPullRequestArrow aria-hidden="true" />切换到需求分支
+            <GitPullRequestArrow aria-hidden="true" />{t('切换到需求分支')}
           </Button>
         )}
         <GitConflictLinks request={request} onOpen={openConflict} />
@@ -120,7 +122,7 @@ export function GitPanelContent(props: GitPanelProps) {
             onClick={() => {
               panel.heading.current?.focus({ preventScroll: true })
               panel.showBranch(panel.boundRef!)
-            }}>查看需求绑定分支</Button>
+            }}>{t('查看需求绑定分支')}</Button>
         )}
       </GitAlerts>
     </div>
@@ -140,7 +142,7 @@ export function GitPanelContent(props: GitPanelProps) {
           <ErrorLine message={panel.actionError || panel.dataError || ''} />
           <Button size="xs" variant="outline" disabled={panel.loading} onClick={()=>{
              panel.setActionError('');panel.bumpRefresh()
-          }}>重新核对本地状态</Button>
+          }}>{t('重新核对本地状态')}</Button>
         </div>
       )}
       {workspace ? (
@@ -154,7 +156,7 @@ export function GitPanelContent(props: GitPanelProps) {
               style={{ overflow: 'hidden' }}>
               {renderBranches(panel.showBranch)}
             </ResizablePanel>
-            <GitColumnHandle label="调整分支与提交列表宽度" />
+            <GitColumnHandle label={t('调整分支与提交列表宽度')} />
             <ResizablePanel id="git-history" className="touch-auto!" style={{ overflow: 'hidden' }}>
               <GitHistoryPane key={panel.branch?.ref ?? 'head'} directoryId={directoryId} groups={panel.groups}
                 branchLabel={panel.branchLabel} dirtyCount={dirtyCount}
@@ -174,7 +176,7 @@ export function GitPanelContent(props: GitPanelProps) {
         ) : (
           <GitScrollArea viewportProps={{ ref: panel.historyViewport }}>
             <div className="space-y-2 p-3">
-              {panel.checking && <p role="status" className="text-muted">正在读取本地 Git 状态…</p>}
+              {panel.checking && <ContentSkeleton rows={3} label={t('正在读取本地 Git 状态…')} />}
               {panel.issues.length + panel.notices.length > 0 && (
                 <GitAlerts issues={panel.issues} notices={panel.notices}>
                   <GitConflictLinks request={request} onOpen={openConflict} />
@@ -205,7 +207,7 @@ export function GitPanelContent(props: GitPanelProps) {
           onClose={() => {setCreatingBranch(false);panel.bumpRefresh()}}
           onCreated={(name, switched) => {
             setCreatingBranch(false)
-            panel.setNotice(switched ? `已创建并切换到 ${name}` : `已创建分支 ${name}`)
+            panel.setNotice(switched ? t('已创建并切换到 {0}', name) : t('已创建分支 {0}', name))
             panel.onMutated()
           }} />
       )}
@@ -215,7 +217,7 @@ export function GitPanelContent(props: GitPanelProps) {
           onDeleted={name => {
             if (panel.selectedRef === panel.deleteBranch?.ref) panel.showBranch('')
             panel.setDeleteBranch(undefined)
-            panel.setNotice(`已删除分支 ${name}`)
+            panel.setNotice(t('已删除分支 {0}', name))
             panel.onMutated()
           }} />
       )}

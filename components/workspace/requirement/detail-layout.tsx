@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { generation } from '../../../lib/cloud/scope'
 import { FollowCitation } from '../discussion/sources'
 import { PanelLeft, PanelRight } from 'lucide-react'
@@ -27,7 +28,7 @@ function DetailSheet({ side, title, children }: {
   const Icon = side === 'left' ? PanelLeft : PanelRight
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={'打开' + title}><Icon /></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={t('打开') + title}><Icon /></Button>
       <SheetContent onCloseAutoFocus={() => {
         const action = pending.current
         pending.current = undefined
@@ -67,8 +68,8 @@ export function DetailLayout({ queue, onOpen, aside, children }: {
   const list = (close?: CloseSheet) => <RequirementQueue queue={queue}
     onOpen={item => close ? close(() => onOpen(item)) : onOpen(item)} />
   const navigation = <DetailNavigation queue={queue} onOpen={onOpen}
-    showQueue={!pinned && queue.available && <DetailSheet side="left" title="需求队列">{list}</DetailSheet>}
-    showProperties={columns === 1 && <DetailSheet side="right" title="属性和交接记录">{aside}</DetailSheet>} />
+    showQueue={!pinned && queue.available && <DetailSheet side="left" title={t('需求队列')}>{list}</DetailSheet>}
+    showProperties={columns === 1 && <DetailSheet side="right" title={t('属性和交接记录')}>{aside}</DetailSheet>} />
 
   return (
     <article ref={container} className={styles.layout} data-queue={pinned} data-properties={columns > 1}>

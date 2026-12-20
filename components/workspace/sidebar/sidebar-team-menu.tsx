@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Bot, Check, ChevronRight, Component, GitFork, Network, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,10 +16,10 @@ import { findCurrentUserActor } from '../team/squad-actor-picker'
 import styles from './sidebar.module.scss'
 
 const TEAM_SECTIONS: { view: TeamView, label: string, icon: typeof Users }[] = [
-  { view: 'team-squads', label: '小团队', icon: Component },
-  { view: 'team-members', label: '成员', icon: Users },
-  { view: 'team-bots', label: 'Bot 机器', icon: Bot },
-  { view: 'team-workflow', label: '编排流', icon: GitFork },
+  { view: 'team-squads', label: t('小团队'), icon: Component },
+  { view: 'team-members', label: t('成员'), icon: Users },
+  { view: 'team-bots', label: t('Bot 机器'), icon: Bot },
+  { view: 'team-workflow', label: t('编排流'), icon: GitFork },
 ]
 
 function isTeamView(view?: View): view is TeamView {
@@ -63,12 +64,12 @@ export function SidebarTeamMenu({ view, onSelect }: {
               size="icon-sm"
               data-slot="sidebar-menu-button"
               data-active={activeTeamView}
-              aria-label="组织与 Bot"
+              aria-label={t('组织与 Bot')}
               className="justify-center [&>svg]:size-4"
             >
               <Network aria-hidden="true" />
             </Button>
-            <TooltipContent side="right">组织与 Bot</TooltipContent>
+            <TooltipContent side="right">{t('组织与 Bot')}</TooltipContent>
           </Tooltip>
           <Dropdown.Popover
             placement="right top"
@@ -76,7 +77,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
             UNSTABLE_portalContainer={typeof document === 'undefined' ? undefined : document.body}
           >
             <Dropdown.Menu
-              aria-label="组织与 Bot 子菜单"
+              aria-label={t('组织与 Bot 子菜单')}
               selectionMode="single"
               selectedKeys={activeTeamView ? [view] : []}
               onAction={key => onSelect(String(key) as TeamView)}
@@ -116,7 +117,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
         onClick={() => setExpanded(prev => !prev)}
       >
         <Network aria-hidden="true" />
-        <span className="flex-1 text-start">组织与 Bot</span>
+        <span className="flex-1 text-start">{t('组织与 Bot')}</span>
         <ChevronRight
           aria-hidden="true"
           className={cn('rm-chevron size-3.5 shrink-0 text-muted transition-transform', expanded && 'rotate-90')}

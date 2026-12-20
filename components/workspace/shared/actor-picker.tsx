@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
 import { Check, User, UserMinus } from 'lucide-react'
@@ -40,7 +41,7 @@ function ActorItem({ actor }: { actor: TeamActor }) {
           </span>
           <span className="truncate">{actor.displayName}</span>
           <span className="text-xs text-muted">#{actor.id} {actor.jobs?.join(" · ")}</span>
-          {!actor.userId && <span className="shrink-0 text-[10px] text-muted">占位</span>}
+          {!actor.userId && <span className="shrink-0 text-[10px] text-muted">{t('占位')}</span>}
         </span>
       )}
       <Dropdown.ItemIndicator>
@@ -88,8 +89,8 @@ export function ActorPicker({
         variant="ghost"
         size={compact ? 'xs' : 'sm'}
         disabled={disabled}
-        aria-label={`负责人：${value || '未指定'}`}
-        title={value ? `指派给：${value}` : '指派负责人或 Bot'}
+        aria-label={t('负责人：{0}', value || t('未指定'))}
+        title={value ? t('指派给：{0}', value) : t('指派负责人或 Bot')}
         className={cn(
           compact ? 'h-6 max-w-28 px-1.5 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
           !value && 'text-muted',
@@ -109,11 +110,11 @@ export function ActorPicker({
         ) : (
           <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
         )}
-        <span className="truncate">{matched?.displayName || value || '未指定'}{matched && same.length > 1 ? ' #' + matched.id : ''}</span>
+        <span className="truncate">{matched?.displayName || value || t('未指定')}{matched && same.length > 1 ? ' #' + matched.id : ''}</span>
       </Button>
       <Dropdown.Popover placement={compact ? 'bottom end' : 'bottom start'}>
         <Dropdown.Menu
-          aria-label="选择负责人或 Bot"
+          aria-label={t('选择负责人或 Bot')}
           selectionMode="single"
           selectedKeys={matched ? [`actor:${matched.id}`] : []}
           onAction={key => {
@@ -130,26 +131,26 @@ export function ActorPicker({
           }}>
           {squadActors.length > 0 && activeSquad && (
             <Dropdown.Section>
-              <Header>{activeSquad.name} · 小队成员</Header>
+              <Header>{activeSquad.name} {t('· 小队成员')}</Header>
               {squadActors.map(actor => <ActorItem key={actor.id} actor={actor} />)}
             </Dropdown.Section>
           )}
           {humans.length > 0 && (
             <Dropdown.Section>
-              <Header>{squadActors.length > 0 ? '其他团队成员' : '团队成员'}</Header>
+              <Header>{squadActors.length > 0 ? t('其他团队成员') : t('团队成员')}</Header>
               {humans.map(actor => <ActorItem key={actor.id} actor={actor} />)}
             </Dropdown.Section>
           )}
           {bots.length > 0 && (
             <Dropdown.Section>
-              <Header>{squadActors.length > 0 ? '其他 Bot 机器' : 'Bot 机器'}</Header>
+              <Header>{squadActors.length > 0 ? t('其他 Bot 机器') : t('Bot 机器')}</Header>
               {bots.map(bot => <ActorItem key={bot.id} actor={bot} />)}
             </Dropdown.Section>
           )}
           {value && (
-            <Dropdown.Item key="__clear__" id="__clear__" textValue="取消指派">
+            <Dropdown.Item key="__clear__" id="__clear__" textValue={t('取消指派')}>
               <span className="inline-flex items-center gap-1.5 text-muted">
-                <UserMinus aria-hidden="true" className="size-3.5" />取消指派
+                <UserMinus aria-hidden="true" className="size-3.5" />{t('取消指派')}
               </span>
             </Dropdown.Item>
           )}

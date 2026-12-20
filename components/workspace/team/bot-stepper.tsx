@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Check } from 'lucide-react'
 import { Fragment } from 'react'
 import styles from './bot-stepper.module.scss'
@@ -18,13 +19,13 @@ export function BotStepper({
   onSelect: (next: BotEditorStep) => void
 }) {
   const items: { id: BotEditorStep; label: string; count?: number }[] = [
-    { id: 0, label: '身份与引擎' },
-    { id: 1, label: '挂载 Skills', count: totalSkills },
-    { id: 2, label: '执行规则' },
+    { id: 0, label: t('身份与引擎') },
+    { id: 1, label: t('挂载 Skills'), count: totalSkills },
+    { id: 2, label: t('执行规则') },
   ]
 
   return (
-    <nav aria-label="配置步骤" className={styles.stepper}>
+    <nav aria-label={t('配置步骤')} className={styles.stepper}>
       {items.map((item, idx) => {
         const active = step === item.id
         const completed = step > item.id

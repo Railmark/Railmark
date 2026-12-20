@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { Chip } from '@heroui/react/chip'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
@@ -41,12 +42,12 @@ export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
               )}
               {data.triggerState && (
                 <Chip size="sm" variant="secondary" className="shrink-0">
-                  <Chip.Label className="text-[10px] font-medium">入口 · {requirementStateLabel(data.triggerState)}</Chip.Label>
+                  <Chip.Label className="text-[10px] font-medium">{t('入口 ·')} {requirementStateLabel(data.triggerState)}</Chip.Label>
                 </Chip>
               )}
               {data.onPassState && (
                 <Chip size="sm" variant="soft" color="accent" className="shrink-0">
-                  <Chip.Label className="text-[10px] font-medium">通过 → {requirementStateLabel(data.onPassState)}</Chip.Label>
+                  <Chip.Label className="text-[10px] font-medium">{t('通过 →')} {requirementStateLabel(data.onPassState)}</Chip.Label>
                 </Chip>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Layers, ListFilter, Plus } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
@@ -22,8 +23,8 @@ interface Props {
 export function DashboardToolbar(props: Props) {
   const { view, status, direction, directions, counts, onCreate, onCreateDirection } = props
   return <header className={styles.tools}>
-    <Tabs className={styles.views} variant="secondary" aria-label="交付视图切换" value={view} onValueChange={key => props.onView(key as BoardView)}>
-      <TabsList aria-label="看板视图" className={styles.tabs}>
+    <Tabs className={styles.views} variant="secondary" aria-label={t('交付视图切换')} value={view} onValueChange={key => props.onView(key as BoardView)}>
+      <TabsList aria-label={t('看板视图')} className={styles.tabs}>
         {Object.entries(views).map(([key, label]) => (
           <TabsTrigger key={key} value={key} className={styles.tab} data-board-view={key}>
             <span className={styles.tabLabel}>{label}</span>
@@ -32,19 +33,19 @@ export function DashboardToolbar(props: Props) {
       </TabsList>
     </Tabs>
     <div className={styles.controls}>
-      <Select aria-label="按业务线筛选" value={direction ? 'line:' + direction : 'all'}
+      <Select aria-label={t('按业务线筛选')} value={direction ? 'line:' + direction : 'all'}
         onValueChange={key => props.onDirection(key === 'all' ? '' : key.slice(5))}>
         <SelectTrigger className={styles.filter} data-active={!!direction}>
-          <Layers size={14} aria-hidden /><SelectValue className={styles.filterValue}><span className="truncate">{direction ? directionTitle(direction) : '全部业务'}</span></SelectValue>
+          <Layers size={14} aria-hidden /><SelectValue className={styles.filterValue}><span className="truncate">{direction ? directionTitle(direction) : t('全部业务')}</span></SelectValue>
         </SelectTrigger>
         <SelectContent className={styles.options}>
-          <SelectItem value="all">全部业务</SelectItem>
+          <SelectItem value="all">{t('全部业务')}</SelectItem>
           {directions.map(name => <SelectItem key={name} value={'line:' + name} textValue={directionTitle(name)}>
             <DirectionDot direction={name} /><span className="truncate">{directionTitle(name)}</span>
           </SelectItem>)}
         </SelectContent>
       </Select>
-      <Select aria-label="按版本健康筛选" value={status} onValueChange={key => props.onStatus(key as HealthFilter)}>
+      <Select aria-label={t('按版本健康筛选')} value={status} onValueChange={key => props.onStatus(key as HealthFilter)}>
         <SelectTrigger className={styles.filter} data-active={status !== 'all'}>
           <ListFilter size={14} aria-hidden /><SelectValue className={styles.filterValue}>{statuses[status]}</SelectValue>
         </SelectTrigger>
@@ -56,8 +57,8 @@ export function DashboardToolbar(props: Props) {
         </SelectContent>
       </Select>
       {onCreateDirection && <Button type="button" size="xs" variant="secondary" className={styles.addLine}
-        onClick={onCreateDirection}><Plus aria-hidden />新建业务线</Button>}
-      <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />新建版本</Button>
+        onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
+      <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
     </div>
   </header>
 }

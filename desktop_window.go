@@ -13,7 +13,12 @@ import (
 )
 
 const windowsDesktop = runtime.GOOS == "windows"
-const repairWebView = "请安装或修复 Microsoft Edge WebView2 Runtime，然后重启 Railmark。\nhttps://developer.microsoft.com/microsoft-edge/webview2/"
+
+func repairWebView() string {
+	return desktopText("请安装或修复 Microsoft Edge WebView2 Runtime，然后重启 Railmark。",
+		"Install or repair Microsoft Edge WebView2 Runtime and restart Railmark.") +
+		"\nhttps://developer.microsoft.com/microsoft-edge/webview2/"
+}
 
 func windowOptions(platform string) mygo.WindowOptions {
 	opts := mygo.WindowOptions{Title: "Railmark", URL: "/", Width: 1180, Height: 810, MinWidth: 840, MinHeight: 590, StateKey: "workspace"}
@@ -29,7 +34,7 @@ func windowOptions(platform string) mygo.WindowOptions {
 
 func webViewIssue(platform string, available bool) string {
 	if platform == "windows" && !available {
-		return repairWebView
+		return repairWebView()
 	}
 	return ""
 }
@@ -42,11 +47,11 @@ func startupFailure(reason string) {
 			if err := os.WriteFile(file, []byte(time.Now().Format(time.RFC3339)+"\n"+reason+"\n"), 0600); err != nil {
 				log.Print(err)
 			} else {
-				reason += "\n诊断记录：" + file
+				reason += desktopText("\n诊断记录：", "\nDiagnostic log: ") + file
 			}
 		}
 	}
-	mygo.Dialog.Error("Railmark 启动失败", reason)
+	mygo.Dialog.Error(desktopText("Railmark 启动失败", "Railmark failed to start"), reason)
 	mygo.App.Quit()
 }
 
@@ -60,7 +65,7 @@ func createDesktopWindow() (win *mygo.Window) {
 				if !strings.HasPrefix(fmt.Sprint(v), "mygo: cannot create window:") {
 					panic(v)
 				}
-				startupFailure(fmt.Sprint(v) + "\n" + repairWebView)
+				startupFailure(fmt.Sprint(v) + "\n" + repairWebView())
 			}
 		}()
 	}
@@ -80,13 +85,18 @@ func watchFirstLoad(win *mygo.Window) {
 		}
 		done = true
 		if reason != "" {
-			startupFailure(reason + "\n" + repairWebView)
+			startupFailure(reason + "\n" + repairWebView())
 		}
 	}
 	timer := time.AfterFunc(45*time.Second, func() {
-		mygo.RunOnMain(func() { finish("首页加载超时。请检查应用文件和用户目录的访问权限。") })
+		mygo.RunOnMain(func() {
+			finish(desktopText("首页加载超时。请检查应用文件和用户目录的访问权限。", "Startup timed out. Check app files and access to your user folder."))
+		})
 	})
 	win.OnClosed(func() { done = true; timer.Stop() })
 	win.Page().OnDidFinishLoad(func() { timer.Stop(); finish("") })
-	win.Page().OnDidFailLoad(func(e *mygo.LoadError) { timer.Stop(); finish(fmt.Sprintf("首页加载失败（%d）。", e.Code)) })
+	win.Page().OnDidFailLoad(func(e *mygo.LoadError) {
+		timer.Stop()
+		finish(fmt.Sprintf(desktopText("首页加载失败（%d）。", "Failed to load the home page (%d)."), e.Code))
+	})
 }

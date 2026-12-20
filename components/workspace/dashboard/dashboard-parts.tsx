@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert, ChevronRight } from 'lucide-react'
 import { requirementStateLabel } from '../../../lib/constants'
 import type { Requirement, Version } from '../../../lib/mygo'
@@ -9,10 +10,10 @@ import styles from './dashboard.module.scss'
 
 export function Health({ version }: { version: Version }) {
   const published = version.state === 'released'
-  const [Icon, color, text] = published ? [CircleCheck, 'success', '已发布'] as const
-    : version.health === 'off_track' ? [CircleAlert, 'danger', '延期'] as const
-    : version.health === 'at_risk' ? [TriangleAlert, 'warning', '有风险'] as const
-    : [CircleCheck, 'normal', '正常'] as const
+  const [Icon, color, text] = published ? [CircleCheck, 'success', t('已发布')] as const
+    : version.health === 'off_track' ? [CircleAlert, 'danger', t('延期')] as const
+    : version.health === 'at_risk' ? [TriangleAlert, 'warning', t('有风险')] as const
+    : [CircleCheck, 'normal', t('正常')] as const
   return <span className={styles.status} data-tone={color}><Icon size={13} aria-hidden />{text}</span>
 }
 
@@ -27,7 +28,7 @@ export function useOwner(version: Version) {
 }
 
 export function Person({ name, compact = false }: { name?: string, compact?: boolean }) {
-  const label = name?.trim() || '未指派'
+  const label = name?.trim() || t('未指派')
   return <span className={styles.person} title={label}>
     <span aria-hidden className={styles.avatar} data-tone={name ? (name.codePointAt(0) ?? 0) % 4 : undefined}>
       {name ? Array.from(label)[0] : '–'}
@@ -50,7 +51,7 @@ export function Directions({ row }: { row: Row }) {
 }
 
 export function Meter({ done, total }: { done: number, total: number }) {
-  return <span className={styles.meter} role="img" aria-label={total ? `完成 ${done} / ${total}` : '暂无需求'}>
+  return <span className={styles.meter} role="img" aria-label={total ? t('完成 {0} / {1}', done, total) : t('暂无需求')}>
     <span style={{ width: total ? 100 * done / total + '%' : '0%' }} />
   </span>
 }
@@ -64,11 +65,11 @@ export function IssueSummary({ row, preview, risk = false }: {
   const count = risk ? pending : row.total
   const more = risk ? pending > previewLimit : count > 0
   return <span className={styles.issueSummary}>
-    <span>{risk || pending > 0 ? `未完成需求 ${pending}` : `需求 ${count}`}</span>
+    <span>{risk || pending > 0 ? t('未完成需求 {0}', pending) : t('需求 {0}', count)}</span>
     {more && <button type="button" aria-haspopup="dialog"
-      aria-label={`查看全部 ${count} 项${risk ? '未完成' : ''}需求，${row.version.name}`}
+      aria-label={t(risk ? '查看全部 {0} 项未完成需求，{1}' : '查看全部 {0} 项需求，{1}', count, row.version.name)}
       onClick={() => preview({ versionId: row.version.id, list: risk ? 'pending' : 'all' })}>
-      查看全部{pending > 0 && count > pending ? ` ${count} 项` : ''}<ArrowRight size={13} aria-hidden />
+      {pending > 0 && count > pending ? t('查看全部 {0} 项', count) : t('查看全部')}<ArrowRight size={13} aria-hidden />
     </button>}
   </span>
 }
@@ -76,7 +77,7 @@ export function IssueSummary({ row, preview, risk = false }: {
 export function IssueColumns({ row, preview }: { row: Row, preview: (target: Preview) => void }) {
   return <div className={styles.issue}>
     <IssueSummary row={row} preview={preview} />
-    <span className={styles.direction}>业务线</span><span>状态</span><span>经办人</span>
+    <span className={styles.direction}>{t('业务线')}</span><span>{t('状态')}</span><span>{t('经办人')}</span>
   </div>
 }
 

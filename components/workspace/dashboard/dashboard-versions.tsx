@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, FolderGit2, Package, Pin, Plus } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
@@ -48,13 +49,13 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
               </span>
             </span>
             <span className={styles.amount} data-progress>
-              {total ? <><span><span>已完成</span><span className="font-mono">{done} / {total}</span></span><Meter done={done} total={total} /></> : '暂无需求'}
+              {total ? <><span><span>{t('已完成')}</span><span className="font-mono">{done} / {total}</span></span><Meter done={done} total={total} /></> : t('暂无需求')}
             </span>
             <Person name={owner} compact />
           </span>
         </button>
         {total > 0 ? <Button size="icon-xs" variant="ghost" aria-expanded={open} aria-controls={`version-preview-${id}`}
-          aria-label={`${open ? '收起' : '展开'} ${name} 需求预览`} onClick={() => onToggle(id)}>
+          aria-label={t('{0} {1} 需求预览', open ? t('收起') : t('展开'), name)} onClick={() => onToggle(id)}>
           <ChevronDown aria-hidden className={open ? 'rotate-180' : ''} />
         </Button> : <span aria-hidden />}
       </div>
@@ -77,7 +78,7 @@ function GroupToggle({ released, count, open, toggle }: {
     <button type="button" className={styles.groupToggle} aria-expanded={open}
       aria-controls={released ? 'dashboard-released' : 'dashboard-ongoing'} onClick={toggle}>
       <Icon size={14} aria-hidden />
-      {released ? '已发布版本' : '进行中版本'} <span className="font-mono">{count}</span>
+      {released ? t('已发布版本') : t('进行中版本')} <span className="font-mono">{count}</span>
       <ChevronDown size={14} aria-hidden className={`rm-chevron ${open ? '' : '-rotate-90'}`} />
     </button>
   </div>
@@ -91,20 +92,20 @@ export function DashboardVersions(props: Props) {
   const grouped = showAll && past.length > 0 && past.length < rows.length
   const current = grouped ? sorted.filter(row => row.version.state === 'open') : sorted
   const render = (row: Row) => <VersionItem key={row.version.id} {...props} row={row} />
-  return <Card variant="default" role="region" aria-label="版本进度" className={styles.progress}>
+  return <Card variant="default" role="region" aria-label={t('版本进度')} className={styles.progress}>
     <div className={styles.heading}>
-      <h2>版本进度</h2><span className="flex-1 font-mono text-muted">{rows.length}</span>
+      <h2>{t('版本进度')}</h2><span className="flex-1 font-mono text-muted">{rows.length}</span>
       <Button size="xs" variant="ghost" onClick={onSort} aria-pressed={byDate}>
-        <ArrowDownWideNarrow />{byDate ? '按发布日期' : '跟随侧栏排序'}
+        <ArrowDownWideNarrow />{byDate ? t('按发布日期') : t('跟随侧栏排序')}
       </Button>
     </div>
     {grouped && <GroupToggle count={current.length} open={ongoing} toggle={onOngoing} />}
     <Fold open={!grouped || ongoing} id="dashboard-ongoing">
-      <ol aria-label="版本进度时间线">{current.map(render)}</ol>
+      <ol aria-label={t('版本进度时间线')}>{current.map(render)}</ol>
     </Fold>
     {grouped && <>
       <GroupToggle released count={past.length} open={archived} toggle={onArchive} />
-      <Fold open={archived} id="dashboard-released"><ol aria-label="已发布版本">{past.map(render)}</ol></Fold>
+      <Fold open={archived} id="dashboard-released"><ol aria-label={t('已发布版本')}>{past.map(render)}</ol></Fold>
     </>}
   </Card>
 }
@@ -112,10 +113,10 @@ export function DashboardVersions(props: Props) {
 export function DashboardGuide({ onCreate, onProjects, onPickProject, projectCount }: {
   onCreate: () => void, onProjects: () => void, onPickProject?: () => void, projectCount: number
 }) {
-  return <ol className={styles.guide} aria-label="版本启航时间线">
-    <li><Package aria-hidden size={18} /><div className="flex-1"><h2>新建迭代版本</h2>设定发布日期，集中管理需求与交付进度。</div>
-      <Button size="xs" onClick={onCreate}><Plus />新建版本</Button></li>
-    <li><FolderGit2 aria-hidden size={18} /><div className="flex-1"><h2>{projectCount ? '本地项目已就绪' : '暂无本地项目'}</h2>关联 Git 目录后，可为需求选择交付仓库。</div>
-      <Button size="xs" variant="outline" onClick={projectCount ? onProjects : onPickProject ?? onProjects}>{projectCount ? '查看项目库' : '导入项目目录'}</Button></li>
+  return <ol className={styles.guide} aria-label={t('版本启航时间线')}>
+    <li><Package aria-hidden size={18} /><div className="flex-1"><h2>{t('新建迭代版本')}</h2>{t('设定发布日期，集中管理需求与交付进度。')}</div>
+      <Button size="xs" onClick={onCreate}><Plus />{t('新建版本')}</Button></li>
+    <li><FolderGit2 aria-hidden size={18} /><div className="flex-1"><h2>{projectCount ? t('本地项目已就绪') : t('暂无本地项目')}</h2>{t('关联 Git 目录后，可为需求选择交付仓库。')}</div>
+      <Button size="xs" variant="outline" onClick={projectCount ? onProjects : onPickProject ?? onProjects}>{projectCount ? t('查看项目库') : t('导入项目目录')}</Button></li>
   </ol>
 }

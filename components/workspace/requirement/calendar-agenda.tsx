@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import type { EventInput } from '@fullcalendar/react'
 import { Flag } from 'lucide-react'
 import type { Requirement } from '../../../lib/mygo'
@@ -18,8 +19,8 @@ export function CalendarAgenda({ month, events, tasks, onOpen, readOnly }: {
     .sort((a, b) => String(a.start).localeCompare(String(b.start)))
 
   return (
-    <section aria-label="当月日程" className="divide-y divide-separator rounded-xl border border-border bg-surface text-xs">
-      {rows.length === 0 && <p className="p-4 text-muted">当月暂无日程</p>}
+    <section aria-label={t('当月日程')} className="divide-y divide-separator rounded-xl border border-border bg-surface text-xs">
+      {rows.length === 0 && <p className="p-4 text-muted">{t('当月暂无日程')}</p>}
       {rows.map(event => {
         const item = tasks.get(Number(event.extendedProps?.reqId))
         return (

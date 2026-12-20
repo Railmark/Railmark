@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { MarkerType, type Viewport } from '@xyflow/react'
 import type { WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
 
@@ -93,7 +94,7 @@ export function decorateWorkflowEdges(
     const isBackward = !!src && !!tgt && src.x > tgt.x + 20
     const strokeColor = isBackward ? 'var(--wf-edge-loop-stroke)' : 'var(--wf-edge-stroke)'
     const showLabel = !visibleNodeIds || (visibleNodeIds.has(edge.source) && visibleNodeIds.has(edge.target))
-    const rawLabel = edge.label === 'PASS' ? '通过' : edge.label
+    const rawLabel = edge.label === 'PASS' ? t('通过') : edge.label
     const label = showLabel ? rawLabel : undefined
 
     const next: WorkflowEdge = {

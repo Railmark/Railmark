@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { useState } from 'react'
 import { BUSINESS_LINE_TONES, hashDirectionTone, normalizeDirectionName, type BusinessLineToneId } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -26,9 +27,9 @@ function readDirectory() {
         tone: typeof row.tone === 'string' && Object.hasOwn(BUSINESS_LINE_TONES, row.tone) ? row.tone : hashDirectionTone(row.name),
       })
     }
-    return { lines, error: entries.length > lines.length ? '旧目录有缺少名称的记录，原数据已保留。' : '' }
+    return { lines, error: entries.length > lines.length ? t('旧目录有缺少名称的记录，原数据已保留。') : '' }
   } catch {
-    return { lines: [], error: '无法读取本机旧目录，原数据未修改。' }
+    return { lines: [], error: t('无法读取本机旧目录，原数据未修改。') }
   }
 }
 
@@ -40,24 +41,24 @@ export function LegacyDirectory({ existing, onFill }: { existing: Set<string>, o
   return (
     <div className="space-y-1 text-xs">
       <Button type="button" variant="secondary" size="xs" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? '收起旧目录' : '核对旧目录'}
+        {open ? t('收起旧目录') : t('核对旧目录')}
       </Button>
       {open && (
         <>
-          <p className="text-muted wrap-anywhere">旧目录没有团队标识。请核对归属，点击创建后才会写入「{name}」。</p>
+          <p className="text-muted wrap-anywhere">{t('旧目录没有团队标识。请核对归属，点击创建后才会写入「{0}」。', name)}</p>
           <ErrorLine message={source.error} />
           <ul className="max-h-36 divide-y divide-separator overflow-auto scrollbar">
             {source.lines.map((line, index) => (
               <li className="flex min-w-0 items-center gap-2 py-1" key={index}>
                 <div className="min-w-0 flex-1 wrap-anywhere">
                   <span>{line.name}</span>
-                  {existing.has(normalizeDirectionName(line.name)) && <span className="ms-2 text-muted">同名，需改名</span>}
+                  {existing.has(normalizeDirectionName(line.name)) && <span className="ms-2 text-muted">{t('同名，需改名')}</span>}
                   {line.description && <p className="text-muted">{line.description}</p>}
                 </div>
-                <Button aria-label={`填入${line.name}`} type="button" variant="outline" size="xs" onClick={() => {
+                <Button aria-label={t('填入{0}', line.name)} type="button" variant="outline" size="xs" onClick={() => {
                   onFill(line)
                   setOpen(false)
-                }}>填入</Button>
+                }}>{t('填入')}</Button>
               </li>
             ))}
           </ul>

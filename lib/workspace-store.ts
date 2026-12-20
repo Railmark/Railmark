@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from './i18n'
 import { create } from 'zustand'
 import type { Delivery, Requirement, SaveRequirementInput, Version, VersionPlacement, Workspace } from './mygo'
 import type { RequirementMetaInput } from './mygo-tracker'
@@ -7,7 +8,6 @@ import type { GitRequest, TeamView, View } from './types'
 import { useNoteDrafts } from './note-drafts'
 import { readableError } from './utils'
 import { WorkspaceAdapter } from './workspace-adapter'
-
 import { applyWorkspaceWrite, persistVersion, waitPreferences } from './workspace-queue'
 import { generation } from './cloud/scope'
 import { useTeamStore } from './cloud/team-store'
@@ -57,8 +57,7 @@ interface WorkspaceState {
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
-  data: null,
-  error: '',
+  data: null, error: '',
   versionId: 0,
   requirementId: 0,
   projectId: 0,
@@ -116,6 +115,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     })
   },
   reload() {
+    if (!get().data && get().error) set({ error: '' })
     return applyWorkspaceWrite(async guard => {
       try {
         const data = await WorkspaceAdapter.loadWorkspace()
@@ -152,7 +152,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   async saveRequirementEdit(id, changes) {
     await applyWorkspaceWrite(async guard => {
       const requirement = get().data?.requirements.find(item => item.id === id)
-      if (!requirement) throw new Error('需求已不存在')
+      if (!requirement) throw new Error(t('需求已不存在'))
       const input = { ...requirement, ...changes }
       await WorkspaceAdapter.saveRequirement(input)
       guard()

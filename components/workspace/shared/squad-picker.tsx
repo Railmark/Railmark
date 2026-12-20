@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, Eraser, Users } from 'lucide-react'
@@ -30,8 +31,8 @@ export function SquadPicker({
         variant="ghost"
         size={compact ? 'xs' : 'sm'}
         disabled={disabled}
-        aria-label={`归属小队：${selected ? selected.name : '未分配'}`}
-        title={selected ? `${selected.name}（${selected.issuePrefix}）` : '分配交付小队'}
+        aria-label={t('归属小队：{0}', selected ? selected.name : t('未分配'))}
+        title={selected ? `${selected.name}（${selected.issuePrefix}）` : t('分配交付小队')}
         className={cn(
           compact ? 'h-6 max-w-36 px-1.5 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
           !selected && 'text-muted',
@@ -45,12 +46,12 @@ export function SquadPicker({
             <span className="truncate font-medium">{selected.name}</span>
           </span>
         ) : (
-          <span className="truncate">未分配小队</span>
+          <span className="truncate">{t('未分配小队')}</span>
         )}
       </Button>
       <Dropdown.Popover placement={compact ? 'bottom end' : 'bottom start'}>
         <Dropdown.Menu
-          aria-label="选择归属小队"
+          aria-label={t('选择归属小队')}
           selectionMode="single"
           selectedKeys={selected ? [`squad:${selected.id}`] : []}
           onAction={key => {
@@ -75,7 +76,7 @@ export function SquadPicker({
                   <span className="truncate">{squad.name}</span>
                 </span>
                 <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">
-                  {squad.actorIds.length} 成员
+                  {squad.actorIds.length} {t('成员')}
                 </span>
               </span>
               <Dropdown.ItemIndicator>
@@ -84,9 +85,9 @@ export function SquadPicker({
             </Dropdown.Item>
           ))}
           {selected && (
-            <Dropdown.Item key="__clear__" id="__clear__" textValue="取消小队归属">
+            <Dropdown.Item key="__clear__" id="__clear__" textValue={t('取消小队归属')}>
               <span className="inline-flex items-center gap-1.5 text-muted">
-                <Eraser aria-hidden="true" className="size-3.5" />取消小队归属
+                <Eraser aria-hidden="true" className="size-3.5" />{t('取消小队归属')}
               </span>
             </Dropdown.Item>
           )}

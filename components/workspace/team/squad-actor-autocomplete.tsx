@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
 import { ListBox } from '@heroui/react/list-box'
@@ -16,22 +17,22 @@ import styles from './team-squads.module.scss'
 
 const FIELD_COPY = {
   human: {
-    placeholder: '选择或搜索成员…',
-    searchLabel: '搜索可编入的成员',
-    searchPlaceholder: '搜索成员姓名或邮箱…',
-    emptyText: '没有匹配的成员',
-    noActorsText: '当前空间还没有可编入的成员',
-    selectAllText: '全选成员',
-    clearLabel: '清空已选成员',
+    placeholder: t('选择或搜索成员…'),
+    searchLabel: t('搜索可编入的成员'),
+    searchPlaceholder: t('搜索成员姓名或邮箱…'),
+    emptyText: t('没有匹配的成员'),
+    noActorsText: t('当前空间还没有可编入的成员'),
+    selectAllText: t('全选成员'),
+    clearLabel: t('清空已选成员'),
   },
   bot: {
-    placeholder: '选择或搜索 Bot 机器…',
-    searchLabel: '搜索可编入的 Bot 机器',
-    searchPlaceholder: '搜索 Bot 名称或引擎…',
-    emptyText: '没有匹配的 Bot 机器',
-    noActorsText: '当前空间还没有可编入的 Bot',
-    selectAllText: '全选 Bot',
-    clearLabel: '清空已选 Bot',
+    placeholder: t('选择或搜索 Bot 机器…'),
+    searchLabel: t('搜索可编入的 Bot 机器'),
+    searchPlaceholder: t('搜索 Bot 名称或引擎…'),
+    emptyText: t('没有匹配的 Bot 机器'),
+    noActorsText: t('当前空间还没有可编入的 Bot'),
+    selectAllText: t('全选 Bot'),
+    clearLabel: t('清空已选 Bot'),
   },
 } as const
 
@@ -92,7 +93,7 @@ export function SquadActorField({
                   <Chip.Label className="max-w-36 truncate">{actor.displayName}</Chip.Label>
                   <button
                     type="button"
-                    aria-label={`移除 ${actor.displayName}`}
+                    aria-label={t('移除 {0}', actor.displayName)}
                     className={styles.chipRemove}
                     onPointerDown={e => e.stopPropagation()}
                     onMouseDown={e => e.stopPropagation()}

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ChevronsUpDown, Cloud, Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -50,14 +51,14 @@ export function TeamSwitcher() {
     <div className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
       <Dropdown>
         <Button type="button" variant="ghost" size="sm"
-          title={`${active?.name ?? '个人研发空间'}（点击切换工作空间）`}
-          aria-label={`工作空间：${active?.name ?? '个人研发空间'}`}
+          title={t('{0}（点击切换工作空间）', active?.name ?? t('个人研发空间'))}
+          aria-label={t('工作空间：{0}', active?.name ?? t('个人研发空间'))}
           className="h-9 w-full justify-between gap-2 rounded-lg px-2 text-start font-medium text-foreground hover:bg-default/65 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[11px] font-semibold text-foreground group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0">
               {active?.issuePrefix ?? 'RM'}
             </span>
-            <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? '个人研发空间'}</span>
+            <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? t('个人研发空间')}</span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5 group-data-[collapsible=icon]:hidden">
             {active && (
@@ -65,8 +66,8 @@ export function TeamSwitcher() {
             )}
             {user && (
               <span
-                aria-label="云端账号已登录"
-                title={`云端已登录：${user.name}`}
+                aria-label={t('云端账号已登录')}
+                title={t('云端已登录：{0}', user.name)}
                 className="size-1.5 rounded-full bg-success"
               />
             )}
@@ -74,7 +75,7 @@ export function TeamSwitcher() {
           </span>
         </Button>
         <Dropdown.Popover placement="top start" className="min-w-64">
-          <Dropdown.Menu aria-label="切换工作空间" selectionMode="single"
+          <Dropdown.Menu aria-label={t('切换工作空间')} selectionMode="single"
             selectedKeys={active ? [`team:${active.id}`] : []}
             onAction={key => {
               const id = String(key)
@@ -104,15 +105,15 @@ export function TeamSwitcher() {
             </Dropdown.Section>
             <Separator className="my-1" />
             <Dropdown.Section>
-              <Dropdown.Item key="action:new" id="action:new" textValue="新建工作空间">
+              <Dropdown.Item key="action:new" id="action:new" textValue={t('新建工作空间')}>
                 <span className="inline-flex items-center gap-2 text-foreground">
-                  <Plus aria-hidden="true" className="size-3.5 shrink-0" />新建工作空间
+                  <Plus aria-hidden="true" className="size-3.5 shrink-0" />{t('新建工作空间')}
                 </span>
               </Dropdown.Item>
-              <Dropdown.Item key="action:auth" id="action:auth" textValue="云端账号">
+              <Dropdown.Item key="action:auth" id="action:auth" textValue={t('云端账号')}>
                 <span className="inline-flex items-center gap-2 text-muted">
                   <Cloud aria-hidden="true" className={`size-3.5 shrink-0 ${user ? 'text-success' : ''}`} />
-                  {user ? `云端已登录 (${user.name})` : cloudConfigured ? '登录云端 (邮箱 / GitHub / Google)' : '云端配置与登录'}
+                  {user ? t('云端已登录 ({0})', user.name) : cloudConfigured ? t('登录云端 (邮箱 / GitHub / Google)') : t('云端配置与登录')}
                 </span>
               </Dropdown.Item>
             </Dropdown.Section>
@@ -123,25 +124,25 @@ export function TeamSwitcher() {
       <Dialog open={creating} onOpenChange={next => { if (!next && !busy) setCreating(false) }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>新建工作空间</DialogTitle>
-            <DialogDescription>创建独立工作空间来管理版本、小团队、成员、Bot 机器与编排流。</DialogDescription>
+            <DialogTitle>{t('新建工作空间')}</DialogTitle>
+            <DialogDescription>{t('创建独立工作空间来管理版本、小团队、成员、Bot 机器与编排流。')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={e => void submitCreate(e)}>
             <DialogBody className="space-y-3">
-              <Field id="new-team-name" label="工作空间名称" required>
-                <Input id="new-team-name" required placeholder="例如 支付业务线 / 交付中心"
+              <Field id="new-team-name" label={t('工作空间名称')} required>
+                <Input id="new-team-name" required placeholder={t('例如 支付业务线 / 交付中心')}
                   value={name} onChange={e => setName(e.target.value)} />
               </Field>
-              <Field id="new-team-prefix" label="需求编号前缀" description="用于需求编号展示，例如 PAY-1、RM-12。">
-                <Input id="new-team-prefix" maxLength={8} placeholder="例如 PAY" className="font-mono uppercase"
+              <Field id="new-team-prefix" label={t('需求编号前缀')} description={t('用于需求编号展示，例如 PAY-1、RM-12。')}>
+                <Input id="new-team-prefix" maxLength={8} placeholder={t('例如 PAY')} className="font-mono uppercase"
                   value={prefix} onChange={e => setPrefix(e.target.value.toUpperCase())} />
               </Field>
               <ErrorLine message={error} />
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setCreating(false)}>取消</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setCreating(false)}>{t('取消')}</Button>
               <Button type="submit" disabled={busy || !name.trim()}>
-                {busy && <Spinner />}创建工作空间
+                {busy && <Spinner />}{t('创建工作空间')}
               </Button>
             </DialogFooter>
           </form>

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import type { EventInput } from '@fullcalendar/react'
 import { normalizeDirectionName } from '../../../lib/business-lines'
 import type { GitChecksByDirectory } from '../../../lib/git-checks'
@@ -45,7 +46,7 @@ export function buildCalendarEvents({
     if (start) {
       items.push({
         id: `milestone-start-${v.id}`,
-        title: `${v.name} 开始`,
+        title: t('{0} 开始', v.name),
         start,
         allDay: true,
         editable: false,
@@ -55,7 +56,7 @@ export function buildCalendarEvents({
     if (release) {
       items.push({
         id: `milestone-release-${v.id}`,
-        title: `${v.name} 发版日`,
+        title: t('{0} 发版日', v.name),
         start: release,
         allDay: true,
         editable: false,

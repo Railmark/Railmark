@@ -1,5 +1,6 @@
 'use client'
 
+import { appLocale } from '../../lib/i18n'
 import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect } from 'react'
@@ -81,5 +82,5 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
       window.removeEventListener('storage', handleStorage)
     }
   }, [])
-  return <I18nProvider locale="zh-CN">{children}</I18nProvider>
+  return <I18nProvider locale={appLocale}>{children}</I18nProvider>
 }

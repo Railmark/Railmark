@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Compass, Pin, Plus } from 'lucide-react'
 import {
   deriveBusinessLines,
@@ -50,8 +51,8 @@ export function SidebarDirections({
   }
 
   return (
-    <SidebarSection label={activity ? '业务线 · 未完成' : '业务线'} active={directionActive ? activeDirection : ''} collapsed={collapsed}
-      actions={canManage && <SidebarGroupAction title="新建业务线" aria-label="新建业务线" onClick={createLine}><Plus /></SidebarGroupAction>}>
+    <SidebarSection label={activity ? t('业务线 · 未完成') : t('业务线')} active={directionActive ? activeDirection : ''} collapsed={collapsed}
+      actions={canManage && <SidebarGroupAction title={t('新建业务线')} aria-label={t('新建业务线')} onClick={createLine}><Plus /></SidebarGroupAction>}>
       {lines.length > 0 || unassignedCount > 0 ? (
         <SidebarMenu className="gap-0.5">
           {lines.map(line => {
@@ -62,11 +63,11 @@ export function SidebarDirections({
                   onClick={() => openLine(line.name)}>
                   <DirectionDot direction={line.name} toneId={line.tone} className="mx-0.5" />
                   <span className="min-w-0 flex-1 truncate text-start" title={line.name}>{line.name}</span>
-                  {line.archivedAt && <span className="shrink-0 text-[11px] text-muted">已归档</span>}
+                  {line.archivedAt && <span className="shrink-0 text-[11px] text-muted">{t('已归档')}</span>}
                   {line.pinned && <Pin aria-hidden="true" className="size-2.5! shrink-0 text-muted opacity-70" />}
                   {activity && <UpdateSparkline counts={activity.get(line.name)} />}
                   <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
-                    title={`${line.open} 项未完成，共 ${line.total} 项`}>{line.open}</span>
+                    title={t('{0} 项未完成，共 {1} 项', line.open, line.total)}>{line.open}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
@@ -79,10 +80,10 @@ export function SidebarDirections({
                 onClick={() => openLine(UNASSIGNED_DIRECTION)}
               >
                 <Compass aria-hidden="true" className="text-muted" />
-                <span className="min-w-0 flex-1 truncate text-start text-muted">未归属</span>
+                <span className="min-w-0 flex-1 truncate text-start text-muted">{t('未归属')}</span>
                 {activity && <UpdateSparkline counts={activity.get(UNASSIGNED_DIRECTION)} />}
                 <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
-                  title={`${unassignedOpen} 项未完成，共 ${unassignedCount} 项`}>{unassignedOpen}</span>
+                  title={t('{0} 项未完成，共 {1} 项', unassignedOpen, unassignedCount)}>{unassignedOpen}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
@@ -91,16 +92,16 @@ export function SidebarDirections({
         <Button variant="ghost" type="button" size="sm" onClick={createLine}
           className="w-full justify-start gap-1.5 px-2 text-xs font-normal text-muted">
           <Compass aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="truncate">新建业务线归拢跨版本需求</span>
+          <span className="truncate">{t('新建业务线归拢跨版本需求')}</span>
         </Button>
-      ) : <span className="px-2 text-xs text-muted">暂无业务线</span>}
+      ) : <span className="px-2 text-xs text-muted">{t('暂无业务线')}</span>}
     </SidebarSection>
   )
 }
 
 function UpdateSparkline({ counts = [0, 0, 0, 0, 0, 0, 0] }: { counts?: number[] }) {
   const peak = Math.max(...counts, 1)
-  const label = `未完成主需求按最后更新日统计，近 7 天依次为 ${counts.join('、')} 条`
+  const label = t('未完成主需求按最后更新日统计，近 7 天依次为 {0} 条', counts.join('、'))
   return (
     <span className="inline-flex shrink-0 text-accent-soft-foreground" title={label}>
       <svg className="h-4.5! w-13.5!" width="54" height="18" viewBox="0 0 56 18" role="img" aria-label={label}>

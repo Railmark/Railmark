@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Workspace } from '../../../lib/mygo'
@@ -53,25 +54,25 @@ export function PoolResult({ data, result, outside, onClear, onClose, onUndo }: 
   const current = revision !== undefined && revision === data.planning?.revision
   return <div className={styles.notice} role="status">
     {text}
-    {outside && <><span>不在当前筛选范围内</span>
-      <Button variant="ghost" size="xs" onClick={onClear}>显示全部</Button></>}
+    {outside && <><span>{t('不在当前筛选范围内')}</span>
+      <Button variant="ghost" size="xs" onClick={onClear}>{t('显示全部')}</Button></>}
     {gap && data.versions.some(v => v.id === gap && v.state === 'open') && <>
-      <span>有负责人缺少对应时段的安排。</span>
+      <span>{t('有负责人缺少对应时段的安排。')}</span>
       <Button size="xs" variant="outline" onClick={() => {
         useVersionLists.getState().setFilters(gap, { ...emptyVersionFilters, viewMode: 'staffing' })
         useWorkspace.getState().openVersion(gap)
-      }}>补排人员</Button>
+      }}>{t('补排人员')}</Button>
     </>}
     {current && undo && <Button variant="ghost" size="xs" disabled={busy} onClick={() =>
       void run(() => plan(undo, revision)).then(ok => { if (ok) onUndo(undo.ids[0]) })}>
-      <RotateCcw aria-hidden />撤销调整</Button>}
-    {current && item && <Button size="xs" variant="ghost" onClick={() => setConfirm(true)}>撤销创建</Button>}
+      <RotateCcw aria-hidden />{t('撤销调整')}</Button>}
+    {current && item && <Button size="xs" variant="ghost" onClick={() => setConfirm(true)}>{t('撤销创建')}</Button>}
     {confirm && item && <DeleteRequirementDialog requirement={item} restoreFocus={() => document.getElementById('request-title')?.focus()}
       onClose={() => {
         setConfirm(false)
         if (!useWorkspace.getState().data?.requirements.some(r => r.id === created)) onUndo(item.id)
       }} />}
     <ErrorLine message={error} />
-    <Button size="icon-xs" variant="ghost" className="ms-auto" title="关闭提示" disabled={busy} onClick={onClose}><X aria-hidden /></Button>
+    <Button size="icon-xs" variant="ghost" className="ms-auto" title={t('关闭提示')} disabled={busy} onClick={onClose}><X aria-hidden /></Button>
   </div>
 }

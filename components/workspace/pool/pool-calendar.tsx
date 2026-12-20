@@ -1,3 +1,4 @@
+import { t, appLocale } from '../../../lib/i18n'
 import { addDays, format, isWeekend, parseISO, startOfISOWeek } from 'date-fns'
 import { ArrowUpRight, CalendarMinus, ChevronLeft, ChevronRight, Flag } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -16,7 +17,7 @@ import { useAsyncAction } from '../shared/use-async-action'
 import styles from './surfaces.module.scss'
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd')
-const days = ['日', '一', '二', '三', '四', '五', '六']
+const weekday = new Intl.DateTimeFormat(appLocale, { weekday: 'short' })
 
 export function PoolCalendar({ rows, versions, target, selected, onSelect, onRead }: {
   rows: Requirement[], versions: Map<number, Version>, target: number, selected: number,
@@ -62,31 +63,31 @@ export function PoolCalendar({ rows, versions, target, selected, onSelect, onRea
       <strong className="truncate" title={r.title}>{r.title}</strong>
       <span><DirectionDot direction={directionOf(r)} className="size-1.5" /><span className="font-mono">{r.key}</span>
         {!r.plannedDate && !r.versionId ? <PriorityLabel priority={r.priority} />
-          : <span className="truncate" title={version?.name}>{version?.name.split(' ')[0] || '待排期'}</span>}
-        <span className="ms-auto truncate">{r.assignee || '未指派'}</span>
+          : <span className="truncate" title={version?.name}>{version?.name.split(' ')[0] || t('待排期')}</span>}
+        <span className="ms-auto truncate">{r.assignee || t('未指派')}</span>
       </span>
     </button>
   }
-  const month = format(week, 'yyyy 年 M 月')
-  const end = format(dates.at(-1)!, 'yyyy 年 M 月')
-  return <section className={styles.scene} aria-label="双周日历">
+  const month = format(week, t('yyyy 年 M 月'))
+  const end = format(dates.at(-1)!, t('yyyy 年 M 月'))
+  return <section className={styles.scene} aria-label={t('双周日历')}>
     <header className={styles.head}>
       <h2>{month}{month === end ? '' : ' – ' + end}</h2>
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon-xs" title="上两周" onClick={() => setWeek(addDays(week, -14))}><ChevronLeft aria-hidden /></Button>
-        <Button variant="ghost" size="icon-xs" title="下两周" onClick={() => setWeek(addDays(week, 14))}><ChevronRight aria-hidden /></Button>
-        <Button variant="outline" size="xs" onClick={() => setWeek(startOfISOWeek(new Date()))}>今天</Button>
+        <Button variant="ghost" size="icon-xs" title={t('上两周')} onClick={() => setWeek(addDays(week, -14))}><ChevronLeft aria-hidden /></Button>
+        <Button variant="ghost" size="icon-xs" title={t('下两周')} onClick={() => setWeek(addDays(week, 14))}><ChevronRight aria-hidden /></Button>
+        <Button variant="outline" size="xs" onClick={() => setWeek(startOfISOWeek(new Date()))}>{t('今天')}</Button>
       </div>
-      <Button variant="ghost" size="xs" title={weekend ? '周末有排期，已自动显示' : '切换周末显示'}
-        disabled={weekend} onClick={() => setWeekend(!showWeekend)}>{dates.length === 14 ? '双周 · 含周末' : '双周 · 工作日'}</Button>
-      <span>{dated.length} 项</span>
+      <Button variant="ghost" size="xs" title={weekend ? t('周末有排期，已自动显示') : t('切换周末显示')}
+        disabled={weekend} onClick={() => setWeekend(!showWeekend)}>{dates.length === 14 ? t('双周 · 含周末') : t('双周 · 工作日')}</Button>
+      <span>{t('{0} 项', dated.length)}</span>
       <div className={styles.legend}>
         {lines.length <= 4 && lines.map(name => <Direction key={name} name={name} />)}
-        <Flag size={12} aria-hidden />版本计划发布日
+        <Flag size={12} aria-hidden />{t('版本计划发布日')}
       </div>
     </header>
     {!dated.length && <div className="flex flex-wrap items-center gap-2 text-muted" role="status">
-      本期暂无已定日期的需求。{undated.length > 0 && '选中未定日期的需求后，可在下方设置计划日。'}
+      {t('本期暂无已定日期的需求。')}{undated.length > 0 && t('选中未定日期的需求后，可在下方设置计划日。')}
     </div>}
     <ErrorLine message={error} />
     <CalendarImport requirements={undated.filter(canEdit)} />
@@ -99,23 +100,23 @@ export function PoolCalendar({ rows, versions, target, selected, onSelect, onRea
             onDragOver={e => { if (dragging) { e.preventDefault(); setOver(day) } }}
             onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver('') }}
             onDrop={e => { e.preventDefault(); drop(day) }}>
-            <h3><b>{d.getDate()}</b>周{days[d.getDay()]}{day === today && <span>今天</span>}
+            <h3><b>{d.getDate()}</b>{weekday.format(d)}{day === today && <span>{t('今天')}</span>}
               {flags.get(day)?.map(v => <span key={v.id} title={v.name} data-late={v.health === 'off_track'}>
-                <Flag size={12} aria-hidden />{v.name.split(' ')[0]}{v.health === 'off_track' && ' 延期'}</span>)}
+                <Flag size={12} aria-hidden />{v.name.split(' ')[0]}{v.health === 'off_track' && t(' 延期')}</span>)}
             </h3>
             <div className={styles.events}>{items.map(card)}
-              {!items.length && dated.length > 0 && <p className="py-4 text-center text-muted">暂无计划</p>}
+              {!items.length && dated.length > 0 && <p className="py-4 text-center text-muted">{t('暂无计划')}</p>}
             </div>
           </section>
         })}
       </div>
       <aside className={styles.undated}>
-        <h3><CalendarMinus size={14} aria-hidden />未定计划日 {undated.length}</h3>
+        <h3><CalendarMinus size={14} aria-hidden />{t('未定计划日')} {undated.length}</h3>
         {[false, true].map(assigned => {
           const list = undated.filter(r => !!r.versionId === assigned)
           return list.length ? <div key={String(assigned)} className={styles.events}>
-            <h4>{assigned ? '已入版' : '待排期'}　{list.length}</h4>{list.slice(0, limit).map(card)}
-            {list.length > limit && <Button size="xs" variant="ghost" onClick={() => setLimit(limit + 50)}>显示更多</Button>}
+            <h4>{assigned ? t('已入版') : t('待排期')}　{list.length}</h4>{list.slice(0, limit).map(card)}
+            {list.length > limit && <Button size="xs" variant="ghost" onClick={() => setLimit(limit + 50)}>{t('显示更多')}</Button>}
           </div> : null
         })}
       </aside>
@@ -123,12 +124,12 @@ export function PoolCalendar({ rows, versions, target, selected, onSelect, onRea
     {active && <footer className={styles.inspector}>
       <div className="me-auto min-w-0"><span className="flex items-center gap-2">{active.key}<Direction name={directionOf(active)} /></span>
         <strong className="block truncate" title={active.title}>{active.title}</strong></div>
-      <div><span>需求计划日</span><RequirementListDate item={active} key={active.id} /></div>
-      <div><span>所属版本</span><span className="max-w-40 truncate">{versions.get(active.versionId)?.name || '待排期'}</span></div>
-      <div><span>经办人</span><Person name={active.assignee} /></div>
-      <div><span>优先级</span><PriorityLabel priority={active.priority} /></div>
-      <div><span>状态</span><IssueState item={active} /></div>
-      <Button variant="outline" size="xs" onClick={() => onRead(active)}>审阅需求<ArrowUpRight aria-hidden /></Button>
+      <div><span>{t('需求计划日')}</span><RequirementListDate item={active} key={active.id} /></div>
+      <div><span>{t('所属版本')}</span><span className="max-w-40 truncate">{versions.get(active.versionId)?.name || t('待排期')}</span></div>
+      <div><span>{t('经办人')}</span><Person name={active.assignee} /></div>
+      <div><span>{t('优先级')}</span><PriorityLabel priority={active.priority} /></div>
+      <div><span>{t('状态')}</span><IssueState item={active} /></div>
+      <Button variant="outline" size="xs" onClick={() => onRead(active)}>{t('审阅需求')}<ArrowUpRight aria-hidden /></Button>
     </footer>}
   </section>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { FileText, FolderGit2, Pencil, Plus } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
@@ -134,7 +135,7 @@ function DetailBody({
           {editing === 'request-title' && (
             <>
               <Card variant="transparent" className="p-0">
-                <CardHeader><CardTitle role="heading" aria-level={2}>需求属性</CardTitle></CardHeader>
+                <CardHeader><CardTitle role="heading" aria-level={2}>{t('需求属性')}</CardTitle></CardHeader>
                 <CardContent>{inlineForm}</CardContent>
               </Card>
               <Separator isDecorative />
@@ -149,10 +150,10 @@ function DetailBody({
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
-                <FileText aria-hidden="true" className="size-4 shrink-0 text-muted" />需求内容
+                <FileText aria-hidden="true" className="size-4 shrink-0 text-muted" />{t('需求内容')}
               </CardTitle>
               {editable && (
-                <ProjectIconAction id="edit-request-background" label="编辑需求内容" className={`text-muted ${styles.editIcon}`}
+                <ProjectIconAction id="edit-request-background" label={t('编辑需求内容')} className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-background')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
@@ -168,10 +169,10 @@ function DetailBody({
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
               <CardTitle role="heading" aria-level={2} className="flex items-center gap-1.5">
-                <FolderGit2 aria-hidden="true" className="size-4 shrink-0 text-muted" />关联项目
+                <FolderGit2 aria-hidden="true" className="size-4 shrink-0 text-muted" />{t('关联项目')}
               </CardTitle>
               {editable && (
-                <ProjectIconAction id="edit-request-projects" label="管理关联项目" className={`text-muted ${styles.editIcon}`}
+                <ProjectIconAction id="edit-request-projects" label={t('管理关联项目')} className={`text-muted ${styles.editIcon}`}
                   onClick={() => beginEdit('request-projects')}><Pencil aria-hidden="true" /></ProjectIconAction>
               )}
             </CardHeader>
@@ -179,7 +180,7 @@ function DetailBody({
               {gitError && (
                 <div className="space-y-2">
                   <ErrorLine message={gitError} />
-                  <Button type="button" size="xs" variant="outline" onClick={refreshGit}>重试</Button>
+                  <Button type="button" size="xs" variant="outline" onClick={refreshGit}>{t('重试')}</Button>
                 </div>
               )}
               {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
@@ -188,9 +189,9 @@ function DetailBody({
                   onGit={editing ? undefined : onGit} editable={editable} />
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2.5">
-                  <span className="text-xs text-muted">尚未关联项目，可稍后补充交付信息。</span>
+                  <span className="text-xs text-muted">{t('尚未关联项目，可稍后补充交付信息。')}</span>
                   <Button type="button" size="xs" variant="outline" disabled={!!editing || released} onClick={() => beginEdit('request-projects')}>
-                    <Plus aria-hidden="true" className="size-3.5" />关联项目
+                    <Plus aria-hidden="true" className="size-3.5" />{t('关联项目')}
                   </Button>
                 </div>
               )}

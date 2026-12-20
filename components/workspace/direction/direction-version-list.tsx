@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { ArrowRight, Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { PRIORITIES, REQUIREMENT_STATES, priorityRank } from '../../../lib/constants'
@@ -44,11 +45,11 @@ function buildGroups(
     items: byVersion.get(v.id) ?? [],
   }))
   const waiting = byVersion.get(0)
-  if (waiting?.length) groups.unshift({ key: 'waiting', label: '待排期', items: waiting })
+  if (waiting?.length) groups.unshift({ key: 'waiting', label: t('待排期'), items: waiting })
   const knownIds = new Set(versions.map(v => v.id))
   const orphans = items.filter(item => item.versionId && !knownIds.has(item.versionId))
   if (orphans.length > 0) {
-    groups.push({ key: 'v-unlinked', label: '版本待核对', items: orphans })
+    groups.push({ key: 'v-unlinked', label: t('版本待核对'), items: orphans })
   }
   return groups
 }
@@ -105,19 +106,19 @@ export function DirectionVersionList({
                   </>
                 )}
                 <span className="font-mono text-[11px] font-normal tabular-nums text-muted">
-                  {group.version ? (total ? `${done} / ${total}` : '暂无有效需求') : group.items.length}
+                  {group.version ? (total ? `${done} / ${total}` : t('暂无有效需求')) : group.items.length}
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-1">
                 {group.version && (
                   <Button type="button" size="xs" variant="ghost" className="h-6.5 px-2 text-[11px] text-muted hover:text-foreground"
                     onClick={() => onVersion(group.version!.id)}>
-                    <span>进入版本</span>
+                    <span>{t('进入版本')}</span>
                     <ArrowRight aria-hidden="true" className="size-3" />
                   </Button>
                 )}
                 {onCreate && group.version?.state !== 'released' && group.key !== 'v-unlinked' && (
-                  <Button type="button" size="icon-xs" variant="ghost" aria-label={`在${group.label}新建需求`} title="新建需求" onClick={() => onCreate(group.key === 'waiting' ? 0 : group.version?.id)}>
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label={t('在{0}新建需求', group.label)} title={t('新建需求')} onClick={() => onCreate(group.key === 'waiting' ? 0 : group.version?.id)}>
                     <Plus aria-hidden="true" className="size-3.5" />
                   </Button>
                 )}

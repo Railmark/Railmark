@@ -1,3 +1,4 @@
+import { t, appLocale } from '../../../lib/i18n'
 import { Bell } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTeamStore } from '../../../lib/cloud/team-store'
@@ -51,7 +52,7 @@ export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
       onOpen(req)
       window.dispatchEvent(new Event(DISCUSSION_CHANGED))
     } catch {
-      if (token === generation()) setProblem('无法打开原评论，请检查网络或访问权限。')
+      if (token === generation()) setProblem(t('无法打开原评论，请检查网络或访问权限。'))
     }
   }
   return (
@@ -64,7 +65,7 @@ export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
           setProblem('')
           void refreshInbox()
         }}
-        aria-label={'消息中心，' + count + ' 条未读'}
+        aria-label={t('消息中心，') + count + t(' 条未读')}
       >
         <Bell />
         {count > 0 && <span className="text-accent-soft-foreground">{count}</span>}
@@ -72,7 +73,7 @@ export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent size="sm" scroll="inside">
           <DialogHeader>
-            <DialogTitle>消息中心 · {count} 条未读</DialogTitle>
+            <DialogTitle>{t('消息中心 ·')} {count} {t('条未读')}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             {(error || problem) && (
@@ -85,11 +86,11 @@ export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
                     void refreshInbox()
                   }}
                 >
-                  重试
+                  {t('重试')}
                 </Button>
               </p>
             )}
-            {!error && !items.length && <p className="text-sm text-muted">暂无回复或提及</p>}
+            {!error && !items.length && <p className="text-sm text-muted">{t('暂无回复或提及')}</p>}
             {items.map((item) => (
               <button
                 key={item.id}
@@ -98,9 +99,9 @@ export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
                 className="space-y-1 rounded-lg p-3 text-start text-sm wrap-anywhere hover:bg-default"
               >
                 <span className="block text-xs text-muted">
-                  {!item.readAt && <b className="me-2 text-accent-soft-foreground">未读</b>}
-                  {item.authorName} #{item.authorId} {item.mentioned ? '提到了你' : '回复了你'} ·{' '}
-                  {new Date(item.createdAt).toLocaleString('zh-CN')}
+                  {!item.readAt && <b className="me-2 text-accent-soft-foreground">{t('未读')}</b>}
+                  {item.authorName} #{item.authorId} {item.mentioned ? t('提到了你') : t('回复了你')} ·{' '}
+                  {new Date(item.createdAt).toLocaleString(appLocale)}
                 </span>
                 <strong>{requirements?.find((r) => r.id === item.requirementId)?.title}</strong>
                 <span className="block">{item.excerpt}</span>

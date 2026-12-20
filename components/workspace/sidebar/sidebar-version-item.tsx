@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { FieldError } from '@heroui/react/field-error'
 import { TextField } from '@heroui/react/textfield'
 import { Archive, Box, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
@@ -46,12 +47,12 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
             {directions.length > 0 && <DirectionDots directions={directions} />}
             {version.state === 'open' && (
               <span className={cn('shrink-0 text-[11px] tabular-nums', late ? 'text-danger-soft-foreground' : 'text-muted')}
-                title={version.releaseDate || undefined}>{late ? '延期' : dateLabel(version.releaseDate)}</span>
+                title={version.releaseDate || undefined}>{late ? t('延期') : dateLabel(version.releaseDate)}</span>
             )}
           </>
         )}
       </div>
-      <ContextMenuContent aria-label={`版本 ${version.name} 的操作`} className="text-sm data-[state=closed]:animate-none! motion-reduce:animate-none! [&_svg]:size-4"
+      <ContextMenuContent aria-label={t('版本 {0} 的操作', version.name)} className="text-sm data-[state=closed]:animate-none! motion-reduce:animate-none! [&_svg]:size-4"
         onCloseAutoFocus={event => {
           event.preventDefault()
           option()?.focus({ preventScroll: true })
@@ -59,25 +60,25 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
           afterClose.current = null
           action?.()
         }}>
-        <ContextMenuItem textValue="重命名" onSelect={() => { afterClose.current = onRename }}>
-          <TextCursorInput aria-hidden="true" className="size-4" />重命名
+        <ContextMenuItem textValue={t('重命名')} onSelect={() => { afterClose.current = onRename }}>
+          <TextCursorInput aria-hidden="true" className="size-4" />{t('重命名')}
         </ContextMenuItem>
-        <ContextMenuItem textValue={version.pinned ? '取消置顶' : '置顶'} onSelect={() => { afterClose.current = () => onPin(!version.pinned) }}>
+        <ContextMenuItem textValue={version.pinned ? t('取消置顶') : t('置顶')} onSelect={() => { afterClose.current = () => onPin(!version.pinned) }}>
           {version.pinned ? <PinOff aria-hidden="true" className="size-4" /> : <Pin aria-hidden="true" className="size-4" />}
-          {version.pinned ? '取消置顶' : '置顶'}
+          {version.pinned ? t('取消置顶') : t('置顶')}
         </ContextMenuItem>
-        <ContextMenuItem textValue={version.state === 'released' ? '移回进行中' : '标记为已发布'} disabled={moveDisabled} onSelect={() => { afterClose.current = () => onMoveState(version.state === 'released' ? 'open' : 'released') }}>
+        <ContextMenuItem textValue={version.state === 'released' ? t('移回进行中') : t('标记为已发布')} disabled={moveDisabled} onSelect={() => { afterClose.current = () => onMoveState(version.state === 'released' ? 'open' : 'released') }}>
           {version.state === 'released'
             ? <Undo2 aria-hidden="true" className="size-4" />
             : <PackageCheck aria-hidden="true" className="size-4" />}
-          {version.state === 'released' ? '移回进行中' : '标记为已发布'}
+          {version.state === 'released' ? t('移回进行中') : t('标记为已发布')}
         </ContextMenuItem>
-        <ContextMenuItem textValue="编辑版本" onSelect={() => { afterClose.current = onEdit }}>
-          <Pencil aria-hidden="true" className="size-4" />编辑版本
+        <ContextMenuItem textValue={t('编辑版本')} onSelect={() => { afterClose.current = onEdit }}>
+          <Pencil aria-hidden="true" className="size-4" />{t('编辑版本')}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem textValue="删除版本" variant="destructive" onSelect={() => { afterClose.current = () => onDelete(option()) }}>
-          <Trash2 aria-hidden="true" className="size-4" />删除版本
+        <ContextMenuItem textValue={t('删除版本')} variant="destructive" onSelect={() => { afterClose.current = () => onDelete(option()) }}>
+          <Trash2 aria-hidden="true" className="size-4" />{t('删除版本')}
         </ContextMenuItem>
       </ContextMenuContent>
     </>
@@ -99,7 +100,7 @@ function VersionNameEditor({ version, onSaved, onCancel }: {
   async function commit(): Promise<void> {
     const next = name.trim()
     if (!next) {
-      setError('请填写版本名称')
+      setError(t('请填写版本名称'))
       return
     }
     if (next === version.name) {
@@ -122,7 +123,7 @@ function VersionNameEditor({ version, onSaved, onCancel }: {
   }
 
   return (
-    <TextField aria-label="版本名称" value={name} isInvalid={!!error} isDisabled={busy} variant="secondary"
+    <TextField aria-label={t('版本名称')} value={name} isInvalid={!!error} isDisabled={busy} variant="secondary"
       className="min-w-0 flex-1" onChange={value => { setName(value); setError('') }}
       onKeyDown={event => {
         if (event.key === 'Enter') {

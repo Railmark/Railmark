@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { useId, useState } from 'react'
 import { REQUIREMENT_STATES, STATES } from '../../../lib/constants'
@@ -31,7 +32,7 @@ export function InlineStatus({ label, state, onSave, hint, className, states = S
       <Dropdown isOpen={open} onOpenChange={value => { if (!value || !pending.current) setOpen(value) }}>
         <Button type="button" variant="ghost" size={compact ? 'icon-sm' : undefined} aria-label={label} title={hint} disabled={busy}
           aria-describedby={error ? errorId : undefined} className={className}>
-          {busy ? (compact ? <Spinner /> : <><Spinner />保存中</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} />)}
+          {busy ? (compact ? <Spinner /> : <><Spinner />{t('保存中')}</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} />)}
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu aria-label={label} selectionMode="single" selectedKeys={[state]}
@@ -53,8 +54,8 @@ export function RequirementStatusPicker({ requirement, className, compact = fals
   compact?: boolean
 }) {
   const update = useWorkspace(state => state.updateRequirementState)
-  return <InlineStatus label={`修改「${requirement.title}」的需求状态`} state={requirement.state}
+  return <InlineStatus label={t('修改「{0}」的需求状态', requirement.title)} state={requirement.state}
     states={REQUIREMENT_STATES} compact={compact}
-    hint="需求状态单独维护，不会同时修改各项目的交付状态。"
+    hint={t('需求状态单独维护，不会同时修改各项目的交付状态。')}
     className={className} onSave={state => update(requirement.id, state)} />
 }

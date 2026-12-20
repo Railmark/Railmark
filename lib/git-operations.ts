@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { expireCatalog, gitScope, confirmCloudTarget, listLocalDirectoriesForBinding } from './cloud/local-git-bridge'
 import { buildDirectoryIndex, matchesDirectory } from './cloud/git-resolution'
 import { ensureCurrent, generation } from './cloud/scope'
@@ -16,7 +17,7 @@ interface Target {
 export type Review = GitReview & { target: Target; generation: number; base: string; identity?: string }
 
 function projectFor(target: Target) {
-  if (!isDesktopRuntime()) throw new Error('请在桌面端核对 Git')
+  if (!isDesktopRuntime()) throw new Error(t('请在桌面端核对 Git'))
   const project = useWorkspace
     .getState()
     .data?.projects.find(
@@ -24,7 +25,7 @@ function projectFor(target: Target) {
         (target.projectId === undefined || p.id === target.projectId) &&
         matchesDirectory(p, target.directoryId, target.path),
     )
-  if (!project && (target.directoryId || isCloudWorkspaceActive())) throw new Error('项目绑定已变化，请重新打开项目')
+  if (!project && (target.directoryId || isCloudWorkspaceActive())) throw new Error(t('项目绑定已变化，请重新打开项目'))
   return project
 }
 
@@ -51,12 +52,12 @@ export async function applyGit(
   force = false,
   index?: ReturnType<typeof buildDirectoryIndex>,
 ) {
-  if (!review) throw new Error('请刷新并核对仓库后再操作')
+  if (!review) throw new Error(t('请刷新并核对仓库后再操作'))
   ensureCurrent(review.generation)
   const project = projectFor(review.target)
   if (isCloudWorkspaceActive()) {
     if (!project || !review.identity || project.gitBinding?.match?.identity !== review.identity)
-      throw new Error('绑定已失效，请重新绑定')
+      throw new Error(t('绑定已失效，请重新绑定'))
     await confirmCloudTarget(project, index)
     ensureCurrent(review.generation)
   }
@@ -68,7 +69,7 @@ export async function applyGit(
 
 export async function fetchDirectories(requirements: Requirement[]) {
   const token = generation()
-  if (!isDesktopRuntime()) throw new Error('网页端无法访问本机仓库')
+  if (!isDesktopRuntime()) throw new Error(t('网页端无法访问本机仓库'))
   const index = isCloudWorkspaceActive() ? buildDirectoryIndex(await listLocalDirectoriesForBinding(true)) : undefined
   const seen = new Set<number>()
   const results: { directoryId: number; error: string }[] = []

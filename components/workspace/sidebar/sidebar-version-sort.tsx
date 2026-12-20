@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ListFilter } from 'lucide-react'
 import { useState } from 'react'
@@ -15,7 +16,7 @@ export function SidebarVersionSort({ mode, disabled, onChange }: {
 }) {
   const [saving, setSaving] = useState(false)
   const selected = versionSortModes.find(option => option.value === mode) ?? versionSortModes[0]
-  const label = `版本排序，${selected.label}`
+  const label = t('版本排序，{0}', selected.label)
 
   async function changeMode(value: string): Promise<void> {
     if (!isVersionSortMode(value) || saving || value === mode) return
@@ -37,7 +38,7 @@ export function SidebarVersionSort({ mode, disabled, onChange }: {
       </Tooltip>
       <Dropdown.Popover placement="bottom end" className="z-50"
         UNSTABLE_portalContainer={typeof document === 'undefined' ? undefined : document.body}>
-        <Dropdown.Menu aria-label="版本排序" selectionMode="single" selectedKeys={[selected.value]}
+        <Dropdown.Menu aria-label={t('版本排序')} selectionMode="single" selectedKeys={[selected.value]}
           onAction={key => void changeMode(String(key))}>
           {versionSortModes.map(option => (
             <Dropdown.Item key={option.value} id={option.value} isDisabled={saving} textValue={option.label}>
