@@ -23,6 +23,10 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	if state.Issue = DirectoryIssue(ctx, d.Path); state.Issue != "" {
 		return state
 	}
+	if err := CheckFilters(ctx, d.Path); err != nil {
+		state.Issue = err.Error()
+		return state
+	}
 	status, err := Run(ctx, d.Path, "status", "--branch", "--porcelain=v2", "--no-renames", "--untracked-files=normal", "-z")
 	if err != nil {
 		state.Issue = "无法读取 Git 工作区状态"

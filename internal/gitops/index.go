@@ -1,0 +1,138 @@
+package gitops
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"railmark/internal/model"
+)
+
+var external = errors.New("仓库使用外部过滤器、LFS 或自定义工具，请在受信任的 Git 客户端操作")
+var changedIndex = errors.New("暂存区、分支或文件已变化，请刷新后重新核对")
+
+// Only Git interprets .gitattributes. Check before status or add can execute a clean filter.
+func CheckFilters(ctx context.Context, path string) error {
+	_, err := Run(ctx, path, "config", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process)$`)
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return nil
+	}
+	if err != nil {
+		return external
+	}
+	paths, e := Run(ctx, path, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+	if e != nil {
+		return external
+	}
+	for _, cached := range []bool{false, true} {
+		args := []string{"check-attr", "-z", "--stdin"}
+		if cached {
+			args = append(args, "--cached")
+		}
+		cmd := Command(ctx, path, append(args, "filter")...)
+		cmd.Stdin = strings.NewReader(paths)
+		data, err := cmd.Output()
+		if err != nil {
+			return external
+		}
+		fields := strings.Split(string(data), "\x00")
+		for i := 2; i < len(fields); i += 3 {
+			if fields[i] != "unspecified" && fields[i] != "unset" {
+				return external
+			}
+		}
+	}
+	return nil
+}
+
+func dirtyDigest(root *os.Root, name string) (string, error) {
+	if !validGitPath(name) {
+		return "", changedIndex
+	}
+	file, err := root.Open(filepath.FromSlash(name))
+	if err != nil {
+		return "", changedIndex
+	}
+	defer file.Close()
+	stat, err := file.Stat()
+	if err != nil || !stat.Mode().IsRegular() {
+		return "", changedIndex
+	}
+	h := sha256.New()
+	if _, err = io.Copy(h, file); err != nil {
+		return "", changedIndex
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+// Use only paths returned by the repo's own current porcelain output. One
+// invocation, literal pathspecs, and NUL framing keep the selection exact.
+func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo bool, verify func() error) error {
+	if len(paths) == 0 {
+		return errors.New("请选择要操作的文件")
+	}
+	if err := CheckHooks(ctx, dir.Path, "post-index-change"); err != nil {
+		return err
+	}
+	files, err := ReadWorktreeFiles(ctx, dir)
+	if err != nil {
+		return err
+	}
+	available := map[string]bool{}
+	for _, f := range files {
+		if f.Conflicted {
+			return changedIndex
+		}
+		if undo && f.IndexStatus != "" || !undo && (f.WorktreeStatus != "" || f.Untracked) {
+			available[f.Path] = true
+		}
+	}
+	for _, name := range paths {
+		if !validGitPath(name) || !available[name] || !utf8.ValidString(name) {
+			return changedIndex
+		}
+		delete(available, name)
+		info, e := os.Lstat(filepath.Join(dir.Path, filepath.FromSlash(name)))
+		if e == nil && info.IsDir() {
+			return errors.New("目录或子模块请在外部 Git 工具中处理")
+		}
+		if e != nil && !errors.Is(e, os.ErrNotExist) {
+			return changedIndex
+		}
+	}
+	args := []string{"--literal-pathspecs", "add", "--no-ignore-errors", "--all"}
+	if undo {
+		head, e := Run(ctx, dir.Path, "rev-parse", "--verify", "HEAD^{tree}")
+		if e != nil {
+			// An unborn branch has no HEAD. Let Git create its own empty tree in the repo's object format.
+			if _, e = Run(ctx, dir.Path, "symbolic-ref", "--quiet", "HEAD"); e != nil {
+				return changedIndex
+			}
+			head, e = Run(ctx, dir.Path, "mktree")
+			if e != nil {
+				return changedIndex
+			}
+		}
+		args = []string{"--literal-pathspecs", "restore", "--staged", "--source=" + Line(head)}
+	}
+	if err = verify(); err != nil {
+		return err
+	}
+	op, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	cmd := Command(op, dir.Path, append(args, "--pathspec-from-file=-", "--pathspec-file-nul")...)
+	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
+	if cmd.Run() != nil {
+		return errors.New("Git 未完成暂存区操作，请检查文件、索引锁与 Git 版本并刷新")
+	}
+	return nil
+}
