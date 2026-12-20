@@ -26,9 +26,16 @@ func AbortOperation(ctx context.Context, dir model.Directory, locker *Locker, op
 	if actual := detectInProgressOp(ctx, dir.Path); actual != op {
 		return errors.New("当前没有进行中的该 Git 操作，请刷新后重试")
 	}
+	// Sequencer rollback can restore other commits or an autostash.
+	if op != "merge" {
+		return unsafeTree
+	}
+	if _, err := incoming(ctx, dir.Path, "abort", "HEAD"); err != nil {
+		return err
+	}
 	ctxOp, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	if _, err := Command(ctxOp, dir.Path, "-c", "core.hooksPath=/dev/null", op, "--abort").CombinedOutput(); err != nil {
+	if _, err := Command(ctxOp, dir.Path, op, "--abort").CombinedOutput(); err != nil {
 		return errors.New("中止 Git 操作失败，请在项目目录核对状态")
 	}
 	return nil
@@ -63,8 +70,10 @@ func CheckoutRemoteBranch(ctx context.Context, dir model.Directory, locker *Lock
 	}
 	ctxOp, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	if _, err := incoming(ctx, dir.Path, "checkout", remoteRef); err != nil {
+		return err
+	}
 	out, err := Command(ctxOp, dir.Path,
-		"-c", "core.hooksPath=/dev/null",
 		"-c", "submodule.propagateBranches=false",
 		"switch", "--no-overwrite-ignore", "--no-recurse-submodules", "--track", "-c", localName, remoteRef,
 	).CombinedOutput()
@@ -104,7 +113,10 @@ func DeleteLocalBranch(ctx context.Context, dir model.Directory, locker *Locker,
 	}
 	ctxOp, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	out, err := Command(ctxOp, dir.Path, "-c", "core.hooksPath=/dev/null", "branch", flag, "--", name).CombinedOutput()
+	if err := CheckHooks(ctx, dir.Path, "reference-transaction"); err != nil {
+		return err
+	}
+	out, err := Command(ctxOp, dir.Path, "branch", flag, "--", name).CombinedOutput()
 	if err == nil {
 		return nil
 	}

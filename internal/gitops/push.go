@@ -63,6 +63,9 @@ func CheckHooks(ctx context.Context, path string, names ...string) error {
 	if err != nil {
 		return errors.New("无法核对 Git hooks")
 	}
+	if Line(out) == os.DevNull {
+		return nil
+	}
 	for _, name := range names {
 		if _, e := os.Lstat(filepath.Join(Line(out), name)); !errors.Is(e, os.ErrNotExist) {
 			return errors.New("检测到 " + name + " hook，请在受信任的外部 Git 客户端执行，保留团队校验")
