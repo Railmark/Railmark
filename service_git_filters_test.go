@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"railmark/internal/gitops"
 	"strings"
 	"testing"
 )
@@ -48,5 +49,20 @@ func TestR2FilterPolicy(t *testing.T) {
 				t.Fatal("missing read-only history", err, s.Issue)
 			}
 		})
+	}
+}
+
+func TestR2ImportInspection(t *testing.T) {
+	f := newLab(t, true)
+	f.write(".gitattributes", "*.bin filter=sample\n")
+	f.write("sample.bin", "initial")
+	f.git("add", "sample.bin", ".gitattributes")
+	f.git("commit", "-m", "initial file")
+	f.write("sample.bin", "changed")
+	f.git("config", "filter.sample.clean", "echo triggered > invoked; cat")
+	count := gitops.CountDirty(t.Context(), f.dir.Path)
+	_, e := os.Stat(filepath.Join(f.dir.Path, "invoked"))
+	if !os.IsNotExist(e) || count != -1 {
+		t.Fatalf("import inspection ran filter=%v count=%d", e == nil, count)
 	}
 }
