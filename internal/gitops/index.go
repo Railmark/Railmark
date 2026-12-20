@@ -16,27 +16,30 @@ import (
 	"railmark/internal/model"
 )
 
-var external = errors.New("仓库使用外部过滤器、LFS 或自定义工具，请在受信任的 Git 客户端操作")
+var external = errors.New("仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作")
 var changedIndex = errors.New("暂存区、分支或文件已变化，请刷新后重新核对")
 
 // Only Git interprets .gitattributes. Check before status or add can execute a clean filter.
 func CheckFilters(ctx context.Context, path string) error {
-	_, err := Run(ctx, path, "config", "--name-only", "--get-regexp", `^filter\..*\.(clean|smudge|process)$`)
-	var exit *exec.ExitError
-	if errors.As(err, &exit) && exit.ExitCode() == 1 {
-		return nil
-	}
-	if err != nil {
-		return external
-	}
 	paths, e := Run(ctx, path, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
 	if e != nil {
 		return external
 	}
-	for _, cached := range []bool{false, true} {
+	sources := []string{"", "--cached"}
+	// Staged removal or edits can hide the previous policy from both views.
+	if _, err := Run(ctx, path, "rev-parse", "--verify", "--quiet", "HEAD"); err == nil {
+		attrs, err := Run(ctx, path, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--name-only", "--no-renames", "-z", "HEAD", "--", ":(glob)**/.gitattributes")
+		if err != nil {
+			return external
+		}
+		if attrs != "" {
+			sources = append(sources, "--source=HEAD")
+		}
+	}
+	for _, source := range sources {
 		args := []string{"check-attr", "-z", "--stdin"}
-		if cached {
-			args = append(args, "--cached")
+		if source != "" {
+			args = append(args, source)
 		}
 		cmd := Command(ctx, path, append(args, "filter")...)
 		cmd.Stdin = strings.NewReader(paths)
@@ -45,6 +48,9 @@ func CheckFilters(ctx context.Context, path string) error {
 			return external
 		}
 		fields := strings.Split(string(data), "\x00")
+		if len(fields) != 3*strings.Count(paths, "\x00")+1 {
+			return external
+		}
 		for i := 2; i < len(fields); i += 3 {
 			if fields[i] != "unspecified" && fields[i] != "unset" {
 				return external
