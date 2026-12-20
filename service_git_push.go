@@ -84,7 +84,7 @@ func (g *GitOps) PreparePush(ctx context.Context, token, choice string) (PushPre
 		return out, staleGit
 	}
 	current, db, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)
-	if err != nil || current.target != v.target {
+	if err != nil || current.target != v.target || current.profile != v.profile {
 		return out, staleGit
 	}
 	intent, err := v.destination(ctx, db, choice)

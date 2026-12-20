@@ -1,6 +1,6 @@
 'use client'
 
-import { openDesktopSpace } from './desktop-profile'
+import { openDesktopSpace,desktopProfile,onProfileChange } from './desktop-profile'
 import type { Directory, Project } from '../mygo'
 import { GitOps, type GitBinding } from '../mygo-git'
 import { resetDeliveryGit } from '../delivery-git'
@@ -22,8 +22,14 @@ export { normalizeGitRemote } from './git-remote'
 export type { CloudLocalBinding, LocalDirectoryOption } from './git-resolution'
 
 const legacyKey = 'railmark.cloud_dir_bind.v1'
+// An unavailable native profile must never adopt a previous session's manual preference.
+const ephemeral=crypto.randomUUID()
+function profileId(){
+  const p=desktopProfile()
+  return p?.teams.find(t=>t.id===1)?.spaceKey || p?.profile || ephemeral
+}
 const prefKey = (teamId: number, projectId: number) =>
-  'railmark.git-choice.v2:' + scopeKey() + ':personal:' + teamId + ':' + projectId
+  'railmark.git-choice.v3:'+JSON.stringify([profileId(),scopeKey(),teamId,projectId])
 const invalid = { mode: 'manual', id: 0 } as const
 type CloudProject = { id: number; canonicalRemote: string }
 
@@ -44,6 +50,8 @@ export function readChoice(teamId: number, id: number, legacy = legacyBindings()
       if (value?.mode === 'auto') return
       return value?.mode === 'off' || value?.mode === 'manual' ? value : invalid
     }
+    // V2 lacked a profile identifier. Do not reveal another profile's path or authorize fallback.
+    if(window.localStorage.getItem('railmark.git-choice.v2:' + scopeKey() + ':personal:' + teamId + ':' + id)!=null)return invalid
     // V1 was only a number. Retain it for review, never authorize a checkout from it.
     if (!legacy) return invalid
     const saved = legacy[[scopeKey(), 'personal', teamId, id].join(':')]
@@ -82,7 +90,7 @@ let latestLoad = 0
 let serial = Promise.resolve()
 let registered = false
 export function gitScope() {
-  return scopeKey() + '@' + generation()
+  return JSON.stringify([profileId(),scopeKey(),generation()])
 }
 
 export function expireCatalog() {
@@ -100,12 +108,14 @@ function watch() {
   if (registered) return
   registered = true
   let last = generation()
-  useTeamStore.subscribe(() => {
+  function clear() {
     if (generation() === last) return
     last = generation()
     invalidateCatalog()
     void configure(0, false, []).catch(() => {})
-  })
+  }
+  useTeamStore.subscribe(clear)
+  onProfileChange(clear)
 }
 
 // Serialize activation across the MyGo bridge so a late team A response cannot activate A inside B.

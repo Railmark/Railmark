@@ -5,7 +5,8 @@ function parseRemote(value: string) {
   const scp = !raw.includes('://') && raw.match(/^(?:([^@:/]+)@)?(\[[\da-f:]+\]|[^@:/?#]+):(\/?[^/?#][^?#]*)/i)
   try {
     if (scp && (scp[2].length === 1 || scp[3].includes('@') || /^(?:https?|ssh|file)$/i.test(scp[2]))) return
-    const url = new URL(scp ? 'ssh://' + scp[2] + '/' + scp[3] : raw)
+    // Git passes SCP path bytes literally. URI paths are decoded once by the SSH transport.
+    const url = new URL(scp ? 'ssh://' + scp[2] + '/' + scp[3].replaceAll('%','%25') : raw)
     if (!['http:', 'https:', 'ssh:'].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) return
     if (!scp && !/^(https?|ssh):\/\/[^/]/i.test(raw)) return
     const git = url.protocol === 'ssh:' && (scp ? scp[1] : url.username) === 'git'
@@ -13,9 +14,11 @@ function parseRemote(value: string) {
     url.password = url.search = url.hash = ''
     if (url.protocol === 'ssh:' && url.port === '22') url.port = ''
     const host = url.host.toLowerCase()
-    const path = url.pathname.replace(/\/+$/, '').replace(/\.git$/, '')
+    const transportPath = url.protocol==='ssh:' ? decodeURIComponent(url.pathname) : url.pathname
+    if (/[\x00-\x1f]/.test(transportPath)) return
+    const path = transportPath.replace(/\/+$/, '').replace(/\.git$/, '')
     if (!path || path === '/') return
-    const display = scp ? (git ? 'git@' : '') + host + ':' + url.pathname.slice(1) : url.href
+    const display = scp ? (git ? 'git@' : '') + host + ':' + scp[3] : url.href
     // Only GitHub explicitly treats owner and repository case as interchangeable.
     const absolute = scp && scp[3].startsWith('/')
     const key = (absolute ? 'scp-root:' : '') + (url.port ? url.protocol + '//' : '') + host + (host === 'github.com' ? path.toLowerCase() : path)
