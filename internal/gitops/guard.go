@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 // Fingerprint mutable inputs privately. In particular, never serialize raw config
@@ -47,7 +48,7 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 			continue
 		}
 		info, err := os.Lstat(filepath.Join(path, file))
-		if errors.Is(err, os.ErrNotExist) {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 			fmt.Fprintln(h, "removed", file)
 			continue
 		}
