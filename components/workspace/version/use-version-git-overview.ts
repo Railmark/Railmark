@@ -31,6 +31,16 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   const checking = canInspectGit && !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
   const inspectionError = checking || !directoryKey ? '' : result?.error
   const hasPrevious = [...directories].some(id => checks[id])
+  useEffect(() => {
+    if (!summary || !directoryKey) return
+    const ids = new Set(directoryKey.split(',').map(Number))
+    const changed = (event: Event) => {
+      if (ids.has((event as CustomEvent<number>).detail)) setRevision(value => value + 1)
+    }
+    window.addEventListener('railmark:git-changed', changed)
+    return () => window.removeEventListener('railmark:git-changed', changed)
+  }, [directoryKey, summary])
+
   const recentlyChecked = !!directoryKey && !checking && !inspectionError && revision > acknowledged
 
   useEffect(() => {
