@@ -5,6 +5,7 @@ import type { Directory, Project } from '../mygo'
 import { GitOps, type GitBinding } from '../mygo-git'
 import { resetDeliveryGit } from '../delivery-git'
 import {
+  bindingReviewReason,
   buildDirectoryIndex,
   choiceFor,
   resolveProject,
@@ -218,6 +219,14 @@ export function beginBindingReview(project: Project, row: LocalDirectoryOption) 
   return review
 }
 
+export function discardBindingReview(review: BindingReview) {
+  pending.delete(review)
+}
+
+export function isBindingReviewCurrent(review: BindingReview, project: Project, row: LocalDirectoryOption) {
+  return pending.get(review) === reviewKey(project, row)
+}
+
 export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto', review?: BindingReview) {
   const t = useTeamStore.getState().activeTeamId
   const token = generation()
@@ -225,7 +234,7 @@ export async function changeBinding(project: Project, selection: LocalDirectoryO
   if (typeof selection !== 'string') {
     const key = review && pending.get(review)
     if (review) pending.delete(review)
-    if ((review || scpReviewAddress(project.canonicalRemote ?? '')) && key !== reviewKey(project, selection))
+    if ((review || bindingReviewReason(project.canonicalRemote ?? '', selection.directory.remote)) && key !== reviewKey(project, selection))
       throw new Error('仓库地址或工作区需要重新核对，请重新选择目录')
     const rows = await listLocalDirectoriesForBinding(true)
     ensureCurrent(token)
