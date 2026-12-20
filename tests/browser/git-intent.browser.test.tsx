@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
+import { Tracker } from '../../lib/mygo-tracker'
+import { Desk } from '../../lib/mygo'
+import { GitSummaryDialog } from '../../components/workspace/git/git-summary-dialog'
 import { GitPanelContent } from '../../components/workspace/git/git-panel-content'
 import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
 import { useWorkspace } from '../../lib/workspace-store'
@@ -9,9 +12,10 @@ vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 const btn = (name: RegExp | string) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const head = 'a'.repeat(40)
-const remote = 'https://forge.example/team/web'
-function setup(current: string, target: string, filtered = false) {
+const remote = 'https://github.com/example/web'
+function setup(current: string, target: string, filtered = false, summary = false) {
   const project = makeProject(1, 'desktop')
+  project.directories[0].remote = remote
   const delivery = {
     ...makeDelivery(1, 'desktop'),
     branch: 'feature/a',
@@ -68,6 +72,11 @@ function setup(current: string, target: string, filtered = false) {
     vi.mocked(GitOps.reviewDeliveryGit).mockRejectedValue(new Error(issue))
     vi.spyOn(GitOps,'inspectGit').mockResolvedValue({...snapshot,issue})
   }
+  if(summary){
+    vi.spyOn(Tracker,'buildRequirementSummary').mockResolvedValue({markdown:'ready',title:'Summary'})
+    vi.spyOn(Tracker,'gitBranches').mockResolvedValue(snapshot.branches)
+    return render(<GitSummaryDialog requirementId={3} onClose={vi.fn()}/>)
+  }
   return render(
     <div style={{ height: 550 }}>
       <GitPanelContent
@@ -123,3 +132,21 @@ it('R2 keeps branch browsing available without a write ticket', async () => {
   expect(btn('核对推送').query()).toBeNull()
   expect(GitOps.applyGit).not.toHaveBeenCalled()
 })
+
+for(const view of ['panel','summary']) {
+  it('R5 '+view+' checks both Git objects before rendering and again before opening', async()=>{
+    const open = vi.spyOn(Desk,'openLink').mockResolvedValue()
+    const compare = vi.spyOn(GitOps,'comparison').mockResolvedValue({
+      remote,source:'feature/a',head,target:'review/a',
+      refs:[{ref:'refs/heads/feature/a',oid:head},{ref:'refs/remotes/origin/review/a',oid:head}],
+    })
+    await setup('feature/a','review/a',false,view==='summary')
+    const link=btn(/GitHub PR.*本机跟踪/)
+    await expect.element(link,{timeout:1500}).toBeVisible()
+    expect(compare.mock.calls.at(-1)?.[4]).toMatchObject({requirementId:3,branch:'feature/a',target:'review/a'})
+    compare.mockRejectedValue(new Error('stale'))
+    await link.click()
+    await expect.element(link).not.toBeInTheDocument()
+    expect(open).not.toHaveBeenCalled()
+  })
+}

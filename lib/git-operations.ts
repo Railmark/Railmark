@@ -13,7 +13,7 @@ interface Target {
   projectId?: number
   path: string
 }
-export type Review = GitReview & { target: Target; generation: number; base: string; identity?: string }
+export type Review = GitReview & { delivery?: DeliveryContext; target: Target; generation: number; base: string; identity?: string }
 
 function projectFor(target: Target) {
   if (!isDesktopRuntime()) throw new Error('请在桌面端核对 Git')
@@ -37,6 +37,7 @@ export async function reviewGit(target: Target, base: string, delivery?: Deliver
   ensureCurrent(token)
   return {
     ...review,
+    delivery,
     target: { ...target, projectId: id },
     base,
     generation: token,

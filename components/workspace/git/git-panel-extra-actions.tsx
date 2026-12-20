@@ -3,9 +3,8 @@
 import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import { ReviewedPush } from './reviewed-push'
-import { compareBranch } from '../../../lib/git-push'
-import { buildCompareUrl } from '../../../lib/git-remote-links'
-import { Desk, type Delivery } from '../../../lib/mygo'
+import { useGitComparisons } from './use-git-comparisons'
+import type { Delivery } from '../../../lib/mygo'
 import { GitOps, type GitBranch } from '../../../lib/mygo-git'
 import type { GitConflictCheck } from '../../../lib/mygo-git'
 import { useReview } from './review-context'
@@ -48,8 +47,11 @@ export function GitPanelExtraActions({
   const canPush = !!review && !!remote
   const canCheckConflict = Boolean(base)
   const canStash = Boolean((snapshot.staged + snapshot.unstaged + snapshot.untracked) > 0 && !snapshot.inProgressOp)
-  const published=compareBranch(snapshot.branch,delivery?.pushTarget??'',review?.snapshot.branches??[])
-  const prLink = (!delivery || bound===snapshot.branch) && published ? buildCompareUrl(remote,base,published) : null
+  const { links: [prLink], open } = useGitComparisons(
+    review && (!delivery || (review.delivery && bound === snapshot.branch)) ? [{
+      ...review.target, name: '', base, delivery: review.delivery, expectedHead: snapshot.head, expectedRemote: remote,
+    }] : [], review?.token ?? '',
+  )
 
   if (!canCreate && !canPull && !canPush && !canCheckConflict && !canStash && stashCount <= 0 && !prLink) return null
 
@@ -147,9 +149,9 @@ export function GitPanelExtraActions({
         )}
         {prLink && (
           <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
-            onClick={() => void Desk.openLink(prLink.url).catch(problem => onError(readableError(problem)))}>
+            onClick={() => void open(prLink).catch(problem => onError(readableError(problem)))}>
             <ExternalLink aria-hidden="true" />
-            打开 {prLink.hostLabel}
+            打开 {prLink.hostLabel} · 本机跟踪记录
           </Button>
         )}
       </div>
