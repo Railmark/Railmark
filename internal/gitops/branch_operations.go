@@ -40,6 +40,9 @@ func OperateBranchChecked(ctx context.Context, dir model.Directory, locker *Lock
 		if !local || name == "" || name == "HEAD" || !BranchRefExists(ctx, dir.Path, ref) {
 			return errors.New("找不到要切换的本地分支")
 		}
+		if _, err := incoming(ctx, dir.Path, action, ref); err != nil {
+			return err
+		}
 		return runBranchOperation(ctx, dir.Path, action, "switch", "--no-guess", "--no-overwrite-ignore", "--no-recurse-submodules", "--", name)
 	case "pull":
 		if state.Branch == "" || upstream == "" || state.Upstream != upstream {
@@ -53,8 +56,12 @@ func OperateBranchChecked(ctx context.Context, dir model.Directory, locker *Lock
 		if ref == "refs/heads/"+state.Branch || !BranchRefExists(ctx, dir.Path, ref) {
 			return errors.New("请选择另一个本地分支或远程跟踪分支作为合并来源")
 		}
+		oid, err := incoming(ctx, dir.Path, action, ref)
+		if err != nil {
+			return err
+		}
 		return runBranchOperation(ctx, dir.Path, action, "merge", "--ff", "--commit", "--no-squash",
-			"--no-edit", "--no-autostash", "--no-overwrite-ignore", "--", ref)
+			"--no-edit", "--no-autostash", "--no-overwrite-ignore", "--", oid)
 	default:
 		return errors.New("不支持的 Git 分支操作")
 	}
@@ -69,6 +76,9 @@ func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnaps
 	}
 	remote, remoteRef, upstreamRef := fields[0], fields[1], fields[2]
 	// Fetch separately so Git can guard ignored files at the fast-forward step.
+	if err := worktreeHooks(ctx, dir.Path); err != nil {
+		return err
+	}
 	if remote != "." {
 		if err := runBranchOperation(ctx, dir.Path, "pull", "fetch", "--no-recurse-submodules", "--", remote, remoteRef); err != nil {
 			return err
@@ -93,7 +103,11 @@ func pullUpstream(ctx context.Context, dir model.Directory, state model.GitSnaps
 			return err
 		}
 	}
-	return runBranchOperation(ctx, dir.Path, "pull", "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", upstreamRef)
+	oid, err := incoming(ctx, dir.Path, "pull", upstreamRef)
+	if err != nil {
+		return err
+	}
+	return runBranchOperation(ctx, dir.Path, "pull", "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", oid)
 }
 
 func CheckNoOperation(ctx context.Context, path string, state model.GitSnapshot) error {

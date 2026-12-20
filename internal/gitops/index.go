@@ -36,28 +36,7 @@ func CheckFilters(ctx context.Context, path string) error {
 			sources = append(sources, "--source=HEAD")
 		}
 	}
-	for _, source := range sources {
-		args := []string{"check-attr", "-z", "--stdin"}
-		if source != "" {
-			args = append(args, source)
-		}
-		cmd := Command(ctx, path, append(args, "filter")...)
-		cmd.Stdin = strings.NewReader(paths)
-		data, err := cmd.Output()
-		if err != nil {
-			return external
-		}
-		fields := strings.Split(string(data), "\x00")
-		if len(fields) != 3*strings.Count(paths, "\x00")+1 {
-			return external
-		}
-		for i := 2; i < len(fields); i += 3 {
-			if fields[i] != "unspecified" && fields[i] != "unset" {
-				return external
-			}
-		}
-	}
-	return nil
+	return checkAttributes(ctx, path, paths, sources)
 }
 
 func dirtyDigest(root *os.Root, name string) (string, error) {

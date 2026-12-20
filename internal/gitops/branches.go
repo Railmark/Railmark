@@ -65,7 +65,10 @@ func CreateBranch(ctx context.Context, dir model.Directory, locker *Locker, name
 		return errors.New("找不到所选起点，请重新打开分支列表")
 	}
 
-	_, err = Run(ctx, dir.Path, "-c", "core.hooksPath=/dev/null", "-c", "submodule.propagateBranches=false",
+	if err := CheckHooks(ctx, dir.Path, "reference-transaction"); err != nil {
+		return err
+	}
+	_, err = Run(ctx, dir.Path, "-c", "submodule.propagateBranches=false",
 		"branch", "--no-track", "--", name, Line(hash))
 	if err == nil {
 		return nil

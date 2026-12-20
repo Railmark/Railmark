@@ -58,7 +58,10 @@ func StashPush(ctx context.Context, dir model.Directory, locker *Locker, message
 	if msg == "" {
 		msg = "railmark: 临时暂存"
 	}
-	args := []string{"-c", "core.hooksPath=/dev/null", "stash", "push"}
+	if _, err := incoming(ctx, dir.Path, "stash", "HEAD"); err != nil {
+		return err
+	}
+	args := []string{"stash", "push"}
 	if includeUntracked {
 		args = append(args, "-u")
 	}
@@ -97,7 +100,10 @@ func StashPop(ctx context.Context, dir model.Directory, locker *Locker, ref stri
 	}
 	ctxOp, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	out, err := Command(ctxOp, dir.Path, "-c", "core.hooksPath=/dev/null", "stash", "pop", "--", ref).CombinedOutput()
+	if _, err := incoming(ctx, dir.Path, "pop", ref); err != nil {
+		return err
+	}
+	out, err := Command(ctxOp, dir.Path, "stash", "pop", "--", ref).CombinedOutput()
 	if err == nil {
 		return nil
 	}

@@ -56,10 +56,13 @@ func CreateAndCheckoutBranch(ctx context.Context, dir model.Directory, locker *L
 
 	ctxOp, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	oid, err := incoming(ctx, dir.Path, "checkout", startRef)
+	if err != nil {
+		return err
+	}
 	out, err := Command(ctxOp, dir.Path,
-		"-c", "core.hooksPath=/dev/null",
 		"-c", "submodule.propagateBranches=false",
-		"switch", "--no-overwrite-ignore", "--no-guess", "--no-recurse-submodules", "--no-track", "-c", branch, startRef,
+		"switch", "--no-overwrite-ignore", "--no-guess", "--no-recurse-submodules", "--no-track", "-c", branch, oid,
 	).CombinedOutput()
 	if err == nil {
 		return nil
