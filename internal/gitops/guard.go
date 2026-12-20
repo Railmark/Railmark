@@ -39,6 +39,11 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 	// Porcelain alone does not distinguish two edits to the same conflicted file.
 	op := detectInProgressOp(ctx, path)
 	fmt.Fprint(h, op)
+	if op == "merge" {
+		for _, ref := range []string{"MERGE_HEAD", "ORIG_HEAD", "MERGE_AUTOSTASH"} {
+			fmt.Fprintln(h, ref, commitID(ctx, path, ref))
+		}
+	}
 	changed, err := Run(ctx, path, "ls-files", "--modified", "--others", "--exclude-standard", "-z")
 	if err != nil {
 		return "", errors.New("未能核对工作区文件")

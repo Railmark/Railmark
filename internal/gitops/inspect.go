@@ -23,6 +23,7 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	if state.Issue = DirectoryIssue(ctx, d.Path); state.Issue != "" {
 		return state
 	}
+	state.InProgressOp = detectInProgressOp(ctx, d.Path)
 	if err := CheckFilters(ctx, d.Path); err != nil {
 		state.Issue = err.Error()
 		// No status, worktree diff or clean/smudge invocation in this mode.
@@ -46,7 +47,6 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	}
 
 	parseGitStatus(status, &state)
-	state.InProgressOp = detectInProgressOp(ctx, d.Path)
 	if state.Branch != "" {
 		if out, err := Run(ctx, d.Path, "rev-parse", "--symbolic-full-name", "@{push}"); err == nil {
 			target := Line(out)
@@ -57,6 +57,13 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 		return state
 	}
 
+	if state.InProgressOp != "" {
+		if err := checkAbortOperation(ctx, d.Path, state.InProgressOp); err != nil {
+			state.AbortIssue = err.Error()
+		} else {
+			state.AbortAllowed = true
+		}
+	}
 	state.StashCount = countGitStashes(ctx, d.Path)
 	state.Remote = RemoteURL(ctx, d.Path)
 	state.Branches, state.BranchesIssue = ListBranches(ctx, d.Path)
@@ -138,11 +145,11 @@ func detectInProgressOp(ctx context.Context, path string) string {
 	}
 	gitDir := Line(out)
 	checks := []struct{ marker, op string }{
-		{"MERGE_HEAD", "merge"},
 		{"rebase-merge", "rebase"},
 		{"rebase-apply", "rebase"},
 		{"CHERRY_PICK_HEAD", "cherry-pick"},
 		{"REVERT_HEAD", "revert"},
+		{"MERGE_HEAD", "merge"},
 	}
 	for _, item := range checks {
 		if _, err := os.Lstat(filepath.Join(gitDir, item.marker)); err == nil {

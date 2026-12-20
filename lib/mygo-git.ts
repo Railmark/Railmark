@@ -131,6 +131,8 @@ export interface GitSnapshot {
   untracked: number;
   conflicted: number;
   inProgressOp: string;
+  abortAllowed?: boolean;
+  abortIssue?: string;
   stashCount: number;
   remote: string;
   baseIssue: string;

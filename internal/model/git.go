@@ -16,6 +16,8 @@ type GitSnapshot struct {
 	Untracked      int         `json:"untracked"`
 	Conflicted     int         `json:"conflicted"`
 	InProgressOp   string      `json:"inProgressOp"`
+	AbortAllowed   bool        `json:"abortAllowed,omitempty"`
+	AbortIssue     string      `json:"abortIssue,omitempty"`
 	StashCount     int         `json:"stashCount"`
 	Remote         string      `json:"remote"`
 	BaseIssue      string      `json:"baseIssue"`

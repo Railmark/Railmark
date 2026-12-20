@@ -28,6 +28,7 @@ type GitChange struct {
 }
 
 type reviewed struct {
+	abortOp, abortIssue                                            string
 	identity                                                       gitops.Identity
 	commitTree                                                     string
 	profile                                                        string
@@ -156,6 +157,10 @@ func (g *GitOps) review(ctx context.Context, scope string, projectID, dirID int6
 		return GitReview{}, staleGit
 	}
 	v.delivery = delivery
+	if snap.AbortAllowed {
+		v.abortOp = snap.InProgressOp
+	}
+	v.abortIssue = snap.AbortIssue
 	token := s.issue(v)
 	return GitReview{Token: token, Snapshot: snap}, nil
 }

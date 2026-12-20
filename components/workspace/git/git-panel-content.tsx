@@ -4,7 +4,7 @@ import { GitPullRequestArrow } from 'lucide-react'
 import { useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { Requirement } from '../../../lib/mygo'
-import { applyGit } from '../../../lib/git-operations'
+import { applyGit, type Review } from '../../../lib/git-operations'
 import { GitIndexProvider } from './git-index-actions'
 import { GitReviewContext } from './review-context'
 import type { GitRequest } from '../../../lib/types'
@@ -43,9 +43,10 @@ export function GitPanelContent(props: GitPanelProps) {
   const [historyLayout, setHistoryLayout] = useState<Layout>()
   const [filesLayout, setFilesLayout] = useState<Layout>()
   const [creatingBranch, setCreatingBranch] = useState(false)
-  const [abortOp, setAbortOp] = useState<{op:string;review?:import('../../../lib/git-operations').Review}>()
+  const [abortReview, setAbortReview] = useState<Review>()
   const [aborting, setAborting] = useState(false)
   const panel = useGitPanel(request, onClose)
+  const activeAbort = abortReview && abortReview === panel.abortReview ? abortReview : undefined
   const currentStatus = panel.status ?? panel.snapshot
   const dirtyCount = currentStatus
     ? currentStatus.staged + currentStatus.unstaged + currentStatus.untracked + currentStatus.conflicted
@@ -56,18 +57,19 @@ export function GitPanelContent(props: GitPanelProps) {
   }
 
   async function confirmAbort(): Promise<void> {
-    if (!abortOp || aborting) return
+    if (!activeAbort || aborting) return
+    const op = activeAbort.snapshot.inProgressOp
     setAborting(true)
     panel.setActionError('')
     try {
-      await applyGit(abortOp.review,'abort',abortOp.op)
-      panel.setNotice(`已中止${gitInProgressLabels[abortOp.op] ?? abortOp.op}`)
-      setAbortOp(undefined)
+      await applyGit(activeAbort, 'abort', op)
+      panel.setNotice(`已中止${gitInProgressLabels[op] ?? op}`)
+      setAbortReview(undefined)
       panel.onMutated()
     } catch (error) {
       panel.setActionError(readableError(error))
       panel.bumpRefresh()
-      setAbortOp(undefined)
+      setAbortReview(undefined)
     } finally {
       setAborting(false)
     }
@@ -100,10 +102,10 @@ export function GitPanelContent(props: GitPanelProps) {
   const alerts = panel.issues.length + panel.notices.length > 0 && (
     <div className="border-b px-2.5 py-1.5">
       <GitAlerts issues={panel.issues} notices={panel.notices}>
-        {currentStatus?.inProgressOp && (
-          <Button type="button" size="xs" variant="destructive" disabled={panel.operationsDisabled}
-            onClick={() => setAbortOp({op:currentStatus.inProgressOp,review:panel.review})}>
-            中止{gitInProgressLabels[currentStatus.inProgressOp] ?? currentStatus.inProgressOp}
+        {panel.abortReview && (
+          <Button type="button" size="xs" variant="destructive" disabled={aborting}
+            onClick={() => setAbortReview(panel.abortReview)}>
+            中止{gitInProgressLabels[panel.abortReview.snapshot.inProgressOp]}
           </Button>
         )}
         {panel.boundBranch && panel.boundRef !== panel.currentRef && (
@@ -221,8 +223,8 @@ export function GitPanelContent(props: GitPanelProps) {
             panel.onMutated()
           }} />
       )}
-      {abortOp && (
-        <ConfirmAbortGit op={abortOp.op} busy={aborting} onClose={() => setAbortOp(undefined)}
+      {activeAbort && (
+        <ConfirmAbortGit op={activeAbort.snapshot.inProgressOp} busy={aborting} onClose={() => setAbortReview(undefined)}
           onConfirm={() => void confirmAbort()} />
       )}
     </div></GitIndexProvider></GitReviewContext>
