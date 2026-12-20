@@ -1,16 +1,18 @@
 'use client'
 
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
   beginBindingReview,
   changeBinding,
+  discardBindingReview,
+  isBindingReviewCurrent,
   listLocalDirectoriesForBinding,
   type LocalDirectoryOption,
 } from '../../../lib/cloud/local-git-bridge'
 import { gitBindingKey } from '../../../lib/cloud/git-remote'
-import { bindingLabels } from '../../../lib/cloud/git-resolution'
-import { generation } from '../../../lib/cloud/scope'
+import { bindingLabels, bindingReviewReason } from '../../../lib/cloud/git-resolution'
+import { generation, subscribeScope } from '../../../lib/cloud/scope'
 import type { Project } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { useWorkspace } from '../../../lib/workspace-store'
@@ -20,6 +22,7 @@ import { ErrorLine } from '../../ui/form-parts'
 
 type Choice = LocalDirectoryOption | 'off' | 'auto'
 export function CloudLocalBindCard({ project }: { project: Project }) {
+  const scope = useSyncExternalStore(subscribeScope, generation, () => 0)
   const reload = useWorkspace((s) => s.reload)
   const [options, setOptions] = useState<LocalDirectoryOption[]>([])
   const [busy, setBusy] = useState(false)
@@ -29,10 +32,20 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   const info = project.gitBinding
   const state = info?.state ?? 'unmatched'
   const prev = info?.previous
-  const target = gitBindingKey(project.canonicalRemote ?? '')
+  const remote = project.canonicalRemote ?? ''
+  const target = gitBindingKey(remote)
   const same = (row: LocalDirectoryOption) => !!target && gitBindingKey(row.directory.remote) === target
   const matching = options.filter(same)
   const others = options.filter((r) => !same(r))
+  useEffect(() => () => {
+    if (other) discardBindingReview(other)
+  }, [other])
+
+  function clearReview() {
+    if (other) discardBindingReview(other)
+    setOther(undefined)
+  }
+
   useEffect(() => {
     let active = true
     setOther(undefined)
@@ -49,15 +62,16 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
     return () => {
       active = false
     }
-  }, [project])
-  async function update(choice?: Choice) {
+  }, [project, scope])
+  async function update(choice?: Choice, review?: typeof other) {
     if (busy) return
     const token = generation()
     setBusy(true)
-    setOther(undefined)
+    if (review) setOther(undefined)
+    else clearReview()
     setError('')
     try {
-      if (choice) await changeBinding(project, choice, other)
+      if (choice) await changeBinding(project, choice, review)
       else await listLocalDirectoriesForBinding(true)
       if (token === generation()) await reload()
     } catch (e) {
@@ -69,7 +83,8 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   function candidate(row: LocalDirectoryOption) {
     const { directory: d, branch, projectName, identity, issue } = row
     const selected = !!identity && identity === info?.match?.identity
-    const confirm = info?.needsConfirmation || (!!target && !same(row))
+    const reason = bindingReviewReason(remote, d.remote)
+    const reviewing = other && isBindingReviewCurrent(other, project, row)
     return (
       <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-2">
         <div className="min-w-0 flex-1 basis-48 space-y-1">
@@ -82,7 +97,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             </span>
           </div>
           <p className="select-text font-mono text-xs">{d.path}</p>
-          {(issue || info?.needsConfirmation || d.remote !== project.canonicalRemote) && (
+          {(issue || reason || d.remote !== project.canonicalRemote) && (
             <p className="select-text font-mono text-xs text-muted">{issue || d.remote || '未配置 origin'}</p>
           )}
         </div>
@@ -95,19 +110,27 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             variant="outline"
             disabled={busy || !!issue || !identity}
             aria-label={'绑定 ' + d.path}
-            onClick={() => (confirm ? setOther(beginBindingReview(project, row)) : void update(row))}
+            onClick={() => {
+              if (!reason) {
+                void update(row)
+                return
+              }
+              clearReview()
+              setError('')
+              setOther(beginBindingReview(project, row))
+            }}
           >
             <Link2 />
             {selected ? '固定此目录' : '绑定此目录'}
           </Button>
         )}
-        {other?.identity === identity && !!identity && (
+        {reviewing && (
           <div className="basis-full space-y-2">
-            <p className="text-warning-soft-foreground">{info?.needsConfirmation ? '请核对百分号是否为实际路径的一部分。' : '远端与团队项目不同。'}绑定后，Git 操作将作用于此目录。</p>
-            <Button size="sm" disabled={busy} onClick={() => void update(row)}>
+            <p className="text-warning-soft-foreground">{reason === 'scp' ? '请核对百分号是否为实际路径的一部分。' : '远端与团队项目不同。'}绑定后，Git 操作将作用于此目录。</p>
+            <Button size="sm" disabled={busy} onClick={() => void update(row, other)}>
               确认使用此目录
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setOther(undefined)}>
+            <Button size="sm" variant="ghost" onClick={clearReview}>
               取消
             </Button>
           </div>

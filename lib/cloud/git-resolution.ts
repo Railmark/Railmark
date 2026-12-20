@@ -37,6 +37,13 @@ export const bindingLabels: Record<BindingState, string> = {
   off: '已选择不绑定',
 }
 
+// A valid binding only confirms its current checkout. A candidate gets its own review.
+export function bindingReviewReason(projectRemote: string, candidateRemote: string) {
+  if (scpReviewAddress(projectRemote)) return 'scp'
+  const target = gitBindingKey(projectRemote)
+  if (target && gitBindingKey(candidateRemote) !== target) return 'different-remote'
+}
+
 export function choiceFor(entry: LocalDirectoryOption, target: string): Choice {
   const { id, path, remote } = entry.directory
   return { mode: 'manual', id, path, remote, identity: entry.identity, target: gitBindingKey(target) || displayRemote(target), confirmedSCP: scpReviewAddress(target) }

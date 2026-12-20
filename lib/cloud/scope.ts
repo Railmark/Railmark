@@ -10,9 +10,21 @@ export function scopeKey(state = useTeamStore.getState()) {
 }
 
 let epoch = 0
-onProfileChange(()=>{epoch++})
+const listeners = new Set<() => void>()
+
+function advanceScope() {
+  epoch++
+  for (const listener of listeners) listener()
+}
+
+export function subscribeScope(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+onProfileChange(advanceScope)
 useTeamStore.subscribe((next, prev) => {
-  if (scopeKey(next) !== scopeKey(prev) || next.user?.id !== prev.user?.id) epoch++
+  if (scopeKey(next) !== scopeKey(prev) || next.user?.id !== prev.user?.id) advanceScope()
 })
 export const generation = () => epoch
 export function ensureCurrent(token: number) {

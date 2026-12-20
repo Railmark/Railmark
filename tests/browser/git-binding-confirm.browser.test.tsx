@@ -42,7 +42,7 @@ it('C keeps off until confirmation and rejects cancellation, changed checkout an
   useTeamStore.setState({activeTeamId:2})
   // The workspace store resets its methods when switching teams.
   useWorkspace.setState({reload:async()=>{await reload()}})
-  if(confirm.query())await confirm.click()
+  await expect.element(confirm).not.toBeInTheDocument()
   await off()
   await bind.click()
   list.mockResolvedValue([{...row,identity:'changed'}])
