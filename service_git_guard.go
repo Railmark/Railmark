@@ -2,8 +2,7 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
+
 	"errors"
 	"railmark/internal/gitops"
 	"railmark/internal/railmark"
@@ -30,6 +29,8 @@ type GitChange struct {
 }
 
 type reviewed struct {
+	delivery                                                       *DeliveryContext
+	push                                                           *pushIntent
 	scope, path, hash, branch, head, upstream, base, confirmDelete string
 	space                                                          int64
 	cloud                                                          bool
@@ -125,7 +126,7 @@ func (g *GitOps) target(ctx context.Context, scope string, projectID, dirID int6
 	return v, store, nil
 }
 
-func (g *GitOps) ReviewGit(ctx context.Context, scope string, projectID, dirID int64, path, base string) (GitReview, error) {
+func (g *GitOps) review(ctx context.Context, scope string, projectID, dirID int64, path, base string, delivery *DeliveryContext) (GitReview, error) {
 	v, _, err := g.target(ctx, scope, projectID, dirID, path)
 	if err != nil {
 		return GitReview{}, err
@@ -149,13 +150,8 @@ func (g *GitOps) ReviewGit(ctx context.Context, scope string, projectID, dirID i
 	if !s.valid(v) {
 		return GitReview{}, staleGit
 	}
-	if s.tickets == nil || len(s.tickets) >= 256 {
-		s.tickets = map[string]reviewed{}
-	}
-	var random [24]byte
-	rand.Read(random[:])
-	token := hex.EncodeToString(random[:])
-	s.tickets[token] = v
+	v.delivery = delivery
+	token := s.issue(v)
 	return GitReview{Token: token, Snapshot: snap}, nil
 }
 
@@ -166,7 +162,7 @@ func (g *GitOps) ApplyGit(ctx context.Context, token string, c GitChange) (strin
 	s.mu.Lock()
 	v, ok := s.tickets[token]
 	delete(s.tickets, token)
-	if !ok || !s.valid(v) {
+	if !ok || !s.valid(v) || (v.push != nil) != (c.Kind == "push") {
 		s.mu.Unlock()
 		return "", staleGit
 	}
@@ -256,7 +252,7 @@ func (g *GitOps) ApplyGit(ctx context.Context, token string, c GitChange) (strin
 	case "create-switch":
 		err = gitops.CreateAndCheckoutBranch(ctx, dir, locker, c.Name, v.base)
 	case "push":
-		err = gitops.PushBranch(ctx, dir, locker, v.branch, c.Ref)
+		err = v.executePush(ctx, store, dir, locker, c)
 	case "fetch":
 		return gitops.FetchDirectory(ctx, dir, locker).Error, nil
 	default:

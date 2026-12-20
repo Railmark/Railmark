@@ -1,3 +1,4 @@
+import { plannedTarget } from './git-push'
 import { requirementCategoryLabel } from './constants'
 import type { Delivery, Requirement, Version, Workspace } from './mygo'
 import type { GitRequest, GitStatus } from './types'
@@ -79,7 +80,9 @@ export function deliveryIssues(delivery: Delivery, git?: GitStatus): string[] {
   const issues: string[] = []
   if (pushTargetNeedsReview(delivery, git)) {
     issues.push(`推送目标待确认，预期为 ${delivery.pushTarget}`)
-  } else if (delivery.pushTarget && git.pushTarget && delivery.pushTarget !== git.pushTarget) {
+  } else if (delivery.pushTarget && !plannedTarget(delivery.branch,delivery.pushTarget)) {
+    issues.push('推送目标含歧义，请核对远端和分支名')
+  } else if (delivery.pushTarget && git.pushTarget && 'origin/'+plannedTarget(delivery.branch,delivery.pushTarget) !== git.pushTarget) {
     issues.push(`默认推送目标为 ${git.pushTarget}，预期为 ${delivery.pushTarget}`)
   }
   if (git.conflicted) issues.push(`工作区有 ${git.conflicted} 个冲突项`)

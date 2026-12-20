@@ -2,7 +2,7 @@ import { expireCatalog, gitScope, confirmCloudTarget, listLocalDirectoriesForBin
 import { buildDirectoryIndex, matchesDirectory } from './cloud/git-resolution'
 import { ensureCurrent, generation } from './cloud/scope'
 import { isDesktopRuntime } from './cloud/runtime'
-import { GitOps, type GitChange, type GitReview } from './mygo-git'
+import { GitOps, type GitChange, type GitReview, type DeliveryContext } from './mygo-git'
 import type { Requirement } from './mygo'
 import { isCloudWorkspaceActive } from './workspace-adapter'
 import { useWorkspace } from './workspace-store'
@@ -28,11 +28,12 @@ function projectFor(target: Target) {
   return project
 }
 
-export async function reviewGit(target: Target, base: string): Promise<Review> {
+export async function reviewGit(target: Target, base: string, delivery?: DeliveryContext): Promise<Review> {
   const token = generation()
   const project = projectFor(target)
   const id = project?.id ?? 0
-  const review = await GitOps.reviewGit(gitScope(), id, target.directoryId, target.path, base)
+  const review = delivery ? await GitOps.reviewDeliveryGit(gitScope(), id, target.directoryId, target.path, base, delivery)
+    : await GitOps.reviewGit(gitScope(), id, target.directoryId, target.path, base)
   ensureCurrent(token)
   return {
     ...review,
