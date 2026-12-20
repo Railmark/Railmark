@@ -10,7 +10,7 @@ vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const btn = (name: RegExp | string) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const head = 'a'.repeat(40)
 const remote = 'https://forge.example/team/web'
-function setup(current: string, target: string) {
+function setup(current: string, target: string, filtered = false) {
   const project = makeProject(1, 'desktop')
   const delivery = {
     ...makeDelivery(1, 'desktop'),
@@ -63,6 +63,11 @@ function setup(current: string, target: string) {
     head,
     source: current,
   })
+  if (filtered) {
+    const issue = 'LFS 仓库仅可查看历史和分支'
+    vi.mocked(GitOps.reviewDeliveryGit).mockRejectedValue(new Error(issue))
+    vi.spyOn(GitOps,'inspectGit').mockResolvedValue({...snapshot,issue})
+  }
   return render(
     <div style={{ height: 550 }}>
       <GitPanelContent
@@ -106,4 +111,15 @@ it('G1 explicit legacy resolution requires a confirmation and uses the server de
   await expect
     .poll(() => vi.mocked(GitOps.applyGit).mock.calls)
     .toEqual([['confirmation', { kind: 'push', name: 'feature/a', ref: 'feature/a', force: false }]])
+})
+
+it('R2 keeps branch browsing available without a write ticket', async () => {
+  await setup('feature/a','feature/a',true)
+  await expect.element(page.getByText(/仅可查看历史和分支/).first()).toBeVisible()
+  await expect.element(btn('feature/b'), {timeout:1600}).toBeVisible()
+  expect(page.getByText('工作区干净').query()).toBeNull()
+  await btn('feature/b').click()
+  await expect.poll(() => vi.mocked(GitOps.gitHistory).mock.calls.at(-1)?.[1]).toBe('refs/heads/feature/b')
+  expect(btn('核对推送').query()).toBeNull()
+  expect(GitOps.applyGit).not.toHaveBeenCalled()
 })
