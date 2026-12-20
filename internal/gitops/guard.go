@@ -26,7 +26,7 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 	for _, args := range [][]string{
 		{"config", "--null", "--list"},
 		{"for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)", "refs/heads", "refs/remotes", "refs/stash"},
-		{"ls-files", "--stage", "-z"},
+		{"ls-files", "--stage", "-v", "-z"},
 		{"status", "--branch", "--porcelain=v2", "-z", "--untracked-files=all"},
 		{"stash", "list", "--format=%H"},
 	} {
