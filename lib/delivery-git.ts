@@ -86,10 +86,6 @@ export function findDeliveryGit(
   )
 }
 
-export function unmergedDeliveries(values: DeliveryGit[] | undefined): number {
-  return values?.filter((item) => item.unmergedBase && item.unmergedCount > 0).length ?? 0
-}
-
 export const notGitRepository = '该目录没有可读取的 Git 仓库'
 
 export function resetDeliveryGit() {
