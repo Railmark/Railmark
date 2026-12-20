@@ -112,6 +112,7 @@ async function setup(full: boolean) {
     files: files.filter((f) => f.indexStatus).map((f) => f.path),
     branch,
     head: old,
+    committer: '李悦 <ops@example.invalid>',
     author: '林川 <dev@example.invalid>',
   }))
   vi.spyOn(GitOps, 'applyGit')
@@ -161,6 +162,7 @@ it('G4 project checks the entire index, previews both sides and recovers a faile
   await expect.element(dialog.getByText('ide.ts')).toBeVisible()
   await expect.element(dialog.getByText('src/订单.ts')).not.toBeInTheDocument()
   await page.getByLabelText('提交说明').fill('修复退款明细')
+  await expect.element(dialog.getByText(/提交者 李悦/)).toBeVisible()
   await capture('commit-light')
   await btn('提交到本地').click()
   await expect.element(page.getByText(/索引已变化/).first()).toBeVisible()

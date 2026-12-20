@@ -151,7 +151,8 @@ export function GitIndexProvider({
             {plan && (
               <>
                 <p className="text-xs text-muted">
-                  {plan.author} · {plan.head ? '基于 ' + plan.head.slice(0, 12) : '首次提交'}
+                  作者 {plan.author}<br />
+                  提交者 {plan.committer} · {plan.head ? '基于 ' + plan.head.slice(0, 12) : '首次提交'}
                 </p>
                 <p>提交整个暂存区 · {plan.files.length} 个文件</p>
                 <ul
