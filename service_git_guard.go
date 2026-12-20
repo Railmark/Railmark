@@ -28,6 +28,7 @@ type GitChange struct {
 }
 
 type reviewed struct {
+	identity                                                       gitops.Identity
 	commitTree                                                     string
 	profile                                                        string
 	delivery                                                       *DeliveryContext

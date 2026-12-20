@@ -5,6 +5,7 @@ import { call, event } from "mygo-runtime";
 // ---- Types ----
 
 export interface CommitPreview {
+  committer: string;
   token: string;
   branch: string;
   head: string;
