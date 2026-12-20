@@ -8,7 +8,10 @@ export function plannedTarget(source: string, raw: string) {
   return value
 }
 
-export function compareBranch(source: string, target: string, refs: { ref: string }[]) {
+export function compareBranch(source: string, target: string, refs: { ref: string; oid?: string }[]) {
   const name = plannedTarget(source, target)
-  return source && name && refs.some((row) => row.ref === 'refs/remotes/origin/' + name) ? name : ''
+  if (!source || !name) return ''
+  const oid = refs.find(row => row.ref === 'refs/heads/' + source.replace(/^refs\/heads\//, ''))?.oid
+  if (!oid || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(oid)) return ''
+  return refs.some(row => row.ref === 'refs/remotes/origin/' + name && row.oid === oid) ? name : ''
 }

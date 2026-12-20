@@ -13,6 +13,11 @@ export interface CommitPreview {
   files: string[];
 }
 
+export interface ComparisonRef {
+  ref: string;
+  oid: string;
+}
+
 export interface DeliveryContext {
   requirementId: number;
   group: string;
@@ -154,6 +159,15 @@ export interface GitWorktreeFile {
   untracked: boolean;
 }
 
+/** This only attests to local refs, never to the current state of a forge. */
+export interface LocalComparison {
+  source: string;
+  target: string;
+  head: string;
+  remote: string;
+  refs: ComparisonRef[];
+}
+
 export interface PushPreview {
   token: string;
   source: string;
@@ -188,6 +202,9 @@ export const GitOps = {
   },
   checkDelivery(scope: string, projectID: number, dirID: number, path: string, branch: string, base: string): Promise<DeliveryGit> {
     return call("GitOps.CheckDelivery", scope, projectID, dirID, path, branch, base);
+  },
+  comparison(scope: string, projectID: number, directoryID: number, path: string, input: DeliveryContext): Promise<LocalComparison> {
+    return call("GitOps.Comparison", scope, projectID, directoryID, path, input);
   },
   /**
    * A workspace switch or a changed binding revokes previously displayed actions.
