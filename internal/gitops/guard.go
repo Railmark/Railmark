@@ -8,15 +8,25 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 // Fingerprint mutable inputs privately. In particular, never serialize raw config
 // (credential helpers, push URLs, includes) into the WebView or an error.
 func ReviewHash(ctx context.Context, path string) (string, error) {
+	if err := CheckFilters(ctx, path); err != nil {
+		return "", err
+	}
+	root, err := os.OpenRoot(path)
+	if err != nil {
+		return "", changedIndex
+	}
+	defer root.Close()
 	h := sha256.New()
 	for _, args := range [][]string{
 		{"config", "--null", "--list"},
 		{"for-each-ref", "--format=%(refname)%00%(objectname)%00%(symref)", "refs/heads", "refs/remotes", "refs/stash"},
+		{"ls-files", "--stage", "-v", "-z"},
 		{"status", "--branch", "--porcelain=v2", "-z", "--untracked-files=all"},
 		{"stash", "list", "--format=%H"},
 	} {
@@ -29,6 +39,11 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 	// Porcelain alone does not distinguish two edits to the same conflicted file.
 	op := detectInProgressOp(ctx, path)
 	fmt.Fprint(h, op)
+	if op == "merge" {
+		for _, ref := range []string{"MERGE_HEAD", "ORIG_HEAD", "MERGE_AUTOSTASH"} {
+			fmt.Fprintln(h, ref, commitID(ctx, path, ref))
+		}
+	}
 	changed, err := Run(ctx, path, "ls-files", "--modified", "--others", "--exclude-standard", "-z")
 	if err != nil {
 		return "", errors.New("未能核对工作区文件")
@@ -38,12 +53,25 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 			continue
 		}
 		info, err := os.Lstat(filepath.Join(path, file))
-		if errors.Is(err, os.ErrNotExist) {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
 			fmt.Fprintln(h, "removed", file)
 			continue
 		}
 		if err != nil {
 			return "", errors.New("工作区文件已变化，请刷新")
+		}
+		if info.Mode().IsRegular() {
+			digest, err := dirtyDigest(root, file)
+			if err != nil {
+				return "", err
+			}
+			fmt.Fprintln(h, digest)
+		} else if info.Mode()&os.ModeSymlink != 0 {
+			to, e := root.Readlink(filepath.FromSlash(file))
+			if e != nil {
+				return "", changedIndex
+			}
+			fmt.Fprintln(h, to)
 		}
 		fmt.Fprintln(h, file, info.Mode(), info.Size(), info.ModTime().UnixNano())
 	}

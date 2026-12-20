@@ -1,0 +1,13 @@
+7dfa1770a3b8ef3d5885c04cb0d6ef5bd710c8cf R1 fix(git): 预演精确路径暂存并保护未选择的索引内容
+db53bd75a5791131e7f8c2465477c3941094ab4d R2 fix(git): 核对工作区和索引属性并提供无写授权的过滤器仓库历史
+8ab078f6f04cae2441c4f642b95ed3974c340984 R2 UI 过滤器仓库保留分支和历史浏览并标记未检查
+09f73ed0012583a23b23cfa5f5590263b12ba082 R3 fix(git): 未知来源的 SCP 百分号地址须按资料明确确认
+f230ddd0797d50228e88f6dcdd67473e7af2379e R2 UI 核对历史可用性并保留无证据时的错误提示
+757bbacd7456e52626254c0041a78ab7a610f30b R3 UI 对 SCP 历史地址展示候选并二次确认
+e477beaeec95edb734f0c47e1006f946c2d16f26 R4 fix(git): 通过 git var 核对作者与提交者并校验实际提交对象
+0ccb6a9ce99b6bae368444c89292dd5e19dd9620 R4 UI 在提交预览中区分作者与提交者
+97726236b3112f35ad6794aebe96fafcb982f2e1 R5 fix(git): 以实际分支和 origin 跟踪提交核实比较目标
+fad5d775b8da6262a2280f3dc5450213b0e58695 R5 UI Git 面板与提测摘要共用本机跟踪记录并在打开前复核
+600ea35c53f84db8deabdb3e1f5f4b107e53ed7a R2 fix(git): 导入检查不触发外部过滤器
+5a4bf050ed806874a491a5289ac304ff8b4ea492 R2 UI 单独标明无法安全检查的导入工作区
+09aa89347127d26939524257245e56de811ecc24 R5 fix(git): 拒绝 origin 变更后遗留的同名跟踪引用

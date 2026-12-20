@@ -1,0 +1,64 @@
+[baseline-browser]
+shows unsupported confirmation: true
+second confirmation offered: false error: 仓库地址或工作区需要重新核对，请重新选择目录 registered: [{"projectId":85,"directoryId":1,"identity":"copy1"}]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |browser (chromium)| tests/browser/review3-abort.browser.test.tsx > do not offer an operation that the backend unconditionally rejects
+AssertionError: expected <button data-slot="button" …(6)></button> to be null
+     98|  console.log('shows unsupported confirmation:',!!btn('确认中止拣选').query())
+ FAIL  |browser (chromium)| tests/browser/review3.browser.test.tsx > changing a confirmed ambiguous SCP project to a second checkout must let the user confirm the new copy
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: '确认使用此目录' })
+     33|  console.log('second confirmation offered:',!!confirm.query(),'error:'…
+Caused by: Error: Matcher did not succeed in time.
+      Tests  2 failed (2)
+
+[baseline-native]
+=== RUN   TestAudit3AbortCherryPick
+    review3_abort_test.go:22: operation "cherry-pick", has review=true
+    service_git_selection_test.go:30: blocked=无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端 before="2453059ce294a38f2e0adc702bed7cc498007ca9 100644 8a96ceb839959b10f3e46e974c1a28fb91e2868f 2\tconflict\x00100644 63fa4ef8e8b260a67c351e8528c5185592d35166 3\tconflict\x00conflict=<<<<<<< HEAD\nour version\n=======\ntheir version\n>>>>>>> 3c346d4 (change)\n\x00" after="2453059ce294a38f2e0adc702bed7cc498007ca9 100644 8a96ceb839959b10f3e46e974c1a28fb91e2868f 2\tconflict\x00100644 63fa4ef8e8b260a67c351e8528c5185592d35166 3\tconflict\x00conflict=<<<<<<< HEAD\nour version\n=======\ntheir version\n>>>>>>> 3c346d4 (change)\n\x00"
+--- PASS: TestAudit3AbortCherryPick (1.05s)
+PASS
+ok  	railmark	1.836s
+
+[g7-red]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |browser (chromium)| tests/browser/git-binding-copies.browser.test.tsx > G7 keeps the active copy until a newly selected copy is confirmed
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: '确认使用此目录' })
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-binding-copies.browser.test.tsx > G7 invalidates confirmations across refresh, unmount and checkout changes
+TimeoutError: locator.click: Timeout 14686ms exceeded.
+ FAIL  |browser (chromium)| tests/browser/git-binding-copies.browser.test.tsx > G7 rejects a prior copy confirmation after changing team, account or profile
+VitestBrowserElementError: Cannot find element with locator: getByRole('button', { name: '确认使用此目录' })
+Caused by: Error: Matcher did not succeed in time.
+      Tests  3 failed | 1 passed (4)
+
+[g8-browser-red]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 project keeps history available for cherry-pick without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 project keeps history available for rebase without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 project keeps history available for revert without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 project keeps history available for merge without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 delivery keeps history available for cherry-pick without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 delivery keeps history available for rebase without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 delivery keeps history available for revert without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+ FAIL  |browser (chromium)| tests/browser/git-intent-abort.browser.test.tsx > G8 delivery keeps history available for merge without abort
+VitestBrowserElementError: Cannot find element with locator: getByText(/受信任的外部 Git 客户端/)
+Caused by: Error: Matcher did not succeed in time.
+      Tests  8 failed | 3 skipped (11)
+
+[g8-native-red]
+FAIL	railmark [build failed]
+FAIL

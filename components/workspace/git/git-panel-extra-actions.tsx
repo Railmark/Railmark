@@ -1,10 +1,11 @@
 'use client'
 
 import { t } from '../../../lib/i18n'
-import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert, Upload } from 'lucide-react'
+import { Archive, CheckCircle2, Download, ExternalLink, GitBranchPlus, GitMerge, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
-import { buildCompareUrl } from '../../../lib/git-remote-links'
-import { Desk, type Delivery } from '../../../lib/mygo'
+import { ReviewedPush } from './reviewed-push'
+import { useGitComparisons } from './use-git-comparisons'
+import type { Delivery } from '../../../lib/mygo'
 import { GitOps, type GitBranch } from '../../../lib/mygo-git'
 import type { GitConflictCheck } from '../../../lib/mygo-git'
 import { useReview } from './review-context'
@@ -38,16 +39,20 @@ export function GitPanelExtraActions({
   onRefresh: () => void
 }) {
   const review=useReview()
-  const [busy, setBusy] = useState<'create' | 'push' | 'conflict' | 'stash'>()
+  const [busy, setBusy] = useState<'create' | 'conflict' | 'stash'>()
   const [conflict, setConflict] = useState<GitConflictCheck>()
 
   const canCreate = Boolean(bound && !boundRef && bound !== snapshot.branch)
   const canPull = Boolean(snapshot.branch && snapshot.upstream && onPull)
   const diverged = Boolean(snapshot.ahead > 0 && snapshot.behind > 0 && upstreamBranch && onMergeUpstream)
-  const canPush = Boolean(snapshot.branch && (snapshot.ahead > 0 || !snapshot.upstream) && (!compact || remote || snapshot.upstream))
+  const canPush = !!review && !!remote
   const canCheckConflict = Boolean(base)
   const canStash = Boolean((snapshot.staged + snapshot.unstaged + snapshot.untracked) > 0 && !snapshot.inProgressOp)
-  const prLink = snapshot.upstream ? buildCompareUrl(remote, base, snapshot.branch) : null
+  const { links: [prLink], open } = useGitComparisons(
+    review && (!delivery || (review.delivery && bound === snapshot.branch)) ? [{
+      ...review.target, name: '', base, delivery: review.delivery, expectedHead: snapshot.head, expectedRemote: remote,
+    }] : [], review?.token ?? '',
+  )
 
   if (!canCreate && !canPull && !canPush && !canCheckConflict && !canStash && stashCount <= 0 && !prLink) return null
 
@@ -59,22 +64,6 @@ export function GitPanelExtraActions({
     try {
       await applyGit(review,'create-switch','',bound)
       onSuccess(t('已创建并切换到 {0}', bound))
-      onRefresh()
-    } catch (problem) {
-      onError(readableError(problem))
-      onRefresh()
-    } finally {
-      setBusy(undefined)
-    }
-  }
-
-  async function pushBranch(): Promise<void> {
-    if (busy || disabled) return
-    setBusy('push')
-    onError('')
-    try {
-      await applyGit(review,'push',delivery?.pushTarget)
-      onSuccess(t('已推送 {0}', snapshot.branch))
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -105,7 +94,7 @@ export function GitPanelExtraActions({
     onError('')
     try {
       await applyGit(review,'stash')
-      onSuccess(t('已暂存工作区改动'))
+      onSuccess(t('已储藏工作区改动'))
       onRefresh()
     } catch (problem) {
       onError(readableError(problem))
@@ -139,15 +128,8 @@ export function GitPanelExtraActions({
             {t('合并上游')}
           </Button>
         )}
-        {canPush && (
-          <Button type="button" size="xs" variant={snapshot.ahead > 0 ? 'secondary' : 'outline'} disabled={disabled || Boolean(busy)}
-            title={compact ? t('推送当前分支 {0}', snapshot.branch) : undefined}
-            onClick={() => void pushBranch()}>
-            {busy === 'push' ? <Spinner /> : <Upload aria-hidden="true" />}
-            {compact ? (snapshot.ahead > 0 ? t('推送 {0} 个提交', snapshot.ahead) : t('推送当前分支')) :
-              <>{t('推送到 origin/')}{delivery?.pushTarget || snapshot.branch}{snapshot.ahead > 0 ? <span className="tabular-nums">↑{snapshot.ahead}</span> : null}</>}
-          </Button>
-        )}
+        {canPush && <ReviewedPush key={review.token} review={review} bound={delivery?bound:undefined} target={delivery?.pushTarget??''}
+          disabled={disabled||!!busy} onSuccess={onSuccess} onError={onError} onRefresh={onRefresh}/>}
         {canCheckConflict && (
           <Button type="button" size="xs" variant="ghost" className={compact ? 'order-first' : undefined} disabled={disabled || Boolean(busy)}
             onClick={() => void checkConflict()}>
@@ -159,7 +141,7 @@ export function GitPanelExtraActions({
           <Button type="button" size="xs" variant="outline" disabled={disabled || Boolean(busy)}
             onClick={() => void stashChanges()}>
             {busy === 'stash' ? <Spinner /> : <Archive aria-hidden="true" />}
-            {t('暂存改动')}
+            {t('储藏改动')}
           </Button>
         )}
         {stashCount > 0 && (
@@ -168,15 +150,15 @@ export function GitPanelExtraActions({
         )}
         {prLink && (
           <Button type="button" size="xs" variant="ghost" disabled={disabled || Boolean(busy)}
-            onClick={() => void Desk.openLink(prLink.url).catch(problem => onError(readableError(problem)))}>
+            onClick={() => void open(prLink).catch(problem => onError(readableError(problem)))}>
             <ExternalLink aria-hidden="true" />
-            {t('打开')} {prLink.hostLabel}
+            {t('打开')} {prLink.hostLabel} · {t('本机跟踪记录')}
           </Button>
         )}
       </div>
       {conflict && (
         conflict.issue ? (
-          <p className="text-muted">{conflict.issue}</p>
+          <p className="text-muted">{readableError(conflict.issue)}</p>
         ) : conflict.clean ? (
           <p className="flex items-center gap-1 text-success">
             <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />

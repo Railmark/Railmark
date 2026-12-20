@@ -20,6 +20,9 @@ func ReadWorktreeFiles(ctx context.Context, d model.Directory) ([]model.GitWorkt
 	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
 		return nil, errors.New(issue)
 	}
+	if err := CheckFilters(ctx, d.Path); err != nil {
+		return nil, err
+	}
 	out, err := Run(ctx, d.Path, "status", "--porcelain=v2", "--no-renames", "--untracked-files=all", "-z")
 	if err != nil {
 		return nil, errors.New("无法读取工作区改动列表")
@@ -69,6 +72,9 @@ func normalizePorcelainCode(b byte) string {
 func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath string, untracked, staged bool) (model.GitFilePatch, error) {
 	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
 		return model.GitFilePatch{}, errors.New(issue)
+	}
+	if err := CheckFilters(ctx, d.Path); err != nil {
+		return model.GitFilePatch{}, err
 	}
 	if !validGitPath(filePath) {
 		return model.GitFilePatch{}, errors.New("无效的文件路径")

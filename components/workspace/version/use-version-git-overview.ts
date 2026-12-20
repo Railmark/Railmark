@@ -1,4 +1,5 @@
 import { t } from '../../../lib/i18n'
+import { checkRelease,type ReleaseFacts } from '../../../lib/release-check'
 import { fetchDirectories } from '../../../lib/git-operations'
 import { generation } from '../../../lib/cloud/scope'
 import { useEffect, useState } from 'react'
@@ -11,14 +12,15 @@ import { readableError } from '../../../lib/utils'
 import { isCloudWorkspaceActive, isLocalGitAvailable } from '../../../lib/workspace-adapter'
 import { gitScope } from '../../../lib/cloud/local-git-bridge'
 
-export function useVersionGitOverview(versionId: number, requirements: Requirement[]) {
+export function useVersionGitOverview(versionId: number, requirements: Requirement[], summary=false) {
+  const [facts,setFacts]=useState<ReleaseFacts>()
   const checks = useGitChecks(state => state.checks)
   const directories = new Set(
     requirements.flatMap(item => item.projects.map(project => project.directoryId)).filter(id => id > 0),
   )
   const directoryKey = [...directories].sort((a, b) => a - b).join(',')
   const deliveryKey = requirements.flatMap(item => item.projects.filter(project => project.directoryId > 0).map(project =>
-    `${item.id}:${project.directoryId}:${project.projectId}:${project.path}:${project.group}:${project.branch}:${project.baseBranch}`)).join('|')
+    `${item.id}:${item.parentId}:${item.state}:${project.pushTarget}:${project.directoryId}:${project.projectId}:${project.path}:${project.group}:${project.branch}:${project.baseBranch}`)).join('|')
   const [revision, setRevision] = useState(0)
   const [acknowledged, setAcknowledged] = useState(0)
   const [fetchingRemote, setFetchingRemote] = useState(false)
@@ -30,14 +32,25 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   const checking = canInspectGit && !!directoryKey && (result?.directoryKey !== directoryKey || result.revision !== revision)
   const inspectionError = checking || !directoryKey ? '' : result?.error
   const hasPrevious = [...directories].some(id => checks[id])
+  useEffect(() => {
+    if (!summary || !directoryKey) return
+    const ids = new Set(directoryKey.split(',').map(Number))
+    const changed = (event: Event) => {
+      if (ids.has((event as CustomEvent<number>).detail)) setRevision(value => value + 1)
+    }
+    window.addEventListener('railmark:git-changed', changed)
+    return () => window.removeEventListener('railmark:git-changed', changed)
+  }, [directoryKey, summary])
+
   const recentlyChecked = !!directoryKey && !checking && !inspectionError && revision > acknowledged
 
   useEffect(() => {
+    setFacts(undefined)
     if (!directoryKey || (!isLocalGitAvailable() && !(isDesktopRuntime() && isCloudWorkspaceActive()))) return
     const order = beginGitCheck()
     let active = true
     const links = new Map(requirements.flatMap(r=>r.projects).filter(d=>d.directoryId>0).map(d=>[d.directoryId,d]))
-    const run = isLocalGitAvailable()
+    const run = summary ? checkRelease(versionId,requirements).then(next=>{if(active)setFacts(next)}) : isLocalGitAvailable()
       ? Promise.all([GitOps.gitOverview(versionId).then(values => {
         if (active) publishGitChecks(order, values)
       }), loadDeliveryGit(versionId)])
@@ -52,7 +65,7 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
       if (active) setResult({ directoryKey, revision, error: readableError(error) })
     })
     return () => { active = false }
-  }, [versionId, directoryKey, deliveryKey, revision])
+  }, [versionId, directoryKey, deliveryKey, revision,summary])
 
   useEffect(() => {
     if (!recentlyChecked) return
@@ -80,7 +93,7 @@ export function useVersionGitOverview(versionId: number, requirements: Requireme
   }
 
   return {
-    checks,
+    facts,checks,
     checking,
     fetchingRemote,
     recentlyChecked,

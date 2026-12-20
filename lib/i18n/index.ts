@@ -20,6 +20,15 @@ export const appLocale = startupLocale()
 
 type Message = keyof typeof english
 const singular: Partial<Record<Message, string>> = {
+  '{0} 个提交未合入': '{0} unmerged commit',
+  '{0} 项检查失败（按目录和原因合并）': '{0} check failed (grouped by folder and cause)',
+  '{0} 个项目有未提交改动': '{0} project with uncommitted changes',
+  '{0} 个项目未合入': '{0} project with unmerged commits',
+  '{0} 项检查失败': '{0} check failed',
+  '{0} 个项目有 Git 异常': '{0} project with Git issues',
+  '已取消暂存 {0} 个文件': 'Unstaged {0} file',
+  '已暂存 {0} 个文件': 'Staged {0} file',
+  '提交整个暂存区 · {0} 个文件': 'Commit all staged changes · {0} file',
   '{0} 个项目': '{0} project',
   '{0} 个版本': '{0} version',
   '{0} 个进行中版本': '{0} active version',

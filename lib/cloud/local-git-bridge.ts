@@ -1,11 +1,12 @@
 'use client'
 
 import { t as translate } from '../i18n'
-import { openDesktopSpace } from './desktop-profile'
+import { openDesktopSpace,desktopProfile,onProfileChange } from './desktop-profile'
 import type { Directory, Project } from '../mygo'
 import { GitOps, type GitBinding } from '../mygo-git'
 import { resetDeliveryGit } from '../delivery-git'
 import {
+  bindingReviewReason,
   buildDirectoryIndex,
   choiceFor,
   resolveProject,
@@ -14,7 +15,7 @@ import {
   type LocalDirectoryOption,
   type Resolution,
 } from './git-resolution'
-import { gitBindingKey } from './git-remote'
+import { gitBindingKey, scpReviewAddress } from './git-remote'
 import { isDesktopRuntime } from './runtime'
 import { ensureCurrent, generation, scopeKey } from './scope'
 import { useTeamStore } from './team-store'
@@ -23,8 +24,14 @@ export { normalizeGitRemote } from './git-remote'
 export type { CloudLocalBinding, LocalDirectoryOption } from './git-resolution'
 
 const legacyKey = 'railmark.cloud_dir_bind.v1'
+// An unavailable native profile must never adopt a previous session's manual preference.
+const ephemeral=crypto.randomUUID()
+function profileId(){
+  const p=desktopProfile()
+  return p?.teams.find(t=>t.id===1)?.spaceKey || p?.profile || ephemeral
+}
 const prefKey = (teamId: number, projectId: number) =>
-  'railmark.git-choice.v2:' + scopeKey() + ':personal:' + teamId + ':' + projectId
+  'railmark.git-choice.v3:'+JSON.stringify([profileId(),scopeKey(),teamId,projectId])
 const invalid = { mode: 'manual', id: 0 } as const
 type CloudProject = { id: number; canonicalRemote: string }
 
@@ -45,6 +52,8 @@ export function readChoice(teamId: number, id: number, legacy = legacyBindings()
       if (value?.mode === 'auto') return
       return value?.mode === 'off' || value?.mode === 'manual' ? value : invalid
     }
+    // V2 lacked a profile identifier. Do not reveal another profile's path or authorize fallback.
+    if(window.localStorage.getItem('railmark.git-choice.v2:' + scopeKey() + ':personal:' + teamId + ':' + id)!=null)return invalid
     // V1 was only a number. Retain it for review, never authorize a checkout from it.
     if (!legacy) return invalid
     const saved = legacy[[scopeKey(), 'personal', teamId, id].join(':')]
@@ -72,6 +81,7 @@ export function clearManualCloudBinding(teamId: number, id: number) {
 }
 
 export function matchLocalDirectory(remote: string, dirs: Directory[], manual = 0): CloudLocalBinding | null {
+  if (scpReviewAddress(remote)) return null
   const key = gitBindingKey(remote)
   const matches = dirs.filter((d) => (manual > 0 ? d.id === manual : !!key && gitBindingKey(d.remote) === key))
   return matches.length === 1 ? { directory: matches[0], source: manual > 0 ? 'manual' : 'remote' } : null
@@ -83,7 +93,7 @@ let latestLoad = 0
 let serial = Promise.resolve()
 let registered = false
 export function gitScope() {
-  return scopeKey() + '@' + generation()
+  return JSON.stringify([profileId(),scopeKey(),generation()])
 }
 
 export function expireCatalog() {
@@ -101,12 +111,14 @@ function watch() {
   if (registered) return
   registered = true
   let last = generation()
-  useTeamStore.subscribe(() => {
+  function clear() {
     if (generation() === last) return
     last = generation()
     invalidateCatalog()
     void configure(0, false, []).catch(() => {})
-  })
+  }
+  useTeamStore.subscribe(clear)
+  onProfileChange(clear)
 }
 
 // Serialize activation across the MyGo bridge so a late team A response cannot activate A inside B.
@@ -196,15 +208,40 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
   return result
 }
 
-export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto') {
+type BindingReview = { identity: string }
+const pending = new WeakMap<BindingReview, string>()
+function reviewKey(project: Project, row: LocalDirectoryOption) {
+  return JSON.stringify([gitScope(), epoch, project.id, project.canonicalRemote, row.identity,
+    row.directory.id, row.directory.path, row.directory.remote])
+}
+export function beginBindingReview(project: Project, row: LocalDirectoryOption) {
+  const review = { identity: row.identity }
+  pending.set(review, reviewKey(project, row))
+  return review
+}
+
+export function discardBindingReview(review: BindingReview) {
+  pending.delete(review)
+}
+
+export function isBindingReviewCurrent(review: BindingReview, project: Project, row: LocalDirectoryOption) {
+  return pending.get(review) === reviewKey(project, row)
+}
+
+export async function changeBinding(project: Project, selection: LocalDirectoryOption | 'off' | 'auto', review?: BindingReview) {
   const t = useTeamStore.getState().activeTeamId
   const token = generation()
   let choice: Choice | undefined
   if (typeof selection !== 'string') {
+    const key = review && pending.get(review)
+    if (review) pending.delete(review)
+    if ((review || bindingReviewReason(project.canonicalRemote ?? '', selection.directory.remote)) && key !== reviewKey(project, selection))
+      throw new Error(translate('仓库地址或工作区需要重新核对，请重新选择目录'))
     const rows = await listLocalDirectoriesForBinding(true)
     ensureCurrent(token)
     const item = rows.find((row) => row.identity === selection.identity && row.directory.id === selection.directory.id)
-    if (!item?.identity) throw new Error(translate('目录已发生变化，请刷新后重新选择'))
+    if (!item?.identity || item.issue || item.directory.path !== selection.directory.path || item.directory.remote !== selection.directory.remote) throw new Error(translate('目录已发生变化，请刷新后重新选择'))
+    if (key && key !== reviewKey(project, item)) throw new Error(translate('目录已发生变化，请刷新后重新选择'))
     choice = choiceFor(item, project.canonicalRemote ?? '')
   } else if (selection === 'off') choice = { mode: 'off' }
   saveChoice(t, project.id, choice)

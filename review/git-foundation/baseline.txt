@@ -1,0 +1,51 @@
+git/git	false	2026-12-18T07:23:46Z	NOASSERTION
+git-for-windows/git	false	2026-12-18T12:13:04Z	NOASSERTION
+go-git/go-git	false	2026-12-19T07:48:18Z	Apache-2.0
+gg-scm/gg-git	false	2026-10-22T00:15:51Z	Apache-2.0
+chainguard-dev/git-urls	false	2026-11-06T00:12:46Z	MIT
+otakustay/react-diff-view	false	2026-03-30T14:43:30Z	MIT
+heroui-inc/heroui	false	2026-12-18T16:43:00Z	Apache-2.0
+egoist/mygo	false	2026-12-20T05:17:36Z	MIT
+git@forge.example:/Srv/项目.git ssh forge.example /Srv/
+git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git ssh forge.example /Srv/
+ssh://git@forge.example/Srv/%E9%A1%B9%E7%9B%AE.git ssh forge.example /Srv/项目.git
+git@forge.example:Srv/项目.git ssh forge.example Srv/
+C:/work/repo ssh C /work/repo
+ssh://host:2222/repo ssh host:2222 /repo
+-o
+SendEnv=GIT_PROTOCOL
+git@forge.example
+git-upload-pack '/Srv/项目.git'
+-o
+SendEnv=GIT_PROTOCOL
+git@forge.example
+git-upload-pack '/Srv/%E9%A1%B9%E7%9B%AE.git'
+-o
+SendEnv=GIT_PROTOCOL
+git@forge.example
+git-upload-pack '/Srv/项目.git'
+-o
+SendEnv=GIT_PROTOCOL
+git@forge.example
+git-upload-pack 'Srv/项目.git'
+      Tests  4 passed (4)
+--- PASS: TestGitGuard (36.75s)
+ok  	railmark	38.216s
+--- PASS: TestReadGitCommitDiff (6.35s)
+--- PASS: TestPullRechecksScopeAfterFetch (2.69s)
+--- PASS: TestGitHistoryPageKeepsOriginalHeadAndBase (7.57s)
+--- PASS: TestGitWindowsOutput (0.00s)
+--- PASS: TestReadWorktreeFilesAndPatches (1.19s)
+ok  	railmark/internal/gitops	19.653s
+--- PASS: TestAutomationTargetRequiresSavedDeliveryAndCurrentBranch (0.12s)
+--- PASS: TestBranchLifecycleAbortAndBatchFetch (5.59s)
+--- PASS: TestOperateGitBranch (11.85s)
+--- PASS: TestCreateGitBranchFromSelectedRef (2.29s)
+--- PASS: TestGitCatalogWorktrees (4.24s)
+--- PASS: TestDeliveryGitComparesBoundBranchWithOriginTarget (6.10s)
+--- PASS: TestGitExtraOperationsAndSummary (4.14s)
+--- PASS: TestStashPushListAndPop (2.27s)
+--- PASS: TestInspectGitAndReuseLinkedWorktree (4.21s)
+ok  	railmark/internal/railmark	41.481s
+      Tests  31 passed (31)
+      Tests  4 passed (4)

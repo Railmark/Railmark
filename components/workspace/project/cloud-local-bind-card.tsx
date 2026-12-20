@@ -2,15 +2,18 @@
 
 import { t } from '../../../lib/i18n'
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
+  beginBindingReview,
   changeBinding,
+  discardBindingReview,
+  isBindingReviewCurrent,
   listLocalDirectoriesForBinding,
   type LocalDirectoryOption,
 } from '../../../lib/cloud/local-git-bridge'
-import { normalizeGitRemote } from '../../../lib/cloud/git-remote'
-import { bindingLabels } from '../../../lib/cloud/git-resolution'
-import { generation } from '../../../lib/cloud/scope'
+import { gitBindingKey } from '../../../lib/cloud/git-remote'
+import { bindingLabels, bindingReviewReason } from '../../../lib/cloud/git-resolution'
+import { generation, subscribeScope } from '../../../lib/cloud/scope'
 import type { Project } from '../../../lib/mygo'
 import { readableError } from '../../../lib/utils'
 import { useWorkspace } from '../../../lib/workspace-store'
@@ -20,22 +23,33 @@ import { ErrorLine } from '../../ui/form-parts'
 
 type Choice = LocalDirectoryOption | 'off' | 'auto'
 export function CloudLocalBindCard({ project }: { project: Project }) {
+  const scope = useSyncExternalStore(subscribeScope, generation, () => 0)
   const reload = useWorkspace((s) => s.reload)
   const [options, setOptions] = useState<LocalDirectoryOption[]>([])
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
-  const [other, setOther] = useState('')
+  const [other, setOther] = useState<ReturnType<typeof beginBindingReview>>()
   const info = project.gitBinding
   const state = info?.state ?? 'unmatched'
   const prev = info?.previous
-  const target = normalizeGitRemote(project.canonicalRemote ?? '')
-  const same = (row: LocalDirectoryOption) => !!target && normalizeGitRemote(row.directory.remote) === target
+  const remote = project.canonicalRemote ?? ''
+  const target = gitBindingKey(remote)
+  const same = (row: LocalDirectoryOption) => !!target && gitBindingKey(row.directory.remote) === target
   const matching = options.filter(same)
   const others = options.filter((r) => !same(r))
+  useEffect(() => () => {
+    if (other) discardBindingReview(other)
+  }, [other])
+
+  function clearReview() {
+    if (other) discardBindingReview(other)
+    setOther(undefined)
+  }
+
   useEffect(() => {
     let active = true
-    setOther('')
+    setOther(undefined)
     listLocalDirectoriesForBinding()
       .then((rows) => {
         if (active) {
@@ -49,14 +63,16 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
     return () => {
       active = false
     }
-  }, [project])
-  async function update(choice?: Choice) {
+  }, [project, scope])
+  async function update(choice?: Choice, review?: typeof other) {
     if (busy) return
     const token = generation()
     setBusy(true)
+    if (review) setOther(undefined)
+    else clearReview()
     setError('')
     try {
-      if (choice) await changeBinding(project, choice)
+      if (choice) await changeBinding(project, choice, review)
       else await listLocalDirectoriesForBinding(true)
       if (token === generation()) await reload()
     } catch (e) {
@@ -68,7 +84,8 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
   function candidate(row: LocalDirectoryOption) {
     const { directory: d, branch, projectName, identity, issue } = row
     const selected = !!identity && identity === info?.match?.identity
-    const confirm = !!target && !same(row)
+    const reason = bindingReviewReason(remote, d.remote)
+    const reviewing = other && isBindingReviewCurrent(other, project, row)
     return (
       <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-2">
         <div className="min-w-0 flex-1 basis-48 space-y-1">
@@ -81,7 +98,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             </span>
           </div>
           <p className="select-text font-mono text-xs">{d.path}</p>
-          {(issue || d.remote !== project.canonicalRemote) && (
+          {(issue || reason || d.remote !== project.canonicalRemote) && (
             <p className="select-text font-mono text-xs text-muted">{issue || d.remote || t('未配置 origin')}</p>
           )}
         </div>
@@ -94,19 +111,27 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
             variant="outline"
             disabled={busy || !!issue || !identity}
             aria-label={t('绑定 ') + d.path}
-            onClick={() => (confirm ? setOther(identity) : void update(row))}
+            onClick={() => {
+              if (!reason) {
+                void update(row)
+                return
+              }
+              clearReview()
+              setError('')
+              setOther(beginBindingReview(project, row))
+            }}
           >
             <Link2 />
             {selected ? t('固定此目录') : t('绑定此目录')}
           </Button>
         )}
-        {other === identity && !!identity && (
+        {reviewing && (
           <div className="basis-full space-y-2">
-            <p className="text-warning-soft-foreground">{t('远端与团队项目不同。绑定后，Git 操作将作用于此目录。')}</p>
-            <Button size="sm" disabled={busy} onClick={() => void update(row)}>
+            <p className="text-warning-soft-foreground">{reason === 'scp' ? t('请核对百分号是否为实际路径的一部分。绑定后，Git 操作将作用于此目录。') : t('远端与团队项目不同。绑定后，Git 操作将作用于此目录。')}</p>
+            <Button size="sm" disabled={busy} onClick={() => void update(row, other)}>
               {t('确认使用此目录')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setOther('')}>
+            <Button size="sm" variant="ghost" onClick={clearReview}>
               {t('取消')}
             </Button>
           </div>
@@ -119,7 +144,7 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">{t('本机仓库')}</h3>
         <span role="status" className={state === 'stale' ? 'text-danger' : info?.match ? 'text-success' : 'text-muted'}>
-          {bindingLabels[state]}
+          {info?.needsConfirmation && state !== 'off' ? t('远端地址待核对') : bindingLabels[state]}
         </span>
         <Button type="button" className="ms-auto" variant="ghost" size="xs" disabled={busy} onClick={() => void update()}>
           <RefreshCw />
@@ -128,21 +153,21 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       </div>
       {state === 'stale' && prev?.mode === 'manual' && (
         <div className="space-y-1 rounded-lg bg-danger-soft p-2 text-danger-soft-foreground">
-          <p>{t('原目录')} {prev.path || '#' + prev.id}</p>
+          <p>{prev.id?t('原目录') + ' '+(prev.path||'#'+prev.id):t('旧绑定缺少本机资料标识，请重新选择')}</p>
           {prev.remote && prev.remote !== project.canonicalRemote && <p className="font-mono">{prev.remote}</p>}
           <p>{t('目录或仓库身份已变化。重新选择前，Git 写操作已停用。')}</p>
         </div>
       )}
       {state === 'ambiguous' && <p>{t('以下目录指向同一远端。请选择要操作的副本。')}</p>}
       {state === 'off' && <p>{t('已停止自动匹配。团队项目和本机文件均保留。')}</p>}
-      {state === 'unmatched' && <p>{t('未找到匹配的仓库。可从个人空间导入，或选择已有目录。')}</p>}
+      {state === 'unmatched' && !info?.needsConfirmation && <p>{t('未找到匹配的仓库。可从个人空间导入，或选择已有目录。')}</p>}
       {project.canonicalRemote && <p className="select-text text-muted">{t('团队远端')}　{project.canonicalRemote}</p>}
       <ErrorLine message={error || info?.issue || ''} />
       {matching.length > 0 && (
         <ul className="max-h-80 divide-y divide-separator overflow-y-auto">{matching.map(candidate)}</ul>
       )}
       {others.length > 0 && (
-        <details open={!matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
+        <details open={info?.needsConfirmation || !matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
           <summary className="cursor-pointer py-1 text-muted">{t('其他本机目录 ·')} {others.length}</summary>
           <ul className="max-h-72 divide-y divide-separator overflow-y-auto">{others.map(candidate)}</ul>
         </details>

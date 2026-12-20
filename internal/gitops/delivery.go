@@ -85,7 +85,17 @@ func CheckMergeConflict(ctx context.Context, dir model.Directory, branch, baseBr
 
 	ctxOp, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	out, err := Command(ctxOp, dir.Path, "merge-tree", "--write-tree", "--name-only", "--no-messages", baseRef, devRef).CombinedOutput()
+	left, e := incoming(ctxOp, dir.Path, "preview", baseRef)
+	if e != nil {
+		result.Issue = e.Error()
+		return result
+	}
+	right, e := incoming(ctxOp, dir.Path, "preview", devRef)
+	if e != nil {
+		result.Issue = e.Error()
+		return result
+	}
+	out, err := Command(ctxOp, dir.Path, "merge-tree", "--write-tree", "--name-only", "--no-messages", left, right).CombinedOutput()
 	if err == nil {
 		result.Clean = true
 		return result

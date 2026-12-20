@@ -1,0 +1,38 @@
+--- independent_test.go
++++ independent_test.go
+@@ -53,3 +53,4 @@
+-	v, err := f.g.ReviewGit(t.Context(), "local", f.dir.ProjectID, f.dir.ID, f.dir.Path, "main")
+-	if err != nil {
+-		t.Skip(err)
++	check := f.unchanged("sample.bin")
++	_, err := f.g.ReviewGit(t.Context(), "local", f.dir.ProjectID, f.dir.ID, f.dir.Path, "main")
++	if err == nil || !strings.Contains(err.Error(), "LFS") {
++		t.Fatal("expected LFS rejection", err)
+@@ -57,8 +58 @@
+-	if e := f.g.StagePaths(t.Context(), v.Token, []string{"sample.bin"}, false); e != nil {
+-		t.Skip(e)
+-	}
+-	p := f.plan()
+-	oid := f.commit(p, "example")
+-	if got := f.git("show", oid+":sample.bin"); got == "sample binary body" {
+-		t.Errorf("LFS path committed original data %q", got)
+-	}
++	check(err)
+@@ -65,0 +60 @@
++
+@@ -73 +68,4 @@
+-	t.Log("local", r.Snapshot.Head, "remote", f.refs(), "refs exposed to UI", r.Snapshot.Branches)
++	t.Log("local", r.Snapshot.Head, "remote", f.refs())
++	if _, err := f.g.Comparison(t.Context(), "local", f.dir.ProjectID, f.dir.ID, f.dir.Path, DeliveryContext{RequirementID: id, Group: "frontend", Branch: "feature/a", Target: "review/a"}); err == nil {
++		t.Fatal("stale link")
++	}
+@@ -81 +79,8 @@
+-	t.Log("read panel", v.Snapshot.Head, err)
++	if err == nil || v.Token != "" {
++		t.Fatal("unexpected authorization")
++	}
++	s, e := f.g.InspectGit(t.Context(), "local", f.dir.ProjectID, f.dir.ID, f.dir.Path)
++	if e != nil || len(s.Branches) == 0 || len(s.Commits) == 0 || s.Head == "" {
++		t.Fatal("history unavailable", e)
++	}
++	t.Log("read panel", s.Head, err)

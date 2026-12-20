@@ -25,6 +25,8 @@ export const gitInProgressLabels: Record<string, string> = {
   revert: t('回退'),
 }
 
+export const externalAbortHint = t('此处暂不可中止，请使用受信任的外部 Git 客户端。')
+
 export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
   op: string, busy: boolean, onClose: () => void, onConfirm: () => void,
 }) {
@@ -33,9 +35,9 @@ export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent size="sm" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{t('中止')}{label}{t('操作')}</DialogTitle>
+          <DialogTitle>{t('中止{0}操作', label)}</DialogTitle>
           <DialogDescription>
-            {t('将放弃当前未完成的')}{label}{t('并恢复到操作开始前的分支状态，未提交的独立改动请先确认安全。')}
+            {t('Git 将尝试恢复操作前的状态。请先保留需要的未提交改动。')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

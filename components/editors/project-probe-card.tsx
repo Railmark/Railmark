@@ -40,7 +40,7 @@ export function ProjectProbeCard({
         )}
         {probe.isGit && (
           <Chip size="sm" variant="soft" color={probe.dirtyCount > 0 ? 'warning' : 'default'}>
-            <Chip.Label>{probe.dirtyCount > 0 ? t('{0} 项未提交改动', probe.dirtyCount) : t('工作区干净')}</Chip.Label>
+            <Chip.Label>{probe.dirtyCount < 0 ? t('工作区未检查') : probe.dirtyCount > 0 ? t('{0} 项未提交改动', probe.dirtyCount) : t('工作区干净')}</Chip.Label>
           </Chip>
         )}
         {probe.matchedDirectoryId > 0 && (

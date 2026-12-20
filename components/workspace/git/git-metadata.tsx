@@ -4,7 +4,6 @@ import type { GitSnapshot } from '../../../lib/mygo-git'
 import type { GitRequest, GitStatus } from '../../../lib/types'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 
 export function GitMetadata({ request, snapshot, status, mergeTarget, operationsDisabled }: {
   request: GitRequest
@@ -17,7 +16,7 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
   const branch = status.branch || (status.head ? t('分离 HEAD') : t('未产生提交'))
   const changes = [
     { label: t('冲突'), count: status.conflicted },
-    { label: t('暂存'), count: status.staged },
+    { label: t('已暂存'), count: status.staged },
     { label: t('未暂存'), count: status.unstaged },
     { label: t('未跟踪'), count: status.untracked },
   ].filter(item => item.count > 0)
@@ -33,21 +32,16 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
   return (
     <Collapsible className="shrink-0 border-b px-2 py-0.5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2">
-        <Tooltip delayDuration={300}>
-          <CollapsibleTrigger asChild>
-            <TooltipTrigger asChild>
-              <Button type="button" variant="ghost" size="xs" className="group max-w-full min-w-0 justify-start">
-                <GitBranch aria-hidden="true" className="text-muted-foreground" />
-                <span className="shrink-0 text-muted-foreground">{t('本地检出')}</span>
-                <span className="min-w-0 truncate font-mono">{branch}</span>
-                <ChevronRight aria-hidden="true" className="size-3 text-muted-foreground group-aria-expanded:rotate-90 motion-safe:transition-transform" />
-              </Button>
-            </TooltipTrigger>
-          </CollapsibleTrigger>
-          <TooltipContent className="max-w-80 wrap-anywhere font-mono" sideOffset={4}>{branch}</TooltipContent>
-        </Tooltip>
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="ghost" size="xs" className="group max-w-full min-w-0 justify-start">
+            <GitBranch aria-hidden="true" className="text-muted-foreground" />
+            <span className="shrink-0 text-muted-foreground">{t('本地检出')}</span>
+            <span className="min-w-0 truncate font-mono" title={branch}>{branch}</span>
+            <ChevronRight aria-hidden="true" className="size-3 text-muted-foreground group-aria-expanded:rotate-90 motion-safe:transition-transform" />
+          </Button>
+        </CollapsibleTrigger>
         <div role="group" aria-label={t('工作区状态与操作')} className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 px-1.5 text-xs text-muted">
-          {changes.length === 0 && <span>{t('工作区干净')}</span>}
+          {changes.length === 0 && <span>{status.issue ? t('工作区未检查') : t('工作区干净')}</span>}
           {changes.map(({ label, count }) => (
             <span key={label} className={label === t('冲突') ? 'text-danger' : undefined}>
               {label} <span className="font-medium tabular-nums">{count}</span>
