@@ -20,6 +20,7 @@ import styles from './team-bots.module.scss'
 export function BotCard({
   bot,
   index,
+  animate = true,
   botSquads,
   botWorkflows,
   isAdmin,
@@ -33,6 +34,7 @@ export function BotCard({
 }: {
   bot: TeamActor
   index: number
+  animate?: boolean
   botSquads: TeamSquad[]
   botWorkflows: TeamWorkflow[]
   isAdmin: boolean
@@ -79,6 +81,7 @@ export function BotCard({
     <Card
       variant="default"
       data-disabled={!bot.enabled ? 'true' : undefined}
+      data-animate={animate ? undefined : 'false'}
       style={{ '--rm-stagger': `${Math.min(index * 45, 180)}ms` } as CSSProperties}
       className={cn(styles.botCard, 'min-w-0 justify-between gap-3.5 border p-4')}
     >

@@ -6,7 +6,6 @@ import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 
 export type RemoveTarget = { project: Project, directory?: Directory }
 
@@ -79,9 +78,8 @@ export function RemoveProjectDialog({ target, onClose, restoreFocus }: {
           {users.length ? <Button type="button" variant="outline" onClick={onClose}>{t('知道了')}</Button> : (
             <>
               <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-              <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
-                {busy && <Spinner aria-hidden="true" />}
-                {busy ? t('正在移除…') : t('移除{0}', noun)}
+              <Button type="button" variant="destructive" disabled={busy} isPending={busy} onClick={() => void remove()}>
+                {t('移除{0}', noun)}
               </Button>
             </>
           )}

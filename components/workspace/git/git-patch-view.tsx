@@ -1,9 +1,12 @@
 import { t } from '../../../lib/i18n'
-import { type CSSProperties, useEffect, useMemo } from 'react'
+import { type CSSProperties, useEffect, useMemo, useState } from 'react'
 import { Decoration, Diff, Hunk, parseDiff } from 'react-diff-view'
 import 'react-diff-view/style/index.css'
+import { Button } from '../../ui/button'
 import styles from './git-patch.module.scss'
 import type { GitLineCount } from './git-commit-files'
+
+const RENDER_LIMIT = 800
 
 export default function GitPatchView({ patch, showContext, onCount }: {
   patch: string
@@ -18,6 +21,21 @@ export default function GitPatchView({ patch, showContext, onCount }: {
     }
   }, [patch])
   const file = files[0]
+  const [showAll, setShowAll] = useState(false)
+  useEffect(() => { setShowAll(false) }, [patch])
+  const totalChanges = useMemo(() => file && !file.isBinary
+    ? file.hunks.reduce((count, hunk) => count + hunk.changes.length, 0) : 0, [file])
+  const visibleHunks = useMemo(() => {
+    if (!file || file.isBinary || showAll || totalChanges <= RENDER_LIMIT) return file?.hunks ?? []
+    const out = []
+    let count = 0
+    for (const hunk of file.hunks) {
+      out.push(hunk)
+      count += hunk.changes.length
+      if (count >= RENDER_LIMIT) break
+    }
+    return out
+  }, [file, showAll, totalChanges])
   useEffect(() => {
     if (!onCount || files.length !== 1 || file.isBinary || !file.hunks.length) return
     const count = { added: 0, deleted: 0 }
@@ -41,9 +59,10 @@ export default function GitPatchView({ patch, showContext, onCount }: {
     lastLine, hunk.oldStart + hunk.oldLines - 1, hunk.newStart + hunk.newLines - 1,
   ), 0)
   const gutterDigits = Math.max(4, String(lastLine).length)
+  const shownChanges = visibleHunks.reduce((count, hunk) => count + hunk.changes.length, 0)
   return (
     <div className={styles.patch} style={{ '--git-diff-gutter-digits': gutterDigits } as CSSProperties}>
-      <Diff viewType="unified" diffType={file.type} hunks={file.hunks}>
+      <Diff viewType="unified" diffType={file.type} hunks={visibleHunks}>
         {hunks => hunks.flatMap(hunk => {
           const changes = <Hunk key={hunk.content} hunk={hunk} />
           return showContext ? [
@@ -54,6 +73,12 @@ export default function GitPatchView({ patch, showContext, onCount }: {
           ] : [changes]
         })}
       </Diff>
+      {visibleHunks.length < file.hunks.length && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-2 py-2 text-xs text-muted">
+          <span>{t('已显示 {0} / {1} 行变更', shownChanges, totalChanges)}</span>
+          <Button type="button" size="xs" variant="outline" onClick={() => setShowAll(true)}>{t('显示全部变更')}</Button>
+        </div>
+      )}
     </div>
   )
 }

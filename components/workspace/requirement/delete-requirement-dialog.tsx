@@ -8,7 +8,6 @@ import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 
 function footprint(logs: number, deliveries: number): string {
   const parts = [logs > 0 && t('{0} 条日志', logs), deliveries > 0 && t('{0} 个项目交付记录', deliveries)].filter(Boolean)
@@ -91,9 +90,8 @@ export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: 
         )}
         <DialogFooter className="flex-row justify-end">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-          <Button type="button" variant="destructive" disabled={busy || logs === undefined} onClick={() => void remove()}>
-            {busy && <Spinner aria-hidden="true" />}
-            {busy ? t('正在删除…') : t('删除需求')}
+          <Button type="button" variant="destructive" disabled={busy || logs === undefined} isPending={busy} onClick={() => void remove()}>
+            {t('删除需求')}
           </Button>
         </DialogFooter>
       </DialogContent>

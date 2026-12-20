@@ -42,6 +42,11 @@ export function TeamMembersPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invitesOpen, setInvitesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [animateCards, setAnimateCards] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimateCards(false), 700)
+    return () => clearTimeout(timer)
+  }, [])
   const [updatingRoleId, setUpdatingRoleId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [error, setError] = useState('')
@@ -237,6 +242,7 @@ export function TeamMembersPage() {
                   member={member}
                   onOpen={() => setPerson(member.id)}
                   index={index}
+                  animate={animateCards}
                   squads={squads.filter(s => s.actorIds.includes(member.id))}
                   cloud={cloud}
                   isAdmin={isAdmin}

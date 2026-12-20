@@ -93,7 +93,7 @@
   padding: 9px 10px;
   min-height: 58px;
   background: transparent;
-  border-radius: var(--rm-radius-lg);
+  border-radius: var(--rm-radius-md);
   > svg:first-child { color: var(--muted); }
   &[data-hovered] { background: var(--board-hover); }
   &[data-current=true] {

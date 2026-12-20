@@ -44,7 +44,7 @@ interface WorkspaceContentProps {
   onChanged: () => void
   onCreateVersion: () => void
   onEditVersion: (id: number) => void
-  onCreateRequirement: (direction?: string, versionId?: number, squadId?: number) => void
+  onCreateRequirement: (direction?: string, versionId?: number, squadId?: number, plannedDate?: string) => void
   onCreateDirection?: () => void
   onEditDirection: (name: string) => void
   onShowDirection: (direction: string) => void

@@ -13,7 +13,6 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { ErrorLine, Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { Separator } from '../../ui/separator'
-import { Spinner } from '../../ui/spinner'
 import { AuthDialog } from './auth-dialog'
 
 export function TeamSwitcher() {
@@ -141,8 +140,8 @@ export function TeamSwitcher() {
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" disabled={busy} onClick={() => setCreating(false)}>{t('取消')}</Button>
-              <Button type="submit" disabled={busy || !name.trim()}>
-                {busy && <Spinner />}{t('创建工作空间')}
+              <Button type="submit" disabled={busy || !name.trim()} isPending={busy}>
+                {t('创建工作空间')}
               </Button>
             </DialogFooter>
           </form>

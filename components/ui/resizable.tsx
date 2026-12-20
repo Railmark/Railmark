@@ -22,7 +22,7 @@ function ResizableHandle({ className, ...props }: ResizablePrimitive.SeparatorPr
     <ResizablePrimitive.Separator
       data-slot="resizable-handle"
       className={cn(
-        "relative flex w-px items-center justify-center bg-border focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full",
+        "relative flex w-px items-center justify-center bg-border before:absolute before:inset-y-0 before:-inset-x-1 before:content-[''] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:before:inset-x-0 aria-[orientation=horizontal]:before:-inset-y-1",
         className
       )}
       {...props}

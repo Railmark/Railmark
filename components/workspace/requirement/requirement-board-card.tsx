@@ -79,7 +79,7 @@ export function RequirementBoardCard({
         {readOnly ? <PriorityLabel priority={requirement.priority} /> : <PriorityPicker
           requirement={requirement}
           pill
-          className={unprioritized ? 'opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100' : undefined}
+          className={unprioritized ? styles.unprioritized : undefined}
         />}
       </div>
       <button type="button" className={styles.cardTitle} title={requirement.title} onClick={() => onOpen(requirement)}>

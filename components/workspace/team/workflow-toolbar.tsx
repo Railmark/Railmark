@@ -2,7 +2,7 @@
 
 import { t } from '../../../lib/i18n'
 import { Chip } from '@heroui/react/chip'
-import { Bot, Check, LayoutGrid, List, Pencil, Plus, Save, ShieldCheck, Undo2 } from 'lucide-react'
+import { Check, LayoutGrid, List, Pencil, Plus, Save, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import type { TeamWorkflow } from '../../../lib/cloud/types'
 import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
@@ -174,10 +174,10 @@ export function WorkflowToolbar({
             <div className="flex items-center justify-between gap-1.5 @min-[52rem]:justify-end">
               <div className="flex items-center gap-1.5">
                 <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('bot')}>
-                  <Bot aria-hidden="true" className="hidden sm:inline" />{t('+ Bot 节点')}
+                  <Plus aria-hidden="true" />{t('Bot 节点')}
                 </Button>
                 <Button type="button" size="xs" variant="outline" onClick={() => onAddNode('review')}>
-                  <ShieldCheck aria-hidden="true" className="hidden sm:inline" />{t('+ 审阅节点')}
+                  <Plus aria-hidden="true" />{t('审阅节点')}
                 </Button>
               </div>
               <Separator orientation="vertical" isDecorative className="mx-0.5 hidden h-4 @min-[52rem]:block" />

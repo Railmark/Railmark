@@ -2,7 +2,6 @@ import { t } from '../../../lib/i18n'
 import { ChevronRight, Copy, Download, Folder, GitBranch, GitBranchPlus, GitMerge, GitPullRequestArrow, History, Search, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { GitBranch as Branch, GitSnapshot } from '../../../lib/mygo-git'
-import { cn } from '../../../lib/utils'
 import { matchesQuery } from '../../../lib/workspace-data'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
@@ -147,8 +146,7 @@ function BranchTree({ node, prefix, current, active, boundRef, searching, hasUps
                     className="w-full justify-start select-none" aria-pressed={branch.ref === active}
                     aria-label={branch.name + (branch.ref === current ? t('，本地检出') : '') + (branch.ref === boundRef ? t('，需求绑定') : '')}
                     onClick={() => actions.onSelect(branch.ref)}>
-                    <GitBranch aria-hidden="true" className={cn('text-muted-foreground',
-                      branch.ref === current && '@max-[10rem]/git-branches:text-indigo-700 dark:@max-[10rem]/git-branches:text-indigo-300')} />
+                    <GitBranch aria-hidden="true" className={branch.ref === current ? 'text-(--git-highlight)' : 'text-muted-foreground'} />
                     <span className="min-w-0 flex-1 truncate text-start font-mono">{branch.name.split('/').at(-1)}</span>
                     {branch.ref === current && (
                       <Badge variant="outline" aria-hidden="true"

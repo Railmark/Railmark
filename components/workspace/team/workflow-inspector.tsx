@@ -129,7 +129,7 @@ export function WorkflowInspectorBody({
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
                     {edge.label ? String(edge.label) : t('进入')}
-                    <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    <ArrowRight aria-hidden="true" className="size-3 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:translate-x-0.5" />
                   </span>
                 </button>
               )
@@ -149,7 +149,7 @@ export function WorkflowInspectorBody({
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted">
                     {edge.label ? String(edge.label) : t('通过')}
-                    <ArrowRight aria-hidden="true" className="size-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    <ArrowRight aria-hidden="true" className="size-3 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:translate-x-0.5" />
                   </span>
                 </button>
               )

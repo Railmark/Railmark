@@ -3,11 +3,12 @@ import { GitGraph } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Layout } from 'react-resizable-panels'
 import type { GitCommit, GitWorktreeFile } from '../../../lib/mygo-git'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
+import { ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import { GitCommitDetails } from './git-commit-details'
 import { CommitList, type GitCommitGroup } from './git-commits'
+import { GitRowHandle } from './git-column-handle'
 import { GitScrollArea } from './git-scroll-area'
 import { GitWorktreeDiffPane, GitWorktreeFileList } from './git-worktree-changes'
 import type { useGitPanel } from './use-git-panel'
@@ -126,7 +127,7 @@ function HistoryRows({ panel, directoryId, group, worktree, head, base, baseHash
           </GitScrollArea>
         </ResizablePanel>
         {hasDetail && <>
-          <ResizableHandle aria-label={t('调整差异预览高度')} className="hover:bg-focus" />
+          <GitRowHandle label={t('调整差异预览高度')} />
           <ResizablePanel id="project-git-preview" minSize="9rem" style={{ overflow: 'hidden' }}>
             <div ref={details} role="region" aria-label={file ? t('工作区文件差异') : t('选中提交的详情')} tabIndex={-1}
               className="h-full min-h-0 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring">
