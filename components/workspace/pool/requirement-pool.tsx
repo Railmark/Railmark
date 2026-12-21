@@ -19,6 +19,7 @@ import { PoolCalendar } from './pool-calendar'
 import { PoolCompose } from './pool-compose'
 import { PoolPlanner } from './pool-planner'
 import { EmptyPanel } from '../shared/empty-panel'
+import { ListDetailSplit, ListPaneToggle, useListPane } from '../shared/list-detail-split'
 import { PoolQueue } from './pool-queue'
 import { PoolResult, type Result } from './pool-result'
 import { PoolReader } from './pool-reader'
@@ -77,6 +78,7 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
   const view: View = filters.viewMode === 'board' || filters.viewMode === 'calendar' ? filters.viewMode : 'list'
   const batch = adjusting && !!batchFrom && view === 'list' && !composing
   const pending = checked.size > 0
+  const listPane = useListPane('pool', !!current || composing || (batch && pending))
   const readOnly = versions.get(filters.targetVersionId)?.state === 'released'
   const eligible = rows.some(r => versions.get(r.versionId)?.state !== 'released')
   const visibleIds = new Set(rows.map(r => r.id))
@@ -158,6 +160,7 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
       else showDetail(false)
     }}>
     <PoolToolbar data={data} filters={filters} onFilter={filter} onView={switchTo} summary={summary} attention={attention} hasIssues={hasIssues}
+      listToggle={queue && (current || composing || (batch && pending)) ? <ListPaneToggle pane={listPane} /> : undefined}
       reading={queue && (composing || (detail && !!current && !batch))} batch={batch} composing={composing} draft={!!draft && !draft.saved} selected={checked.size} canBatch={eligible} readOnly={readOnly}
       onCreate={() => composing ? closeDraft() : start()} onBatch={() => {
         if (batch) return endBatch()
@@ -188,23 +191,27 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
         action={reset ? <Button size="sm" variant="outline" onClick={clear}>{t('清除筛选')}</Button>
           : !draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
     </div>}
-    <div className={styles.layout} hidden={!queue || (!current && !composing && !batch)} data-detail={detail && (!!current || composing || batch)}>
-      {(current || batch || composing) && <PoolQueue selected={active || 0} groups={groups} versions={versions} childrenById={children} empty={!data.requirements.length}
-        onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort} onSelectAll={ids => setChecked(new Set(ids))}
-        selection={batch ? { ids: checked, toggle: (id, value) => {
-          const next = new Set(checked)
-          if (value) next.add(id)
-          else next.delete(id)
-          setChecked(next)
-        } } : undefined} />}
-      {draft && (!draft.saved || message?.created === draft.saved) && <PoolCompose key={draft.key} data={data} preset={draft.preset} visible={composing} onStash={() => closeDraft()} onCancel={() => closeDraft(true)}
-        onCreated={created} onBrowserSettings={onBrowserSettings} />}
-      {batchFrom && <div className={styles.batch} hidden={!batch}>
-        <PoolPlanner data={data} ids={[...checked]} onCancel={() => endBatch()} onSaved={endBatch} />
-      </div>}
-      {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
-        childrenItems={children.get(current.id) ?? []} source={source} onBack={() => switchTo(source || 'list')}
-        onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
+    <div className={styles.layout} hidden={!queue || (!current && !composing && !batch)}>
+      <ListDetailSplit pane={listPane} mobileDetail={detail && (!!current || composing || batch)}
+        list={(current || batch || composing) && <PoolQueue selected={active || 0} groups={groups} versions={versions}
+          childrenById={children} empty={!data.requirements.length}
+          onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort} onSelectAll={ids => setChecked(new Set(ids))}
+          selection={batch ? { ids: checked, toggle: (id, value) => {
+            const next = new Set(checked)
+            if (value) next.add(id)
+            else next.delete(id)
+            setChecked(next)
+          } } : undefined} />}>
+        {draft && (!draft.saved || message?.created === draft.saved) && <PoolCompose key={draft.key} data={data} preset={draft.preset}
+          visible={composing} onStash={() => closeDraft()} onCancel={() => closeDraft(true)}
+          onCreated={created} onBrowserSettings={onBrowserSettings} />}
+        {batchFrom && <div className={styles.batch} hidden={!batch}>
+          <PoolPlanner data={data} ids={[...checked]} onCancel={() => endBatch()} onSaved={endBatch} />
+        </div>}
+        {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
+          childrenItems={children.get(current.id) ?? []} source={source} onBack={() => switchTo(source || 'list')}
+          onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
+      </ListDetailSplit>
       {!composing && (batch || current) && <div className={styles.mobile}>
         <Button variant="secondary" size="xs" disabled={!detail && batch && !pending}
           onClick={() => showDetail(!detail)}>

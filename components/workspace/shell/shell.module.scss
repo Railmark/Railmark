@@ -190,6 +190,13 @@
 
 .content.dashboardContent { padding-block-start: 0; }
 
+@media (hover: hover) and (forced-colors: none) {
+  .organizationScroll {
+    scrollbar-color: transparent transparent;
+    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
+  }
+}
+
 .contentFull {
   min-inline-size: 0;
   padding: 12px var(--workspace-pad-x);

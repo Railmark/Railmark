@@ -2,9 +2,11 @@ import { t } from '../../../lib/i18n'
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Workspace } from '../../../lib/mygo'
+import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { ErrorLine } from '../../ui/form-parts'
 import { OptionSelect } from '../../ui/option-select'
+import { ScrollArea } from '../../ui/scroll-area'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import { fields, useBatchPlan } from '../version/batch-planning'
 import { adjustment, type Result } from './pool-result'
@@ -29,7 +31,8 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
   const hint = !ids.length ? t('先在队列中勾选需求') : !target ? t('请选择目标') + fields[field]
     : !changed ? (batch ? t('没有需要保存的变更') : t('当前已在此版本')) : batch ? t('将变更 {0} 条，{1} 条不变', changed, details.length - changed)
     : dates === 'clamp' ? t('{0} 条计划日调整至版本边界', outsideCount) : dates === 'clear' ? t('清空 {0} 条越界计划日', outsideCount) : t('保留原计划日')
-  return <section className={styles.panel} aria-label={batch ? t('批量调整预览') : t('需求审阅')} aria-busy={busy}>
+  return <section className={cn(styles.panel, !batch && styles.reviewPanel)}
+    aria-label={batch ? t('批量调整预览') : t('需求审阅')} aria-busy={busy}>
     {batch ? <header className={styles.bar}>
       <h2 className="me-auto">{t('批量调整')}</h2>
       <Tabs value={field} onValueChange={changeField}>
@@ -38,7 +41,7 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
         </TabsList>
       </Tabs>
     </header> : header}
-    <div className={`${styles.body} rm-enter`}>
+    <ScrollArea className={styles.plannerBody} viewportProps={{ size: 4, className: `${styles.body} ${styles.plannerViewport} rm-enter` }}>
       {children}
       {batch && <div className={styles.line}>
         <strong className="me-auto">{t('{0} 条主需求', roots)} · {t('{0} 条子任务', details.length - roots)}</strong>
@@ -74,7 +77,7 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
           })}
         </ul>
       </>}
-    </div>
+    </ScrollArea>
     <footer className={styles.footer}>
       {missing && <p role="alert" className="w-full text-danger">{t('选中项已被移除，请取消并重新选择。')}</p>}
       {stale && <p role="alert" className="w-full text-danger">{t('规划已更新，请核对当前值并重新预览。')}</p>}

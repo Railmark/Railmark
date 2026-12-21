@@ -48,7 +48,7 @@ export function Button({ variant = 'default', size = 'default', asChild, childre
     aria-label={props['aria-label'] ?? tip} excludeFromTabOrder={tabIndex === -1} size={sizes[size]} variant={variants[variant]} isIconOnly={size.startsWith('icon')}
     className={cn(sizeClasses[size], isPending && 'relative', className)} isDisabled={disabled} isPending={isPending}>{isPending
       ? <>
-          <span className="invisible inline-flex items-center gap-1.5">{children}</span>
+          <span className="inline-flex items-center gap-1.5 opacity-0">{children}</span>
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner /></span>
         </>
       : children}</HeroButton>

@@ -26,7 +26,7 @@ interface ReturnEntry {
 function locationKey(location: Location): string {
   if ('id' in location) return `${location.view}:${location.id}`
   if ('name' in location) return `${location.view}:${location.name}`
-  return location.view
+  return location.view === 'team-members' ? 'team-squads' : location.view
 }
 
 function canReturn(location: Location, data: Workspace | null): boolean {
@@ -151,6 +151,18 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     })
   }
 
+  function showTeam(section = useWorkspace.getState().lastTeamView, resume = true): void {
+    if (resume && returnEntry?.location.view === section && section === 'team-squads') back()
+    else showRoot(section)
+  }
+
+  function showTeamDetail(section: 'team-bots' | 'team-workflow', triggerId: string): void {
+    navigate(() => {
+      recordVisit({ view: section }, triggerId)
+      useWorkspace.getState().openTeam(section)
+    })
+  }
+
   function back(): void {
     navigate(() => {
       const store = useWorkspace.getState()
@@ -220,6 +232,6 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
-    showTeam: (section?: TeamView) => showRoot(section ?? useWorkspace.getState().lastTeamView),
+    showTeam, showTeamDetail,
   }
 }

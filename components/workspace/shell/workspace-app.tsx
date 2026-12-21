@@ -67,10 +67,11 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const projectView = view === 'projects' || view === 'project'
   const projects = useProjectSession(projectView || view === 'requirement' ? data : null)
   const directionView = view === 'direction'
-  const teamView = view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
+  const teamOrganization = view === 'team-squads' || view === 'team-members'
+  const teamView = teamOrganization || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
   const { viewport, detailNavigation, showDashboard, showDirection, showVersion, showRequirement,
-    showProjects, showProject, showMatrixBoard, showTeam, back, backLabel, fromPool, fromProjects } =
+    showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, fromPool, fromProjects } =
     useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
   useEffect(() => {
@@ -157,7 +158,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const context = poolArea ? undefined : projectArea
     ? (view === 'project' ? projects.project?.name : undefined)
     : teamView
-      ? (view === 'team-squads' ? t('小团队') : view === 'team-members' ? t('成员') : view === 'team-bots' ? t('Bot 机器') : t('编排流'))
+      ? (teamOrganization ? t('团队与成员') : view === 'team-bots' ? t('Bot 机器') : t('编排流'))
       : directionView
         ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
         : (view === 'dashboard' ? undefined : version?.name ?? t('需求池'))
@@ -210,8 +211,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             )}
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
-              <ScrollArea viewportProps={{ ref: viewport, className: 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': view === 'dashboard' || inPool || projectArea ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+              <ScrollArea viewportProps={{ ref: viewport,
+                className: `h-auto [scrollbar-gutter:stable] ${teamOrganization ? styles.organizationScroll : ''}`,
+                style: { '--scroll-shadow-size': view === 'dashboard' || inPool || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
@@ -229,7 +231,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                   onShowProjects={showProjects} onShowProject={showProject}
                   onPickProject={target => void pickProject(target)}
                   onEditProject={target => editProject({ kind: 'rename', project: target })}
-                  onTeamSection={section => showWorkspace(() => showTeam(section))}
+                  onTeamSection={(section, resume) => showWorkspace(() => showTeam(section, resume))}
+                  onTeamDetail={showTeamDetail}
                   onGit={setGit}
                 />
               </ScrollArea>

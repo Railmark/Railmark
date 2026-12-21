@@ -21,13 +21,13 @@ import { WorkflowToolbar } from './workflow-toolbar'
 
 const nodeTypes = { workflowStage: WorkflowStageNode }
 
-export function TeamWorkflowPage() {
+export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: number } = {}) {
   const { teams, activeTeamId, actors, workflows, saveWorkflow, createWorkflow } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
   const isMobile = useIsMobile()
   const bots = actors.filter(a => a.kind === 'bot')
-  const [selectedWfId, setSelectedWfId] = useState<number>(() => workflows[0]?.id ?? 0)
+  const [selectedWfId, setSelectedWfId] = useState<number>(() => initialWorkflowId ?? workflows[0]?.id ?? 0)
   const current = workflows.find(w => w.id === selectedWfId) ?? workflows[0]
 
   const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current ? normalizeWorkflowNodes(current.nodes) : [])

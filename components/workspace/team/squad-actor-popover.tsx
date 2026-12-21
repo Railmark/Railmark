@@ -70,6 +70,7 @@ export function SquadActorPopover({ squad, disabled = false }: {
             </TabsList>
           </Tabs>
         </div>
+        <p className="px-3.5 pb-2 text-[11px] text-muted">{t('点选后立即更新编组。')}</p>
         <Separator />
         <SquadActorFilterList
           key={`${open ? `open-${squad.id}` : 'closed'}-${tab}`}
