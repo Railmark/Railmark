@@ -1,3 +1,4 @@
+import { renderScrollViewport } from '../ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
@@ -27,13 +28,13 @@ export function BranchChooser({ branches, selectedRef, currentBranch, onSelect, 
     <div className="grid min-w-0 grid-cols-1 gap-3">
       <Autocomplete.Filter filter={contains}>
         <PickerSearchField label={label} placeholder={t('搜索分支名称')} disabled={disabled} autoFocus={autoFocus} />
-        <ListBox aria-label={t('可选分支')} selectionMode="single" disallowEmptySelection selectedKeys={selectedRef ? [selectedRef] : []}
+        <ListBox render={renderScrollViewport} aria-label={t('可选分支')} selectionMode="single" disallowEmptySelection selectedKeys={selectedRef ? [selectedRef] : []}
           onSelectionChange={keys => {
             if (keys === 'all') return
             const branch = branches.find(item => keys.has(item.ref))
             if (branch) onSelect(branch)
           }}
-          className="max-h-60 overflow-y-auto scrollbar"
+          className="max-h-60"
           renderEmptyState={() => branches.length ? t('没有匹配的分支') : t('此仓库暂无可用分支')}>
           {groups.filter(group => group.branches.length).map(group => (
             <ListBox.Section key={group.label}>

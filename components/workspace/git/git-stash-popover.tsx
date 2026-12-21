@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { useReview } from './review-context'
@@ -76,24 +77,26 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
             <p className="py-1 text-muted-foreground">{t('当前没有储藏记录')}</p>
           )}
           {entries && entries.length > 0 && (
-            <ul className="max-h-56 divide-y divide-border/70 overflow-auto">
-              {entries.map(entry => (
-                <li key={entry.ref} className="flex items-start justify-between gap-2 py-1.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium wrap-anywhere" title={entry.message}>{entry.message}</p>
-                    <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                      <code className="font-mono">{entry.ref}</code>
-                      {entry.date && <time dateTime={entry.date}>{displayDate(entry.date, 'time')}</time>}
-                    </p>
-                  </div>
-                  <Button type="button" size="xs" variant="outline" disabled={Boolean(popping)}
-                    onClick={() => void restore(entry)}>
-                    {popping === entry.ref ? <Spinner aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
-                    {t('恢复')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <ScrollViewport className="max-h-56">
+              <ul className="divide-y divide-border/70">
+                {entries.map(entry => (
+                  <li key={entry.ref} className="flex items-start justify-between gap-2 py-1.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium wrap-anywhere" title={entry.message}>{entry.message}</p>
+                      <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                        <code className="font-mono">{entry.ref}</code>
+                        {entry.date && <time dateTime={entry.date}>{displayDate(entry.date, 'time')}</time>}
+                      </p>
+                    </div>
+                    <Button type="button" size="xs" variant="outline" disabled={Boolean(popping)}
+                      onClick={() => void restore(entry)}>
+                      {popping === entry.ref ? <Spinner aria-hidden="true" /> : <RotateCcw aria-hidden="true" />}
+                      {t('恢复')}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </ScrollViewport>
           )}
         </div>
       </PopoverContent>

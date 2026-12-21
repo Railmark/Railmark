@@ -194,7 +194,7 @@ it('G4 requirement entry supports keyboard staging in a narrow dark window', asy
 }, 15000)
 
 it('G3 version facts update when Git operations refresh the same directory', async () => {
-  const { useVersionGitOverview } = await import('../../components/workspace/version/use-version-git-overview')
+  const { useVersionGitOverview } = await import('@/components/workspace/version/use-version-git-overview')
   let staged = 1
   useTeamStore.setState({ activeTeamId: 1, teams: [] })
   useWorkspace.setState({

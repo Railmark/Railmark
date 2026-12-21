@@ -192,7 +192,7 @@ it('GIT-08 仓库候选、失效、明确不绑定与恢复，逐个核对发布
 }, 30000)
 
 it('R3 ambiguous SCP requires a second confirmation even for the matching spelling', async () => {
-  const { CloudLocalBindCard } = await import('../../components/workspace/project/cloud-local-bind-card')
+  const { CloudLocalBindCard } = await import('@/components/workspace/project/cloud-local-bind-card')
   const stored = 'git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git'
   const rows = entries.map((r,i)=>({...r,directory:{...r.directory,remote:i?stored:'git@forge.example:/Srv/项目.git'}}))
   useTeamStore.setState({activeTeamId:2})

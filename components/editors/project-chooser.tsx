@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '../ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
@@ -33,7 +34,7 @@ export function ProjectChooser({ projects, preferredIds, linkedPaths, onChoose, 
     <div className="grid min-w-0 grid-cols-1 gap-3">
       <Autocomplete.Filter filter={contains}>
         <PickerSearchField autoFocus label={t('筛选{0}项目', label)} placeholder={t('搜索项目名或本地目录')} />
-        <ListBox aria-label={t('{0}已有项目', label)} className="max-h-48 overflow-y-auto scrollbar"
+        <ListBox render={renderScrollViewport} aria-label={t('{0}已有项目', label)} className="max-h-48"
           renderEmptyState={() => projects.length ? t('没有匹配的项目') : t('项目库为空，请先导入目录')}>
           {groups.filter(g => g.projects.length > 0).map(g => (
             <ListBox.Section key={g.title}>

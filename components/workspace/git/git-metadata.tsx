@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowUp, ChevronRight, GitBranch, GitMerge } from 'lucide-react'
 import type { GitSnapshot } from '@/lib/mygo-git'
@@ -62,15 +63,17 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
         </div>
       </div>
       <CollapsibleContent>
-        <dl className="grid max-h-[min(6rem,14vh)] grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 overflow-auto px-1.5 py-1 text-xs scrollbar-none"
-          tabIndex={0} aria-label={t('Git 工作区详情')}>
-          {rows.map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-mono wrap-anywhere select-text">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <ScrollViewport className="max-h-[min(6rem,14vh)]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1 px-1.5 py-1 text-xs "
+            tabIndex={0} aria-label={t('Git 工作区详情')}>
+            {rows.map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-mono wrap-anywhere select-text">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </ScrollViewport>
       </CollapsibleContent>
     </Collapsible>
   )

@@ -3,7 +3,6 @@
   padding: 0.625rem 1rem 0.875rem;
   border-bottom: 1px solid var(--border);
   max-height: 44%;
-  overflow-y: auto;
   overflow-wrap: anywhere;
   > * + * { margin-top: 0.625rem; }
   svg { flex-shrink: 0; }
@@ -112,7 +111,7 @@
   height: min(25rem, 70dvh, var(--available-height, 25rem));
   font-size: 0.75rem;
 }
-.linked { max-height: min(21rem, var(--available-height, 21rem)); overflow: auto; }
+.linked { max-height: min(21rem, var(--available-height, 21rem)); }
 
 @container project-git (width < 60rem) {
   .controls button span { display: none; }

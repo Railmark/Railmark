@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '../ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { Chip } from '@heroui/react/chip'
@@ -11,8 +12,8 @@ import { Card } from '../ui/card'
 import styles from './project-editor.module.scss'
 
 const groupLabels: Record<string, string> = {
-  frontend: t('前端'),
-  backend: t('后端'),
+  get frontend() { return t('前端') },
+  get backend() { return t('后端') },
 }
 
 export function ProjectBatchImport({
@@ -49,7 +50,7 @@ export function ProjectBatchImport({
           </Button>
         </div>
       </div>
-      <div className={`${styles.repoList} scrollbar`}>
+      <ScrollViewport className={`${styles.repoList} scrollbar`}>
         {repos.map(repo => {
           const checked = !repo.alreadyImported && selectedPaths.has(repo.path)
           return (
@@ -88,7 +89,7 @@ export function ProjectBatchImport({
             </Checkbox>
           )
         })}
-      </div>
+      </ScrollViewport>
     </Card>
   )
 }

@@ -69,7 +69,7 @@ export function useGitPanel(request: GitRequest, onClose: () => void) {
   if (status?.inProgressOp) {
     const label = gitInProgressLabels[status.inProgressOp] ?? status.inProgressOp
     const abortIssue = snapshot?.inProgressOp === status.inProgressOp ? snapshot.abortIssue : undefined
-    const hint = abortReview ? t('可解决冲突后提交，或中止合并。') : abortIssue ? displayError(abortIssue) : externalAbortHint
+    const hint = abortReview ? t('可解决冲突后提交，或中止合并。') : abortIssue ? displayError(abortIssue) : externalAbortHint()
     issues.push(t('当前正在进行{0}。{1}', label, hint))
   }
   const missingBound = Boolean(bound && snapshot && !snapshot.issue && !snapshot.branchesIssue && !boundRef && bound !== snapshot.branch)

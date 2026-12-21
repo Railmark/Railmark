@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -164,12 +165,16 @@ export function CloudLocalBindCard({ project }: { project: Project }) {
       {project.canonicalRemote && <p className="select-text text-muted">{t('团队远端')}　{project.canonicalRemote}</p>}
       <ErrorLine message={error || info?.issue || ''} />
       {matching.length > 0 && (
-        <ul className="max-h-80 divide-y divide-separator overflow-y-auto">{matching.map(candidate)}</ul>
+        <ScrollViewport className="max-h-80">
+          <ul className="divide-y divide-separator">{matching.map(candidate)}</ul>
+        </ScrollViewport>
       )}
       {others.length > 0 && (
         <details open={info?.needsConfirmation || !matching.length || !!others.find((r) => r.identity === info?.match?.identity)}>
           <summary className="cursor-pointer py-1 text-muted">{t('其他本机目录 ·')} {others.length}</summary>
-          <ul className="max-h-72 divide-y divide-separator overflow-y-auto">{others.map(candidate)}</ul>
+          <ScrollViewport className="max-h-72">
+            <ul className="divide-y divide-separator">{others.map(candidate)}</ul>
+          </ScrollViewport>
         </details>
       )}
       {loaded && !options.length && <p className="text-muted">{t('个人空间尚未导入仓库。')}</p>}

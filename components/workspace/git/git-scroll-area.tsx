@@ -11,7 +11,7 @@ export function GitScrollArea({ className, viewportProps, ...props }: ComponentP
       viewportProps={{
         ...viewportProps,
         className: cn(
-          'scrollbar-thin rm-scroll-viewport',
+          'scrollbar-thin',
           viewportProps?.className,
         ),
       }}

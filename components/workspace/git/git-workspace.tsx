@@ -9,6 +9,7 @@ import { usePlatform } from '@/lib/platform'
 import type { GitRequest } from '@/lib/types'
 import { displayDate, localBranchName } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyPanel } from '../shared/empty-panel'
@@ -45,7 +46,7 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
   const current = snapshot?.branch || t('分离 HEAD')
   const message = panel.footerStatus !== displayDate(snapshot?.checkedAt ?? '', 'time') ? panel.footerStatus : ''
   return <>
-    <header className={styles.tools}>
+    <ScrollViewport className={styles.tools}>
       <div className={styles.first}>
         <h2 ref={panel.heading} tabIndex={-1} aria-label={t('Git 工作区，{0}', request.name)} title={request.name}>
           <FolderGit2 size={17} aria-hidden /><span className="truncate">{request.name}</span>
@@ -108,7 +109,7 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
       )}
       {message && !panel.checking && <p role="status" className="text-muted wrap-anywhere">{message}</p>}
       {ready && alerts}
-    </header>
+    </ScrollViewport>
     {ready ? (
       <GitWorkspaceHistory key={branch?.ref ?? panel.currentRef} directoryId={request.directoryId} panel={panel}
         dirtyCount={branch ? 0 : dirtyCount} />
@@ -160,7 +161,8 @@ function GitRequirements({ request, branch, base, onOpen }: {
             {primary ? `+${linked.length - 1}` : t('目录需求 {0}', linked.length)}<ChevronDown aria-hidden />
           </Button>
           <Popover.Content className={styles.popover} placement="bottom start">
-            <Popover.Dialog aria-label={t('目录关联需求')} className={styles.linked}>
+            <Popover.Dialog aria-label={t('目录关联需求')}>
+              <ScrollViewport className={styles.linked}>
               <Popover.Heading className="p-2 text-xs text-muted">{t('目录关联需求')}</Popover.Heading>
               {linked.map(({ item, branches, version }) => (
                 <Button key={item.id} size="xs" variant="ghost" className="h-auto w-full justify-start py-2 text-start"
@@ -171,6 +173,7 @@ function GitRequirements({ request, branch, base, onOpen }: {
                   </span><ArrowUpRight aria-hidden />
                 </Button>
               ))}
+              </ScrollViewport>
             </Popover.Dialog>
           </Popover.Content>
         </Popover>

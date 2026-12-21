@@ -8,15 +8,15 @@ import { OptionSelect } from '../ui/option-select'
 import { PresetComboBox, type PresetOption } from '../ui/preset-combo-box'
 
 const groupOptions = [
-  { value: 'none', label: t('不指定') },
-  { value: 'frontend', label: t('前端') },
-  { value: 'backend', label: t('后端') },
+  { value: 'none', get label() { return t('不指定') } },
+  { value: 'frontend', get label() { return t('前端') } },
+  { value: 'backend', get label() { return t('后端') } },
 ] as const
 
 const prefixOptions: PresetOption[] = [
-  { id: 'feat/', label: 'feat/', hint: t('新功能开发分支') },
-  { id: 'fix/', label: 'fix/', hint: t('缺陷修复分支') },
-  { id: 'feat/RM-', label: 'feat/RM-', hint: t('带需求编号前缀') },
+  { id: 'feat/', label: 'feat/', get hint() { return t('新功能开发分支') } },
+  { id: 'fix/', label: 'fix/', get hint() { return t('缺陷修复分支') } },
+  { id: 'feat/RM-', label: 'feat/RM-', get hint() { return t('带需求编号前缀') } },
 ]
 
 export function ProjectDefaultsFields({

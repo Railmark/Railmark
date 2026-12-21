@@ -2,7 +2,7 @@ import { t } from '@/lib/i18n'
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import { matchesQuery } from '@/lib/workspace-data'
 
-const groupNames: Record<string, string> = { frontend: t('前端'), backend: t('后端'), docs: t('文档') }
+const groupNames: Record<string, string> = { get frontend() { return t('前端') }, get backend() { return t('后端') }, get docs() { return t('文档') } }
 export const projectGroup = (value: string) => groupNames[value] ?? (value || t('未分组'))
 
 export function summarizeProjects(projects: Project[], requirements: Requirement[], versions: Version[]) {
@@ -21,7 +21,7 @@ export function summarizeProjects(projects: Project[], requirements: Requirement
 }
 
 export type ProjectSummaries = ReturnType<typeof summarizeProjects>
-export const projectFilters = { all: t('全部项目'), active: t('参与活跃版本'), missing: t('待绑定分支'), unverified: t('待配置校验') }
+export const projectFilters = { get all() { return t('全部项目') }, get active() { return t('参与活跃版本') }, get missing() { return t('待绑定分支') }, get unverified() { return t('待配置校验') } }
 export type ProjectFilter = keyof typeof projectFilters
 
 export function matchesProject(p: Project, stats: ProjectSummaries, filter: ProjectFilter, query = '') {

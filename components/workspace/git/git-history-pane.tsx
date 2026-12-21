@@ -93,7 +93,7 @@ export function GitHistoryPane({
               </Tabs>
             </div>
           )}
-          <GitScrollArea viewportProps={{ ref: history, tabIndex: -1, className: '[scrollbar-width:none]!' }} className="flex-1">
+          <GitScrollArea viewportProps={{ ref: history, tabIndex: -1 }} className="flex-1">
             {activeTab === 'worktree' ? (
               <GitWorktreeFileList directoryId={directoryId} refreshKey={refreshKey} selectedPath={selectedFile?.path}
                 onSelect={(file, button, keyboard) => {

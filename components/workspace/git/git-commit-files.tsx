@@ -10,7 +10,7 @@ type ChangedFile = GitCommitFiles['files'][number]
 type FileSelection = { files: ChangedFile[], index: number, onSelect: (index: number) => void }
 
 const statusLabel: Record<string, string> = {
-  A: t('新增'), D: t('删除'), M: t('修改'), R: t('重命名'), C: t('复制'), T: t('类型变化'),
+  get A() { return t('新增') }, get D() { return t('删除') }, get M() { return t('修改') }, get R() { return t('重命名') }, get C() { return t('复制') }, get T() { return t('类型变化') },
 }
 
 const statusColor = { A: 'success', D: 'danger', M: 'warning', R: 'accent' } as const

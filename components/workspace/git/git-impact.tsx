@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { GitRequest } from '@/lib/types'
@@ -24,17 +25,19 @@ export function GitImpact({ request, branch }: { request: GitRequest; branch: st
               .map((r) => [versions.get(r.versionId) || t('待排期'), r.key].join(' / '))
               .join('、')}
           </summary>
-          <ul className="max-h-28 overflow-y-auto py-1">
-            {affected.map((r) => (
-              <li key={r.id}>
-                {versions.get(r.versionId) || t('待排期')} · {r.key} {r.title} ·{' '}
-                {r.projects
-                  .filter((link) => link.directoryId === request.directoryId)
-                  .map((p) => p.branch || t('未绑定分支'))
-                  .join('、')}
-              </li>
-            ))}
-          </ul>
+          <ScrollViewport className="max-h-28">
+            <ul className="py-1">
+              {affected.map((r) => (
+                <li key={r.id}>
+                  {versions.get(r.versionId) || t('待排期')} · {r.key} {r.title} ·{' '}
+                  {r.projects
+                    .filter((link) => link.directoryId === request.directoryId)
+                    .map((p) => p.branch || t('未绑定分支'))
+                    .join('、')}
+                </li>
+              ))}
+            </ul>
+          </ScrollViewport>
         </details>
       )}
     </div>

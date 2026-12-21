@@ -10,7 +10,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
 vi.mock('@/lib/cloud/runtime', async importOriginal => ({
-  ...await importOriginal<typeof import('../../lib/cloud/runtime')>(),
+  ...await importOriginal<typeof import('@/lib/cloud/runtime')>(),
   isDesktopRuntime: () => true,
   copyToClipboard: (value: string) => Desk.copyText(value),
 }))

@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useRef, useState } from 'react'
 import type { Directory, Project } from '@/lib/mygo'
@@ -64,14 +65,16 @@ export function RemoveProjectDialog({ target, onClose, restoreFocus }: {
           </DialogDescription>
         </DialogHeader>
         {users.length > 0 && (
-          <ul aria-label={t('在用的需求')} className="max-h-40 divide-y divide-border/70 overflow-y-auto rounded-xl border border-border/70 text-sm">
-            {users.map(item => (
-              <li key={item.id} className="flex items-baseline justify-between gap-2 px-3 py-1.5">
-                <span className="min-w-0 wrap-anywhere">{item.title}</span>
-                <span className="shrink-0 font-mono text-xs text-muted">{versionName(item.versionId)}</span>
-              </li>
-            ))}
-          </ul>
+          <ScrollViewport className="max-h-40 rounded-xl border border-border/70">
+            <ul aria-label={t('在用的需求')} className="divide-y divide-border/70 text-sm">
+              {users.map(item => (
+                <li key={item.id} className="flex items-baseline justify-between gap-2 px-3 py-1.5">
+                  <span className="min-w-0 wrap-anywhere">{item.title}</span>
+                  <span className="shrink-0 font-mono text-xs text-muted">{versionName(item.versionId)}</span>
+                </li>
+              ))}
+            </ul>
+          </ScrollViewport>
         )}
         <ErrorLine message={error} />
         <DialogFooter className="flex-row justify-end">

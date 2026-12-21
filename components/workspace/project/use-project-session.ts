@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { useMemo, useState } from 'react'
 import type { Workspace } from '@/lib/mygo'
 import { matchesProject, summarizeProjects, type ProjectFilter } from './project-summary'
 
-export const projectViews = { directory: t('项目目录'), matrix: t('版本矩阵'), git: t('Git 工作区') }
+export const projectViews = { get directory() { return t('项目目录') }, get matrix() { return t('版本矩阵') }, get git() { return t('Git 工作区') } }
 export type ProjectView = keyof typeof projectViews
 
 interface Selection {
@@ -26,7 +26,7 @@ export function useProjectSession(data: Workspace | null) {
   const stats = useMemo(() => summarizeProjects(data?.projects ?? [], data?.requirements ?? [], data?.versions ?? []),
     [data?.projects, data?.requirements, data?.versions])
   const visible = useMemo(() => data?.projects.filter(p => matchesProject(p, stats, state.filter, state.query)) ?? [],
-    [data?.projects, stats, state.filter, state.query])
+    [data?.projects, stats, state.filter, state.query, appLocale])
   // A successful edit can remove the current project from its own search results.
   // Keep the detail (including Git) on that project until the next explicit selection.
   const retained = state.savedId && !visible.some(p => p.id === state.savedId)

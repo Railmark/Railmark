@@ -9,9 +9,9 @@ const button = (name: string) => page.getByRole('button', { name, exact: true })
 
 async function setup(changes: Partial<GitSnapshot>) {
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US'])
-  const { GitPanelContent } = await import('../../components/workspace/git/git-panel-content')
-  const { GitOps } = await import('../../lib/mygo-git')
-  const { useWorkspace } = await import('../../lib/workspace-store')
+  const { GitPanelContent } = await import('@/components/workspace/git/git-panel-content')
+  const { GitOps } = await import('@/lib/mygo-git')
+  const { useWorkspace } = await import('@/lib/workspace-store')
   const project = makeProject(21, '支付服务')
   const dir = project.directories[0]
   useWorkspace.setState({ data: {

@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { ArrowUpRight, Check, Copy, Ellipsis, FolderGit2, FolderMinus, FolderPlus, Settings2, Trash2 } from 'lucide-react'
@@ -69,7 +70,7 @@ function ProjectActions({ project, onRename }: Pick<ProjectDetailProps, 'project
           <Ellipsis aria-hidden />
         </Button>
         <Dropdown.Popover placement="bottom end" className="max-w-[min(90vw,26rem)]">
-          <Dropdown.Menu aria-label={t('更多项目操作')}>
+          <Dropdown.Menu render={renderScrollViewport} aria-label={t('更多项目操作')}>
             {removable.map(directory => (
               <Dropdown.Item key={directory.id} id={directory.id} textValue={t('移除目录 ') + directory.path}
                 onAction={() => setRemoving({ project, directory })}>

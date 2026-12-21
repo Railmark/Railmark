@@ -11,21 +11,21 @@ export type GitBranchAction =
   | { kind: 'checkout' | 'merge' | 'checkout-remote' | 'delete', branch: GitBranch }
 
 export const gitActionLabels = {
-  checkout: { pending: t('正在切换分支…'), done: t('已切换到') },
-  'checkout-remote': { pending: t('正在检出远程分支…'), done: t('已检出本地分支') },
-  pull: { pending: t('正在拉取上游…'), done: t('已拉取') },
-  merge: { pending: t('正在合并分支…'), done: t('已合并') },
-  delete: { pending: t('正在删除分支…'), done: t('已删除分支') },
+  checkout: { get pending() { return t('正在切换分支…') }, get done() { return t('已切换到') } },
+  'checkout-remote': { get pending() { return t('正在检出远程分支…') }, get done() { return t('已检出本地分支') } },
+  pull: { get pending() { return t('正在拉取上游…') }, get done() { return t('已拉取') } },
+  merge: { get pending() { return t('正在合并分支…') }, get done() { return t('已合并') } },
+  delete: { get pending() { return t('正在删除分支…') }, get done() { return t('已删除分支') } },
 }
 
 export const gitInProgressLabels: Record<string, string> = {
-  merge: t('合并'),
-  rebase: t('变基'),
-  'cherry-pick': t('拣选'),
-  revert: t('回退'),
+  get merge() { return t('合并') },
+  get rebase() { return t('变基') },
+  get 'cherry-pick'() { return t('拣选') },
+  get revert() { return t('回退') },
 }
 
-export const externalAbortHint = t('此处暂不可中止，请使用受信任的外部 Git 客户端。')
+export const externalAbortHint = () => t('此处暂不可中止，请使用受信任的外部 Git 客户端。')
 
 export function ConfirmAbortGit({ op, busy, onClose, onConfirm }: {
   op: string, busy: boolean, onClose: () => void, onConfirm: () => void,
