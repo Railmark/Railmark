@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { resolveLocale } from '../../lib/i18n'
-import english from '../../lib/i18n/en.json'
+import { resolveLocale } from '@/lib/i18n'
+import english from '@/lib/i18n/en.json'
 
 afterEach(() => {
   vi.unstubAllGlobals()

@@ -1,4 +1,4 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ChevronDown, FolderGit2, X } from 'lucide-react'
 import { useId } from 'react'
 import { Badge } from '../ui/badge'

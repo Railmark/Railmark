@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { readableError } from '../../../lib/utils'
+import { readableError } from '@/lib/utils'
 
 export function useAsyncAction() {
   const pending = useRef(false)

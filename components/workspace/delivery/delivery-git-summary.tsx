@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
-import { findDeliveryGit, notGitRepository, useDeliveryGit } from '../../../lib/delivery-git'
-import type { Delivery } from '../../../lib/mygo'
-import type { GitStatus } from '../../../lib/types'
-import { cn } from '../../../lib/utils'
-import { deliveryIssues, localBranchName } from '../../../lib/workspace-data'
+import { t } from '@/lib/i18n'
+import { findDeliveryGit, notGitRepository, useDeliveryGit } from '@/lib/delivery-git'
+import type { Delivery } from '@/lib/mygo'
+import type { GitStatus } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { deliveryIssues, localBranchName } from '@/lib/workspace-data'
 
 // 需求详情项目行的 Git 摘要：当前分支（与绑定不一致时）、未合并、未推送。数字只来自本地已有记录。
 export function DeliveryGitSummary({ requirementId, versionId, delivery, status }: {

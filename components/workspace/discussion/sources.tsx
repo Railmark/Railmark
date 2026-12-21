@@ -1,10 +1,10 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { createContext, useContext } from 'react'
-import { goToSource } from '../../../lib/discussion/inbox'
-import type { Requirement } from '../../../lib/mygo'
-import type { Question } from '../../../lib/planning/types'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { OptionSelect } from '../../ui/option-select'
+import { goToSource } from '@/lib/discussion/inbox'
+import type { Requirement } from '@/lib/mygo'
+import type { Question } from '@/lib/planning/types'
+import { useWorkspace } from '@/lib/workspace-store'
+import { OptionSelect } from '@/components/ui/option-select'
 import styles from './discussion.module.scss'
 
 // A narrow history drawer must release its focus trap before following a citation.

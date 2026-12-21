@@ -4,9 +4,9 @@ import { appLocale } from '../../lib/i18n'
 import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect } from 'react'
-import { useAccent, useCustomAccent } from '../../lib/appearance-options'
-import { isDesktopRuntime } from '../../lib/cloud/runtime'
-import { Desk } from '../../lib/mygo'
+import { useAccent, useCustomAccent } from '@/lib/appearance-options'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { Desk } from '@/lib/mygo'
 import {
   APPEARANCE_STORAGE_KEY,
   THEME_COLLECTION_STORAGE_KEY,
@@ -15,7 +15,7 @@ import {
   readStoredThemePair,
   readThemePreference,
   saveThemePreference,
-} from '../../lib/themes'
+} from '@/lib/themes'
 
 // Native macOS appearance changes update prefers-color-scheme in WKWebView;
 // Desktop startup also pulls Desk.appearance() so saved appearance mode stays in sync without a topbar picker.

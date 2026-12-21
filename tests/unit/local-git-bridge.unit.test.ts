@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   clearManualCloudBinding, getManualCloudBinding, matchLocalDirectory, normalizeGitRemote, setManualCloudBinding,
-} from '../../lib/cloud/local-git-bridge'
-import { mapCloudDelivery, mapCloudProject, mapCloudRequirement } from '../../lib/cloud/workspace-mapper'
-import type { Directory } from '../../lib/mygo'
+} from '@/lib/cloud/local-git-bridge'
+import { mapCloudDelivery, mapCloudProject, mapCloudRequirement } from '@/lib/cloud/workspace-mapper'
+import type { Directory } from '@/lib/mygo'
 
 function installLocalStorage(): void {
   const store = new Map<string, string>()

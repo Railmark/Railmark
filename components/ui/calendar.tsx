@@ -1,5 +1,5 @@
 'use client'
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Calendar as HeroCalendar } from '@heroui/react/calendar'
 import { parseDate } from '@internationalized/date'
 import { ChevronLeft, ChevronRight } from 'lucide-react'

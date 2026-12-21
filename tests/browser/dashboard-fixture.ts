@@ -1,4 +1,4 @@
-import type { Delivery, Project, Requirement, Version } from '../../lib/mygo'
+import type { Delivery, Project, Requirement, Version } from '@/lib/mygo'
 
 export function makeProject(id: number, name: string): Project {
   return {

@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { FileText } from 'lucide-react'
 import { useRef } from 'react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 export function RequirementBackground({ background }: { background: string }) {
   const preview = useRef<HTMLDivElement>(null)

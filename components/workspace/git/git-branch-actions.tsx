@@ -1,10 +1,10 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { AlertTriangle, Info } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { GitBranch } from '../../../lib/mygo-git'
-import { Alert, AlertDescription } from '../../ui/alert'
-import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
+import type { GitBranch } from '@/lib/mygo-git'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export type GitBranchAction =
   | { kind: 'pull' }

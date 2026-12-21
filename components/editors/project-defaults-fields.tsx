@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Card } from '../ui/card'
 import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'

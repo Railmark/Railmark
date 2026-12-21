@@ -1,6 +1,6 @@
 'use client'
 
-import { t, appLocale } from '../../../lib/i18n'
+import { t, appLocale } from '@/lib/i18n'
 import { ListBox } from '@heroui/react/list-box'
 import { Check, Compass, Eraser, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -8,15 +8,15 @@ import {
   deriveBusinessLines,
   normalizeDirectionName,
   useBusinessLines,
-} from '../../../lib/business-lines'
+} from '@/lib/business-lines'
 import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import type { Requirement } from '../../../lib/mygo'
-import { cn, readableError } from '../../../lib/utils'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { PickerSearchField } from '../../ui/picker-search-field'
-import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import type { Requirement } from '@/lib/mygo'
+import { cn, readableError } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { PickerSearchField } from '@/components/ui/picker-search-field'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { DirectionBadge, DirectionDot } from './direction-badge'
 
 export function DirectionPicker({

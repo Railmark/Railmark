@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { format, differenceInCalendarDays, parseISO } from 'date-fns'
-import type { Version } from '../../../lib/mygo'
-import type { Command } from '../../../lib/planning/types'
-import { outside } from '../../../lib/planning/workspace'
+import type { Version } from '@/lib/mygo'
+import type { Command } from '@/lib/planning/types'
+import { outside } from '@/lib/planning/workspace'
 
 export type Batch = Extract<Command, { kind: 'batch' }>
 export type Method = Batch['dates']

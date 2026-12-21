@@ -2,15 +2,15 @@ import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ProjectGit } from '../../components/workspace/project/project-git'
-import { isDesktopRuntime } from '../../lib/cloud/runtime'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { resetChecks } from '../../lib/git-checks'
-import { GitOps, type GitCommit, type GitSnapshot } from '../../lib/mygo-git'
-import { useWorkspace } from '../../lib/workspace-store'
+import { ProjectGit } from '@/components/workspace/project/project-git'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { resetChecks } from '@/lib/git-checks'
+import { GitOps, type GitCommit, type GitSnapshot } from '@/lib/mygo-git'
+import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: vi.fn(() => true) }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: vi.fn(() => true) }))
 const project = makeProject(1, 'desktop')
 project.directories.push({ id: 11, projectId: 1, remote: 'origin', path: '/repo/worktree' })
 const link = makeDelivery(1, 'desktop')

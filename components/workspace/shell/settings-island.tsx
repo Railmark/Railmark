@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { ErrorLine } from '../../ui/form-parts'
-import { ScrollArea } from '../../ui/scroll-area'
+import { ErrorLine } from '@/components/ui/form-parts'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import styles from './shell.module.scss'
 
 export function SettingsIsland({ error, children }: { error: string, children: ReactNode }) {

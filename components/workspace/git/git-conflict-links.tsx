@@ -1,10 +1,10 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ArrowUpRight } from 'lucide-react'
-import type { Requirement } from '../../../lib/mygo'
-import type { GitRequest } from '../../../lib/types'
-import { localBranchName } from '../../../lib/workspace-data'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
+import type { Requirement } from '@/lib/mygo'
+import type { GitRequest } from '@/lib/types'
+import { localBranchName } from '@/lib/workspace-data'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
 
 export function GitConflictLinks({ request, onOpen }: { request: GitRequest, onOpen: (requirement: Requirement) => void }) {
   const data = useWorkspace(state => state.data)

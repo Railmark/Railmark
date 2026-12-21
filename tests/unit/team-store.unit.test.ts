@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isTeamAdminRole, useTeamStore } from '../../lib/cloud/team-store'
-import { BOT_ROLE_PRESETS, sanitizeIssuePrefix } from '../../lib/cloud/workflow-templates'
+import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
+import { BOT_ROLE_PRESETS, sanitizeIssuePrefix } from '@/lib/cloud/workflow-templates'
 
 function installMemoryStorage(): void {
   const map = new Map<string, string>()

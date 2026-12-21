@@ -1,9 +1,9 @@
 "use client"
 
-import { t } from "../../lib/i18n"
+import { t } from "@/lib/i18n"
 import * as React from "react"
 import { PanelLeftIcon } from "lucide-react"
-import { cn } from "../../lib/utils"
+import { cn } from "@/lib/utils"
 import { Button } from "./button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./sheet"
 import { useSidebar } from "./sidebar-provider"

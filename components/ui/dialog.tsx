@@ -1,5 +1,5 @@
 'use client'
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Description } from '@heroui/react/description'
 import { Modal } from '@heroui/react/modal'
 import { X } from 'lucide-react'

@@ -5,7 +5,7 @@ import { ListBox } from '@heroui/react/list-box'
 import { Select as HeroSelect } from '@heroui/react/select'
 import { ChevronDown } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 type RootProps = { 'aria-label'?: string, 'aria-labelledby'?: string, className?: string, children: ReactNode, value?: string, defaultValue?: string, disabled?: boolean,
   open?: boolean, onOpenChange?: (open: boolean) => void, onValueChange?: (value: string) => void }

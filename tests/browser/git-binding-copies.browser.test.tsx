@@ -1,16 +1,16 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { CloudLocalBindCard } from '../../components/workspace/project/cloud-local-bind-card'
-import { beginBindingReview, changeBinding, readChoice, resolveCloudLocalBindings } from '../../lib/cloud/local-git-bridge'
-import { startProfile } from '../../lib/cloud/desktop-profile'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { mapCloudProject } from '../../lib/cloud/workspace-mapper'
-import { useWorkspace } from '../../lib/workspace-store'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
+import { CloudLocalBindCard } from '@/components/workspace/project/cloud-local-bind-card'
+import { beginBindingReview, changeBinding, readChoice, resolveCloudLocalBindings } from '@/lib/cloud/local-git-bridge'
+import { startProfile } from '@/lib/cloud/desktop-profile'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { mapCloudProject } from '@/lib/cloud/workspace-mapper'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 const bind = (id: number) => page.getByRole('button', { name: '绑定 /work/copy' + id, exact: true })
 const confirm = page.getByRole('button', { name: '确认使用此目录', exact: true })

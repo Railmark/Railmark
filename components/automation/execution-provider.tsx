@@ -1,5 +1,5 @@
 import { ContentSkeleton } from '../ui/content-skeleton'
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Cloud, Terminal } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'

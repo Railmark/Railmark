@@ -1,6 +1,6 @@
 import { beforeEach } from 'vitest'
-import '../../app/globals.css'
-import '../../styles/workspace.scss'
+import '@/app/globals.css'
+import '@/styles/workspace.scss'
 
 beforeEach(() => {
   window.localStorage.clear()

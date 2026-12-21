@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { isDesktopRuntime } from '../../lib/cloud/runtime'
-import { Automation } from '../../lib/mygo-automation'
-import type { BotRunnerInfo, Capabilities, DirectProviderInput, DirectProviderStatus } from '../../lib/mygo-automation'
-import { readableError } from '../../lib/utils'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { Automation } from '@/lib/mygo-automation'
+import type { BotRunnerInfo, Capabilities, DirectProviderInput, DirectProviderStatus } from '@/lib/mygo-automation'
+import { readableError } from '@/lib/utils'
 
 export const PROVIDERS = { codex: 'Codex', claude: 'Claude Code' } as const
 export type ProviderId = keyof typeof PROVIDERS

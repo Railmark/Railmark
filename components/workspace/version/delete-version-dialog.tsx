@@ -1,11 +1,11 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useRef, useState } from 'react'
-import type { Version } from '../../../lib/mygo'
-import { readableError } from '../../../lib/utils'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { ErrorLine } from '../../ui/form-parts'
+import type { Version } from '@/lib/mygo'
+import { readableError } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ErrorLine } from '@/components/ui/form-parts'
 import { useVersionLists } from './version-list-state'
 
 export function DeleteVersionDialog({ version, onClose, restoreFocus }: {

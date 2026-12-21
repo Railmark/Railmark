@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useTeamStore as team } from '../../lib/cloud/team-store'
-import { useWorkspace as ws } from '../../lib/workspace-store'
-import { Desk, type Requirement, type Workspace } from '../../lib/mygo'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import { Tracker } from '../../lib/mygo-tracker'
-import { changeBinding, resolveCloudLocalBindings, readChoice } from '../../lib/cloud/local-git-bridge'
-import { mapCloudDelivery, mapCloudProject } from '../../lib/cloud/workspace-mapper'
-import { checkRelease, needsReleaseConfirm } from '../../lib/release-check'
-import { applyGit, reviewGit } from '../../lib/git-operations'
-import { beginGitCheck, publishGitChecks, useGitChecks } from '../../lib/git-checks'
+import { useTeamStore as team } from '@/lib/cloud/team-store'
+import { useWorkspace as ws } from '@/lib/workspace-store'
+import { Desk, type Requirement, type Workspace } from '@/lib/mygo'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import { Tracker } from '@/lib/mygo-tracker'
+import { changeBinding, resolveCloudLocalBindings, readChoice } from '@/lib/cloud/local-git-bridge'
+import { mapCloudDelivery, mapCloudProject } from '@/lib/cloud/workspace-mapper'
+import { checkRelease, needsReleaseConfirm } from '@/lib/release-check'
+import { applyGit, reviewGit } from '@/lib/git-operations'
+import { beginGitCheck, publishGitChecks, useGitChecks } from '@/lib/git-checks'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const remote = 'https://git.example.org/Org/app'
 const entries = [1, 2].map((id) => ({
   directory: { id, projectId: 11, path: '/sample/' + id, remote },

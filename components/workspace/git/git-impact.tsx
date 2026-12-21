@@ -1,6 +1,6 @@
-import { t } from '../../../lib/i18n'
-import { useWorkspace } from '../../../lib/workspace-store'
-import type { GitRequest } from '../../../lib/types'
+import { t } from '@/lib/i18n'
+import { useWorkspace } from '@/lib/workspace-store'
+import type { GitRequest } from '@/lib/types'
 
 export function GitImpact({ request, branch }: { request: GitRequest; branch: string }) {
   const data = useWorkspace((s) => s.data)

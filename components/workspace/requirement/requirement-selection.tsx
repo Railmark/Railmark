@@ -1,6 +1,6 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
-import type { Requirement } from '../../../lib/mygo'
+import type { Requirement } from '@/lib/mygo'
 
 export interface Selection {
   ids: ReadonlySet<number>

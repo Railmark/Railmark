@@ -1,4 +1,4 @@
-import type { Comment } from '../../../lib/discussion/types'
+import type { Comment } from '@/lib/discussion/types'
 import styles from './discussion.module.scss'
 
 // Highlight only structured mentions. The saved spelling survives a rename or departure.

@@ -2,17 +2,17 @@ import { it, expect, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { seed, Detail } from './handoff-fixture'
-import { Messages } from '../../components/workspace/discussion/messages'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { useWorkspace } from '../../lib/workspace-store'
-import { useInbox, INBOX_CHANGED } from '../../lib/discussion/inbox'
-import * as client from '../../lib/cloud/supabase-client'
+import { Messages } from '@/components/workspace/discussion/messages'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { useWorkspace } from '@/lib/workspace-store'
+import { useInbox, INBOX_CHANGED } from '@/lib/discussion/inbox'
+import * as client from '@/lib/cloud/supabase-client'
 
 function GuardedDetail() {
   const data = useWorkspace((s) => s.data)
   return data ? <Detail /> : null
 }
-vi.mock('../../lib/cloud/supabase-client', { spy: true })
+vi.mock('@/lib/cloud/supabase-client', { spy: true })
 it('C3 重连补齐，定位后仅标一条，撤权时清理', async () => {
   const { id } = await seed()
   const data = useWorkspace.getState().data

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { normalizeReasoningEffortForModel } from '../../../lib/cloud/bot-model-options'
-import { normalizeBotConfig } from '../../../lib/cloud/bot-skills-catalog'
-import { BOT_BLUEPRINTS, type BotBlueprint } from '../../../lib/cloud/bot-templates'
-import type { BotConfig, BotCustomSkill, BotEngine, BotReasoningEffort, BotRole, BotTriggerMode, TeamActor } from '../../../lib/cloud/types'
-import { BOT_ROLE_PRESETS } from '../../../lib/cloud/workflow-templates'
-import type { BotDraft } from '../../../lib/mygo-automation'
+import { normalizeReasoningEffortForModel } from '@/lib/cloud/bot-model-options'
+import { normalizeBotConfig } from '@/lib/cloud/bot-skills-catalog'
+import { BOT_BLUEPRINTS, type BotBlueprint } from '@/lib/cloud/bot-templates'
+import type { BotConfig, BotCustomSkill, BotEngine, BotReasoningEffort, BotRole, BotTriggerMode, TeamActor } from '@/lib/cloud/types'
+import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
+import type { BotDraft } from '@/lib/mygo-automation'
 
 export interface BotFormState {
   name: string

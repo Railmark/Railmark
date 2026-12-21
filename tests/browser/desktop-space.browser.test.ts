@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { createLocalTeam, selectLocalTeam } from '../../lib/cloud/local-team-store'
+import { createLocalTeam, selectLocalTeam } from '@/lib/cloud/local-team-store'
 
 vi.mock('mygo-runtime', () => ({ isMyGo: () => true }))
 

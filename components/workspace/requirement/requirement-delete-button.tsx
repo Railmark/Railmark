@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { Requirement } from '../../../lib/mygo'
+import type { Requirement } from '@/lib/mygo'
 import { ProjectIconAction } from '../shared/project-icon-action'
 import { DeleteRequirementDialog } from './delete-requirement-dialog'
 

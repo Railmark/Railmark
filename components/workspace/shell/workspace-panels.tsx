@@ -1,11 +1,11 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import type { Requirement } from '../../../lib/mygo'
-import type { GitRequest } from '../../../lib/types'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
+import type { Requirement } from '@/lib/mygo'
+import type { GitRequest } from '@/lib/types'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { GitPanelContent } from '../git/git-panel-content'
 import styles from './shell.module.scss'
 

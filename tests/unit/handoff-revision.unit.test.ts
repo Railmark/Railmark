@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
 
 it('invalidates signed answers on changed acceptance while preserving exactly who answered which revision', async () => {
   const teamId = 71

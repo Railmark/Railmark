@@ -3,7 +3,7 @@
 import { SearchField } from '@heroui/react/search-field'
 import { Search, X } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export function PickerSearchField({ label, disabled, bare, className, ...props }: ComponentProps<typeof SearchField.Input> & {
   label: string

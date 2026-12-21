@@ -1,8 +1,8 @@
 import { ContentSkeleton } from '../ui/content-skeleton'
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { FolderGit2, GitBranch, Globe } from 'lucide-react'
-import type { ProjectImportPreview } from '../../lib/mygo-tracker'
+import type { ProjectImportPreview } from '@/lib/mygo-tracker'
 import { Card } from '../ui/card'
 import { ErrorLine } from '../ui/form-parts'
 

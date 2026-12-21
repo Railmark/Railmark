@@ -2,12 +2,12 @@ import { expect, it, vi, beforeEach } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
 import { seed, submitQuestions } from './handoff-fixture'
-import { useWorkspace } from '../../lib/workspace-store'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
-import { loadLocalTeamSnapshot } from '../../lib/cloud/local-team-store'
+import { useWorkspace } from '@/lib/workspace-store'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { loadLocalTeamSnapshot } from '@/lib/cloud/local-team-store'
 
-vi.mock(import('../../lib/cloud/team-repository'), async (original) => ({
+vi.mock(import('@/lib/cloud/team-repository'), async (original) => ({
   ...(await original()),
   createCloudTeam: vi.fn(async () => {
     throw new Error('unexpected cloud write')

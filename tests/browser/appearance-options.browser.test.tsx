@@ -1,11 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ThemeSync } from '../../components/ui/theme-sync'
-import { AppearanceSettingsPanel } from '../../components/workspace/shell/appearance-settings-panel'
-import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, LAYOUT_KEY, SIDEBAR_LAYOUTS } from '../../lib/appearance-catalog'
-import { useSidebarLayout } from '../../lib/appearance-options'
-import { applyThemeToDocument, readThemePreference } from '../../lib/themes'
+import { ThemeSync } from '@/components/ui/theme-sync'
+import { AppearanceSettingsPanel } from '@/components/workspace/shell/appearance-settings-panel'
+import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, LAYOUT_KEY, SIDEBAR_LAYOUTS } from '@/lib/appearance-catalog'
+import { useSidebarLayout } from '@/lib/appearance-options'
+import { applyThemeToDocument, readThemePreference } from '@/lib/themes'
 
 const root = document.documentElement
 const radio = (name: string) => page.getByRole('radio', { name, exact: true })

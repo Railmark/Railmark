@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useWorkspace } from '../../lib/workspace-store'
+import { useWorkspace } from '@/lib/workspace-store'
 
 describe('useWorkspace team sub-view navigation', () => {
   beforeEach(() => {
@@ -40,8 +40,8 @@ describe('useWorkspace team sub-view navigation', () => {
 })
 
 import { vi } from 'vitest'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useTeamStore } from '../../lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useTeamStore } from '@/lib/cloud/team-store'
 
 it('late reads and queued writes from A never replace the error in B', async () => {
   const a = Promise.withResolvers<Awaited<ReturnType<typeof WorkspaceAdapter.loadWorkspace>>>()

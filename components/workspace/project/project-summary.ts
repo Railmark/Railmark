@@ -1,6 +1,6 @@
-import { t } from '../../../lib/i18n'
-import type { Project, Requirement, Version } from '../../../lib/mygo'
-import { matchesQuery } from '../../../lib/workspace-data'
+import { t } from '@/lib/i18n'
+import type { Project, Requirement, Version } from '@/lib/mygo'
+import { matchesQuery } from '@/lib/workspace-data'
 
 const groupNames: Record<string, string> = { frontend: t('前端'), backend: t('后端'), docs: t('文档') }
 export const projectGroup = (value: string) => groupNames[value] ?? (value || t('未分组'))

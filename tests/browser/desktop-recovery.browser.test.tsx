@@ -1,12 +1,12 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Desk } from '../../lib/mygo'
-import { DesktopProfiles } from '../../components/workspace/shell/desktop-profiles'
-import { initialLocalTeam, loadLocalTeamSnapshot } from '../../lib/cloud/local-team-store'
-import { profileKey } from '../../lib/cloud/desktop-profile'
+import { Desk } from '@/lib/mygo'
+import { DesktopProfiles } from '@/components/workspace/shell/desktop-profiles'
+import { initialLocalTeam, loadLocalTeamSnapshot } from '@/lib/cloud/local-team-store'
+import { profileKey } from '@/lib/cloud/desktop-profile'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 it('asks before opening an unrecognized profile and never falls back to reused browser numbers', async () => {
   localStorage.setItem('railmark.teams.v1', '{broken')
   const snap = initialLocalTeam()

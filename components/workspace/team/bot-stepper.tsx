@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Check } from 'lucide-react'
 import { Fragment } from 'react'
 import styles from './bot-stepper.module.scss'

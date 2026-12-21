@@ -1,5 +1,5 @@
-import type { Delivery, DirectoryPreview, ProjectLink } from '../../lib/mygo'
-import type { Group } from '../../lib/types'
+import type { Delivery, DirectoryPreview, ProjectLink } from '@/lib/mygo'
+import type { Group } from '@/lib/types'
 
 export function linkKey(target: { directoryId: number, projectId: number, path: string }): string {
   if (target.directoryId > 0) return `directory:${target.directoryId}`

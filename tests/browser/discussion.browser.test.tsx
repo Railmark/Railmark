@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Detail, seed } from './handoff-fixture'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const body = () => page.getByLabelText('评论内容', { exact: true })

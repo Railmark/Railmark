@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Compass } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import {
@@ -11,8 +11,8 @@ import {
   useBusinessLines,
   type BusinessLineTone,
   type BusinessLineToneId,
-} from '../../../lib/business-lines'
-import { cn } from '../../../lib/utils'
+} from '@/lib/business-lines'
+import { cn } from '@/lib/utils'
 
 function useDirectionTone(direction: string, toneOverride?: BusinessLineToneId): BusinessLineTone {
   const catalogTone = useBusinessLines(state => {

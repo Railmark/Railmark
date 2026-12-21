@@ -1,10 +1,10 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import type { EventInput } from '@fullcalendar/react'
 import { Flag } from 'lucide-react'
-import type { Requirement } from '../../../lib/mygo'
-import { Button } from '../../ui/button'
+import type { Requirement } from '@/lib/mygo'
+import { Button } from '@/components/ui/button'
 import { StateGlyph } from '../shared/status'
 import { RequirementListDate } from './requirement-list-date'
 

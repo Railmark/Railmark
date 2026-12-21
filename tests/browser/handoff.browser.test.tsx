@@ -2,9 +2,9 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 
 beforeEach(async () => {
   await page.viewport(1280, 900)

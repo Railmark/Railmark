@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
-import { Desk } from '../../../lib/mygo'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { Desk } from '@/lib/mygo'
 import {
   type ThemeDefinition,
   type ThemePreference,
@@ -18,11 +18,11 @@ import {
   readStoredThemePair,
   readThemePreference,
   saveThemePreference,
-} from '../../../lib/themes'
-import { readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Separator } from '../../ui/separator'
-import { Tooltip, TooltipContent } from '../../ui/tooltip'
+} from '@/lib/themes'
+import { readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent } from '@/components/ui/tooltip'
 
 function ThemeSwatch({ swatches }: { swatches: ThemeSwatches }) {
   return (

@@ -3,7 +3,7 @@ import { Description } from '@heroui/react/description'
 import { Fieldset } from '@heroui/react/fieldset'
 import { Label } from '@heroui/react/label'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export const FieldSet = Fieldset
 export const FieldGroup = Fieldset.Group

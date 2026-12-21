@@ -1,4 +1,4 @@
-import type { GitCommit } from '../../../lib/mygo-git'
+import type { GitCommit } from '@/lib/mygo-git'
 
 export interface GraphRow {
   commit: GitCommit

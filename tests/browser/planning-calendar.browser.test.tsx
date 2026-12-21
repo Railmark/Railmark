@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { RequirementCalendar } from '../../components/workspace/requirement/requirement-calendar'
-import { useWorkspace } from '../../lib/workspace-store'
-import type { Requirement, Version } from '../../lib/mygo'
+import { RequirementCalendar } from '@/components/workspace/requirement/requirement-calendar'
+import { useWorkspace } from '@/lib/workspace-store'
+import type { Requirement, Version } from '@/lib/mygo'
 
 const version: Version = {
   id: 2, name: 'V1', startDate: '2026-12-01', releaseDate: '2026-12-25',

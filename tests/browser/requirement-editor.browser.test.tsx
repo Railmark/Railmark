@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { RequirementEditor } from '../../components/editors/requirement-editor'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
+import { RequirementEditor } from '@/components/editors/requirement-editor'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 
 beforeEach(async () => {
   await useTeamStore.getState().bootstrap()

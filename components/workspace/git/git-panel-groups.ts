@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
-import type { GitBranch, GitHistory, GitSnapshot } from '../../../lib/mygo-git'
+import { t } from '@/lib/i18n'
+import type { GitBranch, GitHistory, GitSnapshot } from '@/lib/mygo-git'
 import type { GitCommitGroup } from './git-commits'
 
-import { mergeBaseName as stripBranchPrefix } from '../../../lib/git-push'
+import { mergeBaseName as stripBranchPrefix } from '@/lib/git-push'
 
 export function resolveMergeTarget(snapshot?: GitSnapshot, deliveryBase = '', projectBase = ''): GitBranch | undefined {
   if (!snapshot) return undefined

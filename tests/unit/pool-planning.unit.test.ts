@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resolveDate, timeScale } from '../../components/workspace/pool/planning'
+import { resolveDate, timeScale } from '@/components/workspace/pool/planning'
 import { makeVersion } from '../browser/dashboard-fixture'
 
 const target = makeVersion({ id: 1, name: '跨年支付', startDate: '2026-12-28', releaseDate: '2027-01-05' })

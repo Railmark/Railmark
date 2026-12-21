@@ -1,18 +1,18 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Compass, Pin, Plus } from 'lucide-react'
 import {
   deriveBusinessLines,
   normalizeDirectionName,
   UNASSIGNED_DIRECTION,
   useBusinessLines,
-} from '../../../lib/business-lines'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import type { Requirement } from '../../../lib/mygo'
-import { Button } from '../../ui/button'
-import { SidebarGroupAction, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../../ui/sidebar-items'
-import { useSidebar } from '../../ui/sidebar-provider'
+} from '@/lib/business-lines'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import type { Requirement } from '@/lib/mygo'
+import { Button } from '@/components/ui/button'
+import { SidebarGroupAction, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-items'
+import { useSidebar } from '@/components/ui/sidebar-provider'
 import { DirectionDot } from '../shared/direction-badge'
 import { SidebarSection } from './sidebar-section'
 

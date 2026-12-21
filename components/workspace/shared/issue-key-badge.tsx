@@ -1,4 +1,4 @@
-import { cn } from '../../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export function IssueKeyBadge({ issueKey, className }: { issueKey?: string, className?: string }) {
   if (!issueKey) return null

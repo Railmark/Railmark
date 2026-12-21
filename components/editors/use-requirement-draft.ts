@@ -1,8 +1,8 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useRef, useState } from 'react'
-import { useBusinessLines } from '../../lib/business-lines'
-import type { Delivery, Project, Requirement, SaveRequirementInput } from '../../lib/mygo'
-import { readableError } from '../../lib/utils'
+import { useBusinessLines } from '@/lib/business-lines'
+import type { Delivery, Project, Requirement, SaveRequirementInput } from '@/lib/mygo'
+import { readableError } from '@/lib/utils'
 import { fromDelivery } from './link-draft'
 import type { LinkDraft } from './link-draft'
 

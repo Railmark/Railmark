@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { TeamMembersPage } from '../../components/workspace/team/team-members-panel'
-import { StaffingPanel } from '../../components/workspace/team/staffing-panel'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import type { Version, Workspace } from '../../lib/mygo'
-import type { Assignment, Command } from '../../lib/planning/types'
-import { useWorkspace } from '../../lib/workspace-store'
+import { TeamMembersPage } from '@/components/workspace/team/team-members-panel'
+import { StaffingPanel } from '@/components/workspace/team/staffing-panel'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import type { Version, Workspace } from '@/lib/mygo'
+import type { Assignment, Command } from '@/lib/planning/types'
+import { useWorkspace } from '@/lib/workspace-store'
 
 const versions: Version[] = [1, 2].map(id => ({
   id, name: 'V' + id, state: 'open', health: 'on_track', startDate: '2027-01-01', releaseDate: '2027-01-31',

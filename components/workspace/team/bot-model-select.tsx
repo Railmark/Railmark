@@ -1,22 +1,22 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   BOT_REASONING_META,
   getSupportedReasoningEfforts,
   type BotReasoningChoice,
-} from '../../../lib/cloud/bot-model-options'
-import { BOT_ENGINE_MODELS } from '../../../lib/cloud/bot-templates'
-import type { BotEngine, BotReasoningEffort } from '../../../lib/cloud/types'
-import { cn } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Field as FormField, FieldLabel } from '../../ui/field'
-import { Field } from '../../ui/form-parts'
-import { Input } from '../../ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
-import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
+} from '@/lib/cloud/bot-model-options'
+import { BOT_ENGINE_MODELS } from '@/lib/cloud/bot-templates'
+import type { BotEngine, BotReasoningEffort } from '@/lib/cloud/types'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Field as FormField, FieldLabel } from '@/components/ui/field'
+import { Field } from '@/components/ui/form-parts'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import styles from './team-bots.module.scss'
 
 const CUSTOM_MODEL_KEY = '__custom__'

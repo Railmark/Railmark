@@ -1,17 +1,17 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { resolveCloudLocalBindings } from '../../lib/cloud/local-git-bridge'
-import { mapCloudProject, mapCloudDelivery } from '../../lib/cloud/workspace-mapper'
-import { Desk, type Workspace } from '../../lib/mygo'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import { useWorkspace } from '../../lib/workspace-store'
-import { ProjectDetail } from '../../components/workspace/project/project-detail'
-import { ReleaseCheckDialog } from '../../components/workspace/version/release-check-dialog'
-import { GitPanelContent } from '../../components/workspace/git/git-panel-content'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { resolveCloudLocalBindings } from '@/lib/cloud/local-git-bridge'
+import { mapCloudProject, mapCloudDelivery } from '@/lib/cloud/workspace-mapper'
+import { Desk, type Workspace } from '@/lib/mygo'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import { useWorkspace } from '@/lib/workspace-store'
+import { ProjectDetail } from '@/components/workspace/project/project-detail'
+import { ReleaseCheckDialog } from '@/components/workspace/version/release-check-dialog'
+import { GitPanelContent } from '@/components/workspace/git/git-panel-content'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const remote = 'https://git.example.org:8443/Payments/Web.git'
 const entries = ['main', 'feature/refund'].map((branch, i) => ({
   directory: { id: i + 1, path: ['/work/payments', '/work/refund-review'][i], projectId: 4, remote },

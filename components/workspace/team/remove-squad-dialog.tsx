@@ -1,13 +1,13 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { useEffect, useRef, useState } from 'react'
-import type { TeamActor, TeamSquad } from '../../../lib/cloud/types'
-import { readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { ErrorLine } from '../../ui/form-parts'
+import type { TeamActor, TeamSquad } from '@/lib/cloud/types'
+import { readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ErrorLine } from '@/components/ui/form-parts'
 
 export function RemoveSquadDialog({
   squad,

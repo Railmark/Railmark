@@ -2,7 +2,7 @@
 
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 import styles from './markdown-view.module.scss'
 
 export function MarkdownView({

@@ -1,6 +1,6 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { MarkerType, type Viewport } from '@xyflow/react'
-import type { WorkflowEdge, WorkflowNode } from '../../../lib/cloud/types'
+import type { WorkflowEdge, WorkflowNode } from '@/lib/cloud/types'
 
 const HORIZONTAL_STEP = 286
 const MIN_HORIZONTAL_GAP = 268

@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { ThemeSync } from '../../components/ui/theme-sync'
+import { ThemeSync } from '@/components/ui/theme-sync'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
-vi.mock('../../lib/mygo', () => ({ Desk: { appearance: async () => 'system' } }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/mygo', () => ({ Desk: { appearance: async () => 'system' } }))
 
 it('paints a hidden native workspace even when WKWebView suspends the animation timeline at zero', async () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')

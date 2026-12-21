@@ -1,7 +1,7 @@
 'use client'
 import { Surface } from '@heroui/react/surface'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 import * as Slot from '@radix-ui/react-slot'
 
 export function ItemGroup({ className, ...props }: ComponentProps<'div'>) {

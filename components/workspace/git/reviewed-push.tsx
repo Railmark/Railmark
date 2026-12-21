@@ -1,14 +1,14 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { generation } from '../../../lib/cloud/scope'
-import { applyGit, type Review } from '../../../lib/git-operations'
-import { GitOps, type PushPreview } from '../../../lib/mygo-git'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogBody, DialogFooter } from '../../ui/dialog'
+import { generation } from '@/lib/cloud/scope'
+import { applyGit, type Review } from '@/lib/git-operations'
+import { GitOps, type PushPreview } from '@/lib/mygo-git'
+import { isLocalGitAvailable } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
+import { readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogBody, DialogFooter } from '@/components/ui/dialog'
 
 export function ReviewedPush({
   review,

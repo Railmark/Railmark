@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Handoff, Question } from '../../../lib/planning/types'
+import type { Handoff, Question } from '@/lib/planning/types'
 
 interface AnswerEdit {
   before: string

@@ -1,5 +1,5 @@
-import { cn } from '../../../lib/utils'
-import { ResizableHandle } from '../../ui/resizable'
+import { cn } from '@/lib/utils'
+import { ResizableHandle } from '@/components/ui/resizable'
 
 export function GitColumnHandle({ label, className }: { label: string, className?: string }) {
   return (

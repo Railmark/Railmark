@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest'
-import {buildCompareUrl} from '../../lib/git-remote-links'
+import {buildCompareUrl} from '@/lib/git-remote-links'
 
 it('D normalizes one base reference while preserving literal branch components',()=>{
   for(const base of ['main','origin/main','refs/heads/main','refs/remotes/origin/main']){

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { scripts } from '../../package.json'
+import { scripts } from '@/package.json'
 
 it('requires the independent Git audit in normal CI and before packaging', () => {
   for (const command of [scripts.ci, scripts['package:windows']]) {

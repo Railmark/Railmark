@@ -9,7 +9,7 @@ import {
   readThemePreference,
   resolveActiveTheme,
   saveThemePreference,
-} from '../../lib/themes'
+} from '@/lib/themes'
 
 function installDom(prefersDark: boolean): {
   storage: Map<string, string>

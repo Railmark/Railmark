@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
-import { usePlatform } from '../../../lib/platform'
+import { t } from '@/lib/i18n'
+import { usePlatform } from '@/lib/platform'
 import { FolderGit2, FolderOpen, GitBranch, Maximize2, Minimize2, RefreshCw, X } from 'lucide-react'
 import type { Ref } from 'react'
-import { cn } from '../../../lib/utils'
+import { cn } from '@/lib/utils'
 import { ProjectIconAction } from '../shared/project-icon-action'
 
 export function GitPanelFooter({ heading, name, path, status, loading, busy, maximized, onMaximize, onProject, onRefresh, onDirectory, onClose }: {

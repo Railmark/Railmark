@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
-import type { Project, Requirement, Version } from '../../../lib/mygo'
-import { isVersionSortMode, versionsInState } from '../../../lib/version-order'
-import { topLevelRequirements } from '../../../lib/workspace-data'
+import { t } from '@/lib/i18n'
+import type { Project, Requirement, Version } from '@/lib/mygo'
+import { isVersionSortMode, versionsInState } from '@/lib/version-order'
+import { topLevelRequirements } from '@/lib/workspace-data'
 import { dateLabel, summarize } from '../dashboard/dashboard-data'
 
 export function matrixSchedule(version: Version) {

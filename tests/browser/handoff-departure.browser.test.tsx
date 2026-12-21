@@ -2,12 +2,12 @@ import { beforeEach, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { seed, Detail, submitQuestions } from './handoff-fixture'
-import { useTeamStore as team } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
-import { useWorkspace as ws } from '../../lib/workspace-store'
-import { handoffTasks } from '../../lib/planning/handoff-tasks'
-import { departurePreview } from '../../components/workspace/team/departure-preview'
-import type { Command } from '../../lib/planning/types'
+import { useTeamStore as team } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { useWorkspace as ws } from '@/lib/workspace-store'
+import { handoffTasks } from '@/lib/planning/handoff-tasks'
+import { departurePreview } from '@/components/workspace/team/departure-preview'
+import type { Command } from '@/lib/planning/types'
 
 const data = () => ws.getState().data!
 const plan = (c: Command) => ws.getState().plan(c, data().planning!.revision)

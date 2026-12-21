@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Button } from '../../ui/button'
-import { SidebarGroup, SidebarGroupActions, SidebarGroupContent } from '../../ui/sidebar-items'
+import { Button } from '@/components/ui/button'
+import { SidebarGroup, SidebarGroupActions, SidebarGroupContent } from '@/components/ui/sidebar-items'
 import styles from './sidebar.module.scss'
 
 export function SidebarSection({ label, active, actions, children, collapsed = false }: {

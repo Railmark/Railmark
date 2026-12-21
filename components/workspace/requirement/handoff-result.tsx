@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ChevronDown, CircleCheck } from 'lucide-react'
 import { useId, useState } from 'react'
-import type { Handoff, Question } from '../../../lib/planning/types'
-import { displayDate } from '../../../lib/workspace-data'
+import type { Handoff, Question } from '@/lib/planning/types'
+import { displayDate } from '@/lib/workspace-data'
 import { Sources } from '../discussion/sources'
-import { Button } from '../../ui/button'
+import { Button } from '@/components/ui/button'
 import { HandoffDiff, QuestionDiff } from './handoff-diff'
 
 export function InvalidAnswer({ item, archived = false }: { item: Question, archived?: boolean }) {

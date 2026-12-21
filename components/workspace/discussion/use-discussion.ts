@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
-import { DISCUSSION_CHANGED, goToSource, refreshInbox, useInbox } from '../../../lib/discussion/inbox'
-import { WorkspaceAdapter as api } from '../../../lib/workspace-adapter'
-import { readableError } from '../../../lib/utils'
-import { commentKey, type Comment, type Message } from '../../../lib/discussion/types'
+import { DISCUSSION_CHANGED, goToSource, refreshInbox, useInbox } from '@/lib/discussion/inbox'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { readableError } from '@/lib/utils'
+import { commentKey, type Comment, type Message } from '@/lib/discussion/types'
 
 export function locate(id = 'discussion') {
   const el = document.getElementById(id)

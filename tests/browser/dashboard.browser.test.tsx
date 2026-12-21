@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Dashboard } from '../../components/workspace/dashboard/dashboard'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import type { Workspace } from '../../lib/mygo'
+import { Dashboard } from '@/components/workspace/dashboard/dashboard'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import type { Workspace } from '@/lib/mygo'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
 describe('Dashboard Business -> Version Workbench (browser)', () => {

@@ -1,7 +1,7 @@
 'use client'
 
-import { ContentSkeleton } from '../../ui/content-skeleton'
-import { t } from '../../../lib/i18n'
+import { ContentSkeleton } from '@/components/ui/content-skeleton'
+import { t } from '@/lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Check, ChevronDown, ChevronUp, Download, ExternalLink, Globe, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,15 +12,15 @@ import {
   isSkillsRegistryAvailable,
   searchSkillsRegistryClient,
   toMountedRegistrySkill,
-} from '../../../lib/bot-skills-client'
-import { Desk } from '../../../lib/mygo'
-import type { BotCustomSkill } from '../../../lib/cloud/types'
-import type { RegistrySkillDetail, RegistrySkillItem } from '../../../lib/mygo-automation'
-import { cn, readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group'
-import { MarkdownView } from '../../ui/markdown-view'
-import { Spinner } from '../../ui/spinner'
+} from '@/lib/bot-skills-client'
+import { Desk } from '@/lib/mygo'
+import type { BotCustomSkill } from '@/lib/cloud/types'
+import type { RegistrySkillDetail, RegistrySkillItem } from '@/lib/mygo-automation'
+import { cn, readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { MarkdownView } from '@/components/ui/markdown-view'
+import { Spinner } from '@/components/ui/spinner'
 import styles from './team-bots.module.scss'
 
 const QUICK_TOPICS = ['react', 'ui', 'next', 'tailwind', 'tdd', 'swift'] as const

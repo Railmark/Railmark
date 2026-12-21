@@ -3,7 +3,7 @@
 import { t } from '../../../lib/i18n'
 import { Skeleton } from '@heroui/react/skeleton'
 import { useLayoutEffect, useSyncExternalStore, useRef, useState, type ReactNode } from 'react'
-import type { View } from '../../../lib/types'
+import type { View } from '@/lib/types'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import type { BoardView } from './dashboard-data'
 import styles from './dashboard-loading.module.scss'

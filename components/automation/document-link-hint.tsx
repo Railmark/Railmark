@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { RotateCw, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../ui/button'

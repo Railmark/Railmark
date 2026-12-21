@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matrixSchedule, projectMatrixData, selectedCell } from '../../components/workspace/project/project-matrix-data'
+import { matrixSchedule, projectMatrixData, selectedCell } from '@/components/workspace/project/project-matrix-data'
 import { makeDelivery, makeProject, makeReq, makeVersion } from '../browser/dashboard-fixture'
 
 const api = makeProject(1, 'api')

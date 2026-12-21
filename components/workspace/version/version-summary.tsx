@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { AlertTriangle } from 'lucide-react'
-import { Progress } from '../../ui/progress'
-import { Toggle } from '../../ui/toggle'
+import { Progress } from '@/components/ui/progress'
+import { Toggle } from '@/components/ui/toggle'
 
 interface VersionSummaryProps {
   total: number

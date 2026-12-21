@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { sharedRemote, displayRemote, normalizeGitRemote } from '../../lib/cloud/git-remote'
-import { buildDirectoryIndex, choiceFor, resolveProject } from '../../lib/cloud/git-resolution'
+import { sharedRemote, displayRemote, normalizeGitRemote } from '@/lib/cloud/git-remote'
+import { buildDirectoryIndex, choiceFor, resolveProject } from '@/lib/cloud/git-resolution'
 
 it('keeps the root slash in storage, display, matching and reviewed manual choices', () => {
   const root = 'git@forge.example:/Srv/项目.git'

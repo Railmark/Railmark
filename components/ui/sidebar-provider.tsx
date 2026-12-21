@@ -1,9 +1,9 @@
 "use client"
 
-import { primaryKey } from '../../lib/platform'
+import { primaryKey } from '@/lib/platform'
 import * as React from "react"
-import { cn } from "../../lib/utils"
-import { useIsMobile } from "../../lib/use-mobile"
+import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/lib/use-mobile"
 import { TooltipProvider } from "./tooltip"
 
 const SIDEBAR_WIDTH = "15.5rem"

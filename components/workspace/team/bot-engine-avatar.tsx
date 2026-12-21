@@ -3,8 +3,8 @@
 import { Avatar } from '@heroui/react/avatar'
 import { Bot, Terminal } from 'lucide-react'
 import type { ComponentType } from 'react'
-import type { BotEngine } from '../../../lib/cloud/types'
-import { cn } from '../../../lib/utils'
+import type { BotEngine } from '@/lib/cloud/types'
+import { cn } from '@/lib/utils'
 import {
   AntigravityGlyph,
   ClaudeGlyph,

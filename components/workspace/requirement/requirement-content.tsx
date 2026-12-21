@@ -1,11 +1,11 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ExternalLink, FileText } from 'lucide-react'
 import { useState } from 'react'
-import { openExternalUrl } from '../../../lib/cloud/runtime'
-import type { Requirement } from '../../../lib/mygo'
-import { readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { ErrorLine } from '../../ui/form-parts'
+import { openExternalUrl } from '@/lib/cloud/runtime'
+import type { Requirement } from '@/lib/mygo'
+import { readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { ErrorLine } from '@/components/ui/form-parts'
 import { EmptyPanel } from '../shared/empty-panel'
 
 export function RequirementContent({ requirement, onEdit }: { requirement: Requirement, onEdit?: () => void }) {

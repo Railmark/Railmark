@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
-import type { GitCommitFiles } from '../../../lib/mygo-git'
-import { cn } from '../../../lib/utils'
+import { t } from '@/lib/i18n'
+import type { GitCommitFiles } from '@/lib/mygo-git'
+import { cn } from '@/lib/utils'
 import { Chip } from '@heroui/react/chip'
-import { Button } from '../../ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { GitScrollArea } from './git-scroll-area'
 
 type ChangedFile = GitCommitFiles['files'][number]

@@ -1,13 +1,13 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
-import { generation } from '../../../lib/cloud/scope'
+import { t } from '@/lib/i18n'
+import { generation } from '@/lib/cloud/scope'
 import { FollowCitation } from '../discussion/sources'
 import { PanelLeft, PanelRight } from 'lucide-react'
-import { Button } from '../../ui/button'
+import { Button } from '@/components/ui/button'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { Requirement } from '../../../lib/mygo'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../../ui/sheet'
+import type { Requirement } from '@/lib/mygo'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DetailNavigation, RequirementQueue, type useDetailQueue } from './requirement-queue'
 import styles from './requirement-detail.module.scss'
 

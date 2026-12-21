@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { VersionView } from '../../components/workspace/version/version-view'
-import { useVersionLists } from '../../components/workspace/version/version-list-state'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { VersionView } from '@/components/workspace/version/version-view'
+import { useVersionLists } from '@/components/workspace/version/version-list-state'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 
 function VersionPage() {
   const data = useWorkspace(s => s.data)!

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { useWorkspace } from '../../lib/workspace-store'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
-import { readWebSnapshot, writeWebSnapshot } from '../../lib/cloud/web-workspace-store'
-import { handoffSnapshot, encodeHandoffSource } from '../../lib/planning/handoff'
+import { useWorkspace } from '@/lib/workspace-store'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { readWebSnapshot, writeWebSnapshot } from '@/lib/cloud/web-workspace-store'
+import { handoffSnapshot, encodeHandoffSource } from '@/lib/planning/handoff'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })

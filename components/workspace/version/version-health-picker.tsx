@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
-import { VERSION_HEALTHS } from '../../../lib/constants'
-import type { Version } from '../../../lib/mygo'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
+import { VERSION_HEALTHS } from '@/lib/constants'
+import type { Version } from '@/lib/mygo'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
 import { useAsyncAction } from '../shared/use-async-action'
 
 const healthColors: Record<string, 'success' | 'warning' | 'danger'> = {

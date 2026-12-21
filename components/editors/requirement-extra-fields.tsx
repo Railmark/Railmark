@@ -1,11 +1,11 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Disclosure } from '@heroui/react/disclosure'
 import { FieldError } from '@heroui/react/field-error'
 import { Input } from '@heroui/react/input'
 import { Label } from '@heroui/react/label'
 import { TextArea } from '@heroui/react/textarea'
 import { TextField } from '@heroui/react/textfield'
-import type { SaveRequirementInput } from '../../lib/mygo'
+import type { SaveRequirementInput } from '@/lib/mygo'
 import { Button } from '../ui/button'
 import { FieldGroup } from '../ui/field'
 

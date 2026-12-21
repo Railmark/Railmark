@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { ChevronRight, FolderGit2, Terminal } from 'lucide-react'
-import type { Project } from '../../../lib/mygo'
+import type { Project } from '@/lib/mygo'
 import styles from './project-library.module.scss'
 
 export function ProjectRow({ project, count, current }: { project: Project, count: number, current: boolean }) {

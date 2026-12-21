@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { compareBranch, plannedTarget } from '../../lib/git-push'
-import { buildCompareUrl } from '../../lib/git-remote-links'
+import { compareBranch, plannedTarget } from '@/lib/git-push'
+import { buildCompareUrl } from '@/lib/git-remote-links'
 
 it('G1 shows a comparison for the published name, not the local branch or unresolved legacy intent', () => {
   const remote = 'git@github.com:org/app.git'

@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ProjectMatrix } from '../../components/workspace/project/project-matrix'
-import { resetChecks } from '../../lib/git-checks'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
+import { ProjectMatrix } from '@/components/workspace/project/project-matrix'
+import { resetChecks } from '@/lib/git-checks'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 const api = makeProject(1, 'api')
 api.directories.push({ ...api.directories[0], id: 11, path: '/repo/backup' })

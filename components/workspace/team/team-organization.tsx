@@ -1,8 +1,8 @@
 'use client'
 
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { t } from '../../../lib/i18n'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { t } from '@/lib/i18n'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import board from '../dashboard/dashboard.module.scss'
 import { TeamMembersPage } from './team-members-panel'
 import { TeamSquadsPage } from './team-squads-panel'

@@ -1,11 +1,11 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useState } from 'react'
-import { BUSINESS_LINE_TONES, hashDirectionTone, normalizeDirectionName, type BusinessLineToneId } from '../../../lib/business-lines'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { Button } from '../../ui/button'
-import { ErrorLine } from '../../ui/form-parts'
+import { BUSINESS_LINE_TONES, hashDirectionTone, normalizeDirectionName, type BusinessLineToneId } from '@/lib/business-lines'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { Button } from '@/components/ui/button'
+import { ErrorLine } from '@/components/ui/form-parts'
 
 interface Preview {
   name: string

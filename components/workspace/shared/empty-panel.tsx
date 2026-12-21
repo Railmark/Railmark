@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../../lib/utils'
-import { Card } from '../../ui/card'
+import { cn } from '@/lib/utils'
+import { Card } from '@/components/ui/card'
 import styles from './empty-panel.module.scss'
 
 export function EmptyPanel({

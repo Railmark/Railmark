@@ -2,12 +2,12 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { seed, Detail, submitQuestions } from './handoff-fixture'
-import { useTeamStore as team } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
-import { useWorkspace as ws } from '../../lib/workspace-store'
-import { handoffTasks } from '../../lib/planning/handoff-tasks'
-import { VersionEditor } from '../../components/editors/version-editor'
-import { departurePreview } from '../../components/workspace/team/departure-preview'
+import { useTeamStore as team } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { useWorkspace as ws } from '@/lib/workspace-store'
+import { handoffTasks } from '@/lib/planning/handoff-tasks'
+import { VersionEditor } from '@/components/editors/version-editor'
+import { departurePreview } from '@/components/workspace/team/departure-preview'
 const data = () => ws.getState().data!
 const plan = (cmd: Parameters<ReturnType<typeof ws.getState>['plan']>[0]) =>
   ws.getState().plan(cmd, data().planning!.revision)
@@ -121,7 +121,7 @@ it('对照：签署后冻结，两位参与人分次离队无接替，人工转�
   expect(handoffTasks(data())[0].ownerId).toBe(replacementId)
   expect(data().planning!.handoffs.at(-1)?.questions).toEqual(before?.questions)
 })
-import { ScopePanel } from '../../components/workspace/direction/scope-panel'
+import { ScopePanel } from '@/components/workspace/direction/scope-panel'
 it('K3 侧栏重开后，可从范围页手工选回有效负责人，不重写产品签名', async () => {
   const { vid, replacementId, before } = await arrange(true)
   await ws.getState().reorderVersions([{ id: vid, state: 'open' }], data().planning!.revision)

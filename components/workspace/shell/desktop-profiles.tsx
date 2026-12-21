@@ -2,13 +2,13 @@
 
 import { t, appLocale } from '../../../lib/i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Desk } from '../../../lib/mygo'
-import { profileKey, legacyRosterKey, profileHint, startProfile, type ProfileList } from '../../../lib/cloud/desktop-profile'
-import { initialLocalTeam } from '../../../lib/cloud/local-team-store'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
-import { readableError } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Card } from '../../ui/card'
+import { Desk } from '@/lib/mygo'
+import { profileKey, legacyRosterKey, profileHint, startProfile, type ProfileList } from '@/lib/cloud/desktop-profile'
+import { initialLocalTeam } from '@/lib/cloud/local-team-store'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { readableError } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { DashboardStartup } from '../dashboard/dashboard-loading'
 
 export function DesktopProfiles({ children }: { children: ReactNode }) {

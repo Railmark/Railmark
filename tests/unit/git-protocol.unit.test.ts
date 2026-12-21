@@ -1,11 +1,11 @@
 import { it, expect, vi } from 'vitest'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
-import { gitBindingKey, sharedRemote } from '../../lib/cloud/git-remote'
-import { resolveCloudLocalBindings, saveChoice } from '../../lib/cloud/local-git-bridge'
-import { choiceFor } from '../../lib/cloud/git-resolution'
-import { useTeamStore } from '../../lib/cloud/team-store'
-vi.mock('../../lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+import { gitBindingKey, sharedRemote } from '@/lib/cloud/git-remote'
+import { resolveCloudLocalBindings, saveChoice } from '@/lib/cloud/local-git-bridge'
+import { choiceFor } from '@/lib/cloud/git-resolution'
+import { useTeamStore } from '@/lib/cloud/team-store'
+vi.mock('@/lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
 
 const host='gitlab.example'
 const uri='https://'+host+'/team/项目.git'

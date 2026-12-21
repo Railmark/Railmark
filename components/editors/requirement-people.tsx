@@ -1,9 +1,9 @@
 'use client'
 
-import { t } from '../../lib/i18n'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { activeRound } from '../../lib/planning/handoff'
-import { useWorkspace } from '../../lib/workspace-store'
+import { t } from '@/lib/i18n'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { activeRound } from '@/lib/planning/handoff'
+import { useWorkspace } from '@/lib/workspace-store'
 import { Field } from '../ui/form-parts'
 import { Input } from '../ui/input'
 import { OptionSelect } from '../ui/option-select'

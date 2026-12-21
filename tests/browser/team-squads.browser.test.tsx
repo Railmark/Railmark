@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { TeamSquadsPage } from '../../components/workspace/team/team-squads-panel'
-import { useTeamStore } from '../../lib/cloud/team-store'
+import { TeamSquadsPage } from '@/components/workspace/team/team-squads-panel'
+import { useTeamStore } from '@/lib/cloud/team-store'
 
 describe('TeamSquadsPage (browser)', () => {
   beforeEach(async () => {

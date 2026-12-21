@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ArrowDown, ArrowUp, ChevronRight, GitBranch, GitMerge } from 'lucide-react'
-import type { GitSnapshot } from '../../../lib/mygo-git'
-import type { GitRequest, GitStatus } from '../../../lib/types'
-import { Button } from '../../ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
+import type { GitSnapshot } from '@/lib/mygo-git'
+import type { GitRequest, GitStatus } from '@/lib/types'
+import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 export function GitMetadata({ request, snapshot, status, mergeTarget, operationsDisabled }: {
   request: GitRequest

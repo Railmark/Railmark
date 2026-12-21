@@ -1,12 +1,12 @@
 import { expect, it, afterEach, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page, userEvent } from 'vitest/browser'
-import { WorkspaceToolbar } from '../../components/workspace/shell/workspace-toolbar'
-import { useLinearShortcuts } from '../../components/workspace/shell/use-linear-shortcuts'
-import { SidebarProvider } from '../../components/ui/sidebar-provider'
-import { ScrollArea } from '../../components/ui/scroll-area'
+import { WorkspaceToolbar } from '@/components/workspace/shell/workspace-toolbar'
+import { useLinearShortcuts } from '@/components/workspace/shell/use-linear-shortcuts'
+import { SidebarProvider } from '@/components/ui/sidebar-provider'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Detail, seed } from './handoff-fixture'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 
 afterEach(() => vi.restoreAllMocks())
 it('keeps mixed text readable and an idle classic scrollbar visible', async () => {

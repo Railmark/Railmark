@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { expect, it, vi } from 'vitest'
-import { GitOps } from '../../lib/mygo-git'
-import type { Requirement } from '../../lib/mygo'
-import { checkRelease, needsReleaseConfirm } from '../../lib/release-check'
+import { GitOps } from '@/lib/mygo-git'
+import type { Requirement } from '@/lib/mygo'
+import { checkRelease, needsReleaseConfirm } from '@/lib/release-check'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 it('G5 runs the native reviewed delivery flow against a disposable bare remote, then checks actual evidence', async () => {
   const raw = execFileSync('go', ['test', '-count=1', '-v', '-run', '^TestGitDeliveryRoundTrip$', '.'], {

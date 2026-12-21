@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { scopeKey } from '../../../lib/cloud/scope'
-import type { Goal } from '../../../lib/planning/types'
+import { scopeKey } from '@/lib/cloud/scope'
+import type { Goal } from '@/lib/planning/types'
 
 export interface GoalDraft extends Goal {
   revision: number

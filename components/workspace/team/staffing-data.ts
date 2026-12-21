@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
-import type { TeamActor } from '../../../lib/cloud/types'
-import { overloads } from '../../../lib/planning/capacity'
-import type { Requirement, Workspace, Version } from '../../../lib/mygo'
-import type { Assignment } from '../../../lib/planning/types'
+import { t } from '@/lib/i18n'
+import type { TeamActor } from '@/lib/cloud/types'
+import { overloads } from '@/lib/planning/capacity'
+import type { Requirement, Workspace, Version } from '@/lib/mygo'
+import type { Assignment } from '@/lib/planning/types'
 
 export function memberLabel(actor: TeamActor) {
   return `${actor.displayName} · #${actor.id}${!actor.enabled ? t(' · 已停用') : actor.userId ? '' : t(' · 占位')}`

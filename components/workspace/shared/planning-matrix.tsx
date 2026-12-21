@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './planning-matrix.module.scss'
 

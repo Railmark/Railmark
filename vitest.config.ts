@@ -8,6 +8,7 @@ const browserLaunchOptions = existsSync(chromePath) ? { channel: 'chrome' as con
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { tsconfigPaths: true },
   optimizeDeps: {
     include: [
       'react',
@@ -55,6 +56,7 @@ export default defineConfig({
     restoreMocks: true,
     projects: [
       {
+        extends: true,
         test: {
           name: 'unit',
           include: ['tests/unit/**/*.test.ts'],
@@ -62,6 +64,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         test: {
           name: 'browser',
           include: ['tests/browser/**/*.browser.test.{ts,tsx}'],

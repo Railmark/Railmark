@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { useProjectSession } from '../../components/workspace/project/use-project-session'
-import { ProjectLibrary } from '../../components/workspace/project/project-library'
-import { useVersionLists } from '../../components/workspace/version/version-list-state'
-import { VersionView } from '../../components/workspace/version/version-view'
-import type { Delivery, Project, Requirement, Version } from '../../lib/mygo'
-import { useWorkspace } from '../../lib/workspace-store'
+import { useProjectSession } from '@/components/workspace/project/use-project-session'
+import { ProjectLibrary } from '@/components/workspace/project/project-library'
+import { useVersionLists } from '@/components/workspace/version/version-list-state'
+import { VersionView } from '@/components/workspace/version/version-view'
+import type { Delivery, Project, Requirement, Version } from '@/lib/mygo'
+import { useWorkspace } from '@/lib/workspace-store'
 
 function makeProject(id: number, name: string, verifyCommand = 'npm run ci'): Project {
   return {

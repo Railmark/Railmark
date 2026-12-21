@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { capturePendingInviteFromUrl, clearPendingInvite } from '../../lib/cloud/invite-session'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
+import { capturePendingInviteFromUrl, clearPendingInvite } from '@/lib/cloud/invite-session'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 
 function installWebGlobals(initialUrl = 'https://railmark.example.com/'): {
   localMap: Map<string, string>

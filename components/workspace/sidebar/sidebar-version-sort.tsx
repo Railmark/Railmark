@@ -1,13 +1,13 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ListFilter } from 'lucide-react'
 import { useState } from 'react'
-import { isVersionSortMode, versionSortModes } from '../../../lib/version-order'
-import type { VersionSortMode } from '../../../lib/version-order'
-import { Button } from '../../ui/button'
-import { Tooltip, TooltipContent } from '../../ui/tooltip'
+import { isVersionSortMode, versionSortModes } from '@/lib/version-order'
+import type { VersionSortMode } from '@/lib/version-order'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent } from '@/components/ui/tooltip'
 
 export function SidebarVersionSort({ mode, disabled, onChange }: {
   mode: VersionSortMode

@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Check, Palette, Pipette } from 'lucide-react'
 import { useId, useState } from 'react'
-import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, HEX_COLOR, LAYOUT_KEY, SIDEBAR_LAYOUTS, type SidebarLayout } from '../../../lib/appearance-catalog'
-import { saveAppearanceOption, useAccent, useCustomAccent, useSidebarLayout } from '../../../lib/appearance-options'
-import { readableError } from '../../../lib/utils'
+import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, HEX_COLOR, LAYOUT_KEY, SIDEBAR_LAYOUTS, type SidebarLayout } from '@/lib/appearance-catalog'
+import { saveAppearanceOption, useAccent, useCustomAccent, useSidebarLayout } from '@/lib/appearance-options'
+import { readableError } from '@/lib/utils'
 import { SidebarCover } from '../sidebar/sidebar-cover'
 import styles from './appearance.module.scss'
 

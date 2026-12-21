@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
 import { Description } from '@heroui/react/description'
@@ -8,9 +8,9 @@ import { Header } from '@heroui/react/header'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { useFilter } from '@heroui/react/rac'
-import type { DirectoryPreview, Project } from '../../lib/mygo'
+import type { DirectoryPreview, Project } from '@/lib/mygo'
 import { linkKey } from './link-draft'
-import type { Group } from '../../lib/types'
+import type { Group } from '@/lib/types'
 import { PickerSearchField } from '../ui/picker-search-field'
 
 export function ProjectChooser({ projects, preferredIds, linkedPaths, onChoose, label, group }: {

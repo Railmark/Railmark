@@ -1,10 +1,10 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ChevronDown, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
-import type { Handoff } from '../../../lib/planning/types'
-import { displayDate } from '../../../lib/workspace-data'
+import type { Handoff } from '@/lib/planning/types'
+import { displayDate } from '@/lib/workspace-data'
 import { HandoffQuestions } from './handoff-review'
 import styles from './handoff.module.scss'
 

@@ -1,9 +1,9 @@
 import { expect, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import { RequirementDetail } from '../../components/workspace/requirement/requirement-detail'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { RequirementDetail } from '@/components/workspace/requirement/requirement-detail'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 
 export function Detail() {
   const data = useWorkspace(s => s.data)!

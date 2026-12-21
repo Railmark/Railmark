@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { resolveCloudLocalBindings } from '../../lib/cloud/local-git-bridge'
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { resolveCloudLocalBindings } from '@/lib/cloud/local-git-bridge'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 it('shares an inventory within scope and invalidates it when the team changes', async () => {
   const count = 500

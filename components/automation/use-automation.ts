@@ -1,7 +1,7 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Channel } from 'mygo-runtime'
 import { useEffect, useRef, useState } from 'react'
-import { readableError } from '../../lib/utils'
+import { readableError } from '@/lib/utils'
 
 export function useAutomationRun() {
   const active = useRef<Channel<string> | null>(null)

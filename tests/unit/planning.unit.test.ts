@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { WorkspaceAdapter as api } from '../../lib/workspace-adapter'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import type { SaveRequirementInput, Version } from '../../lib/mygo'
+import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import type { SaveRequirementInput, Version } from '@/lib/mygo'
 
 const version: Version = {
   id: 0,

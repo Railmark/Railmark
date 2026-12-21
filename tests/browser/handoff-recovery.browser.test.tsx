@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })

@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Cloud, GitBranch } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { displayDate } from '../../../lib/workspace-data'
+import { displayDate } from '@/lib/workspace-data'
 import type { GraphRow } from './git-graph'
 import styles from './git-graph.module.scss'
 

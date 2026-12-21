@@ -1,14 +1,14 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
-import { gitScope } from '../../../lib/cloud/local-git-bridge'
-import { compareBranch, mergeBaseName } from '../../../lib/git-push'
-import { buildCompareUrl } from '../../../lib/git-remote-links'
-import { Desk } from '../../../lib/mygo'
-import { GitOps, type DeliveryContext } from '../../../lib/mygo-git'
-import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
-import { localBranchName } from '../../../lib/workspace-data'
+import { gitScope } from '@/lib/cloud/local-git-bridge'
+import { compareBranch, mergeBaseName } from '@/lib/git-push'
+import { buildCompareUrl } from '@/lib/git-remote-links'
+import { Desk } from '@/lib/mygo'
+import { GitOps, type DeliveryContext } from '@/lib/mygo-git'
+import { isLocalGitAvailable } from '@/lib/workspace-adapter'
+import { localBranchName } from '@/lib/workspace-data'
 
 interface Candidate {
   projectId?: number

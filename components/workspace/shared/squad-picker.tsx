@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, Eraser, Users } from 'lucide-react'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { cn } from '../../../lib/utils'
-import { Button } from '../../ui/button'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 export function SquadPicker({
   value = 0,

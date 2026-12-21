@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Compass, Layers, Pencil, Pin, PinOff, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -8,14 +8,14 @@ import {
   normalizeDirectionName,
   UNASSIGNED_DIRECTION,
   useBusinessLines,
-} from '../../../lib/business-lines'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { useGitChecks } from '../../../lib/git-checks'
-import type { Project, Requirement, Version } from '../../../lib/mygo'
-import type { GitRequest } from '../../../lib/types'
-import { dashboardVersions, isVersionSortMode } from '../../../lib/version-order'
-import { buildSubIssueMap, requirementMatches, topLevelRequirements } from '../../../lib/workspace-data'
-import { Button } from '../../ui/button'
+} from '@/lib/business-lines'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { useGitChecks } from '@/lib/git-checks'
+import type { Project, Requirement, Version } from '@/lib/mygo'
+import type { GitRequest } from '@/lib/types'
+import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
+import { buildSubIssueMap, requirementMatches, topLevelRequirements } from '@/lib/workspace-data'
+import { Button } from '@/components/ui/button'
 import { RequirementBoard } from '../requirement/requirement-board'
 import { RequirementCalendar } from '../requirement/requirement-calendar'
 import { DirectionDot } from '../shared/direction-badge'

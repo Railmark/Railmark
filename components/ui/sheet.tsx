@@ -1,11 +1,11 @@
 'use client'
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Description } from '@heroui/react/description'
 import { Drawer } from '@heroui/react/drawer'
 import { X } from 'lucide-react'
 import { Children, cloneElement, isValidElement } from 'react'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 import { interactOutsideGuard, useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 

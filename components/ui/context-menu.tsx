@@ -1,13 +1,13 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Separator } from '@heroui/react/separator'
 import { mergeProps } from '@react-aria/utils'
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 import { useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 

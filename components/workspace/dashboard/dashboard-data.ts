@@ -1,10 +1,10 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, format, parseISO } from 'date-fns'
-import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
-import { priorityRank } from '../../../lib/constants'
-import type { Requirement, Version, Workspace } from '../../../lib/mygo'
-import { dashboardVersions, isVersionSortMode } from '../../../lib/version-order'
-import { topLevelRequirements } from '../../../lib/workspace-data'
+import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '@/lib/business-lines'
+import { priorityRank } from '@/lib/constants'
+import type { Requirement, Version, Workspace } from '@/lib/mygo'
+import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
+import { topLevelRequirements } from '@/lib/workspace-data'
 
 export const views = { list: t('版本列表'), schedule: t('发布排期'), business: t('业务看板') }
 export const statuses = { all: t('全部状态'), open: t('进行中'), attention: t('需关注'), released: t('已发布') }

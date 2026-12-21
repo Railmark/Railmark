@@ -1,6 +1,6 @@
 import { afterAll, expect, it } from 'vitest'
-import { buildDirectoryIndex, resolveProject, choiceFor } from '../../lib/cloud/git-resolution'
-import { normalizeGitRemote } from '../../lib/cloud/git-remote'
+import { buildDirectoryIndex, resolveProject, choiceFor } from '@/lib/cloud/git-resolution'
+import { normalizeGitRemote } from '@/lib/cloud/git-remote'
 
 const remote = 'https://git.example.org/Team/web'
 const dir = (id: number) => ({

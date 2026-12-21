@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
-import type { Workspace } from '../../../lib/mygo'
-import { activeRound } from '../../../lib/planning/handoff'
-import { overloads } from '../../../lib/planning/capacity'
+import { t } from '@/lib/i18n'
+import type { Workspace } from '@/lib/mygo'
+import { activeRound } from '@/lib/planning/handoff'
+import { overloads } from '@/lib/planning/capacity'
 import { describeAssignment, isOpenTask } from './staffing-data'
 
 export function departurePreview(data: Workspace, actorId: number, replacementId: number, date: string) {

@@ -1,13 +1,13 @@
-import { ContentSkeleton } from '../../ui/content-skeleton'
-import { t } from '../../../lib/i18n'
+import { ContentSkeleton } from '@/components/ui/content-skeleton'
+import { t } from '@/lib/i18n'
 import { GitBranch, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { gitScope } from '../../../lib/cloud/local-git-bridge'
-import { beginGitCheck, publishGitChecks, useGitChecks } from '../../../lib/git-checks'
-import type { Directory, Project } from '../../../lib/mygo'
-import { GitOps } from '../../../lib/mygo-git'
-import { readableError } from '../../../lib/utils'
-import { hasBoundLocalGit, isLocalGitAvailable } from '../../../lib/workspace-adapter'
+import { gitScope } from '@/lib/cloud/local-git-bridge'
+import { beginGitCheck, publishGitChecks, useGitChecks } from '@/lib/git-checks'
+import type { Directory, Project } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+import { readableError } from '@/lib/utils'
+import { hasBoundLocalGit, isLocalGitAvailable } from '@/lib/workspace-adapter'
 
 function useCheckout(project: Project, directory?: Directory) {
   const local = isLocalGitAvailable()

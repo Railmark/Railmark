@@ -1,4 +1,4 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { useRef } from 'react'
 import { Button } from '../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'

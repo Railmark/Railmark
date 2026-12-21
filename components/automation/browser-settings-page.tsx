@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Alert } from '@heroui/react/alert'
 import { ArrowLeft, Globe, RefreshCw } from 'lucide-react'
 import { SectionHeader } from '../workspace/shared/section-header'

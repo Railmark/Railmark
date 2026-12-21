@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest'
-import { buildDirectoryIndex, resolveProject } from '../../lib/cloud/git-resolution'
-import { displayRemote } from '../../lib/cloud/git-remote'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import type { Requirement } from '../../lib/mygo'
-import { checkRelease, needsReleaseConfirm } from '../../lib/release-check'
+import { buildDirectoryIndex, resolveProject } from '@/lib/cloud/git-resolution'
+import { displayRemote } from '@/lib/cloud/git-remote'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import type { Requirement } from '@/lib/mygo'
+import { checkRelease, needsReleaseConfirm } from '@/lib/release-check'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const path = 'D:/研发项目/支付系统'
 const absolute = 'git@intranet.example:/srv/project.git'
 const relative = 'git@intranet.example:srv/project.git'

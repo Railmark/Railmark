@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import type { Delivery, Requirement } from '../../lib/mygo'
-import { checkRelease, needsReleaseConfirm } from '../../lib/release-check'
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import type { Delivery, Requirement } from '@/lib/mygo'
+import { checkRelease, needsReleaseConfirm } from '@/lib/release-check'
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 function link(projectId: number, directoryId = projectId, group = 'frontend') {
   return {
     projectId,

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { useWorkspace } from '../../lib/workspace-store'
+import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { useWorkspace } from '@/lib/workspace-store'
 
 test('新空间收集首条需求、打开详情、返回需求池、切团队、原空间回读', async () => {
   await page.viewport(1280, 820)

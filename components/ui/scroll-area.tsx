@@ -1,7 +1,7 @@
 'use client'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export function ScrollArea({ children, className, viewportProps, horizontal, type = 'hover', scrollbarSize, scrollHideDelay, ...props }:
   ComponentProps<'div'> & {

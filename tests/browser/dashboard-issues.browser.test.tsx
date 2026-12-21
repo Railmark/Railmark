@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 import { makeReq, makeVersion } from './dashboard-fixture'
 
 async function setup() {

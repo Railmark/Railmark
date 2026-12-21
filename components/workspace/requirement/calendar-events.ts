@@ -1,9 +1,9 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import type { EventInput } from '@fullcalendar/react'
-import { normalizeDirectionName } from '../../../lib/business-lines'
-import type { GitChecksByDirectory } from '../../../lib/git-checks'
-import type { Requirement, Version } from '../../../lib/mygo'
-import { deliveryIssues } from '../../../lib/workspace-data'
+import { normalizeDirectionName } from '@/lib/business-lines'
+import type { GitChecksByDirectory } from '@/lib/git-checks'
+import type { Requirement, Version } from '@/lib/mygo'
+import { deliveryIssues } from '@/lib/workspace-data'
 
 const SCHEDULE_KEY = 'railmark.req_schedule.v1'
 

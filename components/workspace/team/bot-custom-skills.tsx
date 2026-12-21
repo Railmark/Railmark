@@ -1,15 +1,15 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { parseSkillMarkdown } from '../../../lib/cloud/bot-skills-catalog'
-import type { BotCustomSkill } from '../../../lib/cloud/types'
-import { cn } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { Field } from '../../ui/form-parts'
-import { Input } from '../../ui/input'
-import { Textarea } from '../../ui/textarea'
+import { parseSkillMarkdown } from '@/lib/cloud/bot-skills-catalog'
+import type { BotCustomSkill } from '@/lib/cloud/types'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/form-parts'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import styles from './team-bots.module.scss'
 
 export function BotCustomSkillSection({

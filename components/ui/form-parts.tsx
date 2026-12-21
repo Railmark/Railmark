@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { AlertCircle } from 'lucide-react'
-import { STATES } from '../../lib/constants'
+import { STATES } from '@/lib/constants'
 import { Alert, AlertContent, AlertDescription, AlertIndicator } from './alert'
 import { Field as FormField, FieldDescription, FieldLabel } from './field'
 import { OptionSelect } from './option-select'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export function Field({ id, label, hint, description, required, children }: {
   id: string

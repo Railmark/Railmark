@@ -1,5 +1,5 @@
-import { t } from '../../../lib/i18n'
-import type { Handoff, Question } from '../../../lib/planning/types'
+import { t } from '@/lib/i18n'
+import type { Handoff, Question } from '@/lib/planning/types'
 
 type RequestSnapshot = {
   title?: string

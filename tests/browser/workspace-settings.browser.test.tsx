@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { SidebarProvider } from '../../components/ui/sidebar-provider'
-import { useWorkspaceSettingsRoute } from '../../components/workspace/shell/use-ai-settings-route'
-import { WorkspaceSettingsPage } from '../../components/workspace/shell/workspace-settings-page'
-import { WorkspaceToolbar } from '../../components/workspace/shell/workspace-toolbar'
+import { SidebarProvider } from '@/components/ui/sidebar-provider'
+import { useWorkspaceSettingsRoute } from '@/components/workspace/shell/use-ai-settings-route'
+import { WorkspaceSettingsPage } from '@/components/workspace/shell/workspace-settings-page'
+import { WorkspaceToolbar } from '@/components/workspace/shell/workspace-toolbar'
 
 function UnifiedSettingsHarness() {
   const route = useWorkspaceSettingsRoute()

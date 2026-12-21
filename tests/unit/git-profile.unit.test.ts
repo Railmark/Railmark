@@ -1,14 +1,14 @@
 import { expect, it, vi } from 'vitest'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
-import { startProfile } from '../../lib/cloud/desktop-profile'
-import { gitScope, readChoice, saveChoice, listLocalDirectoriesForBinding } from '../../lib/cloud/local-git-bridge'
-import { displayRemote, gitBindingKey, sharedRemote } from '../../lib/cloud/git-remote'
-import { buildDirectoryIndex, choiceFor, resolveProject } from '../../lib/cloud/git-resolution'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { scopeKey } from '../../lib/cloud/scope'
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+import { startProfile } from '@/lib/cloud/desktop-profile'
+import { gitScope, readChoice, saveChoice, listLocalDirectoriesForBinding } from '@/lib/cloud/local-git-bridge'
+import { displayRemote, gitBindingKey, sharedRemote } from '@/lib/cloud/git-remote'
+import { buildDirectoryIndex, choiceFor, resolveProject } from '@/lib/cloud/git-resolution'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { scopeKey } from '@/lib/cloud/scope'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const unicode = 'git@forge.example:/Srv/项目.git'
 const encoded = 'git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git'
 const uri = 'ssh://git@forge.example/Srv/%E9%A1%B9%E7%9B%AE.git'

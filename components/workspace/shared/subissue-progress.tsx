@@ -1,7 +1,7 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ListChecks } from 'lucide-react'
-import type { Requirement } from '../../../lib/mygo'
+import type { Requirement } from '@/lib/mygo'
 
 export function SubIssueProgress({ subIssues }: { subIssues: Requirement[] }) {
   if (!subIssues.length) return null

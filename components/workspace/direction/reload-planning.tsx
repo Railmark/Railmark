@@ -1,9 +1,9 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { ErrorLine } from '../../ui/form-parts'
+import { t } from '@/lib/i18n'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { ErrorLine } from '@/components/ui/form-parts'
 import { useAsyncAction } from '../shared/use-async-action'
 
 export function ReloadPlanning() {

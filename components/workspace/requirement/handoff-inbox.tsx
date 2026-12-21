@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ChevronRight } from 'lucide-react'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { eligibleRecipients } from '../../../lib/planning/handoff-ownership'
-import { handoffTasks } from '../../../lib/planning/handoff-tasks'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
+import { handoffTasks } from '@/lib/planning/handoff-tasks'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
 
 export function HandoffInbox({ actorId }: { actorId: number }) {
   const actors = useTeamStore(s => s.actors)

@@ -4,10 +4,10 @@ import { ListBox } from '@heroui/react/list-box'
 import type { Key } from 'react-aria-components'
 import type { ReactNode } from 'react'
 import { DropIndicator, useDragAndDrop } from 'react-aria-components'
-import type { Project } from '../../../lib/mygo'
-import { reorderWithinGroup } from '../../../lib/project-order'
-import { cn, readableError } from '../../../lib/utils'
-import { useWorkspace } from '../../../lib/workspace-store'
+import type { Project } from '@/lib/mygo'
+import { reorderWithinGroup } from '@/lib/project-order'
+import { cn, readableError } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
 
 // 每个目录分组用自己的拖拽类型，别的分组拖过来的项目不会被接收。
 export function ProjectSortableList({ label, projects, groupProjects, canDrag, onOpen, selectedId, children }: {

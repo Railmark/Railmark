@@ -1,13 +1,13 @@
-import { ContentSkeleton } from '../../ui/content-skeleton'
-import { t } from '../../../lib/i18n'
+import { ContentSkeleton } from '@/components/ui/content-skeleton'
+import { t } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
-import type { Requirement } from '../../../lib/mygo'
-import { readableError } from '../../../lib/utils'
-import { WorkspaceAdapter } from '../../../lib/workspace-adapter'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { ErrorLine } from '../../ui/form-parts'
+import type { Requirement } from '@/lib/mygo'
+import { readableError } from '@/lib/utils'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ErrorLine } from '@/components/ui/form-parts'
 
 function footprint(logs: number, deliveries: number): string {
   const parts = [logs > 0 && t('{0} 条日志', logs), deliveries > 0 && t('{0} 个项目交付记录', deliveries)].filter(Boolean)

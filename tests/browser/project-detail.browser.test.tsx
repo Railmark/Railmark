@@ -1,15 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ProjectDetail } from '../../components/workspace/project/project-detail'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { resetChecks } from '../../lib/git-checks'
-import { Desk } from '../../lib/mygo'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import { useWorkspace } from '../../lib/workspace-store'
+import { ProjectDetail } from '@/components/workspace/project/project-detail'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { resetChecks } from '@/lib/git-checks'
+import { Desk } from '@/lib/mygo'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
-vi.mock('../../lib/cloud/runtime', async importOriginal => ({
+vi.mock('@/lib/cloud/runtime', async importOriginal => ({
   ...await importOriginal<typeof import('../../lib/cloud/runtime')>(),
   isDesktopRuntime: () => true,
   copyToClipboard: (value: string) => Desk.copyText(value),

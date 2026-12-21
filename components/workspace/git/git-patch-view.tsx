@@ -1,8 +1,8 @@
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { type CSSProperties, useEffect, useMemo, useState } from 'react'
 import { Decoration, Diff, Hunk, parseDiff } from 'react-diff-view'
 import 'react-diff-view/style/index.css'
-import { Button } from '../../ui/button'
+import { Button } from '@/components/ui/button'
 import styles from './git-patch.module.scss'
 import type { GitLineCount } from './git-commit-files'
 

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { matchLocalDirectory, normalizeGitRemote, resolveCloudLocalBindings } from '../../lib/cloud/local-git-bridge'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { buildCloudWorkspace, mapCloudProject, mapCloudVersion } from '../../lib/cloud/workspace-mapper'
-import { Desk, type Workspace } from '../../lib/mygo'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { matchLocalDirectory, normalizeGitRemote, resolveCloudLocalBindings } from '@/lib/cloud/local-git-bridge'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { buildCloudWorkspace, mapCloudProject, mapCloudVersion } from '@/lib/cloud/workspace-mapper'
+import { Desk, type Workspace } from '@/lib/mygo'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const teamState = useTeamStore.getState()
 const workspaceState = useWorkspace.getState()
 const remote = 'https://git.example.org/team/web'

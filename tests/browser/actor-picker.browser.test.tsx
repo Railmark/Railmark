@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ActorPicker } from '../../components/workspace/shared/actor-picker'
-import { useTeamStore } from '../../lib/cloud/team-store'
+import { ActorPicker } from '@/components/workspace/shared/actor-picker'
+import { useTeamStore } from '@/lib/cloud/team-store'
 
 describe('ActorPicker (browser)', () => {
   beforeEach(() => {

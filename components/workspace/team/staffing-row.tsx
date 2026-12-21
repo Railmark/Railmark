@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import type { Workspace } from '../../../lib/mygo'
-import type { Assignment } from '../../../lib/planning/types'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
+import type { Workspace } from '@/lib/mygo'
+import type { Assignment } from '@/lib/planning/types'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
 import { describeAssignment, memberLabel, pendingAssignment, scheduledDates, type StaffRow } from './staffing-data'
 
 export function StaffingRow({ row, editable, data, onEdit, personal }: {

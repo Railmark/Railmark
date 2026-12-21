@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { FolderGit2, GitBranch, Link2, RefreshCw, Unlink } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import {
@@ -10,16 +10,16 @@ import {
   isBindingReviewCurrent,
   listLocalDirectoriesForBinding,
   type LocalDirectoryOption,
-} from '../../../lib/cloud/local-git-bridge'
-import { gitBindingKey } from '../../../lib/cloud/git-remote'
-import { bindingLabels, bindingReviewReason } from '../../../lib/cloud/git-resolution'
-import { generation, subscribeScope } from '../../../lib/cloud/scope'
-import type { Project } from '../../../lib/mygo'
-import { readableError } from '../../../lib/utils'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { Card } from '../../ui/card'
-import { ErrorLine } from '../../ui/form-parts'
+} from '@/lib/cloud/local-git-bridge'
+import { gitBindingKey } from '@/lib/cloud/git-remote'
+import { bindingLabels, bindingReviewReason } from '@/lib/cloud/git-resolution'
+import { generation, subscribeScope } from '@/lib/cloud/scope'
+import type { Project } from '@/lib/mygo'
+import { readableError } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { ErrorLine } from '@/components/ui/form-parts'
 
 type Choice = LocalDirectoryOption | 'off' | 'auto'
 export function CloudLocalBindCard({ project }: { project: Project }) {

@@ -1,5 +1,5 @@
-import { scopeKey } from '../../../lib/cloud/scope'
-import { useTeamStore } from '../../../lib/cloud/team-store'
+import { scopeKey } from '@/lib/cloud/scope'
+import { useTeamStore } from '@/lib/cloud/team-store'
 import { views, type BoardView } from './dashboard-data'
 
 export function useDashboardKey() {

@@ -1,16 +1,16 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Check, LayoutGrid, List, Pencil, Plus, Save, Undo2 } from 'lucide-react'
 import { useState } from 'react'
-import type { TeamWorkflow } from '../../../lib/cloud/types'
-import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
-import { Button } from '../../ui/button'
-import { Input } from '../../ui/input'
-import { OptionSelect } from '../../ui/option-select'
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../../ui/popover'
-import { Separator } from '../../ui/separator'
+import type { TeamWorkflow } from '@/lib/cloud/types'
+import { DiscardChangesDialog } from '@/components/editors/discard-changes-dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { OptionSelect } from '@/components/ui/option-select'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
 
 export function WorkflowToolbar({
   current,

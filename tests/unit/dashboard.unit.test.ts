@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { boardData, dueLabel, monthBounds, nearestScheduleMonth, scheduleSpan, summarize } from '../../components/workspace/dashboard/dashboard-data'
-import { UNASSIGNED_DIRECTION } from '../../lib/business-lines'
-import type { Requirement, Version, Workspace } from '../../lib/mygo'
+import { boardData, dueLabel, monthBounds, nearestScheduleMonth, scheduleSpan, summarize } from '@/components/workspace/dashboard/dashboard-data'
+import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
+import type { Requirement, Version, Workspace } from '@/lib/mygo'
 
 const version: Version = {
   id: 1, state: 'open', health: 'on_track', name: '新版本', startDate: '', releaseDate: '',

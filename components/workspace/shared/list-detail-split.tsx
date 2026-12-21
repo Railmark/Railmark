@@ -3,10 +3,10 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { GroupImperativeHandle } from 'react-resizable-panels'
-import { t } from '../../../lib/i18n'
-import { cn } from '../../../lib/utils'
-import { Button } from '../../ui/button'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '../../ui/resizable'
+import { t } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import styles from './list-detail-split.module.scss'
 
 // Each directory keeps its existing default proportions and mobile breakpoint.

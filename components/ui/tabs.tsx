@@ -1,7 +1,7 @@
 'use client'
 import { Tabs as HeroTabs, tabsVariants } from '@heroui/react/tabs'
 import type { ComponentProps, ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 export function Tabs({ value, defaultValue, onValueChange, ...props }: Omit<ComponentProps<typeof HeroTabs>, 'selectedKey'> & {
   value?: string, defaultValue?: string, onValueChange?: (value: string) => void,
 }) {

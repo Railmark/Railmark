@@ -4,7 +4,7 @@ import { Button as HeroButton, buttonVariants as heroButtonVariants } from '@her
 import { Tooltip } from '@heroui/react/tooltip'
 import { Children, cloneElement, isValidElement } from 'react'
 import type { ComponentProps, ReactElement } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 import { Spinner } from './spinner'
 
 const variants = { default: 'primary', destructive: 'danger', outline: 'outline', secondary: 'secondary', ghost: 'ghost', link: 'ghost' } as const

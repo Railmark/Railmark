@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { ProjectGit } from '../../components/workspace/project/project-git'
-import { GitPanelContent } from '../../components/workspace/git/git-panel-content'
-import { GitOps, type GitSnapshot, type GitWorktreeFile } from '../../lib/mygo-git'
-import { useWorkspace } from '../../lib/workspace-store'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { resetChecks } from '../../lib/git-checks'
+import { ProjectGit } from '@/components/workspace/project/project-git'
+import { GitPanelContent } from '@/components/workspace/git/git-panel-content'
+import { GitOps, type GitSnapshot, type GitWorktreeFile } from '@/lib/mygo-git'
+import { useWorkspace } from '@/lib/workspace-store'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { resetChecks } from '@/lib/git-checks'
 import { makeProject, makeDelivery, makeReq } from './dashboard-fixture'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const btn = (name: RegExp | string) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const project = makeProject(1, '支付服务')
 const dir = project.directories[0]

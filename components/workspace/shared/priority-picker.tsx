@@ -1,15 +1,15 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { AlertCircle, ArrowDown, Minus, SignalHigh, SignalMedium } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { PRIORITIES, priorityLabel } from '../../../lib/constants'
-import type { Requirement } from '../../../lib/mygo'
-import { cn } from '../../../lib/utils'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { Button } from '../../ui/button'
-import { Spinner } from '../../ui/spinner'
+import { PRIORITIES, priorityLabel } from '@/lib/constants'
+import type { Requirement } from '@/lib/mygo'
+import { cn } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { useAsyncAction } from './use-async-action'
 
 const priorityMeta: Record<string, { Icon: LucideIcon, className: string, pillClass: string, short: string }> = {

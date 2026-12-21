@@ -1,10 +1,10 @@
-import { t, appLocale } from '../../../lib/i18n'
+import { t, appLocale } from '@/lib/i18n'
 import { Bell } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useTeamStore } from '../../../lib/cloud/team-store'
-import { generation } from '../../../lib/cloud/scope'
-import { useWorkspace } from '../../../lib/workspace-store'
-import { WorkspaceAdapter } from '../../../lib/workspace-adapter'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { generation } from '@/lib/cloud/scope'
+import { useWorkspace } from '@/lib/workspace-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import {
   DISCUSSION_CHANGED,
   goToSource,
@@ -12,10 +12,10 @@ import {
   refreshInbox,
   useInbox,
   type Notice,
-} from '../../../lib/discussion/inbox'
-import type { Requirement } from '../../../lib/mygo'
-import { Button } from '../../ui/button'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '../../ui/dialog'
+} from '@/lib/discussion/inbox'
+import type { Requirement } from '@/lib/mygo'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export function Messages({ onOpen }: { onOpen: (item: Requirement) => void }) {
   const cloud = useTeamStore((s) => !!s.user && s.teams.some((t) => t.id === s.activeTeamId && t.source === 'cloud'))

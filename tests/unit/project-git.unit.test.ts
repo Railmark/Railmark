@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { commitGraph } from '../../components/workspace/git/git-graph'
-import type { GitCommit } from '../../lib/mygo-git'
+import { commitGraph } from '@/components/workspace/git/git-graph'
+import type { GitCommit } from '@/lib/mygo-git'
 
 const commit = (hash: string, parents = ''): GitCommit => ({
   hash, fullHash: hash.padEnd(40, '0'), parents, author: '', subject: '', body: '', date: '',

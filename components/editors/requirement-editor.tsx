@@ -1,10 +1,10 @@
 'use client'
 
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { Project, Requirement, Version } from '../../lib/mygo'
-import { isLocalGitAvailable, WorkspaceAdapter } from '../../lib/workspace-adapter'
+import type { Project, Requirement, Version } from '@/lib/mygo'
+import { isLocalGitAvailable, WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { DocumentImport } from '../automation/document-import'
 import { Button } from '../ui/button'
 import { EditorSheet } from './editor-sheet'

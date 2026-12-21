@@ -1,14 +1,14 @@
 import { expect, it, vi } from 'vitest'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
-import { startProfile } from '../../lib/cloud/desktop-profile'
-import { beginBindingReview, saveChoice, readChoice, resolveCloudLocalBindings, changeBinding } from '../../lib/cloud/local-git-bridge'
-import { sharedRemote } from '../../lib/cloud/git-remote'
-import { buildDirectoryIndex, choiceFor, resolveProject } from '../../lib/cloud/git-resolution'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { mapCloudProject } from '../../lib/cloud/workspace-mapper'
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+import { startProfile } from '@/lib/cloud/desktop-profile'
+import { beginBindingReview, saveChoice, readChoice, resolveCloudLocalBindings, changeBinding } from '@/lib/cloud/local-git-bridge'
+import { sharedRemote } from '@/lib/cloud/git-remote'
+import { buildDirectoryIndex, choiceFor, resolveProject } from '@/lib/cloud/git-resolution'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { mapCloudProject } from '@/lib/cloud/workspace-mapper'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const original = 'git@forge.example:/Srv/项目.git'
 // d42ffa5 serialized original to the exact literal below.
 const stored = 'git@forge.example:/Srv/%E9%A1%B9%E7%9B%AE.git'

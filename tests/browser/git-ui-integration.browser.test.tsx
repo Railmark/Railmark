@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import type { GitSnapshot } from '../../lib/mygo-git'
+import type { GitSnapshot } from '@/lib/mygo-git'
 import { makeProject } from './dashboard-fixture'
 
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 
 async function setup(changes: Partial<GitSnapshot>) {

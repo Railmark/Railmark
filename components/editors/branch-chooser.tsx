@@ -1,4 +1,4 @@
-import { t } from '../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
 import { Header } from '@heroui/react/header'
@@ -6,7 +6,7 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import { useFilter } from '@heroui/react/rac'
 import { Check } from 'lucide-react'
-import type { GitBranch as Branch } from '../../lib/mygo-git'
+import type { GitBranch as Branch } from '@/lib/mygo-git'
 import { PickerSearchField } from '../ui/picker-search-field'
 
 export function BranchChooser({ branches, selectedRef, currentBranch, onSelect, disabled, label, autoFocus }: {

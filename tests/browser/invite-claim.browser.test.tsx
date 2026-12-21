@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { InviteClaimDialog } from '../../components/workspace/team/invite-claim-dialog'
-import { clearPendingInvite } from '../../lib/cloud/invite-session'
-import { useTeamStore } from '../../lib/cloud/team-store'
+import { InviteClaimDialog } from '@/components/workspace/team/invite-claim-dialog'
+import { clearPendingInvite } from '@/lib/cloud/invite-session'
+import { useTeamStore } from '@/lib/cloud/team-store'
 
 describe('InviteClaimDialog (browser)', () => {
   beforeEach(() => {

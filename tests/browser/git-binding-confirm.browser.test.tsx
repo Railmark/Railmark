@@ -1,14 +1,14 @@
 import { expect,it,vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { CloudLocalBindCard } from '../../components/workspace/project/cloud-local-bind-card'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { readChoice, resolveCloudLocalBindings, saveChoice } from '../../lib/cloud/local-git-bridge'
-import { mapCloudProject } from '../../lib/cloud/workspace-mapper'
-import { useWorkspace } from '../../lib/workspace-store'
-import { Desk } from '../../lib/mygo'
-import { GitOps } from '../../lib/mygo-git'
-vi.mock('../../lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
+import { CloudLocalBindCard } from '@/components/workspace/project/cloud-local-bind-card'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { readChoice, resolveCloudLocalBindings, saveChoice } from '@/lib/cloud/local-git-bridge'
+import { mapCloudProject } from '@/lib/cloud/workspace-mapper'
+import { useWorkspace } from '@/lib/workspace-store'
+import { Desk } from '@/lib/mygo'
+import { GitOps } from '@/lib/mygo-git'
+vi.mock('@/lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
 
 it('C keeps off until confirmation and rejects cancellation, changed checkout and expired team context',async()=>{
   const canonicalRemote='git@gitlab.example:team/%E9%A1%B9%E7%9B%AE.git'

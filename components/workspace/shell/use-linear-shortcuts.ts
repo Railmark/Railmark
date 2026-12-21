@@ -1,8 +1,8 @@
 'use client'
 
-import { primaryKey, composingKey } from '../../../lib/platform'
+import { primaryKey, composingKey } from '@/lib/platform'
 import { useEffect } from 'react'
-import type { View } from '../../../lib/types'
+import type { View } from '@/lib/types'
 import { emptyVersionFilters, useVersionLists } from '../version/version-list-state'
 
 function isEditableTarget(target: EventTarget | null): boolean {

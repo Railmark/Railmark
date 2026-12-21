@@ -1,14 +1,14 @@
 import { expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Tracker } from '../../lib/mygo-tracker'
-import { Desk } from '../../lib/mygo'
-import { GitSummaryDialog } from '../../components/workspace/git/git-summary-dialog'
-import { GitPanelContent } from '../../components/workspace/git/git-panel-content'
-import { GitOps, type GitSnapshot } from '../../lib/mygo-git'
-import { useWorkspace } from '../../lib/workspace-store'
+import { Tracker } from '@/lib/mygo-tracker'
+import { Desk } from '@/lib/mygo'
+import { GitSummaryDialog } from '@/components/workspace/git/git-summary-dialog'
+import { GitPanelContent } from '@/components/workspace/git/git-panel-content'
+import { GitOps, type GitSnapshot } from '@/lib/mygo-git'
+import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq } from './dashboard-fixture'
-vi.mock('../../lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
+vi.mock('@/lib/cloud/runtime', () => ({ isDesktopRuntime: () => true }))
 
 const btn = (name: RegExp | string) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const head = 'a'.repeat(40)

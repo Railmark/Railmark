@@ -1,6 +1,6 @@
-import { t } from '../../../lib/i18n'
-import type { Requirement } from '../../../lib/mygo'
-import type { Goal } from '../../../lib/planning/types'
+import { t } from '@/lib/i18n'
+import type { Requirement } from '@/lib/mygo'
+import type { Goal } from '@/lib/planning/types'
 
 export function ScopeSummary({ items, goal, owner, waiting, issueOnly, unsaved }: {
   unsaved?: boolean

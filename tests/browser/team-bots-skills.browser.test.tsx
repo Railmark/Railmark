@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { TeamBotsPage } from '../../components/workspace/team/team-bots-panel'
-import { setSkillRegistryAdapterForTest } from '../../lib/bot-skills-client'
-import { useTeamStore } from '../../lib/cloud/team-store'
+import { TeamBotsPage } from '@/components/workspace/team/team-bots-panel'
+import { setSkillRegistryAdapterForTest } from '@/lib/bot-skills-client'
+import { useTeamStore } from '@/lib/cloud/team-store'
 
 describe('Bot Studio local search & skills.sh registry (browser)', () => {
   beforeEach(async () => {

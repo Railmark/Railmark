@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
-import { useWorkspace } from '../../lib/workspace-store'
+import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })

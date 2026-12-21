@@ -1,12 +1,12 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t } from '@/lib/i18n'
 import { AppearanceChoices } from './appearance-choices'
 import { ProfileSwitch } from './desktop-profiles'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { isDesktopRuntime } from '../../../lib/cloud/runtime'
-import { Desk } from '../../../lib/mygo'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { Desk } from '@/lib/mygo'
 import {
   THEME_COLLECTION,
   type ThemeDefinition,
@@ -17,9 +17,9 @@ import {
   readStoredThemePair,
   readThemePreference,
   saveThemePreference,
-} from '../../../lib/themes'
-import { cn, readableError } from '../../../lib/utils'
-import { Card } from '../../ui/card'
+} from '@/lib/themes'
+import { cn, readableError } from '@/lib/utils'
+import { Card } from '@/components/ui/card'
 
 type OptionId = 'system' | ThemeId
 interface ThemeOption {

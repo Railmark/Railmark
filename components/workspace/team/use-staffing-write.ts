@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { plan } from '../../../lib/planning/actions'
-import type { Command } from '../../../lib/planning/types'
+import { plan } from '@/lib/planning/actions'
+import type { Command } from '@/lib/planning/types'
 import { useAsyncAction } from '../shared/use-async-action'
 
 export function useStaffingWrite(current: number, onClose: () => void) {

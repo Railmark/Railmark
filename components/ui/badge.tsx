@@ -1,7 +1,7 @@
 'use client'
 import { Chip } from '@heroui/react/chip'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '@/lib/utils'
 
 export function Badge({ variant = 'default', className, ...props }: Omit<ComponentProps<typeof Chip>, 'variant'> & {
   variant?: 'default' | 'secondary' | 'destructive' | 'outline' | 'ghost'

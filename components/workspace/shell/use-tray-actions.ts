@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { events } from '../../../lib/mygo';
-import { useWorkspace } from '../../../lib/workspace-store';
+import { events } from '@/lib/mygo';
+import { useWorkspace } from '@/lib/workspace-store';
 
 // 与 tray.go 里的 trayOpenCurrentVersion / trayNewRequirement 一致。
 const openCurrentVersion = 'open-current-version';

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Sidebar as UISidebar } from '../../components/ui/sidebar'
-import { SidebarProvider } from '../../components/ui/sidebar-provider'
-import { SidebarTeamMenu } from '../../components/workspace/sidebar/sidebar-team-menu'
-import { WorkspaceApp } from '../../components/workspace/shell/workspace-app'
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { useWorkspace } from '../../lib/workspace-store'
+import { Sidebar as UISidebar } from '@/components/ui/sidebar'
+import { SidebarProvider } from '@/components/ui/sidebar-provider'
+import { SidebarTeamMenu } from '@/components/workspace/sidebar/sidebar-team-menu'
+import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { useWorkspace } from '@/lib/workspace-store'
 
 describe('SidebarTeamMenu (browser)', () => {
   beforeEach(async () => {

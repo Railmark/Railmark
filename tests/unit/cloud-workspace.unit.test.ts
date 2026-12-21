@@ -4,17 +4,17 @@ const supabaseState = vi.hoisted(() => ({
   client: null as unknown,
 }))
 
-vi.mock('../../lib/cloud/supabase-client', () => ({
+vi.mock('@/lib/cloud/supabase-client', () => ({
   isSupabaseConfigured: () => true,
   getSupabase: () => supabaseState.client,
   mapAuthUser: () => null,
 }))
 
-import { useTeamStore } from '../../lib/cloud/team-store'
-import { reorderCloudVersions, saveCloudRequirement, saveCloudVersion } from '../../lib/cloud/workspace-repository'
-import { checkRelease } from '../../lib/release-check'
-import { WorkspaceAdapter } from '../../lib/workspace-adapter'
-import { useWorkspace } from '../../lib/workspace-store'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { reorderCloudVersions, saveCloudRequirement, saveCloudVersion } from '@/lib/cloud/workspace-repository'
+import { checkRelease } from '@/lib/release-check'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
 
 function installStorage(): void {
   const localMap = new Map<string, string>()
