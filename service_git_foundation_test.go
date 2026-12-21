@@ -53,6 +53,8 @@ func newLab(t *testing.T, initial bool) *gitLab {
 	f.git("config", "user.name", "Railmark Test")
 	f.git("config", "user.email", "qa@example.invalid")
 	f.git("config", "commit.gpgSign", "false")
+	// Use the same line endings for fixture commands and the app's Git process.
+	f.git("config", "core.autocrlf", "false")
 	f.git("remote", "add", "origin", f.bare)
 	if initial {
 		f.git("commit", "--allow-empty", "-m", "initial")

@@ -1,0 +1,40 @@
+.split { min-width: 0; min-height: 0; touch-action: auto; }
+
+.pane { height: 100%; min-height: 0; }
+
+.toggle { flex: none; color: var(--muted); }
+.toggle[aria-expanded='false'] { color: var(--board-link); }
+
+.split .separator {
+  width: 16px;
+  height: auto;
+  cursor: col-resize;
+  background: transparent;
+  border-radius: var(--rm-radius-sm);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--border-subtle);
+  }
+
+  &::after {
+    content: '';
+    position: sticky;
+    // Keep the centered grip reachable when the directory is taller than the scrollport.
+    inset-block: min(20dvh, 120px);
+    width: 3px;
+    height: 18px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--muted) 65%, var(--surface-canvas));
+  }
+
+  &:is(:hover, :focus-visible, [data-separator='active'])::before {
+    width: 2px;
+    background: var(--board-accent);
+  }
+
+  &:is(:hover, :focus-visible, [data-separator='active'])::after { background: var(--board-accent); }
+}

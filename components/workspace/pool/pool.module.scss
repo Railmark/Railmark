@@ -8,7 +8,7 @@
   > header { flex-shrink: 0; }
   [hidden] { display: none; }
 }
-.controls, .actions, .search, .chips, .notice, .group, .group > button, .row, .child, .line, .bar, .tags, .footer, .batchBar {
+.controls, .actions, .search, .chips, .notice, .line, .bar, .tags, .footer {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -43,110 +43,22 @@
 .chips button { height: 24px; font-size: var(--board-small); }
 .notice { color: var(--muted); overflow-wrap: anywhere; }
 .layout {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   flex: 1;
-  grid-template-columns: clamp(272px, 31%, 450px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
-  gap: clamp(12px, 1.7vw, 20px);
   padding-top: 14px;
+  > :first-child { flex: 1 1 auto; }
 }
-.queue, .body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.group, .batchBar {
-  height: 40px;
-  border-bottom: 1px solid var(--separator);
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--surface-canvas);
-  color: var(--muted);
-}
-.batchBar { z-index: 2; }
-.batchBar ~ section .group { top: 40px; }
-.group > button {
-  height: 30px;
-  border-radius: var(--rm-radius-md);
-  padding-inline: 4px;
-  strong { font-size: var(--board-title); }
-  @media (hover: hover) { &:hover { background: var(--board-hover); } }
-}
-.pool .sort {
-  :global(.select__indicator) { position: static; }
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  padding: 0 6px;
-  border: none;
-  gap: 6px;
-  height: 28px;
-  min-height: 28px;
-  width: auto;
-  @media (hover: hover) { &:hover { background: var(--board-hover); } }
-  > span { font-size: var(--board-body); }
-}
-.row {
-  position: relative;
-  margin-block: 4px;
-  padding-inline: 12px;
-  border-radius: var(--rm-radius-lg);
-  scroll-margin-top: 45px;
-  > button:first-of-type { flex: 1; min-width: 0; text-align: left; scroll-margin-top: 45px; }
-  &:has(:focus-visible) { background: var(--board-hover); }
-  @media (hover: hover) { &:hover { background: var(--board-hover); } }
-  &[data-current=true] {
-    background: var(--board-selected);
-    strong { color: var(--board-link); }
-    @media (hover: hover) { &:hover { background: var(--board-selected-hover); } }
+.body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.plannerBody .plannerViewport { scrollbar-gutter: stable; }
+@media (hover: hover) and (forced-colors: none) {
+  .plannerBody .plannerViewport {
+    scrollbar-color: transparent transparent;
+    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
   }
-  > button:disabled { opacity: 0.55; }
 }
-.direct {
-  position: absolute;
-  right: 2px;
-  top: calc(50% - 13px);
-  height: 26px;
-  width: 24px;
-  display: grid;
-  place-items: center;
-  color: var(--board-link);
-  opacity: 0;
-  border-radius: var(--rm-radius-md);
-  @media (hover: hover) { &:hover { background: var(--board-hover); } }
-}
-.row:focus-within .direct { opacity: 1; }
-@media (hover: hover) {
-  .row:hover .direct { opacity: 1; }
-}
-@media (hover: none), (max-width: 48rem) {
-  .direct { opacity: 1; }
-}
-.row[data-current=true] {
-  .ticket > span { color: var(--board-selected-text); }
-}
-.queue article + article { position: relative; }
-.queue article + article::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  inset-inline: 12px;
-  height: 1px;
-  background: var(--border-subtle);
-}
-.queue article:has(.row[data-current=true])::before, .queue article:has(.row[data-current=true]) + article::before { visibility: hidden; }
-.ticket {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-  padding-block: 8px;
-  strong { font-size: var(--board-title); font-weight: 550; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-  > span { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--muted); font-size: var(--board-small); }
-  > span > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-  > span > span[data-late=true] { color: var(--danger-soft-foreground); }
-}
-.row .ticket strong { padding-right: 16px; }
-.child { padding: 6px 12px 6px 24px; color: var(--muted); }
-.batch { min-height: 0; min-width: 0; }
+.batch { height: 100%; min-height: 0; min-width: 0; }
 .panel {
   container-type: inline-size;
   height: 100%;
@@ -157,6 +69,13 @@
 }
 .panel, .form { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .form, .body { flex: 1; }
+.plannerBody { display: flex; flex: 1 1 auto; flex-direction: column; }
+.plannerBody .plannerViewport {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+@container pool (width >= 54rem) { .reviewPanel { align-self: start; height: auto; max-height: 100%; } }
 .bar, .footer { flex-shrink: 0; padding-inline: var(--inset); }
 .bar {
   padding-block: 5px;
@@ -259,8 +178,7 @@ input.title {
   .controls { gap: 5px; }
 }
 @container pool (width < 54rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
-  .layout[data-detail=true] .queue, .layout[data-detail=false] > :is(.panel,.batch,.empty) { display: none; }
+  .layout { gap: 6px; }
   .mobile { display: flex; justify-content: center; }
   .pool [data-reading=true] .controls, .chips[data-reading=true] { display: none; }
   .pool > header[data-reading=true] { min-height: 0; padding-bottom: 0; }

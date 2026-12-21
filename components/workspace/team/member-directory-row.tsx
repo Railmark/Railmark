@@ -21,6 +21,7 @@ const memberRoleOptions = [
 ]
 
 export function MemberDirectoryRow({
+  id,
   member,
   index,
   animate = true,
@@ -37,6 +38,7 @@ export function MemberDirectoryRow({
   onExclusiveInvite,
   onRemove,
 }: {
+  id: string
   member: TeamActor
   index: number
   animate?: boolean
@@ -48,7 +50,7 @@ export function MemberDirectoryRow({
   updatingRole?: boolean
   removing: boolean
   copied: boolean
-  onOpen: () => void
+  onOpen: (trigger: HTMLButtonElement) => void
   onRoleChange: (actorId: number, role: 'admin' | 'member') => void
   onExclusiveInvite: (actorId: number) => void
   onRemove: (trigger: HTMLElement | null, member: TeamActor) => void
@@ -60,28 +62,22 @@ export function MemberDirectoryRow({
       style={{ '--rm-stagger': `${Math.min(index * 35, 160)}ms` } as CSSProperties}
       className={styles.memberRow}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Avatar size="sm" variant="soft" color={member.userId ? 'accent' : 'default'} className="shrink-0">
+      <Button id={id} type="button" variant="ghost" size="xs" className={styles.memberLink}
+        aria-label={t('查看 {0} 的工作', memberLabel(member))} onClick={event => onOpen(event.currentTarget)}>
+        <Avatar size="sm" variant="soft" color={member.userId ? 'accent' : 'default'} className="size-7 shrink-0">
           <Avatar.Fallback>{actorInitials(member.displayName)}</Avatar.Fallback>
         </Avatar>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Button type="button" variant="ghost" size="xs" className="-ms-2 min-w-0 px-2"
-              aria-label={t('查看 {0} 的工作', memberLabel(member))} onClick={onOpen}>
-              <span className="truncate text-sm font-medium text-foreground">{member.displayName}</span>
-              <span className="shrink-0 font-mono text-xs text-muted">#{member.id}</span>
-            </Button>
-            {isSelf && (
-              <Chip size="sm" variant="soft" color="accent" className="shrink-0">
-                <Chip.Label>{t('我')}</Chip.Label>
-              </Chip>
-            )}
-          </div>
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate text-[13px] font-medium text-foreground">{member.displayName}</span>
+            <span className="shrink-0 font-mono text-[11px] text-muted">#{member.id}</span>
+            {isSelf && <span className="shrink-0 text-[11px] text-accent-soft-foreground">{t('我')}</span>}
+          </span>
           {(member.email || member.jobs?.length) && (
-            <p className="truncate text-xs text-muted">{[member.email, ...(member.jobs ?? [])].filter(Boolean).join(' · ')}</p>
+            <span className="block truncate text-[11px] text-muted">{[member.email, ...(member.jobs ?? [])].filter(Boolean).join(' · ')}</span>
           )}
-        </div>
-      </div>
+        </span>
+      </Button>
 
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {squads.map(sq => (
@@ -100,15 +96,15 @@ export function MemberDirectoryRow({
       </div>
 
       <div className={styles.memberMetaMobile}>
-        <Chip size="sm" variant="secondary" className="w-fit shrink-0">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
           <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : 'bg-warning')} />
-          <Chip.Label>{member.userId ? t('已绑定') : cloud ? t('占位待认领') : t('本地占位')}</Chip.Label>
-        </Chip>
+          {member.userId ? t('已绑定') : cloud ? t('占位待认领') : t('本地占位')}
+        </span>
 
         <div className="flex items-center justify-between gap-2">
           <div className="shrink-0">
             {member.role === 'owner' ? (
-              <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS.owner}</Chip.Label></Chip>
+              <span className="text-xs font-medium text-accent-soft-foreground">{ROLE_LABELS.owner}</span>
             ) : isAdmin && member.userId ? (
               <OptionSelect
                 aria-label={t('调整 {0} 权限', member.displayName)}
@@ -119,7 +115,7 @@ export function MemberDirectoryRow({
                 onChange={v => onRoleChange(member.id, v as 'admin' | 'member')}
               />
             ) : (
-              <Chip size="sm" variant="secondary"><Chip.Label>{ROLE_LABELS[member.role ?? 'member']}</Chip.Label></Chip>
+              <span className="text-xs text-muted">{ROLE_LABELS[member.role ?? 'member']}</span>
             )}
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1">
@@ -141,7 +137,7 @@ export function MemberDirectoryRow({
             {isAdmin && member.role !== 'owner' && (
               <Button
                 type="button"
-                size="icon-sm"
+                size="icon-xs"
                 variant="ghost"
                 disabled={removing}
                 data-busy={removing ? 'true' : undefined}

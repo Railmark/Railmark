@@ -70,8 +70,8 @@ export function DashboardStartup() {
 type Page = View | 'pool'
 
 function WorkspaceSkeleton({ page }: { page: Page }) {
-  const split = page === 'pool' || page === 'projects' || page === 'project' || page === 'requirement'
-  const cards = page === 'team-bots' || page === 'team-squads' || page === 'team-workflow'
+  const split = page === 'pool' || page === 'projects' || page === 'project' || page === 'requirement' || page === 'team-squads'
+  const cards = page === 'team-bots' || page === 'team-workflow'
   const rows = <div className={styles.entries}>
     {[68, 86, 54, 79, 63, 75].map(width => <div key={width}>
       <Bar width="16%" height={8} />

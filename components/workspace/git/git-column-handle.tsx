@@ -5,7 +5,7 @@ export function GitColumnHandle({ label, className }: { label: string, className
   return (
     <ResizableHandle
       aria-label={label}
-      className={cn('group z-10 cursor-col-resize focus-visible:z-20', className)}
+      className={cn("group z-10 cursor-col-resize before:absolute before:inset-y-0 before:-inset-x-1 before:content-[''] focus-visible:z-20", className)}
     >
       <span aria-hidden="true"
         className="pointer-events-none absolute h-7 w-1 rounded-full bg-muted-foreground/50 group-hover:bg-foreground group-focus-visible:bg-foreground group-data-[separator=active]:bg-foreground"

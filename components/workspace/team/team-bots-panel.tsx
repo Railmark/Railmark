@@ -20,6 +20,7 @@ import { BotEditorDialog } from './bot-editor-dialog'
 import { RemoveBotDialog } from './remove-bot-dialog'
 import styles from './team-bots.module.scss'
 import { TeamPageHeader } from './team-page-header'
+import { useInitialCardAnimation } from './use-initial-card-animation'
 
 type RoleFilter = 'all' | BotRole
 
@@ -33,7 +34,7 @@ const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?
 
 export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   onOpenWorkflow: () => void
-  onOpenSquads?: () => void
+  onOpenSquads?: (id?: number) => void
 }) {
   const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
@@ -46,11 +47,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   const [togglingId, setTogglingId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [editing, setEditing] = useState<{ open: boolean, bot?: TeamActor }>({ open: false })
-  const [animateCards, setAnimateCards] = useState(true)
-  useEffect(() => {
-    const timer = setTimeout(() => setAnimateCards(false), 700)
-    return () => clearTimeout(timer)
-  }, [])
+  const animateCards = useInitialCardAnimation()
   const [runnerSnapshot, setRunnerSnapshot] = useState<BotRunnerSnapshot>({ runtime: 'web', runners: [] })
   const [refreshingRunners, setRefreshingRunners] = useState(false)
   const [error, setError] = useState('')
