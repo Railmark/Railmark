@@ -84,9 +84,8 @@
     color: var(--foreground);
   }
 
-  pre {
+  .codeBlock {
     margin-block: 0.55em;
-    overflow-x: auto;
     border-radius: var(--rm-radius-lg);
     border: 1px solid var(--border-subtle);
     background: var(--surface-lane);

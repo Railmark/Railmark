@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from './scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Separator } from '@heroui/react/separator'
@@ -96,7 +97,7 @@ export function ContextMenuContent({ children, onCloseAutoFocus, className, ...p
           onCloseAutoFocus?.(event)
           if (!event.defaultPrevented && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
         }}>
-          <Dropdown.Menu className={className} aria-label={props['aria-label'] ?? t('操作')}>{children}</Dropdown.Menu>
+          <Dropdown.Menu render={renderScrollViewport} className={className} aria-label={props['aria-label'] ?? t('操作')}>{children}</Dropdown.Menu>
         </MenuLifecycle>
       </Dropdown.Popover>
     </Dropdown>,

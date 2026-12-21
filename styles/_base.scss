@@ -88,12 +88,15 @@
   border-radius: 0.25rem !important;
 }
 
-// Classic scrollbars occupy layout space even when the pointer is elsewhere.
-@media (forced-colors: none) {
-  .rm-scroll-viewport {
-    scrollbar-color: color-mix(in oklab, var(--muted) 68%, transparent) transparent;
+// Keep the scrollbar width constant while changing its visibility.
+.scroll-shadow { scrollbar-width: thin; }
+.dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
+.dropdown__popover > .scroll-shadow { max-block-size: inherit; }
+@media (hover: hover) and (forced-colors: none) {
+  .scroll-shadow:not([data-scrollbar-visibility='always']) {
+    scrollbar-color: transparent transparent;
 
-    &:hover, &:focus-within {
+    &:is(:hover, :focus-visible, :has(:focus-visible)) {
       scrollbar-color: var(--muted) transparent;
     }
   }

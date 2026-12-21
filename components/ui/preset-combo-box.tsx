@@ -7,6 +7,7 @@ import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { renderScrollViewport } from './scroll-area'
 
 export interface PresetOption {
   id: string
@@ -54,8 +55,8 @@ export function PresetComboBox({
         <ComboBox.Trigger />
       </ComboBox.InputGroup>
       {description && <Description className="text-xs leading-relaxed">{description}</Description>}
-      <ComboBox.Popover>
-        <ListBox>
+      <ComboBox.Popover className="overflow-hidden!">
+        <ListBox render={renderScrollViewport} className="max-h-[inherit] scroll-py-1 overscroll-contain">
           {options.map(item => (
             <ListBox.Item key={item.id} id={item.id} textValue={item.label} className="items-center justify-between gap-2">
               <div className="min-w-0 flex-1">

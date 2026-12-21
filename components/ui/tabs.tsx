@@ -1,4 +1,5 @@
 'use client'
+import { ScrollViewport } from './scroll-area'
 import { Tabs as HeroTabs, tabsVariants } from '@heroui/react/tabs'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
@@ -12,9 +13,10 @@ export function TabsList({ children, variant, className, ...props }: Omit<Compon
 }) {
   const responsiveFull = Boolean(className && /\bw-full\b/.test(className))
   return (
-    <div className={tabsVariants().tabListContainer({ className: cn('overflow-x-auto', !responsiveFull && 'w-fit max-w-full') })}>
+    <ScrollViewport orientation="horizontal" size={6}
+      className={tabsVariants().tabListContainer({ className: cn(!responsiveFull && 'w-fit max-w-full') })}>
       <HeroTabs.List className={cn(!responsiveFull && 'w-fit!', className)} {...props}>{children}</HeroTabs.List>
-    </div>
+    </ScrollViewport>
   )
 }
 export function TabsTrigger({ value, children, disabled, className, ...props }: Omit<ComponentProps<typeof HeroTabs.Tab>, 'id' | 'children'> & { value: string, children: ReactNode, disabled?: boolean }) {

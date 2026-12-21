@@ -7,6 +7,7 @@ import { Children, createContext, isValidElement, useContext } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { interactOutsideGuard, useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
+import { renderScrollViewport } from './scroll-area'
 
 const StandaloneDialogCtx = createContext<{ open?: boolean, defaultOpen?: boolean, onOpenChange?: (isOpen: boolean) => void } | null>(null)
 
@@ -44,7 +45,9 @@ function DialogSurface({ onOpenAutoFocus, onCloseAutoFocus, ...props }: Componen
   return <Modal.Dialog {...props} />
 }
 export const DialogHeader = Modal.Header
-export const DialogBody = Modal.Body
+export function DialogBody(props: ComponentProps<'div'>) {
+  return <Modal.Body render={renderScrollViewport} {...props} />
+}
 export const DialogFooter = Modal.Footer
 export const DialogTitle = Modal.Heading
 export const DialogDescription = Description

@@ -6,6 +6,7 @@ import { Select as HeroSelect } from '@heroui/react/select'
 import { ChevronDown } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { renderScrollViewport } from './scroll-area'
 
 type RootProps = { 'aria-label'?: string, 'aria-labelledby'?: string, className?: string, children: ReactNode, value?: string, defaultValue?: string, disabled?: boolean,
   open?: boolean, onOpenChange?: (open: boolean) => void, onValueChange?: (value: string) => void }
@@ -27,11 +28,12 @@ export function SelectTrigger({ children, size, disabled, className, ...props }:
 export function SelectValue({ placeholder, children, className, ...props }: ComponentProps<typeof HeroSelect.Value> & { placeholder?: string }) {
   return <HeroSelect.Value className={cn('min-w-0 truncate', className)} {...props}>{children ? <span className="flex items-center gap-2">{children as ReactNode}</span> : placeholder ? ({ isPlaceholder, defaultChildren }) => isPlaceholder ? placeholder : defaultChildren : undefined}</HeroSelect.Value>
 }
-export function SelectContent({ children, align = 'start', position, ...props }: ComponentProps<typeof HeroSelect.Popover> & {
+export function SelectContent({ children, align = 'start', position, className, ...props }: ComponentProps<typeof HeroSelect.Popover> & {
   align?: 'start' | 'end' | 'center', position?: string,
 }) {
-  return <HeroSelect.Popover placement={align === 'center' ? 'bottom' : `bottom ${align}`} {...props}>
-    <ListBox>{children}</ListBox>
+  return <HeroSelect.Popover placement={align === 'center' ? 'bottom' : `bottom ${align}`}
+    className={cn('overflow-hidden!', className)} {...props}>
+    <ListBox render={renderScrollViewport} className="max-h-[inherit] scroll-py-1 overscroll-contain">{children}</ListBox>
   </HeroSelect.Popover>
 }
 export function SelectItem({ value, disabled, ...props }: Omit<ComponentProps<typeof ListBox.Item>, 'id'> & {
