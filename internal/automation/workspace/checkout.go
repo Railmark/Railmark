@@ -16,6 +16,7 @@ import (
 )
 
 type Task struct {
+	Workflow                                                                *WorkOrder
 	History                                                                 []evidence.Transition
 	Title, Background, Scope, Acceptance, Project, Directory, Branch, Group string
 	RequirementID                                                           int64
@@ -31,6 +32,8 @@ type Change struct {
 }
 
 type RunResult struct {
+	Artifact    string   `json:"artifact"`
+	Digest      string   `json:"digest"`
 	Directory   string   `json:"directory"`
 	Branch      string   `json:"branch"`
 	BaseCommit  string   `json:"baseCommit"`
@@ -40,11 +43,14 @@ type RunResult struct {
 }
 
 func RunCode(ctx context.Context, provider, location string, task Task, progress func(string)) (RunResult, error) {
-	if provider != "codex" && provider != "claude" {
+	bin := provider
+	if provider == "antigravity" && task.Workflow != nil {
+		bin = "agy"
+	} else if provider != "codex" && provider != "claude" {
 		return RunResult{}, errors.New("请选择 Codex 或 Claude Code")
 	}
 	home, _ := os.UserHomeDir()
-	binary, err := filepath.EvalSymlinks(cli.FindCLI(provider, home))
+	binary, err := filepath.EvalSymlinks(cli.FindCLI(bin, home))
 	if err != nil || !filepath.IsAbs(binary) || !outside(binary, task.Directory) {
 		return RunResult{}, errors.New("未找到所选 CLI，请安装后重试")
 	}
@@ -80,7 +86,21 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 		return RunResult{}, errors.New("无法创建 CLI 临时目录")
 	}
 	defer os.RemoveAll(state)
-	out, err := prepareEdit(ctx, task, provider, dir, state, base, progress, cli.RunAgent)
+	edit := cli.RunAgent
+	if w := task.Workflow; w != nil {
+		if w.Previous != "" {
+			if err := w.restore(ctx, location, dir, base); err != nil {
+				return RunResult{}, err
+			}
+		}
+		edit = func(ctx context.Context, provider, dir, state, prompt, schema string, mode cli.AgentMode) ([]byte, error) {
+			if provider == "antigravity" {
+				return editAntigravity(ctx, binary, dir, state, prompt, task)
+			}
+			return cli.RunAgentModel(ctx, provider, dir, state, prompt, schema, mode, w.Model)
+		}
+	}
+	out, err := prepareEdit(ctx, task, provider, dir, state, base, progress, edit)
 	if err != nil {
 		return RunResult{}, err
 	}
@@ -89,18 +109,24 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	if err != nil {
 		return RunResult{}, errors.New("无法核对工作副本的变更")
 	}
-	if err := task.check(ctx); err != nil {
+	if err := task.checkBase(ctx, base); err != nil {
 		return RunResult{}, err
 	}
 	changes, more := changesFromStatus(status)
 	var directory string
 	if len(changes) > 0 {
-		keep = true
 		directory = dir
 	}
 	summary := []rune(strings.TrimSpace(string(out)))
-	return RunResult{Directory: directory, Branch: task.Branch, BaseCommit: base,
-		Summary: string(summary[:min(len(summary), 6000)]), Changes: changes, MoreChanges: more}, nil
+	result := RunResult{Directory: directory, Branch: task.Branch, BaseCommit: base,
+		Summary: string(summary[:min(len(summary), 6000)]), Changes: changes, MoreChanges: more}
+	if task.Workflow != nil {
+		if err := task.Workflow.seal(ctx, location, &result); err != nil {
+			return RunResult{}, err
+		}
+	}
+	keep = directory != ""
+	return result, nil
 }
 
 func checkout(ctx context.Context, location string, task Task) (string, string, error) {

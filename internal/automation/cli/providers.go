@@ -91,6 +91,13 @@ const (
 )
 
 func RunAgent(ctx context.Context, provider, dir, stateDir, prompt, schema string, mode AgentMode) ([]byte, error) {
+	return RunAgentModel(ctx, provider, dir, stateDir, prompt, schema, mode, "")
+}
+
+func RunAgentModel(ctx context.Context, provider, dir, stateDir, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
+	if model != "" && !ModelName.MatchString(model) {
+		return nil, errors.New("模型名称格式无效")
+	}
 	if provider != "codex" && provider != "claude" {
 		return nil, errors.New("请选择 Codex 或 Claude Code")
 	}
@@ -103,9 +110,9 @@ func RunAgent(ctx context.Context, provider, dir, stateDir, prompt, schema strin
 	var result []byte
 	var err error
 	if provider == "codex" {
-		result, err = runCodex(ctx, path, dir, stateDir, env, prompt, schema, mode)
+		result, err = runCodex(ctx, path, dir, stateDir, env, prompt, schema, mode, model)
 	} else {
-		result, err = runClaude(ctx, path, dir, env, home, prompt, schema, mode)
+		result, err = runClaude(ctx, path, dir, env, home, prompt, schema, mode, model)
 	}
 	if ctx.Err() != nil {
 		return nil, OperationError(ctx, "CLI 任务")
@@ -116,7 +123,7 @@ func RunAgent(ctx context.Context, provider, dir, stateDir, prompt, schema strin
 	return result, nil
 }
 
-func runCodex(ctx context.Context, path, dir, stateDir string, env []string, prompt, schema string, mode AgentMode) ([]byte, error) {
+func runCodex(ctx context.Context, path, dir, stateDir string, env []string, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
 	resultFile := filepath.Join(stateDir, "result.json")
 	args := []string{"-a", "never", "--disable", "shell_tool", "--disable", "hooks", "--disable", "apps",
 		"--disable", "in_app_browser", "--disable", "shell_snapshot", "-c", `web_search="disabled"`}
@@ -133,6 +140,9 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 		args = append(args, "-c", "mcp_servers.railmark_files={command="+strconv.Quote(binary)+
 			",args=[\"--railmark-automation-files\","+strconv.Quote(dir)+`],required=true,default_tools_approval_mode="approve"}`)
 	}
+	if model != "" {
+		args = append(args, "-c", "model="+strconv.Quote(model))
+	}
 	args = append(args, "exec")
 	if mode != AgentWeb {
 		args = append(args, "--ignore-user-config")
@@ -146,17 +156,20 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 		}
 		args = append(args, "--output-schema", schemaFile)
 	}
-	_, err := Command(ctx, path, stateDir, env, strings.NewReader(prompt), append(args, "-")...)
+	_, diagnostic, err := CommandWithStderr(ctx, path, stateDir, env, strings.NewReader(prompt), append(args, "-")...)
 	if err != nil {
-		return nil, errors.New("Codex 执行失败，请检查 CLI 登录状态和版本")
+		return nil, ProviderFailure(ctx, "Codex", diagnostic)
 	}
 	return ReadModelFile(resultFile)
 }
 
-func runClaude(ctx context.Context, path, dir string, env []string, home, prompt, schema string, mode AgentMode) ([]byte, error) {
+func runClaude(ctx context.Context, path, dir string, env []string, home, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
 	settings := LoadClaudeSettings(home)
 	for key, value := range settings.Env {
 		env = WithEnv(env, key, value)
+	}
+	if model != "" {
+		settings.Model = model
 	}
 	inline, err := json.Marshal(ClaudeSettings{Model: settings.Model})
 	if err != nil {

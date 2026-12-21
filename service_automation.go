@@ -13,7 +13,7 @@ import (
 
 type Automation struct {
 	desk *Desk
-	busy sync.Mutex
+	busy sync.RWMutex
 }
 
 func (d *Automation) Capabilities() automation.Capabilities {

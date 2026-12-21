@@ -80,6 +80,17 @@ export interface Draft {
   acceptance: string;
 }
 
+export interface Finding {
+  id: string;
+  verdict: string;
+  reason: string;
+}
+
+export interface OutputItem {
+  id: string;
+  text: string;
+}
+
 export interface Provider {
   id: string;
   available: boolean;
@@ -106,12 +117,49 @@ export interface RegistrySkillItem {
 }
 
 export interface RunResult {
+  artifact: string;
+  digest: string;
   directory: string;
   branch: string;
   baseCommit: string;
   summary: string;
   changes: Change[];
   moreChanges: boolean;
+}
+
+export interface Verification {
+  artifact: string;
+  digest: string;
+  base: string;
+  status: string;
+  report: string;
+  diff: string;
+}
+
+export interface WorkflowRecord {
+  locked: boolean;
+  revision: number;
+  body: string;
+}
+
+export interface WorkflowReply {
+  items?: OutputItem[];
+  output: string;
+  findings: Finding[];
+}
+
+export interface WorkflowTarget {
+  spaceKey: string;
+  requirementId: number;
+  directoryId: number;
+  group: string;
+  branch: string;
+  revision: number;
+  snapshot: string;
+  artifact: string;
+  provider: string;
+  model: string;
+  context: string;
 }
 
 // ---- Services ----
@@ -128,6 +176,9 @@ export const Automation = {
   },
   directProviders(): Promise<DirectProviderStatus[]> {
     return call("Automation.DirectProviders");
+  },
+  editWorkflow(req: WorkflowTarget, progress: Channel<string>): Promise<RunResult> {
+    return call("Automation.EditWorkflow", req, progress);
   },
   fetchRegistrySkill(source: string, skillID: string): Promise<RegistrySkillDetail> {
     return call("Automation.FetchRegistrySkill", source, skillID);
@@ -158,6 +209,15 @@ export const Automation = {
   },
   testDirectProvider(providerID: string): Promise<string> {
     return call("Automation.TestDirectProvider", providerID);
+  },
+  verifyWorkflow(req: WorkflowTarget, test: boolean): Promise<Verification> {
+    return call("Automation.VerifyWorkflow", req, test);
+  },
+  workflowDraft(provider: string, model: string, prompt: string): Promise<WorkflowReply> {
+    return call("Automation.WorkflowDraft", provider, model, prompt);
+  },
+  workflowRecord(spaceKey: string, key: string, revision: number, body: string, owner: string): Promise<WorkflowRecord> {
+    return call("Automation.WorkflowRecord", spaceKey, key, revision, body, owner);
   },
 } as const;
 

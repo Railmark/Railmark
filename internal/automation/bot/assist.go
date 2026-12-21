@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -36,7 +35,7 @@ type BotDraft struct {
 	Rationale   string   `json:"rationale"`
 }
 
-const botDraftSchema = `{"type":"object","additionalProperties":false,"required":["displayName","botRole","roleLabel","botEngine","triggerMode","skillIds","botPrompt","rationale"],"properties":{"displayName":{"type":"string"},"botRole":{"type":"string","enum":["planner","coder","verifier","custom"]},"roleLabel":{"type":"string"},"botEngine":{"type":"string","enum":["claude","codex","opencode","gemini","cursor","grok","custom"]},"triggerMode":{"type":"string","enum":["manual","auto"]},"skillIds":{"type":"array","items":{"type":"string"}},"botPrompt":{"type":"string"},"rationale":{"type":"string"}}}`
+const botDraftSchema = `{"type":"object","additionalProperties":false,"required":["displayName","botRole","roleLabel","botEngine","triggerMode","skillIds","botPrompt","rationale"],"properties":{"displayName":{"type":"string"},"botRole":{"type":"string","enum":["planner","coder","verifier","custom"]},"roleLabel":{"type":"string"},"botEngine":{"type":"string","enum":["claude","codex","opencode","gemini","antigravity","cursor","grok","custom"]},"triggerMode":{"type":"string","enum":["manual","auto"]},"skillIds":{"type":"array","items":{"type":"string"}},"botPrompt":{"type":"string"},"rationale":{"type":"string"}}}`
 
 var (
 	validBotRoles     = []string{"planner", "coder", "verifier", "custom"}
@@ -93,16 +92,18 @@ func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, direc
 	var out []byte
 	switch provider {
 	case "claude":
-		out, err = runClaudeBotAssist(runCtx, cliPath, workspace, env, home, modelOverride, prompt)
+		out, err = runClaudeBotAssist(runCtx, cliPath, workspace, env, home, modelOverride, prompt, botDraftSchema)
 	case "codex":
-		out, err = runCodexBotAssist(runCtx, cliPath, state, env, modelOverride, prompt)
+		out, err = cli.RunAgentModel(runCtx, provider, workspace, state, prompt, botDraftSchema, cli.AgentText, modelOverride)
 	case "opencode":
 		args := []string{"run"}
 		if modelOverride != "" {
 			args = append(args, "-m", modelOverride)
 		}
 		out, err = cli.Command(runCtx, cliPath, workspace, env, nil, append(args, prompt)...)
-	case "gemini", "antigravity":
+	case "antigravity":
+		out, err = cli.Antigravity(runCtx, cliPath, workspace, modelOverride, prompt, botDraftSchema)
+	case "gemini":
 		args := []string{}
 		if modelOverride != "" {
 			args = append(args, "-m", modelOverride)
@@ -168,7 +169,7 @@ func buildBotAssistPrompt(req BotAssistRequest, goal string) string {
 - displayName: 简洁中文 Bot 名称（如「前端 UI 精修 Bot」）
 - botRole: 仅可为 planner / coder / verifier / custom
 - roleLabel: 自由职责标签（2-12 个字，如「前端 UI 精修」「安全审计官」）
-- botEngine: 建议引擎，仅可为 claude / codex / opencode / gemini / cursor / grok / custom
+- botEngine: 建议引擎，仅可为 claude / codex / opencode / gemini / antigravity / cursor / grok / custom
 - triggerMode: manual 或 auto
 - skillIds: 从 availableSkills 中挑选 0-3 个最匹配的 ID 数组
 - botPrompt: 清晰、可执行的中文执行规则（包含输入上下文、输出交付物与禁止越权边界）
@@ -177,7 +178,7 @@ func buildBotAssistPrompt(req BotAssistRequest, goal string) string {
 输入 JSON：` + string(payload)
 }
 
-func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, home, modelOverride, prompt string) ([]byte, error) {
+func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, home, modelOverride, prompt, schema string) ([]byte, error) {
 	settings := cli.LoadClaudeSettings(home)
 	for key, value := range settings.Env {
 		env = cli.WithEnv(env, key, value)
@@ -192,7 +193,7 @@ func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, hom
 	}
 	args := []string{"--print", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
 		"--permission-prompts", "none", "--permission-mode", "acceptEdits", "--settings", string(inline),
-		"--tools", "", "--max-turns", "4", "--output-format", "json", "--json-schema", botDraftSchema}
+		"--tools", "", "--max-turns", "4", "--output-format", "json", "--json-schema", schema}
 	out, err := cli.Command(ctx, path, dir, env, strings.NewReader(prompt), args...)
 	if err != nil {
 		return nil, errors.New("Claude Code 生成失败，请检查 CLI 登录与模型配置")
@@ -211,25 +212,6 @@ func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, hom
 		return result.Structured, nil
 	}
 	return []byte(result.Result), nil
-}
-
-func runCodexBotAssist(ctx context.Context, path, stateDir string, env []string, modelOverride, prompt string) ([]byte, error) {
-	resultFile := filepath.Join(stateDir, "result.json")
-	schemaFile := filepath.Join(stateDir, "schema.json")
-	if err := os.WriteFile(schemaFile, []byte(botDraftSchema), 0600); err != nil {
-		return nil, errors.New("无法准备 Codex 输出格式")
-	}
-	args := []string{"-a", "never", "--disable", "shell_tool", "--disable", "hooks", "--disable", "apps",
-		"--disable", "in_app_browser", "--disable", "shell_snapshot", "-c", `web_search="disabled"`}
-	if modelOverride != "" {
-		args = append(args, "-c", "model="+strconv.Quote(modelOverride))
-	}
-	args = append(args, "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral", "--skip-git-repo-check",
-		"--sandbox", "read-only", "--output-last-message", resultFile, "--output-schema", schemaFile, "-")
-	if _, err := cli.Command(ctx, path, stateDir, env, strings.NewReader(prompt), args...); err != nil {
-		return nil, errors.New("Codex 生成失败，请检查 CLI 登录状态")
-	}
-	return cli.ReadModelFile(resultFile)
 }
 
 func sanitizeBotDraft(draft BotDraft, req BotAssistRequest) (BotDraft, error) {

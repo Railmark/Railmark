@@ -13,12 +13,19 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo"
+	"railmark/internal/automation"
 	"railmark/internal/railmark"
 	"railmark/internal/testcli"
 )
 
 // Use the actual provider subprocess paths, including stdin and argv on Windows.
 func TestMain(m *testing.M) {
+	if len(os.Args) == 3 && os.Args[1] == "--railmark-automation-files" {
+		if automation.ServeFiles(os.Args[2], os.Stdin, os.Stdout) != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
 	log := os.Getenv("RAILMARK_CAPTURE")
 	if log == "" || (name != "codex" && name != "claude") {
@@ -34,6 +41,11 @@ func TestMain(m *testing.M) {
 			os.Exit(3)
 		}
 	} else {
+		if mode := os.Getenv("RAILMARK_TEST_WORKFLOW"); mode != "" {
+			if err := fixtureEdit(mode); err != nil {
+				os.Exit(5)
+			}
+		}
 		if os.Getenv("RAILMARK_EDIT") == "1" && os.WriteFile("edit.ts", []byte("export const n = 1"), 0600) != nil {
 			os.Exit(4)
 		}
@@ -67,7 +79,8 @@ func (f *codeFixture) git(t *testing.T, args ...string) string {
 	return strings.TrimSpace(string(b))
 }
 
-func newCodeFixture(t *testing.T) *codeFixture {
+func newCodeFixture(t *testing.T) *codeFixture { return newTitledFixture(t, "RefundRetry 退款") }
+func newTitledFixture(t *testing.T, title string) *codeFixture {
 	t.Helper()
 	ctx := t.Context()
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -94,14 +107,14 @@ func newCodeFixture(t *testing.T) *codeFixture {
 	dir, err := store.ImportProject(ctx, f.repo, 0, "refund")
 	checked(t, err)
 	f.dir = dir.ID
-	f.input = railmark.SaveRequirementInput{Title: "RefundRetry 退款", Scope: "国内", Acceptance: "失败后允许重试", State: "todo",
+	f.input = railmark.SaveRequirementInput{Title: title, Scope: "国内", Acceptance: "失败后允许重试", State: "todo",
 		Projects: []railmark.ProjectLink{{DirectoryID: f.dir, Group: "backend", Branch: "main", State: "todo"}}}
 	f.id, err = store.SaveRequirement(ctx, f.input)
 	checked(t, err)
 	f.input.ID = f.id
 	f.question = map[string]any{"id": "retry-1", "question": "每笔能再试几次？", "revision": 1, "impact": "国内", "required": true, "answerState": "empty"}
 	f.event = map[string]any{"requirementId": f.id, "revision": 1, "productActorId": 2, "engineerId": 1, "local": true, "questions": []any{f.question},
-		"snapshot": `{"title":"RefundRetry 退款","scope":"国内","implementation":"","acceptance":"失败后允许重试","children":[]}`}
+		"snapshot": fmt.Sprintf(`{"title":%q,"scope":"国内","implementation":"","acceptance":"失败后允许重试","children":[]}`, title)}
 	f.commit(t, "submit", "product", 1)
 	f.question["answer"] = decision
 	f.question["answerState"] = "confirmed"

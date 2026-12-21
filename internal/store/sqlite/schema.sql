@@ -93,3 +93,16 @@ CREATE TABLE IF NOT EXISTS git_registrations(
 INSERT OR IGNORE INTO git_registrations(directory_id) SELECT id FROM directories;
 CREATE TRIGGER IF NOT EXISTS register_checkout AFTER INSERT ON directories
 BEGIN INSERT INTO git_registrations(directory_id) VALUES(new.id); END;
+
+CREATE TABLE IF NOT EXISTS workflow_records (
+    record_key TEXT PRIMARY KEY,
+    requirement_id INTEGER REFERENCES requirements(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    body TEXT NOT NULL CHECK(json_valid(body))
+);
+
+CREATE TABLE IF NOT EXISTS workflow_leases (
+    record_key TEXT PRIMARY KEY REFERENCES workflow_records(record_key) ON DELETE CASCADE,
+    owner TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+);

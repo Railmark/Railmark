@@ -13,11 +13,13 @@ import (
 )
 
 type CodeSnapshot struct {
-	History     []evidence.Transition
-	Requirement Requirement
-	Delivery    Delivery
-	Items       []evidence.Item
-	Snapshot    string
+	VersionState  string
+	HandoffStatus string
+	History       []evidence.Transition
+	Requirement   Requirement
+	Delivery      Delivery
+	Items         []evidence.Item
+	Snapshot      string
 }
 
 type question struct {
@@ -66,11 +68,15 @@ func (s *Store) CodeSnapshot(ctx context.Context, team int64, key string, id, di
 	if err != nil {
 		return CodeSnapshot{}, err
 	}
+	var handoffStatus string
+	if err := tx.QueryRowContext(ctx, "select coalesce((select body->>'status' from planning_events where requirement_id=? order by id desc limit 1),'')", root).Scan(&handoffStatus); err != nil {
+		return CodeSnapshot{}, err
+	}
 	history, err := transitions(ctx, tx, root)
 	if err != nil {
 		return CodeSnapshot{}, err
 	}
-	return CodeSnapshot{Requirement: r, Delivery: d, Items: items, Snapshot: source, History: history}, tx.Commit()
+	return CodeSnapshot{VersionState: version, HandoffStatus: handoffStatus, Requirement: r, Delivery: d, Items: items, Snapshot: source, History: history}, tx.Commit()
 }
 
 func readItems(ctx context.Context, tx *sql.Tx, root, id int64, source string) ([]evidence.Item, error) {
@@ -252,4 +258,24 @@ func transitions(ctx context.Context, tx *sql.Tx, root int64) ([]evidence.Transi
 		result = append(result, e)
 	}
 	return result, rows.Err()
+}
+
+// A workflow edit is tied to the exact signed source, including all children.
+// Standalone CLI assistance may still inspect pending or historical decisions.
+func (c CodeSnapshot) CheckWorkflow(snapshot string, revision int64) error {
+	if (c.HandoffStatus != "confirmed" && c.HandoffStatus != "continued") || revision < 1 || c.VersionState != "open" || c.Requirement.ParentID != 0 || !sameSource(c.Snapshot, snapshot) ||
+		len(c.History) == 0 || c.History[0].Round != revision || len(c.Items) == 0 {
+		return errors.New("交付未开放或签署版本已变化，请重新确认")
+	}
+	valid := false
+	for _, item := range c.Items {
+		if item.Round != revision || (item.State != evidence.Valid && item.Required) {
+			return errors.New("存在无法核实的必答项，请重新确认")
+		}
+		valid = valid || item.State == evidence.Valid
+	}
+	if !valid {
+		return errors.New("缺少可核实的签署结论")
+	}
+	return nil
 }

@@ -16,7 +16,7 @@ type localSpaces struct {
 	stores     map[int64]*railmark.Store
 	active     int64
 	profile    spaces.Snapshot
-	cancelCode context.CancelFunc
+	cancelCode map[*context.CancelFunc]bool
 }
 
 func (s *localSpaces) close() {
