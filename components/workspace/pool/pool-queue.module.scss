@@ -6,16 +6,8 @@
 }
 .queue { height: 100%; }
 .queueViewport {
-  overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   scrollbar-gutter: stable;
-}
-@media (hover: hover) and (forced-colors: none) {
-  .queue .queueViewport {
-    scrollbar-color: transparent transparent;
-    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
-  }
 }
 .group, .batchBar {
   height: 40px;

@@ -255,7 +255,7 @@ it('rejects work on released versions and checks the complete edit revision befo
 
 it('coalesces twenty collaboration notices but bounds a continuous burst', async () => {
   const { vi } = await import('vitest')
-  const { scheduleRefresh } = await import('../../lib/cloud/refresh')
+  const { scheduleRefresh } = await import('@/lib/cloud/refresh')
   vi.useFakeTimers()
   try {
     const fn = vi.fn()

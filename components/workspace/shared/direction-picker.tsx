@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t, appLocale } from '@/lib/i18n'
 import { ListBox } from '@heroui/react/list-box'
 import { Check, Compass, Eraser, Plus } from 'lucide-react'
@@ -9,7 +10,7 @@ import {
   normalizeDirectionName,
   useBusinessLines,
 } from '@/lib/business-lines'
-import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
+import { suggestedBusinessLines } from '@/lib/constants'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement } from '@/lib/mygo'
 import { cn, readableError } from '@/lib/utils'
@@ -48,7 +49,7 @@ export function DirectionPicker({
       if (clean) names.add(clean)
     }
     if (names.size === 0) {
-      for (const preset of SUGGESTED_BUSINESS_LINES) names.add(preset)
+      for (const preset of suggestedBusinessLines()) names.add(preset)
     }
     if (current) names.add(current)
 
@@ -56,7 +57,7 @@ export function DirectionPicker({
     return [...names].filter(name => !catalog.some(line => line.name === name && line.archivedAt))
       .sort((a, b) => (countByName.get(b) ?? 0) - (countByName.get(a) ?? 0) || a.localeCompare(b, appLocale))
       .map(name => ({ name, count: countByName.get(name) ?? 0 }))
-  }, [data?.requirements, catalog, squads, current])
+  }, [data?.requirements, catalog, squads, current, appLocale])
 
   const needle = query.trim().toLowerCase()
   const filtered = options.filter(opt => !needle || opt.name.toLowerCase().includes(needle))
@@ -120,10 +121,10 @@ export function DirectionPicker({
               autoFocus
             />
           </div>
-          <ListBox
+          <ListBox render={renderScrollViewport}
             aria-label={t('选择业务线')}
             selectionMode="none"
-            className="workspace-list max-h-60 overflow-y-auto p-1.5 scrollbar"
+            className="workspace-list max-h-60 p-1.5"
             renderEmptyState={() => <p className="px-2 py-3 text-center text-xs text-muted">{t('输入名称即可新建业务线')}</p>}
             onAction={key => {
               const id = String(key)

@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowLeft, ArrowUpRight, ChartNoAxesGantt, GitCommitVertical } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -54,7 +55,7 @@ function PreviewBody({ row, target, change, open, locate }: {
   const scope = target.direction ? directionTitle(target.direction) : t('全部业务')
   const issues = target.list === 'pending' ? pending : [...pending, ...items.filter(r => r.state === 'done' || r.state === 'canceled')]
   if (target.issueId && !item) return <p role="status" className="p-4 text-xs">{t('需求已移出当前范围。')}</p>
-  return <div key={item ? `issue-${item.id}` : target.list ?? 'version'} className={styles.preview}>
+  return <ScrollViewport key={item ? `issue-${item.id}` : target.list ?? 'version'} className={styles.preview}>
     {item ? <>
       <div className="flex items-center gap-3"><span className="font-mono">{item.key}</span><IssueState item={item} /></div>
       <h2>{item.title}</h2>
@@ -105,5 +106,5 @@ function PreviewBody({ row, target, change, open, locate }: {
         <span className="font-mono text-muted">{issue.key}</span><span className="min-w-0 flex-1">{issue.title}</span>
         <IssueState item={issue} />
       </button>)}
-  </div>
+  </ScrollViewport>
 }

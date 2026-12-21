@@ -14,7 +14,7 @@ import {
   type BusinessLineToneId,
 } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
-import { SUGGESTED_BUSINESS_LINES } from '../../../lib/constants'
+import { suggestedBusinessLines } from '@/lib/constants'
 import { plan } from '@/lib/planning/actions'
 import { normalize } from '@/lib/planning/workspace'
 import { cn, readableError } from '@/lib/utils'
@@ -66,7 +66,7 @@ export function DirectionEditorDialog({
   const existingSet = new Set(existingNames.map(normalize))
   const quickSuggestions = [
     ...squads.map(s => normalizeDirectionName(s.name)),
-    ...SUGGESTED_BUSINESS_LINES,
+    ...suggestedBusinessLines(),
   ].filter((item, idx, arr) => item && !existingSet.has(item) && arr.indexOf(item) === idx).slice(0, 6)
 
   function handleNameChange(value: string): void {

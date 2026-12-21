@@ -1,3 +1,4 @@
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { useId, useState } from 'react'
@@ -35,7 +36,7 @@ export function InlineStatus({ label, state, onSave, hint, className, states = S
           {busy ? (compact ? <Spinner /> : <><Spinner />{t('保存中')}</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} />)}
         </Button>
         <Dropdown.Popover>
-          <Dropdown.Menu aria-label={label} selectionMode="single" selectedKeys={[state]}
+          <Dropdown.Menu render={renderScrollViewport} aria-label={label} selectionMode="single" selectedKeys={[state]}
             onAction={key => save(String(key))}>
             {states.map(item => (
               <Dropdown.Item id={item.id} key={item.id} textValue={item.label}><StateLabel state={item.id} /></Dropdown.Item>

@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowLeft, CalendarDays, Plus, Sparkles, SquarePen } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -86,11 +87,11 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
       </Button>
     </header>
     {importing ? <>
-      <div className={`${styles.body} rm-enter`}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
-        onApply={fields => { update(fields); setImporting(false) }} /></div>
+      <ScrollViewport className={`${styles.body} rm-enter`}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
+        onApply={fields => { update(fields); setImporting(false) }} /></ScrollViewport>
       <div className={styles.footer} ref={setFooter} />
     </> : <form className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => { e.preventDefault(); void create() }}>
-      <div className={`${styles.body} rm-enter`}>
+      <ScrollViewport className={`${styles.body} rm-enter`}>
         <fieldset className="min-w-0" disabled={pending}>
           <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
             value={draft.title} placeholder={t('填写需求标题')} onChange={e => update({ title: e.target.value })} />
@@ -153,7 +154,7 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
               requirements={data.requirements} links={links} onChange={setProjects} error={error} />}
           </details>
         </fieldset>
-      </div>
+      </ScrollViewport>
       <footer className={styles.footer}>
         <ErrorLine message={error} />
         {invalid && !method ? <ConflictLink /> : <span className="me-auto text-muted" role="status">

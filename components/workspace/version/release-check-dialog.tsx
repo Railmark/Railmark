@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -122,7 +123,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone, onReady }: {
           </DialogDescription>
         </DialogHeader>
         {facts && (
-          <div className="min-h-0 space-y-2.5 overflow-y-auto text-sm">
+          <ScrollViewport className="min-h-0 space-y-2.5 text-sm">
             <dl className="divide-y divide-border/70 rounded-xl border border-border/70">
               {rows.map(row => (
                 <div key={row.label} className="flex items-center justify-between gap-3 px-3 py-1.5">
@@ -154,7 +155,7 @@ export function ReleaseCheckDialog({ versionId, name, onDone, onReady }: {
             {facts.gitError && <p role="alert" className="text-xs text-danger wrap-anywhere">{t('Git 核对失败，数字可能不全。')}{facts.gitError}</p>}
             {fetchError && <p role="alert" className="text-xs text-danger wrap-anywhere">{fetchError}</p>}
             {gitShown && !unchecked && <p className="text-xs text-muted">{t('{0}。仅比较本地提交，PR 合并、CI 和部署状态需另行核对。', fetchedAtLabel(facts))}</p>}
-          </div>
+          </ScrollViewport>
         )}
         <DialogFooter className="mt-1 flex-row flex-wrap items-center justify-end gap-2">
           {facts && !unchecked && (gitShown || facts.neverFetched) && (

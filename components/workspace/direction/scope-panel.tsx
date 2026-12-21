@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { Plus, Table2, X } from 'lucide-react'
 import { memo, useMemo, useState, type ReactNode } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -156,6 +157,7 @@ const ScopeGrid = memo(function ScopeGrid({ scope, names, selection, onSelect, u
   selection: string
   onSelect: (key: string) => void
 }) {
+  useLocale()
   const { lines, cells, columns } = scope
   if (!lines.length) return <p className="py-3 text-sm text-muted">{t('尚无业务线，请先在侧栏创建。')}</p>
   return (

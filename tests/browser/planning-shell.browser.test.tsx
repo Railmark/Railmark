@@ -32,14 +32,14 @@ test('新空间收集首条需求、打开详情、返回需求池、切团队�
 })
 
 test('无远端地址的两个项目可同时关联，改分支并仅移除其中一个', async () => {
-  const { ProjectFieldset } = await import('../../components/editors/project-fieldset')
+  const { ProjectFieldset } = await import('@/components/editors/project-fieldset')
   const { useState } = await import('react')
   const projects = [7, 8].map(id => ({
     id, name: '项目' + id, sortOrder: id, defaultGroup: 'frontend', defaultBaseBranch: '', branchPrefix: '', verifyCommand: '',
     directories: [{ id: 0, projectId: id, remote: '', path: '云端仓库' }],
   }))
   function Editor() {
-    const [links, setLinks] = useState<import('../../components/editors/link-draft').LinkDraft[]>([])
+    const [links, setLinks] = useState<import('@/components/editors/link-draft').LinkDraft[]>([])
     return <ProjectFieldset projects={projects} requirements={[]} links={links} onChange={setLinks} error="" />
   }
   await render(<Editor />)

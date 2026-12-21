@@ -133,9 +133,9 @@ it('keeps the original workspace in team one and starts team two empty', async (
 })
 
 it('reads a pre-fix SQLite planning payload without losing populated or empty collections', async () => {
-  const { Desk } = await import('../../lib/mygo')
+  const { Desk } = await import('@/lib/mygo')
   const { vi } = await import('vitest')
-  const { desktopRead } = await import('../../lib/planning/desktop')
+  const { desktopRead } = await import('@/lib/planning/desktop')
   vi.spyOn(Desk, 'selectSpace').mockResolvedValue()
   vi.spyOn(Desk, 'readPlanning').mockResolvedValue(JSON.stringify({
     requirements:[{id:1,businessLineId:12}],versions:[],projects:[],

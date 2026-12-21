@@ -6,8 +6,8 @@ import type { Requirement, Version, Workspace } from '@/lib/mygo'
 import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
 import { topLevelRequirements } from '@/lib/workspace-data'
 
-export const views = { list: t('版本列表'), schedule: t('发布排期'), business: t('业务看板') }
-export const statuses = { all: t('全部状态'), open: t('进行中'), attention: t('需关注'), released: t('已发布') }
+export const views = { get list() { return t('版本列表') }, get schedule() { return t('发布排期') }, get business() { return t('业务看板') } }
+export const statuses = { get all() { return t('全部状态') }, get open() { return t('进行中') }, get attention() { return t('需关注') }, get released() { return t('已发布') } }
 export type BoardView = keyof typeof views
 export type HealthFilter = keyof typeof statuses
 export type Row = ReturnType<typeof summarize>

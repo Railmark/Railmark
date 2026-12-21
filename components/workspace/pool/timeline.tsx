@@ -10,7 +10,7 @@ import { timeScale, type Method } from './planning'
 import styles from './timeline.module.scss'
 
 const md = (date: string) => date.slice(5).replace('-', '/')
-const choices = { keep: t('保留并标记'), clear: t('清空越界日期'), clamp: t('移到最近边界') } as const
+const choices = { get keep() { return t('保留并标记') }, get clear() { return t('清空越界日期') }, get clamp() { return t('移到最近边界') } } as const
 
 function SelectedVersion({ version }: { version: Version }) {
   const owner = useOwner(version)

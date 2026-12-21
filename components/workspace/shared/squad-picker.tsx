@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
@@ -50,7 +51,7 @@ export function SquadPicker({
         )}
       </Button>
       <Dropdown.Popover placement={compact ? 'bottom end' : 'bottom start'}>
-        <Dropdown.Menu
+        <Dropdown.Menu render={renderScrollViewport}
           aria-label={t('选择归属小队')}
           selectionMode="single"
           selectedKeys={selected ? [`squad:${selected.id}`] : []}

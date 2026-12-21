@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { format } from 'date-fns'
@@ -46,7 +47,7 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
       </div>
     </header>
     <ErrorLine message={error} />
-    <div className={styles.lanes}>
+    <ScrollViewport orientation="horizontal" className={styles.lanes}>
       {columns.map(col => {
         const items = rows.filter(i => i.state === col.id)
         const limit = limits[col.id] || 40
@@ -70,6 +71,6 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
           </div>
         </section>
       })}
-    </div>
+    </ScrollViewport>
   </section>
 }

@@ -98,7 +98,7 @@ it('lets narrow screens scroll through the full scope without a nested vertical 
 })
 
 it('fills the desktop workspace with staff rows and drops the inner scroll on mobile', async () => {
-  const { StaffingPanel } = await import('../../components/workspace/team/staffing-panel')
+  const { StaffingPanel } = await import('@/components/workspace/team/staffing-panel')
   const human = useTeamStore.getState().actors.find(a => a.kind === 'human')!
   const actors = Array.from({ length: 19 }, (_, i) => ({ ...human, id: i + 1, displayName: '成员 ' + (i + 1) }))
   useTeamStore.setState({ actors })

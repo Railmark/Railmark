@@ -1,8 +1,9 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { t, textForLocale } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { Skeleton } from '@heroui/react/skeleton'
-import { useLayoutEffect, useSyncExternalStore, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '@/lib/types'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import type { BoardView } from './dashboard-data'
@@ -48,14 +49,12 @@ function DashboardSkeleton({ view }: { view: BoardView }) {
   </div>
 }
 
-const subscribe = () => () => {}
-
 // The static shell is visible before hydration and before a local profile is open.
 // Keep it free of account-specific values and interactive controls.
 export function DashboardStartup() {
-  const opening = useSyncExternalStore(subscribe, () => t('正在打开 Railmark…'), () => '正在打开 Railmark…')
+  const locale = useLocale()
   return <main className={styles.startup} role="status">
-    <span className="sr-only">{opening}</span>
+    <span className="sr-only">{textForLocale(locale, '正在打开 Railmark…')}</span>
     <div className={styles.sidebar} aria-hidden="true">
       <Bar width="38%" height={15} />
       {[92, 42, 52, 50, 72, 80, 68, 74].map(w => <Bar key={w} width={w + '%'} />)}

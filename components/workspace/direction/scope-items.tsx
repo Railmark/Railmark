@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { CalendarRange } from 'lucide-react'
 import { useState } from 'react'
@@ -31,29 +32,31 @@ export function ScopeItems({ data, items, onOpen, target, readOnly }: {
       {!readOnly && moving && (
         <BatchPlanning data={data} ids={[moving]} initialVersionId={target} onClose={() => setMoving(undefined)} />
       )}
-      <ul className="max-h-60 divide-y divide-separator overflow-auto scrollbar">
-        {rows.map(item => (
-          <li key={item.id} className={`flex items-center gap-1 ${item.parentId ? 'ps-5' : ''}`}>
-            <Button type="button" variant="ghost" size="xs" className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 py-1 font-normal"
-              onClick={() => onOpen ? onOpen(item) : openRequirement(item.id, item.versionId)}>
-              <StateGlyph state={item.state} />
-              <span className="sr-only">{requirementStateLabel(item.state)}</span>
-              <span className="shrink-0 font-mono text-xs text-muted">{item.key}</span>
-              {item.parentId > 0 && !parentIds.has(item.parentId) && <span>{t('父项待核对')}</span>}
-              <span className="min-w-0 truncate">{item.title}</span>
-              <span className="ms-auto max-w-1/3 truncate text-muted">
-                {item.assigneeActorId ? `${item.assignee} · #${item.assigneeActorId}` : item.assignee ? t('{0} · 待核对', item.assignee) : t('未指派')}
-              </span>
-            </Button>
-            {!item.parentId && !readOnly && (
-              <Button type="button" variant="ghost" size="xs" aria-label={t('调整 {0} 的版本', item.key)} disabled={!!moving}
-                onClick={() => setMoving(item.id)}>
-                <CalendarRange />{item.versionId ? t('移版') : t('排期')}
+      <ScrollViewport className="max-h-60">
+        <ul className="divide-y divide-separator">
+          {rows.map(item => (
+            <li key={item.id} className={`flex items-center gap-1 ${item.parentId ? 'ps-5' : ''}`}>
+              <Button type="button" variant="ghost" size="xs" className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 py-1 font-normal"
+                onClick={() => onOpen ? onOpen(item) : openRequirement(item.id, item.versionId)}>
+                <StateGlyph state={item.state} />
+                <span className="sr-only">{requirementStateLabel(item.state)}</span>
+                <span className="shrink-0 font-mono text-xs text-muted">{item.key}</span>
+                {item.parentId > 0 && !parentIds.has(item.parentId) && <span>{t('父项待核对')}</span>}
+                <span className="min-w-0 truncate">{item.title}</span>
+                <span className="ms-auto max-w-1/3 truncate text-muted">
+                  {item.assigneeActorId ? `${item.assignee} · #${item.assigneeActorId}` : item.assignee ? t('{0} · 待核对', item.assignee) : t('未指派')}
+                </span>
               </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+              {!item.parentId && !readOnly && (
+                <Button type="button" variant="ghost" size="xs" aria-label={t('调整 {0} 的版本', item.key)} disabled={!!moving}
+                  onClick={() => setMoving(item.id)}>
+                  <CalendarRange />{item.versionId ? t('移版') : t('排期')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </ScrollViewport>
     </>
   )
 }

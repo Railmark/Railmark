@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ArrowLeft, ArrowRight, CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -89,7 +89,7 @@ export function VersionView(props: VersionProps) {
   const subDoneCount = subIssues.filter(item => item.state === 'done').length
 
   const validCount = topRequirements.filter(item => item.state !== 'canceled').length
-  const directionSummary = useMemo(() => directions(topRequirements), [topRequirements])
+  const directionSummary = useMemo(() => directions(topRequirements), [topRequirements, appLocale])
   const line = directionSummary.list.find(row => row.key === direction || row.name === direction)
   const defaultDirection = data?.planning?.lines.some(l => l.name === line?.name && l.archivedAt) ? undefined : line?.name
   const targetId = version?.id ?? Math.max(filters.targetVersionId, 0)

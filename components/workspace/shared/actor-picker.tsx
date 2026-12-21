@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
@@ -113,7 +114,7 @@ export function ActorPicker({
         <span className="truncate">{matched?.displayName || value || t('未指定')}{matched && same.length > 1 ? ' #' + matched.id : ''}</span>
       </Button>
       <Dropdown.Popover placement={compact ? 'bottom end' : 'bottom start'}>
-        <Dropdown.Menu
+        <Dropdown.Menu render={renderScrollViewport}
           aria-label={t('选择负责人或 Bot')}
           selectionMode="single"
           selectedKeys={matched ? [`actor:${matched.id}`] : []}

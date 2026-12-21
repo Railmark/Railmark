@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t, appLocale } from '@/lib/i18n'
 import { addMonths, format, parseISO } from 'date-fns'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, FolderGit2, Maximize2, Minimize2, UserRound } from 'lucide-react'
@@ -166,7 +167,7 @@ export function DashboardSchedule({ rows, today, month, changeMonth, selected, e
         {expanded ? <Maximize2 /> : <Minimize2 />}
       </Button>}
     </div>
-    <div ref={chart} className={styles.chart} tabIndex={0} role="region" aria-label={t('版本发布排期')}>
+    <ScrollViewport orientation="horizontal" ref={chart} className={styles.chart} tabIndex={0} role="region" aria-label={t('版本发布排期')}>
       <div className={styles.table} style={{ '--days': days.length } as CSSProperties}>
         <div className={styles.grid} aria-hidden>
           {days.map((day, i) => <span data-day={day} key={i} />)}
@@ -182,7 +183,7 @@ export function DashboardSchedule({ rows, today, month, changeMonth, selected, e
           onDoubleClick={() => preview({ versionId: row.version.id })} />)}
         {hint && <div className={styles.emptySlot} data-has-rows={inMonth.length > 0}>{hint}</div>}
       </div>
-    </div>
+    </ScrollViewport>
     {focused && <SelectedVersion row={focused} preview={preview} />}
   </div>
 }

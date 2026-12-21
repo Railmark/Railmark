@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useState } from 'react'
 import { BUSINESS_LINE_TONES, hashDirectionTone, normalizeDirectionName, type BusinessLineToneId } from '@/lib/business-lines'
@@ -47,21 +48,23 @@ export function LegacyDirectory({ existing, onFill }: { existing: Set<string>, o
         <>
           <p className="text-muted wrap-anywhere">{t('旧目录没有团队标识。请核对归属，点击创建后才会写入「{0}」。', name)}</p>
           <ErrorLine message={source.error} />
-          <ul className="max-h-36 divide-y divide-separator overflow-auto scrollbar">
-            {source.lines.map((line, index) => (
-              <li className="flex min-w-0 items-center gap-2 py-1" key={index}>
-                <div className="min-w-0 flex-1 wrap-anywhere">
-                  <span>{line.name}</span>
-                  {existing.has(normalizeDirectionName(line.name)) && <span className="ms-2 text-muted">{t('同名，需改名')}</span>}
-                  {line.description && <p className="text-muted">{line.description}</p>}
-                </div>
-                <Button aria-label={t('填入{0}', line.name)} type="button" variant="outline" size="xs" onClick={() => {
-                  onFill(line)
-                  setOpen(false)
-                }}>{t('填入')}</Button>
-              </li>
-            ))}
-          </ul>
+          <ScrollViewport className="max-h-36">
+            <ul className="divide-y divide-separator">
+              {source.lines.map((line, index) => (
+                <li className="flex min-w-0 items-center gap-2 py-1" key={index}>
+                  <div className="min-w-0 flex-1 wrap-anywhere">
+                    <span>{line.name}</span>
+                    {existing.has(normalizeDirectionName(line.name)) && <span className="ms-2 text-muted">{t('同名，需改名')}</span>}
+                    {line.description && <p className="text-muted">{line.description}</p>}
+                  </div>
+                  <Button aria-label={t('填入{0}', line.name)} type="button" variant="outline" size="xs" onClick={() => {
+                    onFill(line)
+                    setOpen(false)
+                  }}>{t('填入')}</Button>
+                </li>
+              ))}
+            </ul>
+          </ScrollViewport>
         </>
       )}
     </div>

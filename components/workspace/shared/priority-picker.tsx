@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { AlertCircle, ArrowDown, Minus, SignalHigh, SignalMedium } from 'lucide-react'
@@ -13,11 +14,11 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAsyncAction } from './use-async-action'
 
 const priorityMeta: Record<string, { Icon: LucideIcon, className: string, pillClass: string, short: string }> = {
-  urgent: { Icon: AlertCircle, className: 'text-danger', pillClass: 'bg-danger-soft text-danger-soft-foreground', short: t('紧急') },
-  high: { Icon: SignalHigh, className: 'text-warning', pillClass: 'bg-warning-soft text-warning-soft-foreground', short: t('高') },
-  medium: { Icon: SignalMedium, className: 'text-foreground', pillClass: 'bg-default/60 text-muted', short: t('中') },
-  low: { Icon: ArrowDown, className: 'text-foreground/70', pillClass: 'bg-default/40 text-muted', short: t('低') },
-  none: { Icon: Minus, className: 'text-muted/75', pillClass: 'bg-transparent px-1.5 text-muted/75 hover:bg-default/50', short: t('无') },
+  urgent: { Icon: AlertCircle, className: 'text-danger', pillClass: 'bg-danger-soft text-danger-soft-foreground', get short() { return t('紧急') } },
+  high: { Icon: SignalHigh, className: 'text-warning', pillClass: 'bg-warning-soft text-warning-soft-foreground', get short() { return t('高') } },
+  medium: { Icon: SignalMedium, className: 'text-foreground', pillClass: 'bg-default/60 text-muted', get short() { return t('中') } },
+  low: { Icon: ArrowDown, className: 'text-foreground/70', pillClass: 'bg-default/40 text-muted', get short() { return t('低') } },
+  none: { Icon: Minus, className: 'text-muted/75', pillClass: 'bg-transparent px-1.5 text-muted/75 hover:bg-default/50', get short() { return t('无') } },
 }
 
 export function PriorityGlyph({ priority, className }: { priority: string, className?: string }) {
@@ -65,7 +66,7 @@ export function PriorityPicker({ requirement, compact = false, pill = false, cla
           {busy ? <Spinner /> : pill ? (current === 'none' ? <PriorityGlyph priority="none" /> : meta.short) : compact ? <PriorityGlyph priority={current} /> : <PriorityLabel priority={current} />}
         </Button>
         <Dropdown.Popover>
-          <Dropdown.Menu aria-label={t('选择优先级')} selectionMode="single" selectedKeys={[current]}
+          <Dropdown.Menu render={renderScrollViewport} aria-label={t('选择优先级')} selectionMode="single" selectedKeys={[current]}
             onAction={key => save(String(key))}>
             {PRIORITIES.map(item => (
               <Dropdown.Item id={item.id} key={item.id} textValue={item.label}>

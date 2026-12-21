@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { Dropdown } from '@heroui/react/dropdown'
@@ -37,7 +38,7 @@ export function VersionHealthPicker({ version }: { version: Version }) {
           </Chip>
         </Button>
         <Dropdown.Popover>
-          <Dropdown.Menu aria-label={t('版本健康度')} selectionMode="single" selectedKeys={[current]}
+          <Dropdown.Menu render={renderScrollViewport} aria-label={t('版本健康度')} selectionMode="single" selectedKeys={[current]}
             onAction={key => save(String(key))}>
             {VERSION_HEALTHS.map(item => (
               <Dropdown.Item id={item.id} key={item.id} textValue={item.label}>

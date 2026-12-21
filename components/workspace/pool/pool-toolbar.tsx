@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ChevronLeft, Layers, ListChecks, Package, Plus, Search, X } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -14,7 +15,7 @@ import { dateOptions, VersionExtraFilters } from '../version/version-extra-filte
 import { poolFilters, type VersionFilters } from '../version/version-list-state'
 import styles from './pool.module.scss'
 
-export const views = { list: t('评审队列'), board: t('状态看板'), calendar: t('双周日历') }
+export const views = { get list() { return t('评审队列') }, get board() { return t('状态看板') }, get calendar() { return t('双周日历') } }
 export type View = keyof typeof views
 export type ChangeFilter = (patch: Partial<VersionFilters>) => void
 
@@ -92,10 +93,10 @@ export function PoolToolbar({ data, filters, onFilter, onView, summary, attentio
         </div>
       </div>
     </header>
-    {!!extras.length && <div className={styles.chips} data-reading={reading}>
+    {!!extras.length && <ScrollViewport orientation="horizontal" size={4} className={styles.chips} data-reading={reading}>
       {extras.map(([name, patch]) => <Button key={Object.keys(patch)[0]} size="xs" variant="secondary"
         aria-label={t('清除') + name} onClick={() => onFilter(patch)}>{name}<X aria-hidden /></Button>)}
       {extras.length > 1 && <Button size="xs" variant="ghost" onClick={() => onFilter({ ...poolFilters, viewMode: filters.viewMode })}>{t('重置')}</Button>}
-    </div>}
+    </ScrollViewport>}
   </>
 }

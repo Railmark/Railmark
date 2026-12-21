@@ -15,10 +15,10 @@ import type { VersionControlBarProps } from './version-filters'
 import { emptyVersionFilters, poolFilters, type VersionGroupBy } from './version-list-state'
 
 export const dateOptions = [
-  { value: 'all', label: t('全部日期') },
-  { value: 'missing', label: t('未定日期') },
-  { value: 'outside', label: t('超出版本窗口') },
-  { value: 'staffing', label: t('人员缺排或超期') },
+  { value: 'all', get label() { return t('全部日期') } },
+  { value: 'missing', get label() { return t('未定日期') } },
+  { value: 'outside', get label() { return t('超出版本窗口') } },
+  { value: 'staffing', get label() { return t('人员缺排或超期') } },
 ]
 
 interface VersionExtraFiltersProps extends Pick<VersionControlBarProps, 'directions' | 'hasUnassignedDirection' | 'squads' | 'projects'
@@ -57,9 +57,10 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align={props.pool ? 'end' : 'start'} className={cn(
-        'rounded-xl p-3 [&_[data-slot=popover-dialog]]:max-h-[65dvh] [&_[data-slot=popover-dialog]]:overflow-y-auto [&_[data-slot=popover-dialog]]:p-0',
-        props.pool ? 'w-[min(23rem,calc(100vw-32px))] [&_[data-slot=popover-dialog]]:grid [&_[data-slot=popover-dialog]]:grid-cols-2 [&_[data-slot=popover-dialog]]:items-end [&_[data-slot=popover-dialog]]:gap-2.5 [&_.select__trigger]:min-h-8 [&_.select__trigger]:py-1 [&_.select__value]:text-sm'
-          : 'w-64 [&_[data-slot=popover-dialog]]:space-y-2')}>
+        'rounded-xl p-3 [&_[data-slot=popover-dialog]]:p-0',
+        props.pool ? 'w-[min(23rem,calc(100vw-32px))] [&_.select__trigger]:min-h-8 [&_.select__trigger]:py-1 [&_.select__value]:text-sm' : 'w-64')}
+        viewportClassName={cn('max-h-[min(65dvh,var(--available-height,65dvh))]',
+          props.pool ? 'grid grid-cols-2 items-end gap-2.5' : 'space-y-2')}>
         {(directions.length > 0 || direction !== 'all' || hasUnassignedDirection) && (
           <div className={cn('space-y-1', !props.pool && 'sm:hidden')}>
             <span className="block px-0.5 text-[11px] font-medium text-muted">{t('业务线')}</span>

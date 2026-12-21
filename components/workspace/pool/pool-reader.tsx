@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Package } from 'lucide-react'
 import { useState } from 'react'
@@ -87,7 +88,7 @@ export function PoolReader({ data, rows, item, childrenItems, source, onBack, on
     </details>}
   </>
   if (readOnly) return <section className={styles.panel} aria-label={t('需求审阅')}>{header}
-    <div className={`${styles.body} rm-enter`}>{body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p></div>
+    <ScrollViewport className={`${styles.body} rm-enter`}>{body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p></ScrollViewport>
   </section>
   return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header}
     onCancel={() => { if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId} onSaved={onSaved}>{body}</PoolPlanner>

@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useState } from 'react'
 import type { TeamActor } from '@/lib/cloud/types'
@@ -18,9 +19,9 @@ import { useAsyncAction } from '../shared/use-async-action'
 import { memberLabel } from '../team/staffing-data'
 import { staffingStatus } from './requirement-filters'
 
-export const fields = { versionId: t('版本'), assigneeActorId: t('负责人'), businessLineId: t('业务线'), squadId: t('小队') }
+export const fields = { get versionId() { return t('版本') }, get assigneeActorId() { return t('负责人') }, get businessLineId() { return t('业务线') }, get squadId() { return t('小队') } }
 type Field = keyof typeof fields
-const choices = { keep: t('保留并标记'), clear: t('清空越界日期'), clamp: t('移到最近边界') } as const
+const choices = { get keep() { return t('保留并标记') }, get clear() { return t('清空越界日期') }, get clamp() { return t('移到最近边界') } } as const
 
 function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Field, value: number, dates: Batch['dates']) {
   const moving = field === 'versionId' || field === 'businessLineId'
@@ -141,23 +142,25 @@ export function BatchPlanning(props: Omit<BatchProps, 'onClose'> & { onClose: (g
           ))}
         </div>
       )}
-      <ul className="max-h-44 divide-y divide-separator overflow-y-auto" aria-label={t('调整明细')}>
-        {details.map(({ req, block, gap, changed, invalidDate, plannedDate }) => {
-          const old = original.get(req.id)
-          return (
-            <li key={req.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 wrap-anywhere">
-              <span className="font-mono text-muted">{req.key}</span>
-              <span className="min-w-0">{req.parentId ? t('子任务 · ') : ''}{req.title}</span>
-              {stale && old && <span className="text-muted">{t('原值')} {source(old)} · {old.plannedDate || t('未定日期')}</span>}
-              <span>{source(req)}{target && (changed ? ` → ${target.label}` : t(' · 不变'))}</span>
-              {req.plannedDate && <span className={invalidDate ? 'text-warning' : 'text-muted'}>{req.plannedDate}
-                {plannedDate !== req.plannedDate && ` → ${plannedDate || t('未定日期')}`}</span>}
-              {gap && <span className="text-warning">{req.assignee} · {gap}</span>}
-              {block && <span className="text-danger">{block}</span>}
-            </li>
-          )
-        })}
-      </ul>
+      <ScrollViewport className="max-h-44">
+        <ul className="divide-y divide-separator" aria-label={t('调整明细')}>
+          {details.map(({ req, block, gap, changed, invalidDate, plannedDate }) => {
+            const old = original.get(req.id)
+            return (
+              <li key={req.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 wrap-anywhere">
+                <span className="font-mono text-muted">{req.key}</span>
+                <span className="min-w-0">{req.parentId ? t('子任务 · ') : ''}{req.title}</span>
+                {stale && old && <span className="text-muted">{t('原值')} {source(old)} · {old.plannedDate || t('未定日期')}</span>}
+                <span>{source(req)}{target && (changed ? ` → ${target.label}` : t(' · 不变'))}</span>
+                {req.plannedDate && <span className={invalidDate ? 'text-warning' : 'text-muted'}>{req.plannedDate}
+                  {plannedDate !== req.plannedDate && ` → ${plannedDate || t('未定日期')}`}</span>}
+                {gap && <span className="text-warning">{req.assignee} · {gap}</span>}
+                {block && <span className="text-danger">{block}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      </ScrollViewport>
       {missing && <p role="alert" className="text-danger">{t('选中项已被移除，请取消并重新选择。')}</p>}
       {stale && <p role="alert" className="text-danger">{t('规划已更新，请核对当前值并重新预览。')}</p>}
       <ErrorLine message={error} />

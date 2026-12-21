@@ -1,4 +1,6 @@
-import { t, appLocale } from '../../../lib/i18n'
+import { ScrollViewport } from '@/components/ui/scroll-area'
+import { t } from '@/lib/i18n'
+import { localizedDateFormat } from '@/lib/i18n/format'
 import { addDays, format, isWeekend, parseISO, startOfISOWeek } from 'date-fns'
 import { ArrowUpRight, CalendarMinus, ChevronLeft, ChevronRight, Flag } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
@@ -17,7 +19,7 @@ import { useAsyncAction } from '../shared/use-async-action'
 import styles from './surfaces.module.scss'
 
 const iso = (date: Date) => format(date, 'yyyy-MM-dd')
-const weekday = new Intl.DateTimeFormat(appLocale, { weekday: 'short' })
+const weekday = localizedDateFormat({ weekday: 'short' })
 
 export function PoolCalendar({ rows, versions, target, selected, onSelect, onRead }: {
   rows: Requirement[], versions: Map<number, Version>, target: number, selected: number,
@@ -91,26 +93,26 @@ export function PoolCalendar({ rows, versions, target, selected, onSelect, onRea
     </div>}
     <ErrorLine message={error} />
     <CalendarImport requirements={undated.filter(canEdit)} />
-    <div className={styles.calendar}>
-      <div className={styles.days} style={{ '--cols': dates.length / 2 } as CSSProperties}>
+    <ScrollViewport className={styles.calendar}>
+      <ScrollViewport orientation="horizontal" className={styles.days} style={{ '--cols': dates.length / 2 } as CSSProperties}>
         {dates.map(d => {
           const day = iso(d)
           const items = byDate.get(day) || []
-          return <section key={day} aria-label={day} data-today={day === today} data-over={over === day}
+          return <ScrollViewport key={day} role="region" aria-label={day} data-today={day === today} data-over={over === day}
             onDragOver={e => { if (dragging) { e.preventDefault(); setOver(day) } }}
             onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver('') }}
             onDrop={e => { e.preventDefault(); drop(day) }}>
-            <h3><b>{d.getDate()}</b>{weekday.format(d)}{day === today && <span>{t('今天')}</span>}
+            <h3><b>{d.getDate()}</b>{weekday(d)}{day === today && <span>{t('今天')}</span>}
               {flags.get(day)?.map(v => <span key={v.id} title={v.name} data-late={v.health === 'off_track'}>
                 <Flag size={12} aria-hidden />{v.name.split(' ')[0]}{v.health === 'off_track' && t(' 延期')}</span>)}
             </h3>
             <div className={styles.events}>{items.map(card)}
               {!items.length && dated.length > 0 && <p className="py-4 text-center text-muted">{t('暂无计划')}</p>}
             </div>
-          </section>
+          </ScrollViewport>
         })}
-      </div>
-      <aside className={styles.undated}>
+      </ScrollViewport>
+      <ScrollViewport role="complementary" className={styles.undated}>
         <h3><CalendarMinus size={14} aria-hidden />{t('未定计划日')} {undated.length}</h3>
         {[false, true].map(assigned => {
           const list = undated.filter(r => !!r.versionId === assigned)
@@ -119,8 +121,8 @@ export function PoolCalendar({ rows, versions, target, selected, onSelect, onRea
             {list.length > limit && <Button size="xs" variant="ghost" onClick={() => setLimit(limit + 50)}>{t('显示更多')}</Button>}
           </div> : null
         })}
-      </aside>
-    </div>
+      </ScrollViewport>
+    </ScrollViewport>
     {active && <footer className={styles.inspector}>
       <div className="me-auto min-w-0"><span className="flex items-center gap-2">{active.key}<Direction name={directionOf(active)} /></span>
         <strong className="block truncate" title={active.title}>{active.title}</strong></div>

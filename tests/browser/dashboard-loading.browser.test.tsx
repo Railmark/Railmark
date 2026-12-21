@@ -136,7 +136,8 @@ it('reveals the mobile target without closing the shared risk area when a group 
   try {
     for (const palette of ['github-light', 'mist-light', 'linear-dark', 'mist-dark']) {
       document.documentElement.dataset.palette = palette
-      await Promise.allSettled(header.getAnimations({ subtree: true }).map(animation => animation.finished))
+      await Promise.allSettled(header.getAnimations({ subtree: true })
+        .filter(animation => animation.timeline === document.timeline).map(animation => animation.finished))
       const card = page.getByRole('region', { name: '版本进度', exact: true }).element()
       const rail = page.getByRole('complementary', { name: '业务线进度与项目协作' }).element()
       expect(rail.getBoundingClientRect().top).toBe(card.getBoundingClientRect().top)

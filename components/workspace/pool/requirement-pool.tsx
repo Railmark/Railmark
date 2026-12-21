@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { ArrowLeft, ArrowRight, Inbox } from 'lucide-react'
 import { Activity, useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -56,7 +56,7 @@ function useRows(data: Workspace, filters: VersionFilters, byDate: boolean) {
     const order = new Map(ordered.map((r, i) => [r.id, i]))
     calendar.sort((a, b) => (order.get(a.parentId || a.id) ?? 0) - (order.get(b.parentId || b.id) ?? 0))
     return { versions, children, summary, hasIssues: !!issues.size, attention: attention.size, calendar, groups, rows: ordered }
-  }, [data, filters, byDate, actors, squads, checks])
+  }, [data, filters, byDate, actors, squads, checks, appLocale])
 }
 
 export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props) {

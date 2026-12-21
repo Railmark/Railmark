@@ -50,14 +50,8 @@
   padding-top: 14px;
   > :first-child { flex: 1 1 auto; }
 }
-.body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.body { overscroll-behavior: contain; }
 .plannerBody .plannerViewport { scrollbar-gutter: stable; }
-@media (hover: hover) and (forced-colors: none) {
-  .plannerBody .plannerViewport {
-    scrollbar-color: transparent transparent;
-    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
-  }
-}
 .batch { height: 100%; min-height: 0; min-width: 0; }
 .panel {
   container-type: inline-size;

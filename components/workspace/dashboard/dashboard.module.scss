@@ -263,7 +263,6 @@
 .preview {
   padding: 14px 0 4px;
   min-height: 0;
-  overflow: auto;
   overflow-wrap: anywhere;
   animation: boardIn var(--dur-micro) var(--ease-workspace);
   h2 { font-size: var(--text-heading-page); margin: 9px 0; }
