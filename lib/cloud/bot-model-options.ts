@@ -17,34 +17,34 @@ export const BOT_REASONING_META: Record<BotReasoningChoice, {
   description: string
 }> = {
   default: {
-    label: t('默认'),
+    get label() { return t('默认') },
     badge: '',
-    description: t('沿用 CLI / 模型默认思考策略'),
+    get description() { return t('沿用 CLI / 模型默认思考策略') },
   },
   off: {
-    label: t('关闭'),
-    badge: t('关闭思考'),
-    description: t('关闭深度思考，追求最低延迟与成本'),
+    get label() { return t('关闭') },
+    get badge() { return t('关闭思考') },
+    get description() { return t('关闭深度思考，追求最低延迟与成本') },
   },
   low: {
-    label: t('低'),
-    badge: t('低思考'),
-    description: t('轻量推理，适合简单问答与快速修改'),
+    get label() { return t('低') },
+    get badge() { return t('低思考') },
+    get description() { return t('轻量推理，适合简单问答与快速修改') },
   },
   medium: {
-    label: t('中'),
-    badge: t('中思考'),
-    description: t('均衡推理深度与响应速度，适合日常开发'),
+    get label() { return t('中') },
+    get badge() { return t('中思考') },
+    get description() { return t('均衡推理深度与响应速度，适合日常开发') },
   },
   high: {
-    label: t('高'),
-    badge: t('高思考'),
-    description: t('深度推理，适合架构设计与复杂代码修改'),
+    get label() { return t('高') },
+    get badge() { return t('高思考') },
+    get description() { return t('深度推理，适合架构设计与复杂代码修改') },
   },
   xhigh: {
-    label: t('极高'),
-    badge: t('极高思考'),
-    description: t('最高推理预算（xhigh / max），适合疑难排障与严审'),
+    get label() { return t('极高') },
+    get badge() { return t('极高思考') },
+    get description() { return t('最高推理预算（xhigh / max），适合疑难排障与严审') },
   },
 }
 

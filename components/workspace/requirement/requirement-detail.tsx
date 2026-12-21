@@ -26,6 +26,7 @@ import { useVersionGitOverview } from '../version/use-version-git-overview'
 import { DetailLayout } from './detail-layout'
 import { useDetailQueue } from './requirement-queue'
 import { HandoffHistory } from './handoff-history'
+import { RequirementWorkflow } from './requirement-workflow'
 import { HandoffPanel } from './handoff-panel'
 import { Activity } from './activity'
 import { RequirementContent } from './requirement-content'
@@ -144,6 +145,7 @@ function DetailBody({
           {!requirement.parentId && (
             <>
               <HandoffPanel requirement={requirement} onDirty={dirty => { handoffDirty.current = dirty }} readOnly={released || !!editing} />
+              <RequirementWorkflow requirement={requirement} readOnly={released || !!editing} />
               <SubIssueList parentId={requirement.id} squadId={requirement.squadId} readOnly={released || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />
             </>
           )}

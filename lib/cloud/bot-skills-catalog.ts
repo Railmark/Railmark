@@ -1,3 +1,4 @@
+import { isSlot } from '../orchestration/catalog'
 import { t } from '../i18n'
 import { VALID_REASONING_EFFORTS } from './bot-model-options'
 import type { BotConfig, BotCustomSkill, BotReasoningEffort, BotRole } from './types'
@@ -18,14 +19,14 @@ export interface BuiltinBotSkill {
 export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   {
     id: 'oil-ui',
-    name: t('Oil UI 设计与视觉审查'),
+    get name() { return t('Oil UI 设计与视觉审查') },
     shortName: 'Oil UI',
     author: 'oil-oil',
     repo: 'oil-oil/oil-ui',
     license: 'MIT',
     category: 'frontend',
     recommendedRoles: ['coder'],
-    summary: t('对齐既有组件库，核对亮暗对比度与微交互细节'),
+    get summary() { return t('对齐既有组件库，核对亮暗对比度与微交互细节') },
     instructions: [
       '- **组件一致**：优先使用项目既有 UI 原生组件与默认圆角，不手写替代控件盒。',
       '- **双模对比**：核对亮/暗模式文字与边框对比度（正文 >= 4.5:1，边框 >= 3:1）与移动端无横向溢出。',
@@ -34,14 +35,14 @@ export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   },
   {
     id: 'grill-me',
-    name: t('Grill Me 需求深度追问'),
+    get name() { return t('Grill Me 需求深度追问') },
     shortName: 'Grill Me',
     author: 'Matt Pocock',
     repo: 'mattpocock/skills',
     license: 'MIT',
     category: 'planning',
     recommendedRoles: ['planner'],
-    summary: t('沿决策树追问模糊边界，动手前消除未决假设'),
+    get summary() { return t('沿决策树追问模糊边界，动手前消除未决假设') },
     instructions: [
       '- **先查代码**：凡仓库可验证的事实先直接查证，禁止向用户反问已知信息。',
       '- **逐条收敛**：沿决策树逐项追问产品取舍、权限边界与异常恢复，每次给出推荐默认项。',
@@ -50,14 +51,14 @@ export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   },
   {
     id: 'to-prd',
-    name: t('PRD 规格沉淀'),
+    get name() { return t('PRD 规格沉淀') },
     shortName: 'To PRD',
     author: 'Matt Pocock',
     repo: 'mattpocock/skills',
     license: 'MIT',
     category: 'planning',
     recommendedRoles: ['planner'],
-    summary: t('将需求收敛为含契约与验收标准的结构化 PRD'),
+    get summary() { return t('将需求收敛为含契约与验收标准的结构化 PRD') },
     instructions: [
       '- **结构清晰**：沉淀问题背景、目标方案、关键模块契约与明确的非目标范围。',
       '- **可验证验收**：输出可逐条勾选的 `Acceptance Criteria` 与边界用例。',
@@ -66,14 +67,14 @@ export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   },
   {
     id: 'prd-to-issues',
-    name: t('PRD 纵向任务拆解'),
+    get name() { return t('PRD 纵向任务拆解') },
     shortName: 'PRD → Issues',
     author: 'Matt Pocock',
     repo: 'mattpocock/skills',
     license: 'MIT',
     category: 'planning',
     recommendedRoles: ['planner'],
-    summary: t('按可独立交付的纵向切片拆解 Sub-issues'),
+    get summary() { return t('按可独立交付的纵向切片拆解 Sub-issues') },
     instructions: [
       '- **纵向切片**：按端到端可运行、可验收的切片拆分 Sub-issues，避免交付无法联调的半成品层。',
       '- **标注边界**：每个子任务标明前置依赖、涉及目录范围与独立验证命令。',
@@ -81,14 +82,14 @@ export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   },
   {
     id: 'tdd',
-    name: t('TDD 红绿重构'),
+    get name() { return t('TDD 红绿重构') },
     shortName: 'TDD',
     author: 'Matt Pocock',
     repo: 'mattpocock/skills',
     license: 'MIT',
     category: 'engineering',
     recommendedRoles: ['coder', 'verifier'],
-    summary: t('先写失败测试再实现与重构，严守行为边界'),
+    get summary() { return t('先写失败测试再实现与重构，严守行为边界') },
     instructions: [
       '- **RED**：先基于目标契约编写可复现失败的测试用例。',
       '- **GREEN**：编写刚好通过测试的最小实现，拒绝顺手扩写无关逻辑。',
@@ -97,14 +98,14 @@ export const BUILTIN_BOT_SKILLS: readonly BuiltinBotSkill[] = [
   },
   {
     id: 'pstack-review',
-    name: t('PStack 严审与窄 PR 交付'),
-    shortName: t('PStack 严审'),
+    get name() { return t('PStack 严审与窄 PR 交付') },
+    get shortName() { return t('PStack 严审') },
     author: 'Lauren Tan (@poteto)',
     repo: 'poteto/noodle',
     license: 'MIT',
     category: 'review',
     recommendedRoles: ['verifier'],
-    summary: t('先跑真实校验再给结论，保持小步窄范围合入'),
+    get summary() { return t('先跑真实校验再给结论，保持小步窄范围合入') },
     instructions: [
       '- **先看 Why 再审 How**：先核对设计动机是否成立，再审查实现边界与越界修改。',
       '- **实跑校验**：必须实际运行单测、类型检查与构建并核对输出，绝不凭印象断言通过。',
@@ -169,6 +170,7 @@ export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
   }
 
   const result: BotConfig = {}
+  if (isSlot(src.slotKey)) result.slotKey = src.slotKey
   if (roleLabel) result.roleLabel = roleLabel
   if (modelOverride) result.modelOverride = modelOverride
   if (reasoningEffort) result.reasoningEffort = reasoningEffort

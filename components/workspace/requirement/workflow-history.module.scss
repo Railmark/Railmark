@@ -1,0 +1,40 @@
+.viewport { max-block-size: min(28rem, 56dvh); }
+.events { list-style: none; }
+.events > li + li { border-block-start: 1px solid var(--flow-line); }
+
+.events .entry > summary {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 22rem) minmax(0, max-content);
+  column-gap: 8px;
+  align-items: center;
+  min-block-size: 34px;
+
+  > span {
+    display: grid;
+    grid-template-columns: minmax(6.25rem, max-content) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 2px 12px;
+  }
+
+  > small { margin-inline-start: 4px; text-align: start; }
+  time { font-size: 11px; color: var(--flow-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+
+.actorEvent {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-inline-size: 0;
+  > span { font-size: 12px; }
+}
+
+@container workflow (max-width: 30rem) {
+  .events .entry > summary {
+    grid-template-columns: 14px minmax(0, 1fr);
+    row-gap: 2px;
+    padding-block: 6px;
+    > span { grid-template-columns: minmax(0, 1fr); }
+    > small { grid-column: 2; justify-self: start; margin-inline-start: 0; text-align: start; }
+  }
+}

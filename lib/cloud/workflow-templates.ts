@@ -11,31 +11,31 @@ export const BOT_ROLE_PRESETS: Record<BotRole, {
   defaultPrompt: string
 }> = {
   planner: {
-    label: t('需求分析 Bot'),
-    defaultName: t('需求分析 Bot'),
+    get label() { return t('需求分析 Bot') },
+    get defaultName() { return t('需求分析 Bot') },
     defaultEngine: 'grok',
-    description: t('阅读需求文档与关联仓库上下文，拆解技术方案与 Sub-issues 子任务。'),
+    get description() { return t('阅读需求文档与关联仓库上下文，拆解技术方案与 Sub-issues 子任务。') },
     defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.planner,
   },
   coder: {
-    label: t('编码 Bot'),
-    defaultName: t('编码 Bot'),
+    get label() { return t('编码 Bot') },
+    get defaultName() { return t('编码 Bot') },
     defaultEngine: 'codex',
-    description: t('在隔离 Worktree / 独立副本中按子任务修改代码并整理变更说明。'),
+    get description() { return t('在隔离 Worktree / 独立副本中按子任务修改代码并整理变更说明。') },
     defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.coder,
   },
   verifier: {
-    label: t('测试验收 Bot'),
-    defaultName: t('测试验收 Bot'),
+    get label() { return t('测试验收 Bot') },
+    get defaultName() { return t('测试验收 Bot') },
     defaultEngine: 'claude',
-    description: t('执行项目默认校验命令（单测/类型检查/构建）并逐条核对验收标准。'),
+    get description() { return t('执行项目默认校验命令（单测/类型检查/构建）并逐条核对验收标准。') },
     defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.verifier,
   },
   custom: {
-    label: t('自定义 Bot'),
-    defaultName: t('自定义助手 Bot'),
+    get label() { return t('自定义 Bot') },
+    get defaultName() { return t('自定义助手 Bot') },
     defaultEngine: 'codex',
-    description: t('按管理员设定的规则与执行引擎处理特定任务节点。'),
+    get description() { return t('按管理员设定的规则与执行引擎处理特定任务节点。') },
     defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.custom,
   },
 }
@@ -48,13 +48,13 @@ export const BOT_ENGINE_LABELS: Record<BotEngine, string> = {
   antigravity: 'Antigravity CLI',
   cursor: 'Cursor CLI',
   grok: 'xAI Grok API',
-  custom: t('自定义 CLI'),
+  get custom() { return t('自定义 CLI') },
 }
 
 export const ROLE_LABELS = {
-  owner: t('所有者'),
-  admin: t('管理员'),
-  member: t('成员'),
+  get owner() { return t('所有者') },
+  get admin() { return t('管理员') },
+  get member() { return t('成员') },
 } as const
 
 export function sanitizeIssuePrefix(raw: string): string {

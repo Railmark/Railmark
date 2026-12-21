@@ -1,0 +1,46 @@
+.policy { display: grid; gap: 8px; min-width: 0; }
+.policy > label:first-child { max-width: 24rem; }
+.options { display: flex; flex-wrap: wrap; gap: 4px 8px; padding-block: 2px 6px; }
+
+.assignmentHead, .assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.assignmentHead { color: var(--muted); font-size: 12px; }
+.assignment {
+  border-top: 1px solid var(--border-subtle);
+  strong { padding-block-start: 5px; }
+}
+.controlLabel { display: none; }
+.inputNote, .targets {
+  grid-column: 2 / -1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.targets {
+  display: grid;
+  gap: 5px;
+  padding: 6px 8px;
+  border-inline-start: 1px solid var(--border);
+  label { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; }
+}
+
+@container workflow (max-width: 34rem) {
+  .assignmentHead { display: none; }
+  .assignment {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    strong { grid-column: 1 / -1; }
+  }
+  .controlLabel { display: block; color: var(--muted); }
+  .inputNote, .targets { grid-column: 1 / -1; }
+}
+
+@container workflow (max-width: 22rem) {
+  .assignment, .targets label { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { conditions } from '@/lib/orchestration/risk'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
@@ -96,6 +97,22 @@ export function WorkflowInspectorBody({
         </Field>
       )}
 
+      {node.data.kind === 'bot' && <Field id="wf-condition" label={t('专家执行条件')}>
+        <OptionSelect id="wf-condition" disabled={!isAdmin} value={node.data.condition ?? 'always'}
+          options={Object.entries(conditions).map(([value, label]) => ({ value, label: t(label) }))}
+          onChange={v => onPatch(node.id, { condition: v as keyof typeof conditions })} />
+      </Field>}
+
+      {node.data.kind !== 'trigger' && <details>
+        <summary>{t('输入产物 · {0}', node.data.inputNodeIds ? t('指定来源') : t('跟随连线'))}</summary>
+        <button type="button" disabled={!isAdmin} onClick={()=>onPatch(node.id,{inputNodeIds:undefined})}>{t('恢复跟随连线')}</button>
+        {nodes.filter(n=>n.id!==node.id && n.data.kind!=='trigger').map(n=>{
+          const sources=node.data.inputNodeIds ?? incoming.map(e=>e.source).filter(id=>nodeById.get(id)?.data.kind!=='trigger')
+          return <label key={n.id}><input type="checkbox" disabled={!isAdmin} checked={sources.includes(n.id)}
+            onChange={e=>onPatch(node.id,{inputNodeIds:e.target.checked?[...sources,n.id]:sources.filter(id=>id!==n.id)})}/>{n.data.title}</label>
+        })}
+        <p>{t('只能引用已完成的上游节点。契约、交付和验收的必要输入始终保留。')}</p>
+      </details>}
       <Field id="wf-node-state" label={node.data.kind === 'trigger' ? t('入口状态') : t('通过后流转状态')}>
         <OptionSelect
           id="wf-node-state"

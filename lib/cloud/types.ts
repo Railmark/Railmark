@@ -19,6 +19,7 @@ export interface BotCustomSkill {
 }
 
 export interface BotConfig {
+  slotKey?: import('../orchestration/catalog').Slot
   roleLabel?: string
   modelOverride?: string
   reasoningEffort?: BotReasoningEffort
@@ -108,6 +109,8 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   botActorId?: number
   botEngine?: BotEngine
   botRole?: BotRole
+  inputNodeIds?: string[]
+  condition?: keyof typeof import('../orchestration/risk').conditions
   triggerState?: string
   onPassState?: string
 }

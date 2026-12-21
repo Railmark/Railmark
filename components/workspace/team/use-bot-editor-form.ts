@@ -33,7 +33,7 @@ function buildInitialState(bot?: TeamActor): BotFormState {
   if (bot) {
     const role = bot.botRole ?? 'planner'
     return {
-      activeBlueprintId: undefined,
+      activeBlueprintId: bot.botConfig?.slotKey && 'slot-' + bot.botConfig.slotKey,
       name: bot.displayName,
       roleLabel: bot.botConfig?.roleLabel ?? '',
       botRole: role,
@@ -128,7 +128,7 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
 
   function selectRole(role: BotRole): void {
     if (bot) {
-      patch({ botRole: role })
+      patch({ botRole: role, activeBlueprintId: undefined })
       return
     }
     const preset = BOT_ROLE_PRESETS[role]
@@ -203,6 +203,7 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
   }
 
   const currentConfig: BotConfig | undefined = normalizeBotConfig({
+    slotKey: BOT_BLUEPRINTS.find(bp => bp.id === form.activeBlueprintId)?.slotKey,
     roleLabel: form.roleLabel,
     modelOverride: form.modelOverride,
     reasoningEffort: form.reasoningEffort,
