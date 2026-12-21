@@ -14,10 +14,10 @@ import { BotEngineIcon } from './bot-engine-avatar'
 import { BotModelFields } from './bot-model-select'
 
 const ROLE_OPTIONS: { value: BotRole; label: string }[] = [
-  { value: 'planner', label: t('需求分析') },
-  { value: 'coder', label: t('编码实现') },
-  { value: 'verifier', label: t('测试验收') },
-  { value: 'custom', label: t('自定义') },
+  { value: 'planner', get label() { return t('需求分析') } },
+  { value: 'coder', get label() { return t('编码实现') } },
+  { value: 'verifier', get label() { return t('测试验收') } },
+  { value: 'custom', get label() { return t('自定义') } },
 ]
 
 export function BotRunnerFields({

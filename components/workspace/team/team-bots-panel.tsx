@@ -25,11 +25,11 @@ import { useInitialCardAnimation } from './use-initial-card-animation'
 type RoleFilter = 'all' | BotRole
 
 const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?: string }[] = [
-  { value: 'all', label: t('全部') },
-  { value: 'planner', label: t('分析'), prefix: t('需求') },
-  { value: 'coder', label: t('编码'), suffix: t('实现') },
-  { value: 'verifier', label: t('验收'), prefix: t('测试') },
-  { value: 'custom', label: t('自定义') },
+  { value: 'all', get label() { return t('全部') } },
+  { value: 'planner', get label() { return t('分析') }, get prefix() { return t('需求') } },
+  { value: 'coder', get label() { return t('编码') }, get suffix() { return t('实现') } },
+  { value: 'verifier', get label() { return t('验收') }, get prefix() { return t('测试') } },
+  { value: 'custom', get label() { return t('自定义') } },
 ]
 
 export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {

@@ -18,12 +18,12 @@ import { StaffingRow } from './staffing-row'
 import styles from './team-members.module.scss'
 
 const filters: { label: string, test: (row: StaffRow) => boolean }[] = [
-  { label: t('全部安排'), test: () => true },
-  { label: t('跨版超配'), test: row => !!row.issues.length },
-  { label: t('待排时间'), test: row => row.assignments.some(a => !a.percent) },
-  { label: t('已排无任务'), test: row => !row.work.length && row.assignments.some(a => a.percent) },
-  { label: t('已指派未入版'), test: row => !!row.actorId && !!row.versionId && !row.assignments.length },
-  { label: t('未指派'), test: row => !row.actorId },
+  { get label() { return t('全部安排') }, test: () => true },
+  { get label() { return t('跨版超配') }, test: row => !!row.issues.length },
+  { get label() { return t('待排时间') }, test: row => row.assignments.some(a => !a.percent) },
+  { get label() { return t('已排无任务') }, test: row => !row.work.length && row.assignments.some(a => a.percent) },
+  { get label() { return t('已指派未入版') }, test: row => !!row.actorId && !!row.versionId && !row.assignments.length },
+  { get label() { return t('未指派') }, test: row => !row.actorId },
 ]
 
 export function StaffingPanel({ versionId = 0, actorId = 0 }: { versionId?: number, actorId?: number }) {

@@ -142,9 +142,9 @@ export function SquadDirectory({ entries, selected, reading, onRead, onBack, act
     requestAnimationFrame(() => { if (back.current?.offsetParent) detail.current?.focus() })
   }
 
-  return <ListDetailSplit pane={listPane} className={styles.directory} mobileDetail={reading} list={
+  return <ListDetailSplit pane={listPane} className={styles.directory} mobileDetail={reading}
+    listHeader={<h2 className={styles.directoryTitle}>{t('小团队')} <span>{entries.length}</span></h2>} list={
     <nav aria-label={t('小团队目录')}>
-      <h2 className={styles.directoryTitle}>{t('小团队')} <span>{entries.length}</span></h2>
       <ul className={styles.directoryList}>
         {entries.map(view => {
           const current = selected.squad.id === view.squad.id

@@ -1,4 +1,4 @@
-import { t } from '../../../lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import { Box, Pin, Plus } from 'lucide-react'
@@ -52,7 +52,7 @@ export function useSidebarActivity(active: boolean, requirements: Requirement[])
       pending.set(name, counts)
     }
     return { days, hours, total, pending }
-  }, [active, requirements, today])
+  }, [active, requirements, today, appLocale])
 }
 
 export function ActivityHeatmap({ activity }: { activity: NonNullable<ReturnType<typeof useSidebarActivity>> }) {

@@ -247,7 +247,7 @@ export function BotEditorDialog({
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={requestClose}>{t('取消')}</Button>
               {step < 2 ? (
                 <Button
                   type="button"

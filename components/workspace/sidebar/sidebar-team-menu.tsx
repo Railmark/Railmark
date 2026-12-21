@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Bot, Check, ChevronRight, GitFork, Network, Users } from 'lucide-react'
@@ -17,9 +18,9 @@ import styles from './sidebar.module.scss'
 type TeamMenuView = Exclude<TeamView, 'team-members'>
 
 const TEAM_SECTIONS: { view: TeamMenuView, label: string, icon: typeof Users }[] = [
-  { view: 'team-squads', label: t('团队与成员'), icon: Users },
-  { view: 'team-bots', label: t('Bot 机器'), icon: Bot },
-  { view: 'team-workflow', label: t('编排流'), icon: GitFork },
+  { view: 'team-squads', get label() { return t('团队与成员') }, icon: Users },
+  { view: 'team-bots', get label() { return t('Bot 机器') }, icon: Bot },
+  { view: 'team-workflow', get label() { return t('编排流') }, icon: GitFork },
 ]
 
 function isTeamView(view?: View): view is TeamView {
@@ -69,7 +70,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
             className="z-50"
             UNSTABLE_portalContainer={typeof document === 'undefined' ? undefined : document.body}
           >
-            <Dropdown.Menu
+            <Dropdown.Menu render={renderScrollViewport}
               aria-label={t('组织与 Bot 子菜单')}
               selectionMode="single"
               selectedKeys={activeTeamView && menuView ? [menuView] : []}
@@ -122,40 +123,39 @@ export function SidebarTeamMenu({ view, onSelect }: {
         data-open={expanded}
         aria-hidden={!expanded}
         inert={!expanded}
+        style={{ '--submenu-items': TEAM_SECTIONS.length } as React.CSSProperties}
         className={styles.teamSubmenu}
       >
-        <div className={styles.teamSubmenuInner}>
-          <ul role="list" className={styles.teamSubmenuRail}>
-            {TEAM_SECTIONS.map((item, index) => {
-              const Icon = item.icon
-              const active = menuView === item.view
-              return (
-                <li key={item.view} style={{ '--rm-stagger': `${index * 30}ms` } as React.CSSProperties}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={active ? 'secondary' : 'ghost'}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => onSelect(item.view)}
-                    className={cn(
-                      styles.teamSubmenuItem,
-                      'h-8 w-full justify-between gap-2 px-2.5 text-xs font-normal',
-                      active ? 'font-medium text-foreground' : 'text-muted hover:text-foreground',
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">
-                      {counts[item.view]}
-                    </span>
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+        <ul role="list" className={styles.teamSubmenuRail}>
+          {TEAM_SECTIONS.map((item, index) => {
+            const Icon = item.icon
+            const active = menuView === item.view
+            return (
+              <li key={item.view} style={{ '--rm-stagger': `${index * 30}ms` } as React.CSSProperties}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={active ? 'secondary' : 'ghost'}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => onSelect(item.view)}
+                  className={cn(
+                    styles.teamSubmenuItem,
+                    'h-8 w-full justify-between gap-2 px-2.5 text-xs font-normal',
+                    active ? 'font-medium text-foreground' : 'text-muted hover:text-foreground',
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">
+                    {counts[item.view]}
+                  </span>
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </SidebarMenuItem>
   )

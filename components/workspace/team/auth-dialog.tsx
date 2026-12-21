@@ -1,5 +1,6 @@
 'use client'
 
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { GitBranch, Globe, LogOut, Mail } from 'lucide-react'
 import { useState } from 'react'
@@ -91,9 +92,9 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
               <p className="text-xs leading-relaxed text-muted">
                 {t('小团队、成员与占位指派、Bot 机器和编排流配置已可完整使用（保存在本机）。\n                在')} <code className="font-mono text-foreground">.env.local</code> {t('或 Vercel 中配置以下两个环境变量后即可切换到云端协同与三端登录：')}
               </p>
-              <pre className="overflow-x-auto rounded-xl border border-border bg-surface p-2.5 font-mono text-xs">
-                {`NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
-              </pre>
+              <ScrollViewport orientation="horizontal" tabIndex={0} className="rounded-xl border border-border bg-surface">
+                <pre className="p-2.5 font-mono text-xs">{`NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}</pre>
+              </ScrollViewport>
             </Card>
           ) : user ? (
             <Card variant="default" className="gap-3 border border-border p-4 shadow-none">

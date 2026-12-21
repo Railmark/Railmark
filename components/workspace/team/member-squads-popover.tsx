@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ListBox } from '@heroui/react/list-box'
@@ -139,13 +140,13 @@ export function MemberSquadsPopover({
           )}
         </div>
         <Separator />
-        <ListBox
+        <ListBox render={renderScrollViewport}
           aria-label={t('{0} 所属小团队', member.displayName)}
           selectionMode="multiple"
           escapeKeyBehavior="none"
           selectedKeys={selectedKeys}
           onSelectionChange={handleSelection}
-          className="max-h-56 overflow-y-auto p-1.5 scrollbar outline-none"
+          className="max-h-56 p-1.5 outline-none"
           renderEmptyState={() => (
             <p className="py-4 text-center text-xs text-muted">{t('没有匹配的小团队')}</p>
           )}

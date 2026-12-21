@@ -1,7 +1,7 @@
 .frame {
   --tab-inset: 6px;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   align-items: start;
   position: relative;
@@ -11,9 +11,8 @@
   > :first-child {
     grid-area: 1 / 1;
     margin-inline-start: calc(-1 * var(--tab-inset));
-    width: max-content;
-    max-width: none;
-    overflow: visible;
+    width: fit-content;
+    max-width: calc(100% + var(--tab-inset));
     border: 0;
   }
 }
@@ -39,10 +38,8 @@
 
 .embedded { display: contents; }
 
-.listToggle { grid-area: 1 / 2; align-self: center; margin-inline: 8px; }
-
 .toolbar {
-  grid-area: 1 / 3;
+  grid-area: 1 / 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;

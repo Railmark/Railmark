@@ -239,7 +239,7 @@ export function SquadEditorDialog({
                 : t('可先创建，稍后随时编入成员与 Bot')}
             </span>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={requestClose}>{t('取消')}</Button>
               <Button type="submit" disabled={busy || !name.trim()} isPending={busy}>
                 {squad ? t('保存小团队') : t('创建小团队')}
               </Button>

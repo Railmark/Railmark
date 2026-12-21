@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Chip } from '@heroui/react/chip'
@@ -17,22 +18,22 @@ import styles from './team-squads.module.scss'
 
 const FIELD_COPY = {
   human: {
-    placeholder: t('选择或搜索成员…'),
-    searchLabel: t('搜索可编入的成员'),
-    searchPlaceholder: t('搜索成员姓名或邮箱…'),
-    emptyText: t('没有匹配的成员'),
-    noActorsText: t('当前空间还没有可编入的成员'),
-    selectAllText: t('全选成员'),
-    clearLabel: t('清空已选成员'),
+    get placeholder() { return t('选择或搜索成员…') },
+    get searchLabel() { return t('搜索可编入的成员') },
+    get searchPlaceholder() { return t('搜索成员姓名或邮箱…') },
+    get emptyText() { return t('没有匹配的成员') },
+    get noActorsText() { return t('当前空间还没有可编入的成员') },
+    get selectAllText() { return t('全选成员') },
+    get clearLabel() { return t('清空已选成员') },
   },
   bot: {
-    placeholder: t('选择或搜索 Bot 机器…'),
-    searchLabel: t('搜索可编入的 Bot 机器'),
-    searchPlaceholder: t('搜索 Bot 名称或引擎…'),
-    emptyText: t('没有匹配的 Bot 机器'),
-    noActorsText: t('当前空间还没有可编入的 Bot'),
-    selectAllText: t('全选 Bot'),
-    clearLabel: t('清空已选 Bot'),
+    get placeholder() { return t('选择或搜索 Bot 机器…') },
+    get searchLabel() { return t('搜索可编入的 Bot 机器') },
+    get searchPlaceholder() { return t('搜索 Bot 名称或引擎…') },
+    get emptyText() { return t('没有匹配的 Bot 机器') },
+    get noActorsText() { return t('当前空间还没有可编入的 Bot') },
+    get selectAllText() { return t('全选 Bot') },
+    get clearLabel() { return t('清空已选 Bot') },
   },
 } as const
 
@@ -128,10 +129,10 @@ export function SquadActorField({
             )}
           </div>
           <Separator />
-          <ListBox
+          <ListBox render={renderScrollViewport}
             aria-label={copy.searchLabel}
             escapeKeyBehavior="none"
-            className="max-h-44 overflow-y-auto p-1.5 scrollbar outline-none"
+            className="max-h-44 p-1.5 outline-none"
             renderEmptyState={() => (
               <p className="py-4 text-center text-xs text-muted">
                 {actors.length ? copy.emptyText : copy.noActorsText}

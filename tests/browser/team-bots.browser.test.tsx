@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
+import { BotStepper } from '@/components/workspace/team/bot-stepper'
 import { TeamBotsPage } from '@/components/workspace/team/team-bots-panel'
 import { useTeamStore } from '@/lib/cloud/team-store'
 
@@ -9,6 +10,28 @@ describe('TeamBotsPage (browser)', () => {
     window.localStorage.clear()
     useTeamStore.setState({ initialized: false })
     await useTeamStore.getState().bootstrap()
+  })
+
+  it('keeps every stage label visible at 320px even when only one stage is available', async () => {
+    await page.viewport(320, 700)
+    const select = vi.fn()
+    await render(<div className="p-6"><BotStepper step={0} totalSkills={128} canJump={false} onSelect={select} /></div>)
+
+    const stages = page.getByRole('navigation', { name: '配置步骤' })
+    await expect.element(stages.getByRole('button', { name: '执行规则' })).toBeDisabled()
+    const labels = ['身份与引擎', '挂载 Skills', '执行规则']
+    for (const name of labels) {
+      const text = stages.getByText(name, { exact: name !== '挂载 Skills' }).element()
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const box = text.closest('button')!.getBoundingClientRect()
+      for (const line of range.getClientRects()) {
+        expect(line.width).toBeGreaterThan(1)
+        expect(line.left).toBeGreaterThanOrEqual(box.left - 1)
+        expect(line.right).toBeLessThanOrEqual(box.right + 1)
+      }
+    }
+    expect(select).not.toHaveBeenCalled()
   })
 
   it('filters bots by role tabs, toggles HeroUI Switch, and jumps to workflow', async () => {

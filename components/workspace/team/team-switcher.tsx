@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ChevronsUpDown, Cloud, Plus } from 'lucide-react'
@@ -74,7 +75,7 @@ export function TeamSwitcher() {
           </span>
         </Button>
         <Dropdown.Popover placement="top start" className="min-w-64">
-          <Dropdown.Menu aria-label={t('切换工作空间')} selectionMode="single"
+          <Dropdown.Menu render={renderScrollViewport} aria-label={t('切换工作空间')} selectionMode="single"
             selectedKeys={active ? [`team:${active.id}`] : []}
             onAction={key => {
               const id = String(key)

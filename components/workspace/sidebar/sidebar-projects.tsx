@@ -29,7 +29,7 @@ export function SidebarProjects({ projects, current, active, tree, onOpen, onPro
   return (
     <SidebarMenuItem>
       <div className={styles.projectRoot}>
-        <SidebarMenuButton data-primary isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
+        <SidebarMenuButton isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
           aria-label={t('本地项目')} className={showTree ? 'pe-8' : undefined} onClick={onProjects}>
           <FolderGit2 /><span>{t('本地项目')}</span>
           <span className={styles.counter} title={t('{0} 个项目', projects.length)}>{projects.length}</span>

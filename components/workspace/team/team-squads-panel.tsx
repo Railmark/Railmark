@@ -11,7 +11,7 @@ import { ErrorLine } from '@/components/ui/form-parts'
 import { OptionSelect } from '@/components/ui/option-select'
 import board from '../dashboard/dashboard.module.scss'
 import { EmptyPanel } from '../shared/empty-panel'
-import { ListPaneToggle, useListPane } from '../shared/list-detail-split'
+import { useListPane } from '../shared/list-detail-split'
 import { RemoveSquadDialog } from './remove-squad-dialog'
 import { findCurrentUserActor } from './squad-actor-picker'
 import { SquadEditorDialog } from './squad-editor-dialog'
@@ -24,8 +24,8 @@ import { TeamPageHeader } from './team-page-header'
 type SquadLayout = 'directory' | 'groups'
 const layoutKey = 'railmark.squad-layout.v1'
 const layoutOptions = [
-  { value: 'directory', label: t('团队目录') },
-  { value: 'groups', label: t('分组折叠') },
+  { value: 'directory', get label() { return t('团队目录') } },
+  { value: 'groups', get label() { return t('分组折叠') } },
 ]
 
 function matches(view: SquadView, query: string) {
@@ -151,12 +151,8 @@ export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpe
       setRemoving(entries.find(entry => entry.squad.id === squad.id))
     } : undefined,
   }
-  const listToggle = currentLayout === 'directory' && selected && !loading
-    ? <ListPaneToggle pane={listPane} className={embedded ? organization.listToggle : undefined} />
-    : undefined
   const tools = (
     <div className={organization.toolbar}>
-      {!embedded && listToggle}
       <div className={layout.search}>
         <Search size={14} aria-hidden />
         <input ref={search} type="search" aria-label={t('搜索小团队')} placeholder={t('搜索团队、成员或 Bot')}
@@ -180,7 +176,6 @@ export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpe
         ? t('{0} 个小团队 · {1} 位成员 · {2} 个 Bot', squads.length,
           actors.filter(actor => actor.kind === 'human' && actor.enabled).length, actors.filter(actor => actor.kind === 'bot').length)
         : t('已加入 {0} 个小团队', entries.length)} />}
-      {embedded && listToggle}
       {tools}
       <section className={organization.body} aria-label={t('小团队')}>
         {loading ? <p role="status" className="py-4 text-muted">{t('正在读取小团队…')}</p>

@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ListFilter } from 'lucide-react'
@@ -38,7 +39,7 @@ export function SidebarVersionSort({ mode, disabled, onChange }: {
       </Tooltip>
       <Dropdown.Popover placement="bottom end" className="z-50"
         UNSTABLE_portalContainer={typeof document === 'undefined' ? undefined : document.body}>
-        <Dropdown.Menu aria-label={t('版本排序')} selectionMode="single" selectedKeys={[selected.value]}
+        <Dropdown.Menu render={renderScrollViewport} aria-label={t('版本排序')} selectionMode="single" selectedKeys={[selected.value]}
           onAction={key => void changeMode(String(key))}>
           {versionSortModes.map(option => (
             <Dropdown.Item key={option.value} id={option.value} isDisabled={saving} textValue={option.label}>

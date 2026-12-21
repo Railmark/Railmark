@@ -1,13 +1,33 @@
 .split { min-width: 0; min-height: 0; touch-action: auto; }
 
+// The library still owns the two resizable panels. Single-panel modes use the full available space.
+.split[data-list-mode='hidden'] > [data-list-pane],
+.split[data-detail-visible='false'] > [data-detail-pane] { display: none !important; }
+.split[data-list-mode='rail'] > [data-list-pane] { flex: 0 0 36px !important; }
+.split[data-list-mode='rail'] > [data-detail-pane],
+.split[data-list-mode='hidden'] > [data-detail-pane],
+.split[data-detail-visible='false'] > [data-list-pane] { flex: 1 1 0 !important; }
+
 .pane { height: 100%; min-height: 0; }
 
 .toggle { flex: none; color: var(--muted); }
-.toggle[aria-expanded='false'] { color: var(--board-link); }
+.toggle[aria-expanded='false'] { color: var(--board-link, var(--accent-soft-foreground)); }
+
+.listBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  border-block-end: 1px solid var(--border-subtle);
+  padding-inline-end: 3px;
+
+  &[data-collapsed] { border-block-end: 0; }
+}
 
 .split .separator {
   width: 16px;
   height: auto;
+  align-items: flex-start;
   cursor: col-resize;
   background: transparent;
   border-radius: var(--rm-radius-sm);
@@ -23,12 +43,14 @@
   &::after {
     content: '';
     position: sticky;
-    // Keep the centered grip reachable when the directory is taller than the scrollport.
-    inset-block: min(20dvh, 120px);
+    // Keep the affordance beside the list header, including after scrolling.
+    inset-block-start: 14px;
+    margin-block-start: 9px;
     width: 3px;
     height: 18px;
     border-radius: 3px;
-    background: color-mix(in oklab, var(--muted) 65%, var(--surface-canvas));
+    background: var(--muted);
+    opacity: 0.65;
   }
 
   &:is(:hover, :focus-visible, [data-separator='active'])::before {
@@ -36,5 +58,5 @@
     background: var(--board-accent);
   }
 
-  &:is(:hover, :focus-visible, [data-separator='active'])::after { background: var(--board-accent); }
+  &:is(:hover, :focus-visible, [data-separator='active'])::after { background: var(--board-accent); opacity: 1; }
 }

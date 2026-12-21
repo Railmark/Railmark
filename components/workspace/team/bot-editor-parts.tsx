@@ -3,7 +3,7 @@
 import { t } from '@/lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Check, ChevronDown, ChevronRight, Code2, Copy, Eye, Plus, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { composeBotEffectivePrompt } from '@/lib/cloud/bot-skills-catalog'
 import { BOT_BLUEPRINTS, type BotBlueprint } from '@/lib/cloud/bot-templates'
 import { copyToClipboard } from '@/lib/cloud/runtime'
@@ -88,6 +88,7 @@ export function BotComposedPromptPreview({
   prompt: string
   config?: BotConfig
 }) {
+  const previewId = useId()
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<'preview' | 'raw'>('preview')
   const [copied, setCopied] = useState(false)
@@ -106,13 +107,17 @@ export function BotComposedPromptPreview({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground/90 transition-[color,transform] duration-150 hover:text-foreground active:scale-[0.98] motion-reduce:active:scale-100"
+          className="inline-flex min-h-8 min-w-0 flex-[1_1_13rem] items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-xs font-medium hover:bg-[var(--surface-row-hover)] active:bg-default"
+          aria-expanded={open}
+          aria-controls={previewId}
           onClick={() => setOpen(prev => !prev)}
         >
           {open ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" /> : <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
-          <span className="truncate">{t('已生效完整指令预览')}</span>
-          <span className="shrink-0 font-mono text-[11px] text-muted">
-            {skillCount > 0 ? t('规则 + {0} Skills · ', skillCount) : ''}{composed.length} {t('字')}
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 wrap-anywhere">
+            <span>{t('已生效完整指令预览')}</span>
+            <span className="font-mono text-[11px] text-muted">
+              {skillCount > 0 ? t('规则 + {0} Skills · ', skillCount) : ''}{composed.length} {t('字')}
+            </span>
           </span>
         </button>
 
@@ -156,7 +161,7 @@ export function BotComposedPromptPreview({
         </div>
       </div>
 
-      {open ? (
+      <div id={previewId} hidden={!open}>{open && (
         <div className={cn(styles.contextSwap, 'mt-2 overflow-hidden rounded-lg border border-border/50 bg-surface')}>
           <ScrollShadow size={24} orientation="vertical" className="max-h-60 overscroll-contain p-3 pb-4">
             {mode === 'preview' ? (
@@ -172,7 +177,7 @@ export function BotComposedPromptPreview({
             )}
           </ScrollShadow>
         </div>
-      ) : null}
+      )}</div>
     </div>
   )
 }

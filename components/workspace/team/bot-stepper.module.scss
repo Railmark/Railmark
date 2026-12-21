@@ -40,40 +40,30 @@
 }
 
 .stepper {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.375rem;
   border-radius: var(--rm-radius-2xl);
   background: var(--surface-lane);
   padding: 0.375rem 0.5rem;
-}
-
-.stepLine {
-  flex: 1;
-  min-inline-size: 0.75rem;
-  block-size: 1px;
-  background: var(--border);
-  transition: background-color var(--dur-micro) var(--ease-workspace);
-
-  &[data-completed='true'] {
-    background: color-mix(in oklab, var(--accent) 55%, var(--border));
-  }
+  container: bot-steps / inline-size;
 }
 
 .stepButton {
   display: inline-flex;
   min-inline-size: 0;
+  min-block-size: 36px;
   align-items: center;
   gap: 0.375rem;
   border-radius: var(--rm-radius-xl);
-  padding: 0.3125rem 0.625rem;
+  padding: 0.3125rem 0.5rem;
+  text-align: start;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--muted);
   transition:
     background-color var(--dur-micro) var(--ease-workspace),
-    color var(--dur-micro) var(--ease-workspace),
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    color var(--dur-micro) var(--ease-workspace);
 
   &:hover:not(:disabled) {
     color: var(--foreground);
@@ -81,7 +71,7 @@
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    background: var(--surface-row-hover);
   }
 
   &:focus-visible {
@@ -90,7 +80,7 @@
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.8;
     cursor: not-allowed;
   }
 
@@ -103,6 +93,10 @@
   &[data-completed='true']:not([data-active='true']) {
     color: var(--foreground);
   }
+}
+
+@container bot-steps (width < 24rem) {
+  .stepButton { flex-direction: column; justify-content: center; gap: 4px; padding-inline: 3px; text-align: center; }
 }
 
 .stepBadge {
@@ -134,9 +128,8 @@
 }
 
 .stepLabel {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .stepCount {
@@ -145,30 +138,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 30rem) {
-  .stepButton:not([data-active='true']) {
-    padding-inline: 0.375rem;
-
-    .stepLabel,
-    .stepCount {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .stepForward,
   .stepBackward {
     animation: bot-step-fade 140ms ease-out both;
-    transform: none;
-    scale: none;
-  }
-
-  .stepButton:active {
     transform: none;
     scale: none;
   }

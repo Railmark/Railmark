@@ -8,8 +8,32 @@ describe('TeamSquadsPage (browser)', () => {
   beforeEach(async () => {
     await page.viewport(1280, 820)
     window.localStorage.removeItem('railmark.teams.v1')
+    window.localStorage.removeItem('railmark.list-pane.v1.squads')
+    window.localStorage.removeItem('railmark.squad-layout.v1')
     useTeamStore.setState({ initialized: false, user: null })
     await useTeamStore.getState().bootstrap()
+  })
+
+  it('releases the directory width and keeps the local toggle focused', async () => {
+    await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} />)
+
+    const collapse = page.getByRole('button', { name: '收起左侧列表' })
+    const list = page.getByRole('navigation', { name: '小团队目录' })
+    const detail = page.getByRole('article', { name: /核心交付小队/ })
+    await expect.element(collapse).toBeVisible()
+    const width = detail.element().getBoundingClientRect().width
+
+    const trigger = collapse.element() as HTMLButtonElement
+    trigger.focus()
+    await userEvent.keyboard(' ')
+    const expand = page.getByRole('button', { name: '展开左侧列表' })
+    await expect.element(expand).toHaveFocus()
+    await expect.element(list).not.toBeInTheDocument()
+    await expect.poll(() => detail.element().getBoundingClientRect().width).toBeGreaterThan(width + 100)
+
+    await userEvent.keyboard('{Enter}')
+    await expect.element(collapse).toHaveFocus()
+    await expect.element(list).toBeVisible()
   })
 
   it('creates an atomic squad with separated human and bot fields and adjusts via popover tabs', async () => {

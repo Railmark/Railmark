@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { ListBox } from '@heroui/react/list-box'
@@ -154,13 +155,13 @@ export function SquadActorFilterList({
         </InputGroup>
       </div>
       <Separator />
-      <ListBox
+      <ListBox render={renderScrollViewport}
         aria-label={searchLabel}
         selectionMode="multiple"
         escapeKeyBehavior="none"
         selectedKeys={selectedKeys}
         onSelectionChange={handleSelection}
-        className={cn(maxHeightClass, 'overflow-y-auto p-1.5 scrollbar outline-none')}
+        className={cn(maxHeightClass, 'overflow-y-auto p-1.5 outline-none')}
         renderEmptyState={() => (
           <p className="py-4 text-center text-xs text-muted">{emptyText}</p>
         )}

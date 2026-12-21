@@ -22,8 +22,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const inviteRoleOptions = [
-  { value: 'member', label: t('成员（日常拆解与协作）') },
-  { value: 'admin', label: t('管理员（可配 Bot、团队与编排流）') },
+  { value: 'member', get label() { return t('成员（日常拆解与协作）') } },
+  { value: 'admin', get label() { return t('管理员（可配 Bot、团队与编排流）') } },
 ]
 
 export function InviteMemberDialog({ open, restoreFocus, onClose }: {

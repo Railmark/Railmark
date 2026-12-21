@@ -156,7 +156,7 @@ export function BotModelFields({
               <span className="truncate">{selectedLabel}</span>
             </SelectValue>
           </SelectTrigger>
-          <SelectContent className="max-h-72 min-w-56 max-w-80 overflow-y-auto">
+          <SelectContent className="max-h-72 min-w-56 max-w-80">
             {modelOptions.map(item => (
               <SelectItem key={item.value} value={item.value} textValue={`${item.label} ${item.value}`}>
                 <div className="flex w-full items-center justify-between gap-2">

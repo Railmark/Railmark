@@ -1,6 +1,6 @@
 'use client'
 
-import { t } from '../../../lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { Search, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
@@ -83,7 +83,7 @@ export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
   const squadOptions = useMemo(() => ([
     { value: 'all', label: t('全部小团队') },
     ...squads.map(sq => ({ value: String(sq.id), label: `${sq.issuePrefix} · ${sq.name}` })),
-  ]), [squads])
+  ]), [squads, appLocale])
   const selectedSquad = activeSquadFilter === 'all'
     ? undefined
     : squads.find(s => String(s.id) === activeSquadFilter)

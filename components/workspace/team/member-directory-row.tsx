@@ -16,8 +16,8 @@ import { actorInitials } from './squad-actor-picker'
 import styles from './team-members.module.scss'
 
 const memberRoleOptions = [
-  { value: 'member', label: t('成员') },
-  { value: 'admin', label: t('管理员') },
+  { value: 'member', get label() { return t('成员') } },
+  { value: 'admin', get label() { return t('管理员') } },
 ]
 
 export function MemberDirectoryRow({

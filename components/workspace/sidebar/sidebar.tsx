@@ -75,7 +75,6 @@ export function Sidebar({
   const activeVersion = view === 'version' || view === 'requirement' ? versionId : 0
   const poolActive = view === 'version' && !versionId
   const projectsActive = view === 'projects' || view === 'project'
-  const primary = view === 'dashboard' ? 'dashboard' : poolActive ? 'pool' : projectsActive ? 'projects' : undefined
   const current = projectsActive ? selectedProjectId ?? (view === 'project' ? projectId : 0) : 0
   const openVersions = versionsInState(versions, 'open', sortMode)
   const pending = requirements.filter(item => !item.parentId && item.state !== 'done' && item.state !== 'canceled').length
@@ -131,17 +130,17 @@ export function Sidebar({
           {activity && (loading ? <div aria-hidden="true"><ContentSkeleton rows={6} label="" /></div>
             : <ActivityHeatmap activity={activity} />)}
           {layout === 'atrium' && <WorkspaceIdentity count={loading ? undefined : projects.length} />}
-          <nav aria-label={t('工作区')} className={motion.primary} data-current={primary}>
+          <nav aria-label={t('工作区')} className={motion.primary}>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton ref={dashboard} data-primary isActive={view === 'dashboard'} aria-label={t('版本工作台')}
+                <SidebarMenuButton ref={dashboard} isActive={view === 'dashboard'} aria-label={t('版本工作台')}
                   aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
                   <LayoutDashboard /><span>{t('版本工作台')}</span>
                   <span className={styles.counter} title={t('进行中版本')}>{openVersions.length}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton data-primary isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
+                <SidebarMenuButton isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
                   onClick={() => openVersion(0)}>
                   <ListTodo /><span>{t('需求池')}</span>
                   <span className={styles.counter} title={t('未完成主需求')}>{pending}</span>
