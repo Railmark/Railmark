@@ -118,7 +118,15 @@ describe('TeamMembersPage (browser)', () => {
     await expect.element(page.getByText('没有匹配的成员')).toBeVisible()
 
     await page.getByRole('button', { name: '查看全部成员' }).click()
+    await expect.element(page.getByRole('textbox', { name: '搜索成员' })).toHaveFocus()
     await expect.element(page.getByText('我（本地管理员）')).toBeVisible()
+
+    const member = page.getByRole('button', { name: /查看 我（本地管理员）.*的工作/ })
+    member.element().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('heading', { name: /我（本地管理员）/ })).toHaveFocus()
+    await page.getByRole('button', { name: '成员目录' }).click()
+    await expect.element(member).toHaveFocus()
 
     await page.getByRole('button', { name: '调整 我（本地管理员） 所属小团队' }).click()
     const popoverListbox = page.getByRole('listbox', { name: '我（本地管理员） 所属小团队' })

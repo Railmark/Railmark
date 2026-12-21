@@ -90,6 +90,27 @@ test('从看板按状态新建，切去另一条审阅后能继续填写，未�
   expect(save).not.toHaveBeenCalled()
 })
 
+test('收起和展开队列后继续填写原草稿，保留分隔线键盘设置的宽度', async () => {
+  await mount()
+  const divider = page.getByRole('separator', { name: '调整列表与详情宽度' })
+  const queue = page.getByRole('region', { name: '需求队列' })
+  await expect.element(divider).toBeVisible()
+  const original = queue.element().getBoundingClientRect().width
+  divider.element().focus()
+  await userEvent.keyboard('{ArrowRight}')
+  await expect.poll(() => queue.element().getBoundingClientRect().width).toBeGreaterThan(original)
+  const width = queue.element().getBoundingClientRect().width
+  await button('新建需求').click()
+  await title().fill('比较渠道')
+  await button('收起左侧列表').click()
+  await expect.element(queue).not.toBeVisible()
+  await expect.element(title()).toHaveValue('比较渠道')
+  await button('展开左侧列表').click()
+  await expect.element(queue).toBeVisible()
+  await expect.poll(() => Math.abs(queue.element().getBoundingClientRect().width - width)).toBeLessThan(2)
+  await expect.element(title()).toHaveValue('比较渠道')
+})
+
 test('批量安排切换日历能继续，计划日处理仅作用于已选范围', async () => {
   const plan = vi.fn().mockResolvedValue(undefined)
   useWorkspace.setState({ plan })

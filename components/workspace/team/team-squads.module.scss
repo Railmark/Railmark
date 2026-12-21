@@ -1,16 +1,5 @@
 @use '../../../styles/tokens';
 
-@keyframes squad-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes squad-popover-in {
   from {
     opacity: 0;
@@ -49,60 +38,6 @@
   to {
     opacity: 0;
   }
-}
-
-.squadCard {
-  min-inline-size: 0;
-  overflow: hidden;
-  border-color: var(--border);
-  box-shadow: var(--surface-shadow);
-  animation: squad-card-in var(--dur-panel) var(--ease-workspace) var(--rm-stagger, 0ms) both;
-  transition:
-    border-color var(--dur-micro) var(--ease-workspace),
-    background-color var(--dur-micro) var(--ease-workspace);
-
-  &:hover {
-    border-color: color-mix(in oklab, var(--border) 100%, var(--foreground) 10%);
-    background: var(--surface-card-hover);
-  }
-}
-
-.cardActions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.125rem;
-}
-
-.rosterSurface {
-  background: var(--surface-secondary);
-  border: 0;
-  border-radius: var(--rm-radius-lg);
-  padding: 0.625rem 0.75rem;
-
-  :global(.chip) {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--foreground);
-  }
-}
-
-.workflowTrigger {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  overflow: hidden;
-}
-
-.workflowArrow {
-  transition:
-    transform var(--dur-micro) var(--ease-workspace),
-    opacity var(--dur-micro) var(--ease-workspace);
-}
-
-.workflowTrigger:hover .workflowArrow,
-.workflowTrigger:focus-visible .workflowArrow {
-  transform: translateX(2.5px);
-  opacity: 1;
 }
 
 .popoverMotion {
@@ -189,12 +124,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .squadCard {
-    animation: squad-fade-in 140ms ease-out both;
-    transform: none;
-    transition-duration: 140ms;
-  }
-
   .popoverMotion[data-entering] {
     animation: squad-fade-in 140ms ease-out both;
     transform: none;
@@ -207,19 +136,4 @@
     scale: none;
   }
 
-  .workflowArrow {
-    transform: none;
-    transition-property: opacity;
-    transition-duration: 140ms;
-  }
-
-  .workflowTrigger:hover .workflowArrow,
-  .workflowTrigger:focus-visible .workflowArrow {
-    transform: none;
-  }
-
-  .cardActions,
-  .actorOption {
-    transition-duration: 140ms;
-  }
 }

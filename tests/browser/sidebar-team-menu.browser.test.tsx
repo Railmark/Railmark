@@ -38,11 +38,10 @@ describe('SidebarTeamMenu (browser)', () => {
     expect(submenu?.getAttribute('data-open')).toBe('true')
     expect(submenu?.hasAttribute('inert')).toBe(false)
 
-    await page.getByRole('button', { name: /小团队/ }).click()
+    await page.getByRole('button', { name: '团队与成员' }).click()
     expect(onSelect).toHaveBeenCalledWith('team-squads')
 
-    await page.getByRole('button', { name: /成员/ }).click()
-    expect(onSelect).toHaveBeenCalledWith('team-members')
+    await expect.element(page.getByRole('button', { name: '成员', exact: true })).not.toBeInTheDocument()
 
     await page.getByRole('button', { name: /Bot 机器/ }).click()
     expect(onSelect).toHaveBeenCalledWith('team-bots')
@@ -58,13 +57,14 @@ describe('SidebarTeamMenu (browser)', () => {
       <SidebarProvider defaultOpen={false}>
         <nav aria-label="collapsed sidebar">
           <ul className="w-12 p-1">
-            <SidebarTeamMenu view="team-squads" onSelect={onSelect} />
+            <SidebarTeamMenu view="team-members" onSelect={onSelect} />
           </ul>
         </nav>
       </SidebarProvider>,
     )
 
     await page.getByRole('button', { name: '组织与 Bot' }).click()
+    await expect.element(page.getByRole('menuitemradio', { name: '团队与成员' })).toHaveAttribute('aria-checked', 'true')
     const item = page.getByRole('menuitemradio', { name: /编排流/ })
     await expect.element(item).toBeVisible()
     await item.click()

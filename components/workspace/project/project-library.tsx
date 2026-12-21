@@ -2,7 +2,7 @@
 
 import { t } from '../../../lib/i18n'
 import { CheckCircle2, ChevronLeft, FolderGit2, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { Project, Requirement, Workspace } from '../../../lib/mygo'
 import type { GitRequest } from '../../../lib/types'
 import { isLocalGitAvailable } from '../../../lib/workspace-adapter'
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import board from '../dashboard/dashboard.module.scss'
 import { EmptyPanel } from '../shared/empty-panel'
+import { ListDetailSplit, ListPaneToggle, useListPane } from '../shared/list-detail-split'
 import { ProjectDetail } from './project-detail'
 import { ProjectDirectory } from './project-directory'
 import { ProjectGit } from './project-git'
@@ -29,7 +30,7 @@ interface LibraryProps {
   onVersion: (id: number) => void
 }
 
-function ProjectTools({ data, session, onImport, importing }: LibraryProps) {
+function ProjectTools({ data, session, onImport, importing, listToggle }: LibraryProps & { listToggle?: ReactNode }) {
   const { state, patch, select, git, project, stats, choices } = session
   const { view, query, filter } = state
   const input = useRef<HTMLInputElement>(null)
@@ -41,14 +42,17 @@ function ProjectTools({ data, session, onImport, importing }: LibraryProps) {
 
   return (
     <header className={board.tools}>
-      <Tabs value={view} variant="secondary" className={board.views} onValueChange={changeView}>
-        <TabsList aria-label={t('本地项目视图')} className={board.tabs}>
-          {Object.entries(projectViews).map(([key, label]) =>
-            <TabsTrigger key={key} value={key} className={board.tab} disabled={!project && key === 'git'}>
-              <span className={board.tabLabel}>{label}</span>
-            </TabsTrigger>)}
-        </TabsList>
-      </Tabs>
+      <div className="flex min-w-0 items-center gap-2">
+        <Tabs value={view} variant="secondary" className={board.views} onValueChange={changeView}>
+          <TabsList aria-label={t('本地项目视图')} className={board.tabs}>
+            {Object.entries(projectViews).map(([key, label]) =>
+              <TabsTrigger key={key} value={key} className={board.tab} disabled={!project && key === 'git'}>
+                <span className={board.tabLabel}>{label}</span>
+              </TabsTrigger>)}
+          </TabsList>
+        </Tabs>
+        {listToggle}
+      </div>
       <div className={styles.controls}>
         {view === 'git' && project ? (
           <Select aria-label={t('选择 Git 项目')} value={String(project.id)} onValueChange={id => select(+id, 'git')}>
@@ -94,6 +98,7 @@ function ProjectTools({ data, session, onImport, importing }: LibraryProps) {
 export function ProjectLibrary(props: LibraryProps) {
   const { data, session, onImport, importing, onEdit, onRequirement } = props
   const { state, choices, retained, project, directoryId, patch, select, git } = session
+  const listPane = useListPane('projects', !!project)
   const { versions, requirements, projects } = data
   const onDirectory = (id: number) => patch({ directoryId: id, projectId: project?.id })
   const onGit = (request: GitRequest) => git(request.directoryId)
@@ -103,7 +108,7 @@ export function ProjectLibrary(props: LibraryProps) {
     requestAnimationFrame(() => document.getElementById(`project-link-${project?.id}`)?.closest<HTMLElement>('[role=option]')?.focus())
   }
   return <section className={`${board.workspace} ${styles.library} rm-enter`} aria-label={t('本地项目')}>
-    <ProjectTools {...props} />
+    <ProjectTools {...props} listToggle={project && state.view === 'directory' ? <ListPaneToggle pane={listPane} /> : undefined} />
     {retained && <div className={styles.saved}>
       <CheckCircle2 aria-hidden size={15} className="shrink-0 text-success-soft-foreground" />
       <span role="status" className="min-w-0 wrap-anywhere">{retained.name} {t('已保存，当前项目不再符合筛选条件。')}</span>
@@ -128,8 +133,8 @@ export function ProjectLibrary(props: LibraryProps) {
           <ProjectGit project={project} directoryId={directoryId} onDirectory={onDirectory}
             onEdit={() => onEdit(project)} onRequirement={onRequirement} onBind={() => patch({ view: 'directory', reading: true })} onClose={() => patch({ view: state.from })} />
         ) : (
-          <div className={styles.split} data-reading={state.reading}>
-            <ProjectDirectory session={session} projects={projects} grouped={data.projectGrouping} />
+          <ListDetailSplit pane={listPane} className={styles.split} mobileDetail={state.reading}
+            list={<ProjectDirectory session={session} projects={projects} grouped={data.projectGrouping} />}>
             <div className={styles.detail}>
               <Button size="xs" variant="ghost" className={styles.back} onClick={back}>
                 <ChevronLeft aria-hidden />{t('返回项目列表')}
@@ -138,7 +143,7 @@ export function ProjectLibrary(props: LibraryProps) {
                 backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)} onAddDirectory={() => onImport(project)}
                 importing={importing} onRequirement={onRequirement} onGit={onGit} />
             </div>
-          </div>
+          </ListDetailSplit>
         )}
     </div>
   </section>

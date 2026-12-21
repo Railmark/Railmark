@@ -3,6 +3,7 @@
 import { t } from '../../../lib/i18n'
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
+import type { Ref } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamActor } from '../../../lib/cloud/types'
 import { useWorkspace } from '../../../lib/workspace-store'
@@ -49,7 +50,9 @@ function MemberProfile({ actor, onClose }: { actor: TeamActor, onClose: () => vo
   )
 }
 
-export function MemberWork({ actor, onBack }: { actor?: TeamActor, onBack: () => void }) {
+export function MemberWork({ actor, headingRef, onBack }: {
+  actor?: TeamActor, headingRef: Ref<HTMLHeadingElement>, onBack: () => void
+}) {
   const { activeTeamId, teams, squads } = useTeamStore()
   const isAdmin = isTeamAdminRole(teams.find(t => t.id === activeTeamId)?.role)
   const [editing, setEditing] = useState(false)
@@ -59,7 +62,7 @@ export function MemberWork({ actor, onBack }: { actor?: TeamActor, onBack: () =>
     <section className="rm-enter space-y-4">
       <header className="flex flex-wrap items-center gap-2 border-b border-separator pb-2">
         <Button type="button" size="xs" variant="ghost" onClick={onBack}><ArrowLeft />{t('成员目录')}</Button>
-        <h1 className="text-[length:var(--text-heading-page)] font-semibold wrap-anywhere">
+        <h1 ref={headingRef} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold wrap-anywhere">
           {actor ? memberLabel(actor) : t('人员与版本')}
         </h1>
         {actor && <p className="text-xs wrap-anywhere text-muted">{[...actor.jobs ?? [], ...teamNames ?? []].join(' · ')}</p>}

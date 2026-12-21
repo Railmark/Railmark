@@ -76,3 +76,16 @@
 - **工程实现（Agent 推断）**　Git 工作区仅在本机目录可用时读取提交和文件。浏览分支和实际检出分开，沿用既有 Git 操作审核和冲突确认。分支图只标记可从提交与引用数据核实的关系。
 
 入口见 `components/workspace/project/project-library.tsx`、`components/workspace/sidebar/sidebar.tsx` 和 `components/workspace/shell/appearance-settings-panel.tsx`。主色定义在 `styles/themes/_accents.scss`，本机偏好见 `lib/appearance-options.ts`。
+
+## 团队与成员 · 目录与折叠
+
+- **用户确认**　「小团队」与「成员」共用「团队与成员」侧栏入口。小团队提供团队目录和分组折叠两种视图，在页签同一行切换。
+- **工程实现（Agent 推断）**　默认使用团队目录，右侧展示该组的成员、Bot 与默认编排流。分组折叠允许同时展开多个团队，搜索时展开匹配组，清空后恢复原展开状态。布局偏好保存在本机，切换布局保留搜索和当前团队。
+- **工程实现（Agent 推断）**　目录选中态使用工作区强调底色，悬停使用面块变化，键盘焦点单独描边。窄屏按团队列表、团队详情顺序查看，返回时回到原团队。没有团队、没有搜索结果、组内没有成员或 Bot 时分别展示相应状态。
+
+实现见 `components/workspace/team/team-organization.tsx`、`components/workspace/team/team-squads-panel.tsx` 和 `components/workspace/team/squad-views.tsx`。
+
+## 页内列表与详情
+
+- **用户确认**　需求池的评审队列、团队目录和本地项目目录使用相同的分隔线与收起按钮。拖拽分隔线或用方向键调整左栏宽度，双击恢复默认宽度。页签旁的按钮收起左栏，当前详情铺满内容区。
+- **工程实现（Agent 推断）**　三处分别在本机保存宽度和开合状态。窗口变窄时优先保证详情可读，恢复宽屏后使用原宽度。窄屏沿用列表与详情切换。筛选无可读详情时显示列表或空态。

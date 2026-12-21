@@ -73,7 +73,11 @@ button.row {
   > * { position: absolute; }
   .point { top: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--board-panel); }
 }
-.guide { inset-block: 0; width: 1px; background: var(--border-subtle); }
+.guide {
+  inset-block: 2px;
+  width: 1px;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
 .tick {
   top: 50%;
   transform: translate(-50%, -50%);

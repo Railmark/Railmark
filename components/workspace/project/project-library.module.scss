@@ -29,14 +29,9 @@
   button { padding: 4px; margin-right: -5px; }
 }
 
-.split {
-  display: grid;
-  grid-template-columns: clamp(242px, 25%, 360px) minmax(0, 1fr);
-  gap: clamp(12px, 1.6cqi, 24px);
-  align-items: start;
-}
 .detail { min-width: 0; }
 .library .back { display: none; }
+.library .split[data-narrow] .back { display: inline-flex; margin-bottom: var(--workspace-gap); }
 .directory { min-width: 0; }
 .heading {
   padding-bottom: 9px;
@@ -126,9 +121,6 @@
   font-size: var(--board-body);
 }
 @container projects (width < 53rem) {
-  .split { display: block; }
-  .split[data-reading=true] .directory, .split[data-reading=false] .detail { display: none; }
-  .library .back { display: inline-flex; margin-bottom: var(--workspace-gap); }
   .controls { width: 100%; margin-top: 0; }
   .controls > button:last-child { margin-left: auto; }
   .search { flex: 1; }

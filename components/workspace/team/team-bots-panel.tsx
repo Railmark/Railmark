@@ -33,7 +33,7 @@ const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?
 
 export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   onOpenWorkflow: () => void
-  onOpenSquads?: () => void
+  onOpenSquads?: (id?: number) => void
 }) {
   const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
