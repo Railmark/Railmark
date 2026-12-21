@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '../../../lib/i18n'
-import { Activity, useRef } from 'react'
+import { Activity, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Project, Requirement, Version, Workspace } from '../../../lib/mygo'
 import type { GitRequest, TeamView, View } from '../../../lib/types'
@@ -14,8 +14,7 @@ import type { ProjectSession } from '../project/use-project-session'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
 import { TeamBotsPage } from '../team/team-bots-panel'
-import { TeamMembersPage } from '../team/team-members-panel'
-import { TeamSquadsPage } from '../team/team-squads-panel'
+import { TeamOrganization } from '../team/team-organization'
 import { TeamWorkflowPage } from '../team/team-workflow-canvas'
 import { RequirementPool, type PoolActions } from '../pool/requirement-pool'
 import { VersionView } from '../version/version-view'
@@ -55,24 +54,32 @@ interface WorkspaceContentProps {
   onShowProject: (id: number, triggerId?: string) => void
   onPickProject: (target?: Project) => void
   onEditProject: (project: Project) => void
-  onTeamSection: (section: TeamView) => void
+  onTeamSection: (section: TeamView, resume?: boolean) => void
+  onTeamDetail: (section: 'team-bots' | 'team-workflow', triggerId: string) => void
   onGit: (request?: GitRequest) => void
 }
 
 export function WorkspaceContent(props: WorkspaceContentProps) {
   const dashboardSession = useRef<DashboardSession | null>(null)
+  const workflowTarget = useRef<number>(undefined)
+  const [squadTarget, setSquadTarget] = useState<{ id?: number, visit: number }>()
   const {
     data, error, actionError, view, activeDirection, version, requirement, newRequirementId,
     picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
     onEditVersion, onCreateRequirement, onCreateDirection, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
-    onShowProject, onPickProject, onEditProject, onTeamSection, onGit,
+    onShowProject, onPickProject, onEditProject, onTeamSection, onTeamDetail, onGit,
   } = props
 
   const projectsOpen = view === 'projects' || view === 'project'
+  const organizing = view === 'team-squads' || view === 'team-members'
   const pool = view === 'version' && !props.versionId
+  useEffect(() => {
+    if (view === 'team-workflow') workflowTarget.current = undefined
+    if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
+  }, [view, squadTarget])
   return (
     <div className={pool ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
-      : (view === 'dashboard' || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
+      : (view === 'dashboard' || projectsOpen || organizing) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && (
         <div className="mb-4 space-y-2">
           <ErrorLine message={error} />
@@ -160,15 +167,27 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
                 </Activity>
               )}
-              {view === 'team-squads' && <TeamSquadsPage onOpenWorkflow={() => onTeamSection('team-workflow')} />}
-              {view === 'team-members' && <TeamMembersPage />}
+              {(organizing || view === 'team-bots' || view === 'team-workflow') && (
+                <Activity mode={organizing ? 'visible' : 'hidden'}>
+                  <TeamOrganization section={organizing ? view : 'team-squads'} onSectionChange={onTeamSection}
+                    squadTarget={squadTarget}
+                    onOpenBots={triggerId => onTeamDetail('team-bots', triggerId)}
+                    onOpenWorkflow={(id, triggerId) => {
+                      workflowTarget.current = id
+                      onTeamDetail('team-workflow', triggerId)
+                    }} />
+                </Activity>
+              )}
               {view === 'team-bots' && (
                 <TeamBotsPage
-                  onOpenSquads={() => onTeamSection('team-squads')}
+                  onOpenSquads={id => {
+                    if (id !== undefined) setSquadTarget(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }))
+                    onTeamSection('team-squads', id === undefined)
+                  }}
                   onOpenWorkflow={() => onTeamSection('team-workflow')}
                 />
               )}
-              {view === 'team-workflow' && <TeamWorkflowPage />}
+              {view === 'team-workflow' && <TeamWorkflowPage initialWorkflowId={workflowTarget.current} />}
             </div>
           )}
         </DashboardLoading>

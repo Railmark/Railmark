@@ -1,9 +1,9 @@
 .risks {
   &:lang(en) { --risk-status: 80px; }
   --cards-per-page: 2;
-  --ticket-height: 29px;
+  --ticket-height: 26px;
   --summary-height: 88px;
-  --list-height: calc(4 * var(--ticket-height));
+  --list-height: calc(5 * var(--ticket-height));
   border-bottom: 1px solid var(--separator);
   &:has(.pair):has([data-open=true]) { border-bottom: none; }
 }
@@ -46,13 +46,18 @@
 }
 .tickets {
   flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
   margin-inline: -6px;
+}
+.ticketViewport {
+  overflow-x: hidden;
   padding-inline: 6px;
-  scroll-padding-block: 2px;
+  scrollbar-gutter: stable;
+}
+@media (hover: hover) and (forced-colors: none) {
+  .tickets .ticketViewport {
+    scrollbar-color: transparent transparent;
+    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
+  }
 }
 .details { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
@@ -143,7 +148,7 @@
 }
 @mixin horizontal-card {
   grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(340px, 40%) minmax(0, 1fr);
+  grid-template-columns: minmax(310px, 32%) minmax(0, 1fr);
   gap: 18px;
   align-items: center;
   padding-block: 9px;
@@ -166,7 +171,7 @@
   .today { display: none; }
 }
 @container (width < 40rem) {
-  .risks { --ticket-height: 34px; --summary-height: 108px; }
+  .risks { --ticket-height: 34px; --summary-height: 108px; --list-height: calc(4 * var(--ticket-height)); }
   .header { gap: 6px; }
   .brief { margin: 0; gap: 1px; button { padding-inline: 3px; } button > :last-child { display: none; } }
   .ticket, .columns { min-height: 34px; grid-template-columns: minmax(0,1fr) minmax(50px, 14%) var(--risk-status, 58px); }

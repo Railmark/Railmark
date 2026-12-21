@@ -3,6 +3,7 @@ import { ArrowDownWideNarrow, CalendarDays, ChevronDown, ChevronRight, LockKeyho
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Requirement, Version } from '../../../lib/mygo'
 import { Button } from '../../ui/button'
+import { ScrollArea } from '../../ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { directionOf } from '../dashboard/dashboard-data'
 import { Direction, Person } from '../dashboard/dashboard-parts'
@@ -49,7 +50,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
 }) {
   const [limit, setLimit] = useState(50)
   const [folded, setFolded] = useState(new Set<string>())
-  const container = useRef<HTMLElement>(null)
+  const container = useRef<HTMLDivElement>(null)
   const visible = groups.filter(g => !folded.has(g.key)).flatMap(g => g.items)
   const all = groups.flatMap(g => g.items).filter(r => versions.get(r.versionId)?.state !== 'released')
   const current = visible.findIndex(r => r.id === selected)
@@ -66,7 +67,8 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     }
     onSelectAll([...next])
   }
-  return <section className={styles.queue} aria-label={t('需求队列')} ref={container}>
+  return <ScrollArea className={styles.queue} viewportProps={{ ref: container, role: 'region', 'aria-label': t('需求队列'),
+    size: 4, className: styles.queueViewport }}>
     {selection && <div className={styles.batchBar}>
       <span className="me-auto">{t('已选择 {0} 条', selection.ids.size)}</span>
       <Button size="xs" variant="ghost" disabled={!all.length} onClick={toggleAll}
@@ -124,5 +126,5 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     {!groups.length && <div className={styles.empty}>
       {empty ? t('需求池还是空的') : <>{t('没有符合条件的需求')}<Button size="xs" variant="outline" onClick={onClear}>{t('清除筛选')}</Button></>}
     </div>}
-  </section>
+  </ScrollArea>
 }

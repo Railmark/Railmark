@@ -42,7 +42,7 @@ export function BotCard({
   onEdit: (trigger: HTMLElement | null, bot: TeamActor) => void
   onRemove: (trigger: HTMLElement | null, bot: TeamActor) => void
   onOpenWorkflow: () => void
-  onOpenSquads?: () => void
+  onOpenSquads?: (id?: number) => void
 }) {
   const roleDisplay = getBotRoleDisplay(bot)
   const engineLabel = bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : 'Codex CLI'
@@ -57,8 +57,8 @@ export function BotCard({
   const squadNames = botSquads.map(sq => `${sq.issuePrefix} · ${sq.name}`).join('、')
   const workflowTooltip = refCount > 0 ? t('引用编排流：{0}', workflowNames) : t('接入编排流')
   const workflowAriaLabel = refCount > 0 ? t('被 {0} 条编排流引用：{1}', refCount, workflowNames) : t('接入编排流')
-  const squadTooltip = botSquads.length > 0 ? t('所属小团队：{0}', squadNames) : t('未编入小团队')
-  const squadAriaLabel = botSquads.length > 0 ? t('已编入 {0} 个小团队：{1}', botSquads.length, squadNames) : t('未编入小团队')
+  const squadTooltip = botSquads.length > 0 ? t('所属小团队：{0}', squadNames) : t('编入小团队')
+  const squadAriaLabel = botSquads.length > 0 ? t('已编入 {0} 个小团队：{1}', botSquads.length, squadNames) : t('编入小团队')
   const promptPreview = summarizeBotPrompt(bot.botPrompt)
   const [expandedPrompt, setExpandedPrompt] = useState(false)
   const [promptClipped, setPromptClipped] = useState(false)
@@ -211,7 +211,7 @@ export function BotCard({
         <Separator />
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <div className="flex min-w-0 flex-1 items-center gap-1 py-0.5">
-            {onOpenSquads && (
+            {onOpenSquads && (botSquads.length > 0 || isAdmin) && (
               <Button
                 type="button"
                 size="xs"
@@ -219,7 +219,7 @@ export function BotCard({
                 title={squadTooltip}
                 aria-label={squadAriaLabel}
                 className="h-7 min-w-0 shrink-0 px-2 text-xs text-muted hover:text-foreground"
-                onClick={onOpenSquads}
+                onClick={() => onOpenSquads(botSquads[0]?.id)}
               >
                 {botSquads.length > 0 ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--default)]/70 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/85">
@@ -230,7 +230,7 @@ export function BotCard({
                     </span>
                   </span>
                 ) : (
-                  <span>{t('未编入')}</span>
+                  <span>{t('编入小团队')}</span>
                 )}
               </Button>
             )}

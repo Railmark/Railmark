@@ -2,7 +2,7 @@
 
 import { t } from '../../../lib/i18n'
 import { Search, UserPlus, Users, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamActor } from '../../../lib/cloud/types'
 import { Desk } from '../../../lib/mygo'
@@ -12,7 +12,6 @@ import { Card } from '../../ui/card'
 import { ErrorLine } from '../../ui/form-parts'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../../ui/input-group'
 import { OptionSelect } from '../../ui/option-select'
-import { Separator } from '../../ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '../../ui/tabs'
 import { EmptyPanel } from '../shared/empty-panel'
 import { InviteMemberDialog } from './invite-member-dialog'
@@ -21,11 +20,12 @@ import { MemberInvitesSection } from './member-invites-section'
 import { MemberWork } from './member-work'
 import { RemoveMemberDialog } from './remove-member-dialog'
 import styles from './team-members.module.scss'
+import organization from './team-organization.module.scss'
 import { TeamPageHeader } from './team-page-header'
 
 type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
-export function TeamMembersPage() {
+export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
   const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const cloud = activeTeam?.source === 'cloud'
@@ -49,10 +49,32 @@ export function TeamMembersPage() {
   const inviteTriggerRef = useRef<HTMLElement | null>(null)
   const removeTriggerRef = useRef<HTMLElement | null>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const memberPrefix = useId()
+  const search = useRef<HTMLInputElement>(null)
+  const workTitle = useRef<HTMLHeadingElement>(null)
+  const returnTo = useRef<{ id: string, viewport: HTMLElement | null, top: number }>(null)
+  const selected = humans.find(a => a.id === person)
+  const showWork = person === 0 || !!selected
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
   }, [])
+
+  useLayoutEffect(() => {
+    if (showWork) return workTitle.current?.focus()
+    const point = returnTo.current
+    if (!point) return
+    returnTo.current = null
+    point.viewport?.scrollTo({ top: point.top })
+    const target = document.getElementById(point.id) ?? search.current
+    target?.focus()
+  }, [showWork])
+
+  function openWork(id: number, trigger: HTMLButtonElement) {
+    const viewport = trigger.closest<HTMLElement>('[data-slot="scroll-area-viewport"]')
+    returnTo.current = { id: trigger.id, viewport, top: viewport?.scrollTop ?? 0 }
+    setPerson(id)
+  }
 
   const activeSquadFilter = squads.length >= 2 && squads.some(s => String(s.id) === squadFilter)
     ? squadFilter
@@ -125,40 +147,42 @@ export function TeamMembersPage() {
     }
   }
 
-  const selected = humans.find(a => a.id === person)
-  if (person === 0 || selected) return <MemberWork actor={selected} onBack={() => setPerson(undefined)} />
+  if (showWork) return <div className={embedded ? organization.body : undefined}>
+    <MemberWork actor={selected} headingRef={workTitle} onBack={() => setPerson(undefined)} />
+  </div>
 
-  const hasFilters = keyword.length > 0 || filter !== 'all' || activeSquadFilter !== 'all'
+  const actions = <>
+    {me && <Button id={`${memberPrefix}-mine`} type="button" size="xs" variant="outline"
+      onClick={event => openWork(me.id, event.currentTarget)}>{t('我的工作')}</Button>}
+    <Button id={`${memberPrefix}-planning`} type="button" size="xs" variant="outline"
+      onClick={event => openWork(0, event.currentTarget)}>{t('人员与版本')}</Button>
+    {isAdmin && (
+      <Button type="button" size="xs" onClick={event => {
+        inviteTriggerRef.current = event.currentTarget
+        setInviteOpen(true)
+      }}>
+        <UserPlus aria-hidden="true" />{cloud ? t('邀请 / 添加成员') : t('添加成员')}
+      </Button>
+    )}
+  </>
 
   return (
-    <section aria-labelledby="team-members-title" className="@container rm-enter space-y-3.5">
-      <TeamPageHeader
+    <section aria-labelledby="team-members-title" className={embedded ? organization.embedded : '@container rm-enter space-y-3.5'}>
+      {embedded ? <div className={organization.toolbar}>
+        <h2 id="team-members-title" tabIndex={-1} className="sr-only">{t('成员名册')}</h2>
+        {actions}
+      </div> : <TeamPageHeader
         headingId="team-members-title"
         title={t('成员')}
         meta={t('{0} 位成员 · {1} 已绑定 · {2} {3}', humans.length, claimedCount, unclaimedCount, cloud ? t('待认领') : t('本地占位'))}
-        actions={<>
-          {me && <Button type="button" size="sm" variant="outline" onClick={() => setPerson(me.id)}>{t('我的工作')}</Button>}
-          <Button type="button" size="sm" variant="outline" onClick={() => setPerson(0)}>{t('人员与版本')}</Button>
-          {isAdmin && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={event => {
-                inviteTriggerRef.current = event.currentTarget
-                setInviteOpen(true)
-              }}
-            >
-              <UserPlus aria-hidden="true" />{cloud ? t('邀请 / 添加成员') : t('添加成员')}
-            </Button>
-          )}
-        </>}
-      />
-
+        actions={actions}
+      />}
+      <div className={cn(styles.directoryBody, embedded && organization.body)}>
       <ErrorLine message={error} />
 
       <div className={styles.toolbarBand}>
         <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)} className="w-full @min-[48rem]:w-auto">
-          <TabsList aria-label={t('成员账号状态筛选')} className="w-full @min-[48rem]:w-fit">
+          <TabsList aria-label={t('成员账号状态筛选')} className={cn(styles.accountFilters, 'w-full @min-[48rem]:w-fit')}>
             <TabsTrigger value="all" className="flex-1 @min-[48rem]:flex-initial">{t('全部 (')}{humans.length})</TabsTrigger>
             <TabsTrigger value="claimed" className="flex-1 @min-[48rem]:flex-initial">{t('已绑定 (')}{claimedCount})</TabsTrigger>
             <TabsTrigger value="unclaimed" className="flex-1 @min-[48rem]:flex-initial">{cloud ? t('待认领') : t('本地占位')} ({unclaimedCount})</TabsTrigger>
@@ -174,9 +198,10 @@ export function TeamMembersPage() {
               onChange={setSquadFilter}
             />
           )}
-          <InputGroup variant="secondary" className="w-full min-w-0 flex-1 @min-[48rem]:w-56 @min-[48rem]:flex-initial">
+          <InputGroup variant="secondary" className={cn(styles.search, 'w-full min-w-0 flex-1 @min-[48rem]:w-56 @min-[48rem]:flex-initial')}>
             <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
             <InputGroupInput
+              ref={search}
               aria-label={t('搜索成员')}
               placeholder={t('姓名、岗位、邮箱或编号')}
               value={query}
@@ -184,7 +209,10 @@ export function TeamMembersPage() {
             />
             {query.trim().length > 0 && (
               <InputGroupAddon align="inline-end">
-                <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空成员搜索')} onClick={() => setQuery('')}>
+                <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空成员搜索')} onClick={() => {
+                  setQuery('')
+                  search.current?.focus()
+                }}>
                   <X aria-hidden="true" className="size-3.5" />
                 </Button>
               </InputGroupAddon>
@@ -195,27 +223,16 @@ export function TeamMembersPage() {
 
       <Card variant="default" className={cn(styles.directoryCard, 'max-w-[96rem] gap-0 overflow-hidden border p-0')}>
         {!visibleHumans.length ? (
-          <div className="p-6">
-            <EmptyPanel
-              variant="inline"
-              surface="outline"
-              icon={<Users className="size-4" />}
+          <div className="p-4">
+            <EmptyPanel variant="inline" surface="outline" icon={<Users className="size-4" />}
               title={humans.length ? t('没有匹配的成员') : t('还没有团队成员')}
-              body={humans.length ? t('调整搜索词或筛选条件查看全部成员。') : t('添加占位成员后，可以安排版本投入。')}
-              action={humans.length && hasFilters ? (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => {
-                    setQuery('')
-                    setFilter('all')
-                    setSquadFilter('all')
-                  }}
-                >
-                  {t('查看全部成员')}
-                </Button>
-              ) : undefined}
+              body={humans.length ? t('试试其他关键词，或清除筛选条件。') : t('添加占位成员后，可以安排版本投入。')}
+              action={humans.length > 0 ? <Button type="button" size="xs" variant="secondary" onClick={() => {
+                setQuery('')
+                setFilter('all')
+                setSquadFilter('all')
+                search.current?.focus()
+              }}>{t('查看全部成员')}</Button> : undefined}
             />
           </div>
         ) : (
@@ -229,13 +246,13 @@ export function TeamMembersPage() {
                 {visibleHumans.some(m => isAdmin && m.role !== 'owner') && <span>{t('操作')}</span>}
               </span>
             </div>
-            <Separator className="hidden @min-[48rem]:block" />
             <div role="list" className="divide-y divide-border">
               {visibleHumans.map((member, index) => (
                 <MemberDirectoryRow
                   key={member.id}
+                  id={`${memberPrefix}-${member.id}`}
                   member={member}
-                  onOpen={() => setPerson(member.id)}
+                  onOpen={trigger => openWork(member.id, trigger)}
                   index={index}
                   squads={squads.filter(s => s.actorIds.includes(member.id))}
                   cloud={cloud}
@@ -260,14 +277,12 @@ export function TeamMembersPage() {
 
       {isAdmin && cloud && (
         <MemberInvitesSection
-          invites={invites}
-          squads={squads}
-          open={invitesOpen}
-          copiedKey={copiedKey}
+          invites={invites} squads={squads} open={invitesOpen} copiedKey={copiedKey}
           onToggle={() => setInvitesOpen(prev => !prev)}
           onCopy={(token, key) => void copyInviteUrl(token, key)}
         />
       )}
+      </div>
 
       <InviteMemberDialog open={inviteOpen} restoreFocus={restoreInviteFocus} onClose={() => setInviteOpen(false)} />
 

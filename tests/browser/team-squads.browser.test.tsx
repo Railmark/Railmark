@@ -20,7 +20,7 @@ describe('TeamSquadsPage (browser)', () => {
       </div>,
     )
 
-    await expect.element(page.getByText('核心交付小队')).toBeVisible()
+    await expect.element(page.getByRole('navigation', { name: '小团队目录' }).getByText('核心交付小队')).toBeVisible()
     await expect.element(page.getByText('1 个小团队 · 1 位成员 · 3 个 Bot')).toBeVisible()
 
     await page.getByRole('button', { name: '新建小团队' }).click()
@@ -58,10 +58,10 @@ describe('TeamSquadsPage (browser)', () => {
     await expect.element(dialog.getByText('已选 1 位成员 · 1 个 Bot')).toBeVisible()
     await dialog.getByRole('button', { name: '创建小团队' }).click()
 
-    await expect.element(page.getByText('支付前端小队')).toBeVisible()
+    await expect.element(page.getByRole('heading', { name: /支付前端小队/ })).toBeVisible()
     await expect.element(page.getByText('2 个小团队 · 1 位成员 · 3 个 Bot')).toBeVisible()
 
-    await page.getByRole('button', { name: '编入人 / Bot' }).nth(1).click()
+    await page.getByRole('button', { name: '编入人 / Bot' }).click()
     await expect.element(page.getByText('编入 · 支付前端小队')).toBeVisible()
     await page.getByRole('tab', { name: /Bot 机器/ }).click()
     await page.getByRole('listbox', { name: '搜索可编入 支付前端小队 的 Bot 机器' }).getByText('测试验收 Bot').click()
@@ -105,7 +105,7 @@ describe('TeamSquadsPage (browser)', () => {
     )
 
     await expect.element(page.getByText('已加入 1 个小团队')).toBeVisible()
-    await expect.element(page.getByText('移动体验小队')).toBeVisible()
+    await expect.element(page.getByRole('heading', { name: /移动体验小队/ })).toBeVisible()
     await expect.element(page.getByText('核心交付小队')).not.toBeInTheDocument()
     await expect.element(page.getByRole('button', { name: '新建小团队' })).not.toBeInTheDocument()
     await expect.element(page.getByRole('button', { name: '编入人 / Bot' })).not.toBeInTheDocument()
@@ -133,5 +133,39 @@ describe('TeamSquadsPage (browser)', () => {
 
     await expect.element(page.getByText('暂未加入任何小团队')).toBeVisible()
     await expect.element(page.getByRole('button', { name: '新建第一个小团队' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the search and selected squad when switching layouts', async () => {
+    const state = useTeamStore.getState()
+    const current = state.squads[0]
+    useTeamStore.setState({ squads: [...state.squads, {
+      ...current, id: 499, name: '支付小队', issuePrefix: 'PAY', actorIds: [], defaultWorkflowId: undefined,
+    }] })
+    await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} />)
+
+    const search = page.getByRole('searchbox', { name: '搜索小团队' })
+    await search.fill('PAY')
+    await expect.element(page.getByRole('heading', { name: /支付小队/ })).toBeVisible()
+    const layout = page.getByRole('button', { name: '小团队布局' })
+    await layout.click()
+    await page.getByRole('option', { name: '分组折叠' }).click()
+    await expect.element(search).toHaveValue('PAY')
+    const group = page.getByRole('button', { name: /支付小队 PAY/ })
+    await expect.element(group).toHaveAttribute('aria-expanded', 'true')
+    await expect.element(page.getByText('暂未编入 Bot')).toBeVisible()
+    await group.click()
+    await expect.element(group).toHaveAttribute('aria-expanded', 'false')
+    await expect.element(page.getByText('暂未编入 Bot')).not.toBeInTheDocument()
+    await layout.click()
+    await page.getByRole('option', { name: '团队目录' }).click()
+    await page.getByRole('navigation', { name: '小团队目录' }).getByRole('button', { name: /支付小队 PAY/ }).click()
+    await layout.click()
+    await page.getByRole('option', { name: '分组折叠' }).click()
+    await expect.element(group).toHaveAttribute('aria-expanded', 'true')
+    await search.fill('no such squad')
+    await expect.element(page.getByText('没有匹配的小团队')).toBeVisible()
+    await page.getByRole('button', { name: '清空搜索', exact: true }).click()
+    await expect.element(search).toHaveFocus()
+    expect(localStorage.getItem('railmark.squad-layout.v1')).toBe('groups')
   })
 })

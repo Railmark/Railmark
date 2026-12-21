@@ -1,5 +1,6 @@
 import { t } from '../../../lib/i18n'
 import { ChevronLeft, Layers, ListChecks, Package, Plus, Search, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { UNASSIGNED_DIRECTION } from '../../../lib/business-lines'
 import { useTeamStore } from '../../../lib/cloud/team-store'
 import { priorityLabel, requirementCategoryLabel, requirementStateLabel } from '../../../lib/constants'
@@ -18,10 +19,11 @@ export type View = keyof typeof views
 export type ChangeFilter = (patch: Partial<VersionFilters>) => void
 
 export function PoolToolbar({ data, filters, onFilter, onView, summary, attention, hasIssues, onCreate, draft, composing,
-  batch, selected, onBatch, canBatch, readOnly, reading }: {
+  batch, selected, onBatch, canBatch, readOnly, reading, listToggle }: {
   data: Workspace, filters: VersionFilters, onFilter: ChangeFilter, onView: (view: View) => void,
   summary: ReturnType<typeof directions>, attention: number, hasIssues: boolean, onCreate: () => void, draft: boolean, composing: boolean,
   reading: boolean, batch: boolean, selected: number, onBatch: () => void, canBatch: boolean, readOnly: boolean
+  listToggle?: ReactNode
 }) {
   const actors = useTeamStore(s => s.actors)
   const squads = useTeamStore(s => s.squads)
@@ -45,13 +47,16 @@ export function PoolToolbar({ data, filters, onFilter, onView, summary, attentio
   const count = extras.length
   return <>
     <header className={ui.tools} data-reading={reading}>
-      <Tabs className={ui.views} variant="secondary" value={filters.viewMode} onValueChange={key => onView(key as View)}>
-        <TabsList aria-label={t('需求池视图')} className={ui.tabs}>
-          {Object.entries(views).map(([key, label]) => <TabsTrigger value={key} key={key} className={ui.tab}>
-            <span className={ui.tabLabel}>{label}</span>
-          </TabsTrigger>)}
-        </TabsList>
-      </Tabs>
+      <div className="flex min-w-0 items-center gap-2">
+        <Tabs className={ui.views} variant="secondary" value={filters.viewMode} onValueChange={key => onView(key as View)}>
+          <TabsList aria-label={t('需求池视图')} className={ui.tabs}>
+            {Object.entries(views).map(([key, label]) => <TabsTrigger value={key} key={key} className={ui.tab}>
+              <span className={ui.tabLabel}>{label}</span>
+            </TabsTrigger>)}
+          </TabsList>
+        </Tabs>
+        {listToggle}
+      </div>
       <div className={styles.controls}>
         <label className={styles.search}><Search size={13} aria-hidden />
           <input type="text" aria-label={t('搜索需求池')} placeholder={t('搜索编号、需求或经办人')} value={filters.query}

@@ -2,6 +2,7 @@ import { t } from '../../../lib/i18n'
 import { ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Focus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../ui/button'
+import { ScrollArea } from '../../ui/scroll-area'
 import { dateLabel, dueLabel, type Preview, type Row } from './dashboard-data'
 import { Directions, Fold, Health, IssueState, IssueSummary, Person, useOwner } from './dashboard-parts'
 import styles from './dashboard-risks.module.scss'
@@ -59,14 +60,16 @@ function RiskCard({ row, today, locate, preview }: Pick<Props, 'today' | 'locate
         <IssueSummary row={row} preview={preview} risk />
         <span>{t('经办人')}</span><span>{t('状态')}</span>
       </div>
-      <div className={styles.tickets} data-risk-list>
+      <ScrollArea className={styles.tickets} viewportProps={{
+        ...{ 'data-risk-list': '' }, className: styles.ticketViewport, size: 4,
+      }}>
         {pending.map(item => <button type="button" key={item.id} id={`dashboard-risk-${item.id}`}
           className={styles.ticket} onClick={() => preview({ versionId, issueId: item.id })}>
           <span><span className="font-mono text-muted">{item.key}</span><span className="truncate" title={item.title}>{item.title}</span></span>
           <span className="truncate" title={item.assignee}>{item.assignee || t('未指派')}</span><IssueState item={item} />
         </button>)}
         {!pending.length && <p className="py-2 text-muted">{t('当前范围没有未完成需求，风险标记来自版本。')}</p>}
-      </div>
+      </ScrollArea>
     </div>
   </article>
 }

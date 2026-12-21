@@ -81,3 +81,25 @@ it('preserves the board position for two, one and zero matching risks and scroll
   expect(height()).toBe(initial)
   expect(risks.element().querySelectorAll('article')).toHaveLength(2)
 })
+
+it('returns from a team workflow to the matching team, search and trigger', async () => {
+  await open(Promise.resolve(empty))
+  const organization = button('组织与 Bot')
+  await expect.element(organization).toBeVisible()
+  if (organization.element().getAttribute('aria-expanded') === 'false') await organization.click()
+  await button('团队与成员').click()
+  await expect.element(page.getByRole('navigation', { name: '小团队目录' })).toBeVisible()
+
+  const { squads, workflows } = useTeamStore.getState()
+  useTeamStore.setState({ squads: [...squads, { ...squads[0], id: 301, name: '支付组', issuePrefix: 'PAY',
+    defaultWorkflowId: workflows[0].id }] })
+  const search = page.getByRole('searchbox', { name: '搜索小团队' })
+  await search.fill('PAY')
+  const trigger = button(workflows[0].name)
+  await trigger.click()
+  await expect.element(page.getByRole('heading', { name: '编排流', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '组织与 Bot', exact: true }).click()
+  await expect.element(search).toHaveValue('PAY')
+  await expect.element(page.getByRole('heading', { name: '支付组 PAY' })).toBeVisible()
+  await expect.element(trigger).toHaveFocus()
+})

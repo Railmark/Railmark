@@ -78,6 +78,8 @@
   box-shadow: var(--surface-shadow);
 }
 
+.directoryBody > * + * { margin-block-start: 12px; }
+
 .toolbarBand {
   display: flex;
   flex-direction: column;
@@ -88,6 +90,34 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+}
+
+.directoryBody :global(.select__value) { font-size: inherit; }
+
+.accountFilters {
+  padding: 2px;
+  column-gap: 2px;
+
+  :global(.tabs__tab) {
+    height: 24px;
+    min-height: 24px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+.toolbarBand {
+  :global(.select__trigger), .search {
+    height: 28px;
+    min-height: 28px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .search {
+    column-gap: 6px;
+    input { min-width: 0; min-height: 0; padding: 0; font-size: 12px; }
+    :is([data-slot='input-group-prefix'], [data-slot='input-group-suffix']) { padding: 0; }
   }
 }
 
@@ -103,28 +133,40 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--separator);
   }
 }
 
 .memberRow {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
+  gap: 8px;
+  padding: 10px 1rem;
   animation: member-row-in var(--dur-panel) var(--ease-workspace) var(--rm-stagger, 0ms) both;
-  transition: background-color var(--dur-micro) var(--ease-workspace);
-
-  &:hover {
-    background: var(--surface-row-hover);
-  }
 
   @container (min-width: 48rem) {
     display: grid;
     grid-template-columns: minmax(14rem, 1.6fr) minmax(12rem, 1.5fr) 7.5rem minmax(11rem, 1fr);
     align-items: center;
     gap: 0.75rem;
-    padding: 0.75rem 1rem;
+    min-height: 53px;
+    padding: 6px 1rem;
   }
+}
+
+.memberLink {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  padding: 4px 6px;
+  margin-inline-start: -6px;
+  gap: 8px;
+  justify-content: flex-start;
+  border-radius: var(--rm-radius-md);
+  text-align: start;
+  line-height: 1.35;
 }
 
 .memberMetaMobile {
@@ -137,6 +179,8 @@
   @container (min-width: 48rem) {
     display: contents;
   }
+
+  :global(.select__trigger) { height: 28px; min-height: 28px; padding-inline: 8px; font-size: 12px; }
 }
 
 .squadChip {
@@ -151,7 +195,7 @@
 
 @media (hover: hover) {
   .rowDangerAction {
-    opacity: 0.85;
+    opacity: 0.55;
   }
 
   .memberRow:hover .rowDangerAction,

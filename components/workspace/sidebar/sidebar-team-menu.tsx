@@ -2,9 +2,9 @@
 
 import { t } from '../../../lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
-import { Bot, Check, ChevronRight, Component, GitFork, Network, Users } from 'lucide-react'
+import { Bot, Check, ChevronRight, GitFork, Network, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { isTeamAdminRole, useTeamStore } from '../../../lib/cloud/team-store'
+import { useTeamStore } from '../../../lib/cloud/team-store'
 import type { TeamView, View } from '../../../lib/types'
 import { cn } from '../../../lib/utils'
 import { Button } from '../../ui/button'
@@ -12,12 +12,12 @@ import { useSidebarCollapsible } from '../../ui/sidebar'
 import { SidebarMenuButton, SidebarMenuItem } from '../../ui/sidebar-items'
 import { useSidebar } from '../../ui/sidebar-provider'
 import { Tooltip, TooltipContent } from '../../ui/tooltip'
-import { findCurrentUserActor } from '../team/squad-actor-picker'
 import styles from './sidebar.module.scss'
 
-const TEAM_SECTIONS: { view: TeamView, label: string, icon: typeof Users }[] = [
-  { view: 'team-squads', label: t('小团队'), icon: Component },
-  { view: 'team-members', label: t('成员'), icon: Users },
+type TeamMenuView = Exclude<TeamView, 'team-members'>
+
+const TEAM_SECTIONS: { view: TeamMenuView, label: string, icon: typeof Users }[] = [
+  { view: 'team-squads', label: t('团队与成员'), icon: Users },
   { view: 'team-bots', label: t('Bot 机器'), icon: Bot },
   { view: 'team-workflow', label: t('编排流'), icon: GitFork },
 ]
@@ -32,13 +32,8 @@ export function SidebarTeamMenu({ view, onSelect }: {
 }) {
   const { isMobile, state: sidebarState } = useSidebar()
   const collapsible = useSidebarCollapsible()
-  const { user, teams, activeTeamId, actors, squads, workflows } = useTeamStore()
-  const activeTeam = teams.find(t => t.id === activeTeamId)
-  const isAdmin = isTeamAdminRole(activeTeam?.role)
-  const myActor = findCurrentUserActor(actors, user?.id)
-  const visibleSquadCount = isAdmin
-    ? squads.length
-    : (myActor ? squads.filter(s => s.actorIds.includes(myActor.id)).length : 0)
+  const { actors, workflows } = useTeamStore()
+  const menuView = view === 'team-members' ? 'team-squads' : view
   const activeTeamView = isTeamView(view)
   const [expanded, setExpanded] = useState(activeTeamView)
 
@@ -46,9 +41,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
     if (activeTeamView) setExpanded(true)
   }, [activeTeamView])
 
-  const counts: Record<TeamView, number> = {
-    'team-squads': visibleSquadCount,
-    'team-members': actors.filter(a => a.kind === 'human').length,
+  const counts: Partial<Record<TeamMenuView, number>> = {
     'team-bots': actors.filter(a => a.kind === 'bot').length,
     'team-workflow': workflows.length,
   }
@@ -79,7 +72,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
             <Dropdown.Menu
               aria-label={t('组织与 Bot 子菜单')}
               selectionMode="single"
-              selectedKeys={activeTeamView ? [view] : []}
+              selectedKeys={activeTeamView && menuView ? [menuView] : []}
               onAction={key => onSelect(String(key) as TeamView)}
             >
               <Dropdown.Section>
@@ -135,7 +128,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
           <ul role="list" className={styles.teamSubmenuRail}>
             {TEAM_SECTIONS.map((item, index) => {
               const Icon = item.icon
-              const active = view === item.view
+              const active = menuView === item.view
               return (
                 <li key={item.view} style={{ '--rm-stagger': `${index * 30}ms` } as React.CSSProperties}>
                   <Button

@@ -43,15 +43,22 @@
 .chips button { height: 24px; font-size: var(--board-small); }
 .notice { color: var(--muted); overflow-wrap: anywhere; }
 .layout {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   flex: 1;
-  grid-template-columns: clamp(272px, 31%, 450px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
-  gap: clamp(12px, 1.7vw, 20px);
   padding-top: 14px;
+  > :first-child { flex: 1 1 auto; }
 }
-.queue, .body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.queue { height: 100%; }
+.queueViewport, .body { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.queueViewport, .plannerBody .plannerViewport { scrollbar-gutter: stable; }
+@media (hover: hover) and (forced-colors: none) {
+  .queue .queueViewport, .plannerBody .plannerViewport {
+    scrollbar-color: transparent transparent;
+    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
+  }
+}
 .group, .batchBar {
   height: 40px;
   border-bottom: 1px solid var(--separator);
@@ -88,17 +95,21 @@
 .row {
   position: relative;
   margin-block: 4px;
-  padding-inline: 12px;
   border-radius: var(--rm-radius-lg);
-  scroll-margin-top: 45px;
-  > button:first-of-type { flex: 1; min-width: 0; text-align: left; scroll-margin-top: 45px; }
-  &:hover, &:focus-within { background: var(--board-hover); }
-  &[data-current=true] {
-    background: var(--board-selected);
-    strong { color: var(--board-link); }
-    &:hover { background: var(--board-selected-hover); }
+  > :is(label, button:first-child) { padding-inline-start: 12px; }
+  > button:first-of-type {
+    flex: 1; min-width: 0; padding-inline-end: 12px; text-align: left; border-radius: inherit; scroll-margin-top: 45px;
+    &:active { background-color: transparent; }
+    &:disabled { opacity: 0.55; }
   }
-  > button:disabled { opacity: 0.55; }
+  &[data-current=true] {
+    --queue-hover: var(--board-selected-hover);
+    background-color: var(--board-selected);
+    strong { color: var(--board-link); }
+    .ticket > span { color: var(--board-selected-text); }
+  }
+  @media (hover: hover) { &:hover:has(> button:first-of-type:enabled) { background-color: var(--queue-hover, var(--board-hover)); } }
+  &:has(> button:first-of-type:enabled:active) { background-color: color-mix(in oklab, var(--foreground) 5%, var(--queue-hover, var(--board-hover))); }
 }
 .direct {
   position: absolute;
@@ -116,9 +127,6 @@
 .row:hover .direct, .row:focus-within .direct { opacity: 1; }
 @media (hover: none), (max-width: 48rem) {
   .direct { opacity: 1; }
-}
-.row[data-current=true], .row[data-current=true]:hover {
-  .ticket > span { color: var(--board-selected-text); }
 }
 .queue article + article { position: relative; }
 .queue article + article::before {
@@ -142,7 +150,7 @@
 }
 .row .ticket strong { padding-right: 16px; }
 .child { padding: 6px 12px 6px 24px; color: var(--muted); }
-.batch { min-height: 0; min-width: 0; }
+.batch { height: 100%; min-height: 0; min-width: 0; }
 .panel {
   container-type: inline-size;
   height: 100%;
@@ -153,6 +161,13 @@
 }
 .panel, .form { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .form, .body { flex: 1; }
+.plannerBody { display: flex; flex: 1 1 auto; flex-direction: column; }
+.plannerBody .plannerViewport {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+@container pool (width >= 54rem) { .reviewPanel { align-self: start; height: auto; max-height: 100%; } }
 .bar, .footer { flex-shrink: 0; padding-inline: var(--inset); }
 .bar {
   padding-block: 5px;
@@ -253,8 +268,7 @@ input.title {
   .controls { gap: 5px; }
 }
 @container pool (width < 54rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
-  .layout[data-detail=true] .queue, .layout[data-detail=false] > :is(.panel,.batch,.empty) { display: none; }
+  .layout { gap: 6px; }
   .mobile { display: flex; justify-content: center; }
   .pool [data-reading=true] .controls, .chips[data-reading=true] { display: none; }
   .pool > header[data-reading=true] { min-height: 0; padding-bottom: 0; }
