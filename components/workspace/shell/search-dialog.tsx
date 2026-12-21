@@ -1,5 +1,6 @@
 'use client'
 
+import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Autocomplete } from '@heroui/react/autocomplete'
 import { Header } from '@heroui/react/header'
@@ -106,8 +107,8 @@ export function SearchDialog({
               <PickerSearchField bare label={t('搜索全部版本、项目或命令')} placeholder={t('输入 RM-编号、需求、项目或命令')}
                 autoFocus onKeyDown={handleKeyDown} />
             </div>
-            <ListBox aria-label={t('命令与搜索结果')}
-              className="workspace-list max-h-[52dvh] overflow-y-auto px-2 py-2 scrollbar [&_.list-box-item]:outline-none [&_.list-box-item:hover]:bg-default/55"
+            <ListBox render={renderScrollViewport} aria-label={t('命令与搜索结果')}
+              className="workspace-list max-h-[52dvh] px-2 py-2 [&_.list-box-item]:outline-none [&_.list-box-item:hover]:bg-default/55"
               renderEmptyState={() => query.trim()
                 ? t('没有匹配的需求、项目或命令')
                 : data.requirements.length === 0 ? t('还没有需求') : t('暂无匹配结果')}>

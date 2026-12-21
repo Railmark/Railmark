@@ -65,7 +65,7 @@ it.each(['answer', 'return'] as const)(
 )
 
 it('does not start cloud workspace creation when the local leave prompt is declined', async () => {
-  const { createCloudTeam } = await import('../../lib/cloud/team-repository')
+  const { createCloudTeam } = await import('@/lib/cloud/team-repository')
   const initial = useTeamStore.getState()
   const before = initial.activeTeamId
   const { unmount } = await render(<form data-workspace-dirty="true" />)

@@ -38,9 +38,9 @@ export function WorkspaceToolbar({
 
   return (
     <header className={styles.canvasHeader}>
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {showSidebarTrigger && (
-          <span className={isMobile ? 'inline-flex items-center gap-2' : styles.canvasExpandEnter}>
+          <span className={isMobile ? 'inline-flex shrink-0 items-center gap-2' : styles.canvasExpandEnter}>
             <SidebarTrigger
               id="sidebar-expand-trigger"
               aria-label={isMobile ? t('打开导航菜单') : t('展开侧栏')}
@@ -63,10 +63,14 @@ export function WorkspaceToolbar({
         {area && !context && !details && <span className={styles.areaTitle} aria-current="page" role={standaloneTitle ? 'heading' : undefined}
           aria-level={standaloneTitle ? 1 : undefined}>{area}</span>}
         {area && (context || details) && (
-          <Breadcrumbs aria-label={t('当前位置')} className={`min-w-0 ${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
-            <Breadcrumbs.Item id="area" onPress={onHome}>{area}</Breadcrumbs.Item>
-            {context && <Breadcrumbs.Item id="context" onPress={onContext}>{context}</Breadcrumbs.Item>}
-            {details && <Breadcrumbs.Item id="detail">{t('需求详情')}</Breadcrumbs.Item>}
+          <Breadcrumbs aria-label={t('当前位置')} className={`${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
+            <Breadcrumbs.Item id="area" onPress={onHome}>
+              <span className={styles.breadcrumbLabel} title={area}>{area}</span>
+            </Breadcrumbs.Item>
+            {context && <Breadcrumbs.Item id="context" onPress={onContext}>
+              <span className={styles.breadcrumbLabel} title={context}>{context}</span>
+            </Breadcrumbs.Item>}
+            {details && <Breadcrumbs.Item id="detail"><span className={styles.breadcrumbLabel}>{t('需求详情')}</span></Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
       </div>

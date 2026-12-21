@@ -88,40 +88,46 @@
 .areaTitle {
   display: inline-flex;
   align-items: center;
-  flex-shrink: 0;
-  min-height: 24px;
+  min-inline-size: 0;
+  min-block-size: 24px;
+  padding-block: 2px;
   padding-inline: 2px;
   font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   color: var(--foreground);
 }
 
 .canvasBreadcrumbs {
   flex: 1 1 0%;
   min-inline-size: 0;
-  overflow: hidden;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 0;
 
   :global(.breadcrumbs__item) {
+    flex-shrink: 1;
+    justify-content: flex-start;
     min-inline-size: 0;
-    line-height: 1.45;
-
-    &:not(:first-child) {
-      flex-shrink: 1;
-      overflow: hidden;
-    }
+    max-inline-size: 100%;
   }
 
   :global(.breadcrumbs__link) {
-    display: block;
-    flex: 0 1 auto;
     min-inline-size: 0;
     max-inline-size: 100%;
+    line-height: 1.5;
+  }
+
+  // Keep clipping on parent labels only, inside a padded line box.
+  :global(.breadcrumbs__item):not(:last-child) .breadcrumbLabel {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.45;
+  }
+
+  :global(.breadcrumbs__item):last-child :global(.breadcrumbs__link) {
+    color: var(--foreground);
+    font-weight: 600;
+    opacity: 1;
   }
 
   :global(.breadcrumbs__separator) {
@@ -129,16 +135,22 @@
   }
 }
 
+.breadcrumbLabel {
+  min-inline-size: 0;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+}
+
 // Keep the current version and page readable beside both mobile toolbars.
 @media (max-width: 30rem) {
   .canvasBreadcrumbs.detailTrail {
     :global(.breadcrumbs__item):first-child { display: none; }
-    :global(.breadcrumbs__item):last-child { flex-shrink: 0; }
   }
 }
 
 .canvasExpandEnter {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
   animation: canvasExpandIn 160ms var(--ease-workspace) 60ms both;
@@ -189,13 +201,6 @@
 }
 
 .content.dashboardContent { padding-block-start: 0; }
-
-@media (hover: hover) and (forced-colors: none) {
-  .organizationScroll {
-    scrollbar-color: transparent transparent;
-    &:hover, &:focus-within { scrollbar-color: var(--muted) transparent; }
-  }
-}
 
 .contentFull {
   min-inline-size: 0;
