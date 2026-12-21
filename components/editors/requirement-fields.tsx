@@ -1,7 +1,7 @@
 import { t, appLocale } from '@/lib/i18n'
 import type { ReactNode } from 'react'
 import { normalizeDirectionName, useBusinessLines } from '@/lib/business-lines'
-import { REQUIREMENT_CATEGORIES, REQUIREMENT_STATES, SUGGESTED_BUSINESS_LINES } from '../../lib/constants'
+import { REQUIREMENT_CATEGORIES, REQUIREMENT_STATES, suggestedBusinessLines } from '@/lib/constants'
 import type { Requirement, Version } from '@/lib/mygo'
 import { FieldGroup } from '../ui/field'
 import { Field, StateSelect } from '../ui/form-parts'
@@ -25,7 +25,7 @@ export function RequirementFields({ draft, versions, requirements, onChange, chi
     .filter(item => !item.category || item.category === draft.category)
     .map(item => normalizeDirectionName(item.direction))
   const directions = [...new Set([...catalog.map(c => c.name), ...existing].filter(name => name && !archived.has(name)))].sort((a, b) => a.localeCompare(b, appLocale))
-  const quickDirections = [...new Set([...directions, ...SUGGESTED_BUSINESS_LINES])].filter(name => !archived.has(name)).slice(0, 6)
+  const quickDirections = [...new Set([...directions, ...suggestedBusinessLines()])].filter(name => !archived.has(name)).slice(0, 6)
   const directionLabel = category === 'business' ? t('业务线 / 方向') : category === 'technical' ? t('技术线 / 方向') : t('业务线 / 方向')
 
   function changeDirection(direction: string) {

@@ -1,12 +1,11 @@
+.timelineViewport { scroll-padding-inline: 2px; }
+
 .timeline {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(4.6rem, 1fr);
-  overflow-x: auto;
-  scrollbar-width: thin;
   padding-block: 2px 4px;
   margin-block-end: 0;
-  scroll-padding-inline: 2px;
 
   li {
     min-width: 0;

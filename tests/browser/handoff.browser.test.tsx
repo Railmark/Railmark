@@ -104,7 +104,7 @@ it('lets product save partial answers, return for clarification, decide a new re
 
 it('routes the active round to the right member, showing the submitted and changed acceptance criteria', async () => {
   const { id, engineerId, productActorId } = await seed()
-  const { HandoffInbox } = await import('../../components/workspace/requirement/handoff-inbox')
+  const { HandoffInbox } = await import('@/components/workspace/requirement/handoff-inbox')
   await render(<>
     <Detail />
     <div aria-label="产品收件箱" role="group"><HandoffInbox actorId={productActorId} /></div>
@@ -229,7 +229,7 @@ it('keeps an existing Bot assignee and asks for a separate human engineer before
 })
 
 it('does not expose signing actions to an unrelated cloud administrator in the panel', async () => {
-  const { HandoffPanel } = await import('../../components/workspace/requirement/handoff-panel')
+  const { HandoffPanel } = await import('@/components/workspace/requirement/handoff-panel')
   const { id, productActorId, engineerId } = await seed()
   const initial = useTeamStore.getState()
   const { data } = useWorkspace.getState()

@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t as translate } from '@/lib/i18n'
 import { composingKey, primaryKey, usePlatform } from '@/lib/platform'
 import { AtSign, Send, X } from 'lucide-react'
@@ -148,7 +149,7 @@ export function Composer({ thread }: { thread: Thread }) {
         </div>
       )}
       {match && (
-        <div id="mentions" role="listbox" aria-label={translate('提及成员')} className={styles.options}>
+        <ScrollViewport id="mentions" role="listbox" aria-label={translate('提及成员')} className={styles.options}>
           {!active && <p className="p-3 text-xs text-muted">{translate('未找到可提及的成员')}</p>}
           {options.map((a) => (
             <button
@@ -163,7 +164,7 @@ export function Composer({ thread }: { thread: Thread }) {
               {a.label}
             </button>
           ))}
-        </div>
+        </ScrollViewport>
       )}
       <Textarea
         id="comment-input"

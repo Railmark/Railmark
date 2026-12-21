@@ -5,6 +5,7 @@ import { Check, CircleDashed, Clock3, CodeXml, History, Undo2, X } from 'lucide-
 import { useLayoutEffect, useRef } from 'react'
 import type { Handoff } from '@/lib/planning/types'
 import { displayDate } from '@/lib/workspace-data'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { HandoffContext, handoffActions, handoffActor } from './handoff-history'
@@ -12,8 +13,8 @@ import { HandoffQuestions } from './handoff-review'
 import styles from './handoff.module.scss'
 
 const states = {
-  product: [t('待确认'), Clock3], returned: [t('已退回'), Undo2], transfer: [t('待转交'), CircleDashed],
-  confirmed: [t('已确认'), Check], continued: [t('已确认'), Check], canceled: [t('已取消'), X],
+  product: ['待确认', Clock3], returned: ['已退回', Undo2], transfer: ['待转交', CircleDashed],
+  confirmed: ['已确认', Check], continued: ['已确认', Check], canceled: ['已取消', X],
 } as const
 
 // Drafts, transfers and the final sign-off are events within the same submission.
@@ -30,7 +31,7 @@ export function HandoffTimeline({ rounds, selected, stale, engineer, onSelect }:
   engineer: string
   onSelect: (revision: number) => void
 }) {
-  const track = useRef<HTMLOListElement>(null)
+  const track = useRef<HTMLDivElement>(null)
   const latest = rounds.at(-1)!
   const received = latest.status === 'continued'
   useLayoutEffect(() => {
@@ -51,33 +52,36 @@ export function HandoffTimeline({ rounds, selected, stale, engineer, onSelect }:
     return () => observer.disconnect()
   }, [selected, latest.revision])
   return (
-    <ol ref={track} className={styles.timeline} aria-label={t('交接时间线')}>
-      {rounds.map(round => {
-        const outdated = stale && round === latest && latest.status !== 'transfer'
-        const [label, Icon] = outdated && received ? [t('历史结论'), History] as const
-          : outdated ? [t('待重提'), Clock3] as const : states[round.status]
-        const valid = !outdated && (round.status === 'confirmed' || round.status === 'continued')
-        const time = displayDate(round.createdAt, 'time')
-        return (
-          <li key={round.revision} data-selected={selected === round.revision} data-signed={valid}>
-            <button type="button" aria-label={t('查看第 {0} 版', round.revision)}
-              aria-pressed={selected === round.revision} aria-current={round === latest ? 'step' : undefined}
-              aria-description={time + ' ' + label} onClick={() => onSelect(round.revision)}>
-              <span className={styles.node}><Icon aria-hidden="true" className="size-4" /></span>
-              <strong>{t('第 {0} 版', round.revision)}</strong>
-              <small><time dateTime={round.createdAt}>{time.slice(-5)} · </time>{label}</small>
-            </button>
-          </li>
-        )
-      })}
-      {latest.status !== 'canceled' && <li data-signed={received && !stale}>
-        <div>
-          <span className={styles.node}>{received ? <Check className="size-4" /> : <CodeXml className="size-4" />}</span>
-          <strong>{t('研发接收')}</strong>
-          <small title={engineer}>{received ? t('已继续') : engineer}</small>
-        </div>
-      </li>}
-    </ol>
+    <ScrollViewport ref={track} orientation="horizontal" className={styles.timelineViewport}>
+      <ol className={styles.timeline} aria-label={t('交接时间线')}>
+        {rounds.map(round => {
+          const outdated = stale && round === latest && latest.status !== 'transfer'
+          const [labelKey, Icon] = outdated && received ? ['历史结论', History] as const
+            : outdated ? ['待重提', Clock3] as const : states[round.status]
+          const label = t(labelKey)
+          const valid = !outdated && (round.status === 'confirmed' || round.status === 'continued')
+          const time = displayDate(round.createdAt, 'time')
+          return (
+            <li key={round.revision} data-selected={selected === round.revision} data-signed={valid}>
+              <button type="button" aria-label={t('查看第 {0} 版', round.revision)}
+                aria-pressed={selected === round.revision} aria-current={round === latest ? 'step' : undefined}
+                aria-description={time + ' ' + label} onClick={() => onSelect(round.revision)}>
+                <span className={styles.node}><Icon aria-hidden="true" className="size-4" /></span>
+                <strong>{t('第 {0} 版', round.revision)}</strong>
+                <small><time dateTime={round.createdAt}>{time.slice(-5)} · </time>{label}</small>
+              </button>
+            </li>
+          )
+        })}
+        {latest.status !== 'canceled' && <li data-signed={received && !stale}>
+          <div>
+            <span className={styles.node}>{received ? <Check className="size-4" /> : <CodeXml className="size-4" />}</span>
+            <strong>{t('研发接收')}</strong>
+            <small title={engineer}>{received ? t('已继续') : engineer}</small>
+          </div>
+        </li>}
+      </ol>
+    </ScrollViewport>
   )
 }
 

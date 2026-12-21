@@ -9,8 +9,8 @@ import { HandoffQuestions } from './handoff-review'
 import styles from './handoff.module.scss'
 
 export const handoffActions: Record<string, string> = {
-  submit: t('发起确认'), draft: t('暂存结论'), return: t('退回补充'), confirm: t('最终确认'),
-  continue: t('继续研发'), transfer: t('转交'), cancel: t('取消'),
+  get submit() { return t('发起确认') }, get draft() { return t('暂存结论') }, get return() { return t('退回补充') }, get confirm() { return t('最终确认') },
+  get continue() { return t('继续研发') }, get transfer() { return t('转交') }, get cancel() { return t('取消') },
 }
 
 export function handoffActor(event: Handoff) {

@@ -15,7 +15,7 @@ import styles from './requirement-detail.module.scss'
 import type { RequirementEditTarget } from './requirement-inline-form'
 
 export function RequirementDetailHeader({
-  navigation, jump,
+  navigation, rails, jump,
   requirement,
   parent,
   released,
@@ -29,6 +29,7 @@ export function RequirementDetailHeader({
   onAutomate,
 }: {
   navigation: ReactNode
+  rails: { queue: ReactNode, properties: ReactNode }
   jump?: ReactNode
   requirement: Requirement
   parent?: Requirement
@@ -44,38 +45,44 @@ export function RequirementDetailHeader({
 }) {
   return (
     <header className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
-        <ProjectIconAction label={backLabel} size="icon-xs" className="-ms-1" onClick={onBack} disabled={busy}>
-          <ArrowLeft aria-hidden="true" />
-        </ProjectIconAction>
-        {parent && (
-          <>
-            <button type="button" className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
-              onClick={() => onOpenRequirement(parent)}>
-              <span className="font-mono">{parent.key}</span>
-              <span className="max-w-48 truncate">{parent.title}</span>
-            </button>
-            <span aria-hidden="true">/</span>
-          </>
-        )}
-        <IssueKeyBadge issueKey={requirement.key} />
-        {editing && <Status state={requirement.state} />}
-        {released && <VersionStatus state="released" />}
-        {navigation}
-        {!editing && !released && (
-          <div className="flex flex-wrap items-center gap-1">
-            {isLocalGitAvailable() && requirement.projects.length > 0 && <>
-            <Button type="button" size="xs" variant="outline" onClick={onSummarize}>
-              <FileText aria-hidden="true" />{t('提测/MR 摘要')}
-            </Button>
-            <Button type="button" size="xs" variant="outline" onClick={onAutomate}>
-              <Terminal aria-hidden="true" />{t('CLI 自动化')}
-            </Button>
-            <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
-            </>}
-            <RequirementDeleteButton requirement={requirement} />
+      <div className={styles.detailTopBar}>
+        <div className={styles.leftRailAction}>{rails.queue}</div>
+        <div className={styles.detailCommands}>
+          <div className={styles.detailIdentity}>
+            <ProjectIconAction label={backLabel} size="icon-xs" onClick={onBack} disabled={busy}>
+              <ArrowLeft aria-hidden="true" />
+            </ProjectIconAction>
+            {parent && (
+              <>
+                <button type="button" className="inline-flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
+                  onClick={() => onOpenRequirement(parent)}>
+                  <span className="shrink-0 font-mono">{parent.key}</span>
+                  <span className="max-w-48 truncate" title={parent.title}>{parent.title}</span>
+                </button>
+                <span aria-hidden="true">/</span>
+              </>
+            )}
+            <IssueKeyBadge issueKey={requirement.key} />
+            {editing && <Status state={requirement.state} />}
+            {released && <VersionStatus state="released" />}
           </div>
-        )}
+          {navigation}
+          {!editing && !released && (
+            <div className="flex flex-wrap items-center gap-1">
+              {isLocalGitAvailable() && requirement.projects.length > 0 && <>
+                <Button type="button" size="xs" variant="outline" onClick={onSummarize}>
+                  <FileText aria-hidden="true" />{t('提测/MR 摘要')}
+                </Button>
+                <Button type="button" size="xs" variant="outline" onClick={onAutomate}>
+                  <Terminal aria-hidden="true" />{t('CLI 自动化')}
+                </Button>
+                <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
+              </>}
+              <RequirementDeleteButton requirement={requirement} />
+            </div>
+          )}
+        </div>
+        <div className={styles.rightRailAction}>{rails.properties}</div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
       <h1 id="requirement-detail-title" data-detail-heading tabIndex={-1}

@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { priorityLabel } from '@/lib/constants'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Version } from '@/lib/mygo'
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
+import { VersionDatePicker } from '@/components/editors/version-date-picker'
 import { ActorPicker } from '../shared/actor-picker'
 import { DirectionPicker } from '../shared/direction-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
@@ -28,6 +29,7 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
   editing?: boolean
   onEdit?: () => void
 }) {
+  const plannedDateId = useId()
   const squads = useTeamStore(state => state.squads)
   const edit = useWorkspace(s => s.saveRequirementEdit)
   const actors = useTeamStore(s => s.actors)
@@ -101,8 +103,9 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
         <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('待排期'))}</dd>
         <dt className="text-muted">{t('计划日')}</dt>
         <dd className="min-w-0">
-          <Input type="date" aria-label={t('计划日')} className="h-7 w-full min-w-0 text-xs" value={requirement.plannedDate || ''}
-            disabled={busy || locked} onChange={e => void save({ plannedDate: e.target.value })} />
+          {locked ? requirement.plannedDate || t('未定日期') :
+            <VersionDatePicker id={plannedDateId} value={requirement.plannedDate || ''} label={t('计划日')}
+              emptyLabel={t('未定日期')} compact disabled={busy} onChange={plannedDate => void save({ plannedDate })} />}
         </dd>
         <dt className="text-muted">{t('类型')}</dt>
         <dd><RequirementCategory category={requirement.category} /></dd>

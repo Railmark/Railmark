@@ -1,3 +1,4 @@
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t as translate } from '@/lib/i18n'
 import { useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
@@ -182,7 +183,7 @@ export function QuoteDialog({
             </div>
             {(!valid(draft.engineer)||!valid(draft.product)) && <p className="text-xs text-muted">{translate('请选择有效的研发接收人和产品确认人。')}</p>}
             <p className="text-xs text-muted">{translate('引用的评论')} {draft.selected.length} {translate('条')}</p>
-            <div className={styles.selection}>
+            <ScrollViewport className={styles.selection}>
               {[source, ...rows.filter((row) => row.id !== source.id)].map((row, i) => (
                 <Checkbox
                   key={row.id}
@@ -207,7 +208,7 @@ export function QuoteDialog({
                   </Checkbox.Content>
                 </Checkbox>
               ))}
-            </div>
+            </ScrollViewport>
             <label className="block">
               {translate('待确认问题')} <span className="text-xs text-muted">{translate('必填')}</span>
               <Textarea

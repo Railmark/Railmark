@@ -1,6 +1,7 @@
 @use '../../../styles/tokens';
 
 .calendarShell {
+  --calendar-height: clamp(560px, calc(100dvh - 215px), 880px);
   --fc-classic-background: var(--surface);
   --fc-classic-faint: var(--surface-lane);
   --fc-classic-muted: var(--surface-row-hover);
@@ -27,10 +28,14 @@
   border-radius: var(--rm-radius-xl);
   background: var(--surface);
   padding: 0;
-  overflow: hidden;
+  max-height: var(--calendar-height);
 
   :global(.fc-classic-n5m) {
     font-size: 0.8125rem;
+  }
+
+  :global([role='table'][aria-rowcount]) {
+    min-height: calc(var(--calendar-height) - 2px);
   }
 
   :global(.fc-scrollgrid) {

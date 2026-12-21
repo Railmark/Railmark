@@ -102,7 +102,7 @@ it('filters siblings in the current version and opens only the selected requirem
 })
 
 it('protects an answer while moving versions remotely or selecting a different demand', async () => {
-  const { WorkspaceApp } = await import('../../components/workspace/shell/workspace-app')
+  const { WorkspaceApp } = await import('@/components/workspace/shell/workspace-app')
   await page.viewport(1440, 900)
   const { id } = await seed()
   const [first] = useWorkspace.getState().data!.requirements

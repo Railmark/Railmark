@@ -1,7 +1,30 @@
 .reqTable {
+  --delivery-row: var(--surface);
+  --delivery-row-hover: color-mix(in oklab, var(--foreground) 9%, var(--delivery-row));
+
   :global(.table__column::after) {
     content: none;
     display: none;
+  }
+
+  :global(.table__row) > :global(.table__cell) { background: var(--delivery-row); }
+  .groupRow > :global(.table__cell) { background: var(--surface-secondary); }
+  .projectLink:is(:active, [data-pressed='true']) {
+    scale: none;
+    transform: none;
+    text-decoration-thickness: 2px;
+  }
+
+  @media (hover: hover) {
+    :global(.table__row):is(:hover, [data-hovered='true']) > :global(.table__cell) { background: var(--delivery-row); }
+    .groupRow:is(:hover, [data-hovered='true']) > :global(.table__cell) { background: var(--surface-secondary); }
+    .actionRow:is(:hover, [data-hovered='true']) > :global(.table__cell) { background: var(--delivery-row-hover); }
+    .projectLink:is(:hover, [data-hovered='true']) {
+      background: transparent;
+      color: var(--accent-soft-foreground);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 }
 
@@ -47,6 +70,7 @@
 
 :global(:is(.dark, [data-theme='dark'])) {
   .versionTable, .mobileList {
+    --delivery-row: var(--surface-lane);
     background: var(--surface-lane);
   }
 }

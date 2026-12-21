@@ -127,8 +127,8 @@ function DetailBody({
           <Activity key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />
         </div>
       )}>
-        {navigation => <div className="@container min-w-0 space-y-5">
-          <RequirementDetailHeader jump={<Jump thread={thread}/>} navigation={navigation}
+        {(navigation, rails) => <div className="@container min-w-0 space-y-5">
+          <RequirementDetailHeader jump={<Jump thread={thread}/>} navigation={navigation} rails={rails}
             requirement={requirement} parent={parent} released={released} editing={editing} busy={editor.busy}
             backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
             onSummarize={() => setSummarizing(true)} onAutomate={() => setAutomating(true)}

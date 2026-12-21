@@ -15,9 +15,9 @@ import { FieldSet } from '@/components/ui/field'
 export type RequirementEditTarget = 'request-title' | 'request-background' | 'request-projects'
 
 const editLabels = {
-  'request-title': t('编辑需求属性'),
-  'request-background': t('编辑需求内容'),
-  'request-projects': t('编辑关联项目'),
+  get 'request-title'() { return t('编辑需求属性') },
+  get 'request-background'() { return t('编辑需求内容') },
+  get 'request-projects'() { return t('编辑关联项目') },
 }
 
 export function RequirementInlineForm({ target, editor, projects, requirements, versions, onCancel, onSaved }: {

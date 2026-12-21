@@ -9,10 +9,10 @@ import type { LinkDraft } from './link-draft'
 import type { RequirementFieldsDraft } from './use-requirement-draft'
 
 const fields: Partial<Record<keyof RequirementFieldsDraft, string>> = {
-  title: t('需求标题'), category: t('类型'), direction: t('业务线'), versionId: t('版本'), state: t('状态'),
-  priority: t('优先级'), assignee: t('负责人'), assigneeActorId: t('负责人编号'), productActorId: t('产品确认人'),
-  engineerId: t('研发接收人'), labels: t('标签'), squadId: t('小队'), plannedDate: t('计划日'), background: t('需求背景'),
-  implementation: t('实现逻辑'), scope: t('交付范围'), acceptance: t('验收条件'), sourceUrl: t('原始需求链接'),
+  get title() { return t('需求标题') }, get category() { return t('类型') }, get direction() { return t('业务线') }, get versionId() { return t('版本') }, get state() { return t('状态') },
+  get priority() { return t('优先级') }, get assignee() { return t('负责人') }, get assigneeActorId() { return t('负责人编号') }, get productActorId() { return t('产品确认人') },
+  get engineerId() { return t('研发接收人') }, get labels() { return t('标签') }, get squadId() { return t('小队') }, get plannedDate() { return t('计划日') }, get background() { return t('需求背景') },
+  get implementation() { return t('实现逻辑') }, get scope() { return t('交付范围') }, get acceptance() { return t('验收条件') }, get sourceUrl() { return t('原始需求链接') },
 }
 
 function format(key: keyof RequirementFieldsDraft, value: RequirementFieldsDraft[typeof key]): string {

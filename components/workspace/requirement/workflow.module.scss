@@ -1,0 +1,266 @@
+.workflow {
+  --flow-gap: 12px;
+  --flow-pad: 14px;
+  --flow-line: var(--border-subtle);
+  --flow-muted: var(--muted);
+  display: grid;
+  gap: var(--flow-gap);
+  min-width: 0;
+  padding-block: 14px 0;
+  border-block-start: 1px solid var(--flow-line);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  container: workflow / inline-size;
+
+  h2 { font-size: var(--text-heading-section); font-weight: 650; }
+  h3 { font-size: 15px; font-weight: 650; }
+  h4 { font-size: 13px; font-weight: 650; }
+  [data-tone='success'] { color: var(--success-soft-foreground); }
+  [data-tone='warning'] { color: var(--warning-soft-foreground); }
+  [data-tone='danger'] { color: var(--danger-soft-foreground); }
+  [data-tone='active'] { color: var(--accent-soft-foreground); }
+  [data-tone='muted'] { color: var(--flow-muted); }
+}
+
+.header, .taskHead, .evidenceHead, .repoLine, .taskFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.header p, .muted, .eyebrow, .source, .owner, .taskGoal, .taskFooter p, .metaRow {
+  color: var(--flow-muted);
+  font-size: 12px;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--rm-radius-md);
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  white-space: nowrap;
+}
+
+.count { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.owner { color: var(--foreground); font-weight: 550; }
+.owner span { color: var(--flow-muted); font-weight: 400; margin-inline-end: 4px; }
+
+.progress { display: grid; gap: 5px; min-width: 0; }
+.progressViewport { min-width: 0; max-block-size: 11rem; padding: 3px 2px 5px; border-radius: var(--rm-radius-md); }
+
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px 8px;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-inline-size: 100%;
+
+  &[data-parallel='true'] {
+    background: var(--surface-lane);
+    padding: 3px 4px;
+    border-radius: var(--rm-radius-md);
+  }
+}
+
+.wave { padding-inline: 5px; color: var(--flow-muted); font-size: 11px; }
+.nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 5px;
+    border-radius: var(--rm-radius-md);
+    color: var(--flow-muted);
+    font-size: 12px;
+    min-inline-size: 0;
+  }
+
+  svg { width: 13px; height: 13px; flex: none; }
+  [data-state='done'] svg { color: var(--success-soft-foreground); }
+  [data-state='busy'] { color: var(--accent-soft-foreground); }
+  [aria-current] { background: var(--accent-soft); color: var(--accent-soft-foreground); font-weight: 650; }
+  [data-state='human'] { background: color-mix(in oklab, var(--warning) 12%, transparent); color: var(--warning-soft-foreground); }
+  [data-state='failed'] { background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--danger-soft-foreground); }
+}
+
+.dependencies {
+  display: grid;
+  gap: 6px;
+  dt { font-weight: 600; }
+  dd { color: var(--flow-muted); }
+}
+
+.task {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--flow-pad);
+  background: var(--surface-lane);
+  border-radius: var(--workspace-radius);
+}
+.taskHead { align-items: end; }
+.eyebrow { margin-block-end: 1px; }
+.taskFields, .toolSection, .editSection, .evidence, .repositories, .repo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  justify-items: stretch;
+}
+.toolSection, .editSection, .evidence, .repositories {
+  border-top: 1px solid var(--flow-line);
+  padding-block-start: 10px;
+}
+
+.repositories > button { justify-self: start; }
+.repositories > .repo:last-child { border-bottom: 0; padding-bottom: 0; }
+.repo { padding-block: 7px; border-bottom: 1px solid var(--flow-line); }
+.repoLine > div { min-width: 0; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.taskFooter { padding-block-start: 10px; border-top: 1px solid var(--flow-line); gap: 10px 14px; }
+.taskFooter p { flex: 1 1 16rem; }
+
+.notice {
+  display: grid;
+  gap: 5px;
+  padding: 7px 10px;
+  border-inline-start: 2px solid currentColor;
+  border-radius: 0 var(--rm-radius-md) var(--rm-radius-md) 0;
+  background: color-mix(in oklab, currentColor 7%, transparent);
+  p:not([class]) { color: var(--foreground); }
+}
+
+.disclosure {
+  min-width: 0;
+  color: var(--foreground);
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 6px;
+    border-radius: var(--rm-radius-md);
+    list-style: none;
+    cursor: pointer;
+    font-weight: 550;
+  }
+  > summary::-webkit-details-marker { display: none; }
+  > summary:hover { background: var(--surface-row-hover); }
+  > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  > summary > svg { flex: none; width: 14px; height: 14px; color: var(--flow-muted); }
+  &[open] > summary > svg { rotate: 90deg; }
+  > summary > small { margin-inline-start: auto; color: var(--flow-muted); font-size: 12px; font-weight: 400; text-align: end; }
+}
+.disclosureBody { display: grid; gap: 6px; min-width: 0; padding: 4px 6px 7px; }
+.sectionDisclosure { border-top: 1px solid var(--flow-line); padding-top: 3px; }
+.sectionDisclosure > summary { padding-inline-start: 0; }
+
+.fieldLabel { font-weight: 600; }
+.field {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
+  select {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 20px 4px 8px;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-field);
+    background: var(--field-well);
+    color: var(--foreground);
+    text-overflow: ellipsis;
+    &:hover { border-color: var(--field-border-hover); }
+  }
+}
+.checkOption {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--rm-radius-md);
+  cursor: pointer;
+  &:hover { background: var(--surface-row-hover); }
+  input { flex: none; inline-size: 14px; block-size: 14px; accent-color: var(--accent); }
+}
+
+.editorViewport {
+  max-block-size: min(21rem, 50dvh);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-field);
+  background: var(--field-well);
+  &:hover { border-color: var(--field-border-hover); }
+  &:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+.editor.editor {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 4.75rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  font-size: 13px;
+  @supports (field-sizing: content) {
+    field-sizing: content;
+    overflow: hidden;
+  }
+  @supports not (field-sizing: content) { block-size: 8rem; }
+}
+.editSection .editor { min-block-size: 7.5rem; }
+.editSection .acceptanceEditor { min-block-size: 4.5rem; }
+
+.conditions { list-style: none; }
+.condition {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding-block: 6px;
+  border-block-start: 1px solid var(--flow-line);
+}
+.conditionId { display: inline-flex; align-items: center; gap: 4px; font: 600 12px/1.65 var(--font-mono); }
+.conditionId svg { width: 14px; height: 14px; }
+.conditionBody { display: grid; gap: 2px; min-width: 0; }
+.testCase { font: 12px/1.5 var(--font-mono); }
+.conditionBody .disclosure { margin-inline-start: -6px; }
+.conditionBody .disclosure > summary { min-height: 26px; font-size: 12px; }
+.conditionBody > .source { margin-block-end: -2px; }
+.receipts { display: grid; min-width: 0; }
+.raw { min-width: 0; }
+.copy { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; }
+.terminal, .readonly { min-width: 0; max-block-size: min(21rem, 45dvh); }
+.terminal {
+  overflow-y: auto;
+  border: 1px solid var(--flow-line);
+  border-radius: var(--rm-radius-md);
+  background: var(--surface);
+  pre { width: max-content; min-width: 100%; padding: 10px; font: 12px/1.6 var(--font-mono); white-space: pre; }
+}
+.readonly { padding: 4px 6px; border-radius: var(--rm-radius-md); background: var(--surface-lane); }
+.markdown { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.metaRow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@container workflow (max-width: 28rem) {
+  .task { --flow-pad: 10px; }
+  .taskFooter .actions { justify-content: flex-end; flex: 1 1 100%; }
+}

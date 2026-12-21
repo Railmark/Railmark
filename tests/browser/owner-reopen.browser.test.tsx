@@ -172,7 +172,7 @@ it.each(['order', 'version'])('K5 接替人也离队，重开后转为待转交 
 
 it('K6 侧栏右键移回进行中，保存前仍冻结，单独改派整版负责人', async () => {
   const { vid, replacementId, before } = await arrange(true)
-  const { SidebarVersionList } = await import('../../components/workspace/sidebar/sidebar-version-list')
+  const { SidebarVersionList } = await import('@/components/workspace/sidebar/sidebar-version-list')
   await render(<SidebarVersionList versions={data().versions} mode="manual" versionId={vid}
     onOpen={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />)
   await page.getByText('结算V1', { exact: true }).click({ button: 'right' })

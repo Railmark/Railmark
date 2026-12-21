@@ -22,7 +22,7 @@ import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import { addMonths, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
 import type { Requirement, Version } from '@/lib/mygo'
 import { plan } from '@/lib/planning/actions'
@@ -37,6 +37,7 @@ import { CalendarAgenda } from './calendar-agenda'
 import { CalendarImport } from './calendar-import'
 import { buildCalendarEvents, isoDatePrefix } from './calendar-events'
 import styles from './requirement-calendar.module.scss'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 
 export function RequirementCalendar({
   version,
@@ -61,15 +62,7 @@ export function RequirementCalendar({
   const [showAll, setShowAll] = useState(false)
   const unscheduled = requirements.filter(req => !req.plannedDate)
   const mobile = useIsMobile()
-  const [calHeight, setCalHeight] = useState(560)
   const reqById = useMemo(() => new Map(requirements.map(item => [item.id, item])), [requirements])
-
-  useEffect(() => {
-    const updateHeight = () => setCalHeight(Math.max(560, Math.min(880, window.innerHeight - 215)))
-    updateHeight()
-    window.addEventListener('resize', updateHeight)
-    return () => window.removeEventListener('resize', updateHeight)
-  }, [])
 
   const firstVersion = versions?.[0] ?? version
   const initialDate = isoDatePrefix(firstVersion?.releaseDate)
@@ -86,7 +79,7 @@ export function RequirementCalendar({
 
   const events = useMemo(
     () => buildCalendarEvents({ version, versions, requirements, checks, readOnly }),
-    [version, versions, requirements, checks, readOnly],
+    [version, versions, requirements, checks, readOnly, appLocale],
   )
 
   function handleEventClick(arg: EventClickInfo): void {
@@ -204,7 +197,7 @@ export function RequirementCalendar({
         </section>
       )}
       {mobile ? <CalendarAgenda month={month} events={events} tasks={reqById} onOpen={onOpen} readOnly={readOnly} /> :
-        <div className={styles.calendarShell} aria-busy={busy}>
+        <ScrollViewport className={styles.calendarShell} aria-busy={busy}>
           <FullCalendar
             ref={calendarRef}
             plugins={[classicTheme, dayGridPlugin, interactionPlugin]}
@@ -213,7 +206,7 @@ export function RequirementCalendar({
             locale={appLocale === 'zh-CN' ? zhCnLocale : 'en'}
             headerToolbar={false}
             fixedWeekCount={false}
-            height={calHeight}
+            height="auto"
             dayMaxEventRows={4}
             editable={!readOnly && !busy}
             events={events}
@@ -233,7 +226,7 @@ export function RequirementCalendar({
               </span>
             )}
           />
-        </div>}
+        </ScrollViewport>}
     </div>
   )
 }

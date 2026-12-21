@@ -10,7 +10,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { DevelopmentBranchFields } from '@/components/editors/development-branch-fields'
 import { fromDelivery } from '@/components/editors/link-draft'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../../ui/dialog'
+import { DialogBody, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { ErrorLine } from '@/components/ui/form-parts'
 
 export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, directoryHint = '' }: {
@@ -99,7 +99,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
       </DialogTrigger>
       <span role="status" className="sr-only">{notice}</span>
       <DialogContent showCloseButton={!busy} onInteractOutside={event => event.preventDefault()}
-        className="max-h-[calc(100dvh-3rem)] overflow-y-auto sm:max-w-md">
+        scroll="inside" className="sm:max-w-md">
         <DialogHeader className="text-left">
           <DialogTitle>{bound ? t('修改开发分支') : t('绑定开发分支')}</DialogTitle>
           <DialogDescription className="space-y-1 wrap-anywhere">
@@ -107,13 +107,15 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
             <span className="block">{t('记录此需求预期使用的开发分支。')}</span>
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={save} className="space-y-3">
+        <form onSubmit={save} className="flex min-h-0 flex-1 flex-col gap-3">
+          <DialogBody className="space-y-3">
           <fieldset disabled={busy} className="min-w-0">
             <DevelopmentBranchFields id={fieldId} label={t('分支名称')}
               link={{ ...fromDelivery(delivery, branchPrefix), branch: draft, currentBranch: currentBranch ?? '' }}
               onChange={value => setDraft(value.branch)} />
           </fieldset>
           <ErrorLine message={error} />
+          </DialogBody>
           <DialogFooter className="flex-row flex-wrap justify-end">
             <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t('取消')}</Button>
             <Button type="submit" variant={removing ? 'destructive' : 'default'} disabled={busy || branch === savedBranch} isPending={busy}>

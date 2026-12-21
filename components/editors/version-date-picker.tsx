@@ -7,10 +7,14 @@ import { Button } from '../ui/button'
 import { Calendar } from '../ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 
-export function VersionDatePicker({ id, value, min, onChange }: {
+export function VersionDatePicker({ id, value, min, onChange, disabled, emptyLabel, label, compact }: {
   id: string
   value: string
   min?: string
+  disabled?: boolean
+  emptyLabel?: string
+  label?: string
+  compact?: boolean
   onChange: (value: string) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -20,16 +24,17 @@ export function VersionDatePicker({ id, value, min, onChange }: {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button id={id} type="button" variant="outline"
+        <Button id={id} type="button" variant="outline" size={compact ? 'xs' : 'default'}
+          disabled={disabled} aria-label={label ? label + '：' + (value || emptyLabel || t('选择日期')) : undefined}
           className={cn(
             'w-full justify-start rounded-[var(--radius-field,0.75rem)] border border-[var(--field-border)] bg-[var(--field-well)] font-normal tabular-nums hover:border-[var(--field-border-hover)] hover:bg-[var(--field-well-hover)]',
             !value && 'text-muted',
           )}>
-          <CalendarDays className="text-muted" />{value || t('选择日期')}
+          <CalendarDays className="text-muted" />{value || emptyLabel || t('选择日期')}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={8}
-        className="max-h-(--available-height) w-auto overflow-y-auto overscroll-none p-0"
+        className="w-auto p-0" viewportClassName="max-h-(--available-height) overscroll-none"
         onOpenAutoFocus={event => event.preventDefault()}>
         <Calendar
           mode="single"

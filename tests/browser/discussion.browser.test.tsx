@@ -33,7 +33,7 @@ it('C1 刷新恢复草稿，丢失响应后只保存一条，不影响日志和�
 
 it('C2 回复具体评论，提及选择的同名成员，保留另一份草稿', async () => {
   const { id } = await seed()
-  const { useTeamStore } = await import('../../lib/cloud/team-store')
+  const { useTeamStore } = await import('@/lib/cloud/team-store')
   await useTeamStore.getState().addPlaceholderMember('小林')
   const last = useTeamStore
     .getState()
@@ -142,7 +142,7 @@ it('C5 子任务独立，跨需求回复和伪造引用被拒，移版转交仍�
   })
   const current = async () => (await api.loadWorkspace()).planning!.revision
   await api.plan({ kind: 'batch', ids: [id], versionId: vid }, await current())
-  const { useTeamStore } = await import('../../lib/cloud/team-store')
+  const { useTeamStore } = await import('@/lib/cloud/team-store')
   const engineerId = useTeamStore.getState().actors.find((a) => a.role === 'owner')!.id
   const transfer = await api.plan(
     { kind: 'handoff', action: 'transfer', requirementId: id, engineerId, productActorId, reason: '轮岗', expectedRound: 1 },

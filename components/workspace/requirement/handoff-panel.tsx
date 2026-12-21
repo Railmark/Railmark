@@ -18,8 +18,8 @@ import { HandoffReview } from './handoff-review'
 import { HandoffEditor } from './handoff-editor'
 
 const labels = {
-  product: t('待产品确认'), returned: t('待研发补充'), confirmed: t('已确认，待研发继续'),
-  continued: t('研发已继续'), canceled: t('已取消'), transfer: t('待转交'),
+  get product() { return t('待产品确认') }, get returned() { return t('待研发补充') }, get confirmed() { return t('已确认，待研发继续') },
+  get continued() { return t('研发已继续') }, get canceled() { return t('已取消') }, get transfer() { return t('待转交') },
 }
 
 export function HandoffPanel({ requirement, readOnly, onDirty }: {

@@ -7,7 +7,7 @@ import { Button } from '../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible'
 import { ScrollArea } from '../ui/scroll-area'
 
-const sourceLabels: Record<string, string> = { dws: t('钉钉 DWS'), codex: 'Codex', claude: 'Claude Code' }
+const sourceLabels: Record<string, string> = { get dws() { return t('钉钉 DWS') }, codex: 'Codex', claude: 'Claude Code' }
 
 export function DocumentSourcePreview({ title, via, text, headingRef, onChangeSource }: {
   title: string

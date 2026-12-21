@@ -58,46 +58,104 @@
 .layout {
   -webkit-font-smoothing: antialiased;
   --available: calc(var(--detail-height, 100dvh) - 2rem);
+  --queue-width: clamp(13.25rem, calc(var(--detail-width, 0px) * 0.21), 18rem);
+  --properties-width: clamp(16rem, calc(var(--detail-width, 0px) * 0.23), 20rem);
+  --queue-track: 0px;
+  --properties-track: 0px;
+  --rail-duration: 0ms;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--queue-track)) minmax(0, 1fr) minmax(0, var(--properties-track));
   align-items: start;
-  column-gap: var(--workspace-pad-x);
-  &[data-properties='true'] {
-    grid-template-columns: minmax(0, 1fr) clamp(16rem, 23%, 20rem);
-  }
+
   &[data-queue='true'] {
-    grid-template-columns: clamp(13.25rem, 21%, 18rem) minmax(0, 1fr) clamp(15.5rem, 22%, 20rem);
+    --properties-width: clamp(15.5rem, calc(var(--detail-width) * 0.22), 20rem);
   }
+  &[data-queue-expanded='true'] {
+    --queue-track: calc(var(--queue-width) + var(--workspace-pad-x));
+  }
+  &[data-properties-expanded='true'] {
+    --properties-track: calc(var(--properties-width) + var(--workspace-pad-x));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-motion] { --rail-duration: var(--dur-panel); }
+  }
+  transition: grid-template-columns var(--rail-duration) var(--ease-workspace);
 }
 
 .detail {
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   min-width: 0;
   max-width: 64rem;
   margin-inline: auto;
 }
 
-.aside, .queueRail {
+.queueFrame, .propertiesFrame {
   position: sticky;
   top: 1rem;
+  grid-row: 1;
+  display: flex;
   min-width: 0;
+  overflow: clip;
+  transition: opacity var(--rail-duration) var(--ease-workspace), visibility 0s;
+
+  &[data-expanded='false'] {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, var(--rail-duration);
+  }
+}
+
+.queueFrame {
+  grid-column: 1;
+  margin-inline-start: calc(-1 * var(--workspace-pad-x));
+}
+
+.propertiesFrame {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+.aside, .queueRail {
+  flex: none;
   max-height: var(--available);
-  scrollbar-width: thin;
 }
 
 .aside {
-  overflow-y: auto;
+  width: var(--properties-width);
   padding: 0.25rem 0.25rem 1rem var(--workspace-pad-x);
   border-inline-start: 1px solid var(--separator);
 }
 
 .queueRail {
-  margin-inline-start: calc(-1 * var(--workspace-pad-x));
+  width: calc(var(--queue-width) + var(--workspace-pad-x));
   border-inline-end: 1px solid var(--sidebar-border);
   padding-inline: 0.625rem;
   background: var(--background-secondary);
   height: var(--available);
 }
+
+.detailTopBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.leftRailAction:not(:empty) { padding-inline-end: 8px; border-inline-end: 1px solid var(--border-subtle); }
+.rightRailAction { padding-inline-start: 8px; border-inline-start: 1px solid var(--border-subtle); }
+.railToggle[aria-expanded='false'] { color: var(--accent-soft-foreground); background: var(--accent-soft); }
+
+.detailCommands, .detailIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 4px 8px;
+}
+.detailCommands { padding-inline: 8px; min-height: 32px; }
+.detailIdentity { flex: 1 1 max-content; }
 
 .queue {
   display: flex;
@@ -113,7 +171,6 @@
 
 .queueList {
   min-height: 0;
-  overflow-y: auto;
   scrollbar-width: thin;
   padding: 0.625rem 0.25rem 0;
 }

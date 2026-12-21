@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { deliveryIssues, deliveryNotices, pushTargetNeedsReview } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { InlineStatus } from '../shared/inline-status'
 import { ProjectIconAction } from '../shared/project-icon-action'
@@ -41,8 +42,8 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
   const tableNode = (
     <Table variant={scope === 'version' ? 'secondary' : 'primary'}
       className={cn('@container/deliveries min-w-0', styles.reqTable, scope === 'version' && styles.versionTable)}>
-      <Table.ScrollContainer>
-        <Table.Content aria-label={t('关联项目')} className="table-fixed">
+      <Table.ScrollContainer render={props => <ScrollViewport {...props} orientation="horizontal" />}>
+        <Table.Content aria-label={t('关联项目')} className="min-w-[30rem] table-fixed">
           <Table.Header>
             <Table.Column isRowHeader className="w-48 @min-[36rem]/deliveries:w-64">{t('项目')}</Table.Column>
             <Table.Column className="w-28 @min-[36rem]/deliveries:w-32">{t('交付状态')}</Table.Column>
@@ -53,7 +54,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
             {groups.flatMap(group => {
               const directoryLabels = deliveryDirectoryLabels(group.projects)
               return [
-                grouped && <Table.Row id={`group-${group.id}`} key={`group-${group.id}`}>
+                grouped && <Table.Row id={`group-${group.id}`} key={`group-${group.id}`} className={styles.groupRow}>
                   <Table.Cell colSpan={onGit ? 4 : 3} className="text-xs font-medium text-muted-foreground">
                     <span className="ps-1">{group.label}</span>
                   </Table.Cell>
@@ -196,14 +197,15 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
     </>
   )
   return (
-    <Table.Row id={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} textValue={delivery.projectName}>
+    <Table.Row id={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} textValue={delivery.projectName}
+      className={editable || onProject || onGit ? styles.actionRow : undefined}>
       <Table.Cell>
         <div className="flex items-center gap-1">
           {onProject ? (
             <Button id={meta.projectLinkId} type="button" variant="ghost" size="xs"
               aria-label={t('打开项目 {0}{1}', delivery.projectName, meta.directoryHint)}
               aria-description={meta.showPath ? delivery.path : undefined}
-              className="-ms-1 min-w-0 justify-start px-2 text-start whitespace-normal"
+              className={cn(styles.projectLink, '-ms-1 h-auto min-h-7 min-w-0 justify-start px-2 py-1 text-start whitespace-normal')}
               onClick={() => onProject(delivery.projectId, meta.projectLinkId)}>{projectLabel}</Button>
           ) : <span className="inline-flex min-h-6 items-center gap-1 px-1 text-xs font-medium">{projectLabel}</span>}
           {!onGit && meta.issues.length > 0 && (
