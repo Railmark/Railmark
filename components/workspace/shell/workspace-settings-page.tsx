@@ -19,9 +19,9 @@ interface WorkspaceSettingsPageProps {
 }
 
 const ALL_ITEMS: Array<{ id: SettingsSection, label: string, Icon: typeof Palette, desktopOnly?: boolean }> = [
-  { id: 'appearance', label: t('外观与主题'), Icon: Palette },
-  { id: 'ai', label: t('AI 引擎与模型'), Icon: Bot },
-  { id: 'browser', label: t('网页读取'), Icon: Globe, desktopOnly: true },
+  { id: 'appearance', get label() { return t('外观与主题') }, Icon: Palette },
+  { id: 'ai', get label() { return t('AI 引擎与模型') }, Icon: Bot },
+  { id: 'browser', get label() { return t('网页读取') }, Icon: Globe, desktopOnly: true },
 ]
 
 export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: WorkspaceSettingsPageProps) {

@@ -2,9 +2,9 @@ import { t, appLocale } from './i18n'
 import type { Version } from './mygo'
 
 export const versionSortModes = [
-  { value: 'custom', label: t('自定义顺序') },
-  { value: 'created', label: t('创建时间（新的在前）') },
-  { value: 'name', label: t('名称（A–Z）') },
+  { value: 'custom', get label() { return t('自定义顺序') } },
+  { value: 'created', get label() { return t('创建时间（新的在前）') } },
+  { value: 'name', get label() { return t('名称（A–Z）') } },
 ] as const
 
 export type VersionSortMode = (typeof versionSortModes)[number]['value']
@@ -12,8 +12,8 @@ export type VersionSortMode = (typeof versionSortModes)[number]['value']
 export type VersionPlacement = { id: number, state: string }
 
 export const versionStates = [
-  { id: 'open', label: t('进行中') },
-  { id: 'released', label: t('已发布') },
+  { id: 'open', get label() { return t('进行中') } },
+  { id: 'released', get label() { return t('已发布') } },
 ] as const
 
 export function isVersionSortMode(value: string): value is VersionSortMode {

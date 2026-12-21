@@ -34,10 +34,10 @@ export const DEFAULT_DARK_THEME_ID: ThemeId = 'linear-dark'
 export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   {
     id: 'github-light',
-    name: t('GitHub 亮色'),
-    shortName: t('亮色'),
+    get name() { return t('GitHub 亮色') },
+    get shortName() { return t('亮色') },
     polarity: 'light',
-    description: t('标准 GitHub Primer 亮色阶梯、冷灰发丝边框与高对比蓝主色'),
+    get description() { return t('标准 GitHub Primer 亮色阶梯、冷灰发丝边框与高对比蓝主色') },
     swatches: {
       canvas: '#ffffff',
       surface: '#f6f8fa',
@@ -46,10 +46,10 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   },
   {
     id: 'mist-light',
-    name: t('雾白亮色'),
-    shortName: t('雾白'),
+    get name() { return t('雾白亮色') },
+    get shortName() { return t('雾白') },
     polarity: 'light',
-    description: t('柔和的灰白背景、墨灰文字与低饱和靛蓝'),
+    get description() { return t('柔和的灰白背景、墨灰文字与低饱和靛蓝') },
     swatches: {
       canvas: '#f5f6f8',
       surface: '#ffffff',
@@ -58,18 +58,18 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   },
   {
     id: 'paper-light',
-    name: t('纸白亮色'),
-    shortName: t('纸白'),
+    get name() { return t('纸白亮色') },
+    get shortName() { return t('纸白') },
     polarity: 'light',
-    description: t('暖白纸面、深墨文字与松石色重点'),
+    get description() { return t('暖白纸面、深墨文字与松石色重点') },
     swatches: { canvas: '#f5f3ee', surface: '#fcfbf8', accent: '#165d58' },
   },
   {
     id: 'linear-dark',
-    name: t('Linear 暗色'),
-    shortName: t('暗色'),
+    get name() { return t('Linear 暗色') },
+    get shortName() { return t('暗色') },
     polarity: 'dark',
-    description: t('深炭石墨五层阶梯、低眩光柔白文字与 Linear 亮靛紫主色'),
+    get description() { return t('深炭石墨五层阶梯、低眩光柔白文字与 Linear 亮靛紫主色') },
     swatches: {
       canvas: '#18191d',
       surface: '#1f2125',
@@ -78,10 +78,10 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   },
   {
     id: 'mist-dark',
-    name: t('雾黑暗色'),
-    shortName: t('雾黑'),
+    get name() { return t('雾黑暗色') },
+    get shortName() { return t('雾黑') },
     polarity: 'dark',
-    description: t('雾灰黑背景、柔白文字与浅靛蓝高亮'),
+    get description() { return t('雾灰黑背景、柔白文字与浅靛蓝高亮') },
     swatches: {
       canvas: '#191c22',
       surface: '#21252d',
@@ -90,10 +90,10 @@ export const THEME_COLLECTION: readonly ThemeDefinition[] = [
   },
   {
     id: 'ink-dark',
-    name: t('墨黑暗色'),
-    shortName: t('墨黑'),
+    get name() { return t('墨黑暗色') },
+    get shortName() { return t('墨黑') },
     polarity: 'dark',
-    description: t('暖炭黑底、柔白文字与浅松石色重点'),
+    get description() { return t('暖炭黑底、柔白文字与浅松石色重点') },
     swatches: { canvas: '#1e1d1b', surface: '#272624', accent: '#83d4be' },
   },
 ] as const

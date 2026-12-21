@@ -30,12 +30,12 @@ declare module '../mygo' {
   }
 }
 export const bindingLabels: Record<BindingState, string> = {
-  unmatched: t('未匹配'),
-  auto: t('自动匹配'),
-  manual: t('手动绑定'),
-  ambiguous: t('多个副本，待选择'),
-  stale: t('绑定已失效'),
-  off: t('已选择不绑定'),
+  get unmatched() { return t('未匹配') },
+  get auto() { return t('自动匹配') },
+  get manual() { return t('手动绑定') },
+  get ambiguous() { return t('多个副本，待选择') },
+  get stale() { return t('绑定已失效') },
+  get off() { return t('已选择不绑定') },
 }
 
 // A valid binding only confirms its current checkout. A candidate gets its own review.

@@ -1,25 +1,22 @@
 package main
 
-import (
-	"testing"
-
-	"github.com/egoist/mygo/i18n"
-)
+import "testing"
 
 func TestDesktopLanguage(t *testing.T) {
-	previous := desktopLanguage
-	t.Cleanup(func() { desktopLanguage = previous })
+	previous := desktopChinese.Load()
+	t.Cleanup(func() { desktopChinese.Store(previous) })
 	for _, tc := range []struct {
 		preferred []string
 		want      string
 	}{
 		{[]string{"zh-CN"}, "中文"},
 		{[]string{"zh-TW", "en"}, "中文"},
-		{[]string{"de", "zh-HK"}, "中文"},
+		{[]string{"de", "zh-HK"}, "English"},
 		{[]string{"en-GB", "zh"}, "English"},
 		{[]string{"ja"}, "English"},
+		{nil, "English"},
 	} {
-		desktopLanguage = i18n.Match(tc.preferred, desktopLanguages)
+		desktopChinese.Store(primaryChinese(tc.preferred))
 		if got := desktopText("中文", "English"); got != tc.want {
 			t.Errorf("%v: got %s, want %s", tc.preferred, got, tc.want)
 		}

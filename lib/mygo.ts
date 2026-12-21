@@ -173,6 +173,9 @@ export const Desk = {
   importProject(path: string, projectID: number, name: string): Promise<Directory> {
     return call("Desk.ImportProject", path, projectID, name);
   },
+  languagePreference(): Promise<string> {
+    return call("Desk.LanguagePreference");
+  },
   logs(id: number): Promise<LogEntry[]> {
     return call("Desk.Logs", id);
   },
@@ -220,6 +223,9 @@ export const Desk = {
   },
   setAppearance(mode: string): Promise<void> {
     return call("Desk.SetAppearance", mode);
+  },
+  setLanguagePreference(preference: string): Promise<string> {
+    return call("Desk.SetLanguagePreference", preference);
   },
   setProjectGrouping(enabled: boolean): Promise<void> {
     return call("Desk.SetProjectGrouping", enabled);

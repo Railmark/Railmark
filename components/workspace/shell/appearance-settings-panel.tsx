@@ -1,7 +1,9 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { AppearanceChoices } from './appearance-choices'
+import { LanguageSettings } from './language-settings'
 import { ProfileSwitch } from './desktop-profiles'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -29,11 +31,6 @@ interface ThemeOption {
   theme?: ThemeDefinition
 }
 
-const THEME_OPTIONS: ThemeOption[] = [
-  { id: 'system', title: t('跟随系统'), subtitle: t('按系统外观切换上次选择的亮色和暗色主题') },
-  ...THEME_COLLECTION.map(theme => ({ id: theme.id, title: theme.name, subtitle: theme.description, theme })),
-]
-
 function ThemePreviewThumb({ theme }: { theme: ThemeDefinition }) {
   const { canvas, surface, accent } = theme.swatches
   return (
@@ -60,6 +57,11 @@ function ThemePreviewThumb({ theme }: { theme: ThemeDefinition }) {
 }
 
 export function AppearanceSettingsPanel({ onError }: { onError: (message: string) => void }) {
+  useLocale()
+  const themeOptions: ThemeOption[] = [
+    { id: 'system', title: t('跟随系统'), subtitle: t('按系统外观切换上次选择的亮色和暗色主题') },
+    ...THEME_COLLECTION.map(theme => ({ id: theme.id, title: theme.name, subtitle: theme.description, theme })),
+  ]
   const [pref, setPref] = useState<ThemePreference>(() => readThemePreference())
   const [savingMode, setSavingMode] = useState<OptionId | null>(null)
   const current = pref.mode === 'system' ? 'system' : pref.mode === 'light' ? pref.lightThemeId : pref.darkThemeId
@@ -114,6 +116,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
     <section aria-labelledby="appearance-settings-heading" className="@container space-y-4">
       <h2 id="appearance-settings-heading" className="sr-only">{t('外观与主题')}</h2>
 
+      <LanguageSettings onError={onError} />
       <AppearanceChoices onError={onError} />
       <div className="space-y-2">
         <h3 id="appearance-mode-heading" className="text-sm font-semibold">{t('基础主题')}</h3>
@@ -125,15 +128,15 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
               : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
             if (!delta) return
             event.preventDefault()
-            const index = THEME_OPTIONS.findIndex(option => option.id === current)
-            const next = THEME_OPTIONS[(index + delta + THEME_OPTIONS.length) % THEME_OPTIONS.length]
+            const index = themeOptions.findIndex(option => option.id === current)
+            const next = themeOptions[(index + delta + themeOptions.length) % themeOptions.length]
             const group = event.currentTarget
             void selectMode(next)
             requestAnimationFrame(() => {
-              group.querySelectorAll<HTMLButtonElement>('[role="radio"]')[THEME_OPTIONS.indexOf(next)]?.focus()
+              group.querySelectorAll<HTMLButtonElement>('[role="radio"]')[themeOptions.indexOf(next)]?.focus()
             })
           }}>
-        {THEME_OPTIONS.map(option => {
+        {themeOptions.map(option => {
           const selected = current === option.id
           const ModeIcon = !option.theme ? Monitor : option.theme.polarity === 'light' ? Sun : Moon
           return (

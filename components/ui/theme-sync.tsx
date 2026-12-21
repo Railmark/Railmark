@@ -1,6 +1,6 @@
 'use client'
 
-import { appLocale } from '../../lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect } from 'react'
@@ -20,6 +20,7 @@ import {
 // Native macOS appearance changes update prefers-color-scheme in WKWebView;
 // Desktop startup also pulls Desk.appearance() so saved appearance mode stays in sync without a topbar picker.
 export function ThemeSync({ children }: { children?: ReactNode }) {
+  const locale = useLocale()
   const accent = useAccent()
   const custom = useCustomAccent()
   useLayoutEffect(() => {
@@ -82,5 +83,5 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
       window.removeEventListener('storage', handleStorage)
     }
   }, [])
-  return <I18nProvider locale={appLocale}>{children}</I18nProvider>
+  return <I18nProvider locale={locale}>{children}</I18nProvider>
 }

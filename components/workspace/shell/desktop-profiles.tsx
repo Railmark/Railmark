@@ -1,7 +1,9 @@
 'use client'
 
-import { t, appLocale } from '../../../lib/i18n'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ScrollViewport } from '@/components/ui/scroll-area'
+import { t } from '@/lib/i18n'
+import { useDocumentLocale } from '@/lib/i18n/use-locale'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Desk } from '@/lib/mygo'
 import { profileKey, legacyRosterKey, profileHint, startProfile, type ProfileList } from '@/lib/cloud/desktop-profile'
 import { initialLocalTeam } from '@/lib/cloud/local-team-store'
@@ -12,15 +14,12 @@ import { Card } from '@/components/ui/card'
 import { DashboardStartup } from '../dashboard/dashboard-loading'
 
 export function DesktopProfiles({ children }: { children: ReactNode }) {
+  useDocumentLocale()
   const [ready, setReady] = useState(false)
   const [list, setList] = useState<ProfileList>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const started = useRef(false)
-
-  useLayoutEffect(() => {
-    document.documentElement.lang = appLocale
-  }, [])
 
   async function choose(action: 'create' | 'open' | 'recover' | 'repair', key = '') {
     setBusy(true)
@@ -59,7 +58,7 @@ export function DesktopProfiles({ children }: { children: ReactNode }) {
   if (ready) return children
   if (!list && !error) return <DashboardStartup />
   return (
-    <main className="grid h-dvh overflow-y-auto bg-background p-4">
+    <ScrollViewport role="main" className="grid h-dvh bg-background p-4">
       <Card className="m-auto w-full max-w-md gap-4 p-5">
         <h1 className="text-base font-semibold">{t('选择本地资料')}</h1>
         {error && <p role="alert" className="wrap-anywhere text-danger">{error}</p>}
@@ -90,7 +89,7 @@ export function DesktopProfiles({ children }: { children: ReactNode }) {
         </>}
         {error && <Button variant="ghost" onClick={() => location.reload()}>{t('重新检查')}</Button>}
       </Card>
-    </main>
+    </ScrollViewport>
   )
 }
 

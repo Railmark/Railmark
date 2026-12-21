@@ -1,4 +1,5 @@
 import { t, appLocale } from './i18n'
+import { localizedDateFormat } from './i18n/format'
 import { useDeliveryGit } from './delivery-git'
 import { listLocalDirectoriesForBinding, gitScope, readChoice } from './cloud/local-git-bridge'
 import { bindingLabels, buildDirectoryIndex, resolveProject } from './cloud/git-resolution'
@@ -169,8 +170,8 @@ export function needsReleaseConfirm(facts: ReleaseFacts): boolean {
   )
 }
 
-const clock = new Intl.DateTimeFormat(appLocale, { hour: '2-digit', minute: '2-digit', hour12: false })
-const dayClock = new Intl.DateTimeFormat(appLocale, {
+const clock = localizedDateFormat({ hour: '2-digit', minute: '2-digit', hour12: false })
+const dayClock = localizedDateFormat({
   month: 'numeric',
   day: 'numeric',
   hour: '2-digit',
@@ -182,6 +183,6 @@ export function fetchedAtLabel(facts: ReleaseFacts): string {
   if (!facts.fetchedAt) return t('按本地记录核对（尚未同步过远端）')
   const date = new Date(facts.fetchedAt)
   const today = date.toDateString() === new Date().toDateString()
-  const time = (today ? clock : dayClock).format(date)
+  const time = (today ? clock : dayClock)(date)
   return t('上次同步：{0}{1}', time, facts.neverFetched ? t('（部分目录未同步）') : '')
 }

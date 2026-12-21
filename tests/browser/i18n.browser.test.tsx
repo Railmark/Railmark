@@ -2,12 +2,13 @@ import { expect, test, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { page } from 'vitest/browser'
 
-test('English workspace navigation and settings follow the browser at startup', async () => {
+test('the workspace follows the primary language and switches in settings without reloading', async () => {
   await page.viewport(1280, 820)
-  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR', 'en-GB'])
-  const { DesktopProfiles } = await import('../../components/workspace/shell/desktop-profiles')
-  const { ThemeSync } = await import('../../components/ui/theme-sync')
-  const { WorkspaceApp } = await import('../../components/workspace/shell/workspace-app')
+  vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR', 'zh-CN'])
+  const { LANGUAGE_STORAGE_KEY } = await import('@/lib/i18n')
+  const { DesktopProfiles } = await import('@/components/workspace/shell/desktop-profiles')
+  const { ThemeSync } = await import('@/components/ui/theme-sync')
+  const { WorkspaceApp } = await import('@/components/workspace/shell/workspace-app')
   const original = document.documentElement.lang
   const screen = await render(<DesktopProfiles><ThemeSync><WorkspaceApp /></ThemeSync></DesktopProfiles>)
   try {
@@ -19,8 +20,19 @@ test('English workspace navigation and settings follow the browser at startup', 
     await expect.element(page.getByRole('tab', { name: 'Version matrix' })).toBeVisible()
     await page.getByRole('link', { name: /Workspace settings/ }).click()
     await expect.element(page.getByRole('radio', { name: 'Paper Light' })).toBeVisible()
+    await page.getByRole('button', { name: /Interface language/ }).click()
+    await page.getByRole('option', { name: '简体中文' }).click()
+    await expect.element(page.getByRole('radio', { name: '纸白亮色' })).toBeVisible()
+    expect(document.documentElement.lang).toBe('zh-CN')
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('zh-CN')
+    await page.getByRole('button', { name: /界面语言/ }).click()
+    await page.getByRole('option', { name: '跟随系统语言' }).click()
+    await expect.element(page.getByRole('radio', { name: 'Paper Light' })).toBeVisible()
+    expect(document.documentElement.lang).toBe('en-US')
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull()
   } finally {
     await screen.unmount()
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY)
     document.documentElement.lang = original
   }
 })

@@ -31,9 +31,9 @@ it('asks before opening an unrecognized profile and never falls back to reused b
 })
 
 it('rejects a desktop read that arrives after the team changes', async () => {
-  const { useTeamStore } = await import('../../lib/cloud/team-store')
-  const { desktopRead } = await import('../../lib/planning/desktop')
-  const { GitOps } = await import('../../lib/mygo-git')
+  const { useTeamStore } = await import('@/lib/cloud/team-store')
+  const { desktopRead } = await import('@/lib/planning/desktop')
+  const { GitOps } = await import('@/lib/mygo-git')
   const old = useTeamStore.getState()
   const pending = Promise.withResolvers<string>()
   const read = vi.spyOn(Desk, 'readPlanning').mockReturnValueOnce(pending.promise)
@@ -49,9 +49,9 @@ it('rejects a desktop read that arrives after the team changes', async () => {
 })
 
 it('retains departures, identity and squad removal across later roster edits', async () => {
-  const { useTeamStore } = await import('../../lib/cloud/team-store')
-  const { syncRoster } = await import('../../lib/planning/roster')
-  const { startProfile } = await import('../../lib/cloud/desktop-profile')
+  const { useTeamStore } = await import('@/lib/cloud/team-store')
+  const { syncRoster } = await import('@/lib/planning/roster')
+  const { startProfile } = await import('@/lib/cloud/desktop-profile')
   const snap = initialLocalTeam()
   snap.teams[0].spaceKey = crypto.randomUUID()
   const profile = crypto.randomUUID()
@@ -70,8 +70,8 @@ it('retains departures, identity and squad removal across later roster edits', a
 })
 
 it('serializes rapid selections against the latest saved revision with no storage quota', async () => {
-  const { startProfile } = await import('../../lib/cloud/desktop-profile')
-  const { useTeamStore } = await import('../../lib/cloud/team-store')
+  const { startProfile } = await import('@/lib/cloud/desktop-profile')
+  const { useTeamStore } = await import('@/lib/cloud/team-store')
   const snap = initialLocalTeam()
   const profile = crypto.randomUUID()
   snap.teams[0].spaceKey = crypto.randomUUID()

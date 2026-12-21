@@ -7,6 +7,7 @@ import '../styles/workspace.scss'
 import { DesktopProfiles } from '../components/workspace/shell/desktop-profiles'
 import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, DEFAULT_CUSTOM_ACCENT, HEX_COLOR } from '../lib/appearance-catalog'
 import { ThemeSync } from '../components/ui/theme-sync'
+import { DEFAULT_LOCALE } from '../lib/i18n'
 import { DEFAULT_DARK_THEME_ID, DEFAULT_LIGHT_THEME_ID, getThemesByPolarity } from '../lib/themes'
 
 export const metadata: Metadata = { title: 'Railmark' }
@@ -46,7 +47,7 @@ const themeBootstrapScript = `(() => {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>

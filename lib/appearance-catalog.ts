@@ -6,18 +6,18 @@ export const DEFAULT_CUSTOM_ACCENT = '#6874D8'
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 export const SIDEBAR_LAYOUTS = [
-  { id: 'pulse', label: t('研发动态'), description: t('近七天主需求最后更新时间') },
-  { id: 'accord', label: t('进度速览'), description: t('版本进度与项目快捷入口') },
-  { id: 'atrium', label: t('项目层级'), description: t('空间封面与树形导航') },
+  { id: 'pulse', get label() { return t('研发动态') }, get description() { return t('近七天主需求最后更新时间') } },
+  { id: 'accord', get label() { return t('进度速览') }, get description() { return t('版本进度与项目快捷入口') } },
+  { id: 'atrium', get label() { return t('项目层级') }, get description() { return t('空间封面与树形导航') } },
 ] as const
 
 export const ACCENTS = [
-  { id: 'violet', label: t('暮紫'), name: 'Violet Dusk', swatches: ['#502d55', '#935073', '#f6dbc0', '#f8f4e9'] },
-  { id: 'blush', label: t('绯霞'), name: 'Blush', swatches: ['#9d1242', '#c74459', '#ff7c4f', '#ffd08e'] },
-  { id: 'luigi', label: t('青柠'), name: 'Luigi', swatches: ['#ffe3b3', '#c2dd6c', '#79ce67', '#30b155'] },
-  { id: 'marple', label: t('枫红'), name: 'Marple', swatches: ['#ca2851', '#ff6766', '#ffb173', '#ffe3b3'] },
-  { id: 'cove', label: t('海湾'), name: 'Cove', swatches: ['#006bbb', '#30a0e0', '#ffc973', '#ffe3b3'] },
-  { id: 'jade', label: t('松石'), name: 'Jade', swatches: ['#165d58', '#299c8e', '#83d4be', '#e2f1da'] },
+  { id: 'violet', get label() { return t('暮紫') }, name: 'Violet Dusk', swatches: ['#502d55', '#935073', '#f6dbc0', '#f8f4e9'] },
+  { id: 'blush', get label() { return t('绯霞') }, name: 'Blush', swatches: ['#9d1242', '#c74459', '#ff7c4f', '#ffd08e'] },
+  { id: 'luigi', get label() { return t('青柠') }, name: 'Luigi', swatches: ['#ffe3b3', '#c2dd6c', '#79ce67', '#30b155'] },
+  { id: 'marple', get label() { return t('枫红') }, name: 'Marple', swatches: ['#ca2851', '#ff6766', '#ffb173', '#ffe3b3'] },
+  { id: 'cove', get label() { return t('海湾') }, name: 'Cove', swatches: ['#006bbb', '#30a0e0', '#ffc973', '#ffe3b3'] },
+  { id: 'jade', get label() { return t('松石') }, name: 'Jade', swatches: ['#165d58', '#299c8e', '#83d4be', '#e2f1da'] },
 ] as const
 
 export type SidebarLayout = typeof SIDEBAR_LAYOUTS[number]['id']

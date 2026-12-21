@@ -1,18 +1,19 @@
-import { t, appLocale, displayError } from './i18n'
+import { t, displayError } from './i18n'
+import { localizedDateFormat } from './i18n/format'
 import { plannedTarget } from './git-push'
 import { requirementCategoryLabel } from './constants'
 import type { Delivery, Requirement, Version, Workspace } from './mygo'
 import type { GitRequest, GitStatus } from './types'
 
-const shortDate = new Intl.DateTimeFormat(appLocale, { month: 'numeric', day: 'numeric' })
-const logDate = new Intl.DateTimeFormat(appLocale, {
+const shortDate = localizedDateFormat({ month: 'numeric', day: 'numeric' })
+const logDate = localizedDateFormat({
   month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
 })
 
 export function displayDate(value: string, format: 'short' | 'time' = 'short'): string {
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return ''
-  return (format === 'short' ? shortDate : logDate).format(date)
+  return (format === 'short' ? shortDate : logDate)(date)
 }
 
 export function versionDates(version: Version): string {

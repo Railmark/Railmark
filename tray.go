@@ -65,8 +65,10 @@ func setupTray(win *mygo.Window, service *Desk) {
 		_ = TrayAction.Emit(win, trayNewRequirement)
 	}}
 	items := []*mygo.MenuItem{openVersion, newRequirement}
+	var quit *mygo.MenuItem
 	if windowsDesktop {
-		items = append(items, &mygo.MenuItem{Label: desktopText("退出 Railmark", "Quit Railmark"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }})
+		quit = &mygo.MenuItem{Label: desktopText("退出 Railmark", "Quit Railmark"), Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }}
+		items = append(items, quit)
 	}
 	menu := mygo.NewMenu(items)
 
@@ -82,6 +84,11 @@ func setupTray(win *mygo.Window, service *Desk) {
 	}
 	tray.OnClick(func() { showMainWindow(win) })
 	tray.OnRightClick(func() {
+		openVersion.SetLabel(desktopText("打开当前版本", "Open current version"))
+		newRequirement.SetLabel(desktopText("新建需求", "New issue"))
+		if quit != nil {
+			quit.SetLabel(desktopText("退出 Railmark", "Quit Railmark"))
+		}
 		hasVersion := service.hasCurrentVersion()
 		openVersion.SetEnabled(hasVersion)
 		newRequirement.SetEnabled(true)

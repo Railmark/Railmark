@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -35,6 +36,7 @@ import { WorkspaceToolbar } from './workspace-toolbar'
 import { generation, scopeKey } from '@/lib/cloud/scope'
 
 export function WorkspaceApp() {
+  useLocale()
   const scope = useTeamStore(scopeKey)
   const initialized = useTeamStore(state => state.initialized)
   useEffect(() => { void useTeamStore.getState().bootstrap() }, [])
@@ -212,7 +214,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: `h-auto [scrollbar-gutter:stable] ${teamOrganization ? styles.organizationScroll : ''}`,
+                className: 'h-auto [scrollbar-gutter:stable]',
                 style: { '--scroll-shadow-size': view === 'dashboard' || inPool || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent

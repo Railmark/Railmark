@@ -14,18 +14,6 @@ import (
 	"railmark/internal/instance"
 )
 
-var desktopLanguages = []string{"en", "zh-Hans", "zh-Hant"}
-
-// Snapshot the language after MyGo starts its event loop, just like the WebView.
-var desktopLanguage string
-
-func desktopText(zh, en string) string {
-	if desktopLanguage == "zh-Hans" || desktopLanguage == "zh-Hant" {
-		return zh
-	}
-	return en
-}
-
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--railmark-automation-files" {
 		if err := automation.ServeFiles(os.Args[2], os.Stdin, os.Stdout); err != nil {
@@ -67,7 +55,7 @@ func main() {
 		}
 	}
 	mygo.App.WhenReady(func() {
-		desktopLanguage = mygo.App.Locale()
+		initDesktopLanguage()
 		if windowsDesktop {
 			if lockErr != nil || lock == nil {
 				startupFailure(fmt.Sprintf(desktopText("无法独占本地资料，请检查目录权限或正在运行的实例。%v", "Cannot lock local data. Check folder permissions and running instances. %v"), lockErr))

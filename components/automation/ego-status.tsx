@@ -7,10 +7,10 @@ import { Spinner } from '../ui/spinner'
 export type EgoState = 'detecting' | 'ready' | 'missing' | 'error' | 'unknown'
 
 const treatments: Record<Exclude<EgoState, 'detecting'>, { Icon: LucideIcon, color: 'success' | 'warning' | 'danger' | 'default', label: string }> = {
-  ready: { Icon: CircleCheck, color: 'success', label: t('已就绪') },
-  missing: { Icon: CircleAlert, color: 'warning', label: t('未安装') },
-  error: { Icon: CircleX, color: 'danger', label: t('检测失败') },
-  unknown: { Icon: CircleDashed, color: 'default', label: t('待检测') },
+  ready: { Icon: CircleCheck, color: 'success', get label() { return t('已就绪') } },
+  missing: { Icon: CircleAlert, color: 'warning', get label() { return t('未安装') } },
+  error: { Icon: CircleX, color: 'danger', get label() { return t('检测失败') } },
+  unknown: { Icon: CircleDashed, color: 'default', get label() { return t('待检测') } },
 }
 
 export function egoState({ ego, detecting, error }: { ego?: boolean, detecting: boolean, error?: string }): EgoState {

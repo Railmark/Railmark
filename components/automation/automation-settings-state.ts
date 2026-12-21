@@ -17,7 +17,7 @@ const WEB_DIRECT_PREVIEW: DirectProviderStatus[] = [
   { id: 'anthropic', label: 'Anthropic Claude', protocol: 'anthropic', configured: false, fromEnv: false, keyHint: '', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-6', isDefault: false },
   { id: 'grok', label: 'xAI Grok', protocol: 'openai', configured: false, fromEnv: false, keyHint: '', baseUrl: 'https://api.x.ai/v1', model: 'grok-4', isDefault: false },
   { id: 'gemini', label: 'Google Gemini', protocol: 'gemini', configured: false, fromEnv: false, keyHint: '', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-pro', isDefault: false },
-  { id: 'custom', label: t('自定义 OpenAI 兼容网关'), protocol: 'openai', configured: false, fromEnv: false, keyHint: '', baseUrl: '', model: 'deepseek-chat', isDefault: false },
+  { id: 'custom', get label() { return t('自定义 OpenAI 兼容网关') }, protocol: 'openai', configured: false, fromEnv: false, keyHint: '', baseUrl: '', model: 'deepseek-chat', isDefault: false },
 ]
 
 const WEB_RUNNERS_PREVIEW: BotRunnerInfo[] = [

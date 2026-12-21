@@ -12,11 +12,11 @@ import { useAutomationConfiguration } from './automation-settings-state'
 import { EgoStatus, egoState } from './ego-status'
 
 const installSteps = [
-  t('在这台 Mac 上安装 Ego Lite 应用。'),
-  t('打开 Ego Lite 并完成首次引导，它会安装 ego-browser 命令。'),
-  t('在 Ego Lite 里登录需要读取的网站，例如云效。'),
-  t('回到这里点「重新检测」。'),
-]
+  '在这台 Mac 上安装 Ego Lite 应用。',
+  '打开 Ego Lite 并完成首次引导，它会安装 ego-browser 命令。',
+  '在 Ego Lite 里登录需要读取的网站，例如云效。',
+  '回到这里点「重新检测」。',
+] as const
 
 export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () => void, embedded?: boolean }) {
   const { capabilities, detecting, detectionError, detect, providerLabel } = useAutomationConfiguration()
@@ -87,7 +87,7 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
               <Alert.Title>{t('未检测到 Ego Lite，需要登录的页面会读不到')}</Alert.Title>
               <Alert.Description>
                 <ol className="mt-1 list-decimal space-y-0.5 ps-5">
-                  {installSteps.map(step => <li key={step}>{step}</li>)}
+                  {installSteps.map(step => <li key={step}>{t(step)}</li>)}
                 </ol>
               </Alert.Description>
             </Alert.Content>
