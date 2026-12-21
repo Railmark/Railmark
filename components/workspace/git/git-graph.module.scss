@@ -28,7 +28,7 @@
   background-color: transparent;
   scroll-margin-top: 1.8125rem;
   transition: background-color var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--surface-row-hover); }
+  @media (hover: hover) { &:hover { background: var(--surface-row-hover); } }
   &[aria-pressed=true] {
     background: var(--git-selected);
     > code { color: var(--git-highlight); }

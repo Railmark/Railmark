@@ -31,19 +31,8 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
 
   return (
     <section aria-labelledby={settingsHeadingId} className="@container rm-enter mx-auto w-full max-w-[62rem] space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-separator pb-3.5">
-        <div className="min-w-0 space-y-1">
-          <h1
-            id={settingsHeadingId}
-            tabIndex={-1}
-            className="text-[length:var(--text-heading-page)] font-semibold tracking-tight text-foreground outline-none"
-          >
-            {t('工作区设置')}
-          </h1>
-          <p className="text-xs text-muted">
-            {showBrowser ? t('统一管理工作区外观主题、AI 引擎与网页读取配置。') : t('统一管理工作区外观主题、AI 引擎配置。')}
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-end gap-3 border-b border-separator pb-3.5">
+        <h1 id={settingsHeadingId} tabIndex={-1} className="sr-only">{t('工作区设置')}</h1>
         <Button type="button" variant="outline" size="sm" onClick={onBack} className="shrink-0">
           <ArrowLeft aria-hidden="true" />{t('返回工作区')}
         </Button>

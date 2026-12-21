@@ -41,6 +41,12 @@
   }
 }
 
-:global(:is(.dark, [data-theme='dark'])) .versionTable {
-  background: var(--surface-lane);
+.mobileList {
+  background: var(--surface);
+}
+
+:global(:is(.dark, [data-theme='dark'])) {
+  .versionTable, .mobileList {
+    background: var(--surface-lane);
+  }
 }

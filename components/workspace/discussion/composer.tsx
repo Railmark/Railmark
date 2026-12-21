@@ -28,10 +28,12 @@ export function Composer({ thread }: { thread: Thread }) {
   const [index, select] = useState(0)
   const [composing, compose] = useState(false)
   const saving = useRef(false)
+  const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const latestDraft = useRef<Draft | null>(null)
   const target = thread.rows.find((r) => r.id === thread.reply)
   const sendLabel = error ? translate('重试发送') : target ? translate('发送回复') : translate('发送评论')
   const input = () => document.getElementById('comment-input') as HTMLTextAreaElement
-  const match = caret < 0 ? null : /@([^@\s]*)$/.exec(draft.body.slice(0, caret))
+  const match = caret < 0 || composing ? null : /@([^@\s]*)$/.exec(draft.body.slice(0, caret))
   const options = match
     ? actors
         .filter((a) => a.enabled && a.teamId === t && a.kind === 'human' && (!cloud || a.userId))
@@ -46,6 +48,25 @@ export function Composer({ thread }: { thread: Thread }) {
   useEffect(() => {
     if (active) document.getElementById('mention-' + active.id)?.scrollIntoView({ block: 'nearest' })
   }, [active?.id])
+  function writeNow(message: Draft) {
+    if (writeTimer.current) {
+      clearTimeout(writeTimer.current)
+      writeTimer.current = null
+    }
+    if (message.body) sessionStorage.setItem(key, JSON.stringify(message))
+    else sessionStorage.removeItem(key)
+  }
+  function scheduleWrite(message: Draft) {
+    latestDraft.current = message
+    if (writeTimer.current) clearTimeout(writeTimer.current)
+    writeTimer.current = setTimeout(() => {
+      writeTimer.current = null
+      writeNow(message)
+    }, 300)
+  }
+  useEffect(() => () => {
+    if (writeTimer.current && latestDraft.current) writeNow(latestDraft.current)
+  }, [key])
   function change(body: string, pos = -1, tags = draft.tags) {
     const message = {
       id: crypto.randomUUID(),
@@ -59,8 +80,8 @@ export function Composer({ thread }: { thread: Thread }) {
     select(0)
     setDraft(message)
     setError('')
-    if (body) sessionStorage.setItem(key, JSON.stringify(message))
-    else sessionStorage.removeItem(key)
+    if (body) scheduleWrite(message)
+    else writeNow(message)
   }
   function insert(tag?: typeof active) {
     const el = input()
@@ -78,6 +99,7 @@ export function Composer({ thread }: { thread: Thread }) {
     if (!draft.body.trim() || saving.current || (thread.reply && !target)) return
     saving.current = true
     setBusy(true)
+    writeNow(draft)
     try {
       await thread.send({ ...draft, replyTo: target?.id, mentions: draft.tags.map((a) => a.id) })
       if (load(key).id === draft.id) change('')
@@ -166,12 +188,12 @@ export function Composer({ thread }: { thread: Thread }) {
           } else if (active && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
             e.preventDefault()
             select((index + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length)
-          } else if (active && e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault()
-            insert(active)
           } else if (primaryKey(e.nativeEvent) && e.key === 'Enter') {
             e.preventDefault()
             void send()
+          } else if (active && e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            insert(active)
           }
         }}
       />

@@ -146,7 +146,7 @@ describe('TeamSquadsPage (browser)', () => {
     const search = page.getByRole('searchbox', { name: '搜索小团队' })
     await search.fill('PAY')
     await expect.element(page.getByRole('heading', { name: /支付小队/ })).toBeVisible()
-    const layout = page.getByRole('button', { name: '小团队布局' })
+    const layout = page.getByRole('button', { name: /小团队布局/ })
     await layout.click()
     await page.getByRole('option', { name: '分组折叠' }).click()
     await expect.element(search).toHaveValue('PAY')

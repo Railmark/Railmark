@@ -10,7 +10,7 @@ import { Direction, Person } from '../dashboard/dashboard-parts'
 import { groupRequirements } from '../requirement/requirement-list'
 import { RequirementSelection, type Selection } from '../requirement/requirement-selection'
 import { PriorityLabel } from '../shared/priority-picker'
-import styles from './pool.module.scss'
+import styles from './pool-queue.module.scss'
 
 export function PoolSort({ byDate, onSort }: { byDate: boolean, onSort: (value: boolean) => void }) {
   return <Select aria-label={t('排序')} value={byDate ? 'date' : 'priority'} onValueChange={value => onSort(value === 'date')}>

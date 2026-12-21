@@ -15,6 +15,7 @@ import { ReleaseCheckDialog } from '../version/release-check-dialog'
 import { ContextMenu, ContextMenuTrigger } from '../../ui/context-menu'
 import { VersionEditor } from '../../editors/version-editor'
 import { availableOwner } from '../../../lib/planning/lifecycle'
+import { Spinner } from '../../ui/spinner'
 import { SidebarVersionItem } from './sidebar-version-item'
 import { SidebarSection } from './sidebar-section'
 import styles from './sidebar.module.scss'
@@ -40,6 +41,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   const revision = useWorkspace(s=>s.data?.planning?.revision)
   const [opening, setOpening] = useState<Version>()
   const [releasing, setReleasing] = useState<{ version: Version, next: Version[], expected?:number }>()
+  const [releaseReady, setReleaseReady] = useState(false)
   const ordered = sidebarVersions(versions, sortMode)
   const versionDirections = directionsByVersion(requirements)
   const canDrag = sortMode === 'custom' && !renamingId && !releasing && !archiveOnly
@@ -63,8 +65,10 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
     const version = nextState === 'released'
       ? ordered.find(item => ids.includes(item.id) && item.state === 'open')
       : undefined
-    if (version) setReleasing({ version, next, expected:revision })
-    else void commit(next)
+    if (version) {
+      setReleaseReady(false)
+      setReleasing({ version, next, expected: revision })
+    } else void commit(next)
   }
 
   return (
@@ -86,11 +90,15 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
           }} />
       ))}
       {error && <p role="alert" className="px-2 py-1 text-xs text-danger">{error}</p>}
+      {releasing && !releaseReady && <p role="status" className="flex items-center gap-1.5 px-2 py-1 text-xs text-muted">
+        <Spinner aria-hidden="true" className="size-3" />{t('正在核对发布条件…')}
+      </p>}
       {opening && <VersionEditor reopen version={opening} onClose={() => setOpening(undefined)}
         onSaved={() => { setOpening(undefined); void useWorkspace.getState().reload() }} />}
-      {releasing && <ReleaseCheckDialog versionId={releasing.version.id} name={releasing.version.name} onDone={confirmed => {
+      {releasing && <ReleaseCheckDialog versionId={releasing.version.id} name={releasing.version.name} onReady={() => setReleaseReady(true)} onDone={confirmed => {
         const pending = releasing
         setReleasing(undefined)
+        setReleaseReady(false)
         if (confirmed) void commit(pending.next,pending.expected)
       }} />}
     </div>

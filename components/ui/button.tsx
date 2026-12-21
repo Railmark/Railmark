@@ -43,10 +43,14 @@ export function Button({ variant = 'default', size = 'default', asChild, childre
     const element = child as ReactElement<ComponentProps<'a'>>
     return cloneElement(element, { ...props, ...element.props, className: buttonVariants({ variant, size, className: cn(sizeClasses[size], className) }) } as ComponentProps<'a'>)
   }
+  // Pending keeps the idle content in layout so the button and its neighbors never shift.
   const button = <HeroButton {...(props as ComponentProps<typeof HeroButton>)}
     aria-label={props['aria-label'] ?? tip} excludeFromTabOrder={tabIndex === -1} size={sizes[size]} variant={variants[variant]} isIconOnly={size.startsWith('icon')}
-    className={cn(sizeClasses[size], className)} isDisabled={disabled} isPending={isPending}>{isPending
-      ? (size.startsWith('icon') ? <Spinner aria-hidden="true" /> : <><Spinner aria-hidden="true" />{children}</>)
+    className={cn(sizeClasses[size], isPending && 'relative', className)} isDisabled={disabled} isPending={isPending}>{isPending
+      ? <>
+          <span className="inline-flex items-center gap-1.5 opacity-0">{children}</span>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner /></span>
+        </>
       : children}</HeroButton>
   return tip ? <Tooltip delay={400}>{button}<Tooltip.Content>{tip}</Tooltip.Content></Tooltip> : button
 }

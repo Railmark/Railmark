@@ -22,6 +22,7 @@ import { RemoveMemberDialog } from './remove-member-dialog'
 import styles from './team-members.module.scss'
 import organization from './team-organization.module.scss'
 import { TeamPageHeader } from './team-page-header'
+import { useInitialCardAnimation } from './use-initial-card-animation'
 
 type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
@@ -35,13 +36,13 @@ export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
   const [person, setPerson] = useState<number>()
   const claimedCount = humans.filter(m => !!m.userId).length
   const unclaimedCount = humans.length - claimedCount
-
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<MemberFilter>('all')
   const [squadFilter, setSquadFilter] = useState('all')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invitesOpen, setInvitesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const animateCards = useInitialCardAnimation()
   const [updatingRoleId, setUpdatingRoleId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [error, setError] = useState('')
@@ -254,6 +255,7 @@ export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
                   member={member}
                   onOpen={trigger => openWork(member.id, trigger)}
                   index={index}
+                  animate={animateCards}
                   squads={squads.filter(s => s.actorIds.includes(member.id))}
                   cloud={cloud}
                   isAdmin={isAdmin}

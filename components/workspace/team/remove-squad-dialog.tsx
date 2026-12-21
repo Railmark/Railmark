@@ -8,7 +8,6 @@ import { readableError } from '../../../lib/utils'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { ErrorLine } from '../../ui/form-parts'
-import { Spinner } from '../../ui/spinner'
 
 export function RemoveSquadDialog({
   squad,
@@ -81,13 +80,13 @@ export function RemoveSquadDialog({
             <ScrollShadow size={24} orientation="vertical" className="max-h-40 divide-y divide-border/60 overscroll-contain text-xs">
               {humans.map(member => (
                 <div key={`hm-${member.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">{t('成员 ·')} {member.displayName}</span>
+                  <span className="min-w-0 wrap-anywhere text-foreground">{t('成员 ·')} {member.displayName}</span>
                   <span className="shrink-0 text-[11px] text-muted">{t('解除编组')}</span>
                 </div>
               ))}
               {bots.map(bot => (
                 <div key={`bt-${bot.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 truncate text-foreground">Bot · {bot.displayName}</span>
+                  <span className="min-w-0 wrap-anywhere text-foreground">Bot · {bot.displayName}</span>
                   <span className="shrink-0 text-[11px] text-muted">{t('解除编组')}</span>
                 </div>
               ))}
@@ -99,9 +98,8 @@ export function RemoveSquadDialog({
 
         <DialogFooter className="flex-row justify-end gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-          <Button type="button" variant="destructive" disabled={busy} onClick={() => void handleConfirm()}>
-            {busy && <Spinner aria-hidden="true" />}
-            {busy ? t('正在移除…') : t('确认移除')}
+          <Button type="button" variant="destructive" disabled={busy} isPending={busy} onClick={() => void handleConfirm()}>
+            {t('确认移除')}
           </Button>
         </DialogFooter>
       </DialogContent>

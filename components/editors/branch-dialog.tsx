@@ -8,7 +8,6 @@ import { localBranchName } from '../../lib/workspace-data'
 import { Button } from '../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
 import { ErrorLine } from '../ui/form-parts'
-import { Spinner } from '../ui/spinner'
 import { BranchChooser } from './branch-chooser'
 import { BranchNameField } from './branch-name-field'
 import type { LinkDraft } from './link-draft'
@@ -120,8 +119,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
           <DialogFooter className="shrink-0 flex-wrap">
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t('取消')}</Button>
             <Button type="button" onClick={() => void create()} disabled={!canCreate}>
-              {busy && <Spinner aria-hidden="true" />}
-              {busy ? t('创建中…') : t('创建并填入')}
+              {t('创建并填入')}
             </Button>
           </DialogFooter>
         )}

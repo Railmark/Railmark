@@ -78,6 +78,15 @@
   cursor: grabbing;
 }
 
+.unprioritized {
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+
+  @media (hover: hover) and (pointer: fine) {
+    opacity: 0;
+    .card:hover &, &:focus-within { opacity: 1; }
+  }
+}
+
 .cardTitle {
   display: -webkit-box;
   -webkit-box-orient: vertical;

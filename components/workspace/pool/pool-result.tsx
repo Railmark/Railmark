@@ -52,8 +52,8 @@ export function PoolResult({ data, result, outside, onClear, onClose, onUndo }: 
   const { gap, text, created, undo, revision } = result
   const item = created ? data.requirements.find(r => r.id === created) : undefined
   const current = revision !== undefined && revision === data.planning?.revision
-  return <div className={styles.notice} role="status">
-    {text}
+  return <div className={styles.notice}>
+    <span role="status">{text}</span>
     {outside && <><span>{t('不在当前筛选范围内')}</span>
       <Button variant="ghost" size="xs" onClick={onClear}>{t('显示全部')}</Button></>}
     {gap && data.versions.some(v => v.id === gap && v.state === 'open') && <>

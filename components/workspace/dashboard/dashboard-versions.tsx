@@ -1,5 +1,5 @@
 import { t } from '../../../lib/i18n'
-import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, FolderGit2, Package, Pin, Plus } from 'lucide-react'
+import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, FolderGit2, Package, Pin } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Card } from '../../ui/card'
 import { dateLabel, dueLabel, needsAttention, type Preview, type Row } from './dashboard-data'
@@ -56,7 +56,7 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
         </button>
         {total > 0 ? <Button size="icon-xs" variant="ghost" aria-expanded={open} aria-controls={`version-preview-${id}`}
           aria-label={t('{0} {1} 需求预览', open ? t('收起') : t('展开'), name)} onClick={() => onToggle(id)}>
-          <ChevronDown aria-hidden className={open ? 'rotate-180' : ''} />
+          <ChevronDown aria-hidden className={`rm-chevron ${open ? '' : '-rotate-90'}`} />
         </Button> : <span aria-hidden />}
       </div>
       {total > 0 && <Fold open={open} id={`version-preview-${id}`}>
@@ -110,12 +110,11 @@ export function DashboardVersions(props: Props) {
   </Card>
 }
 
-export function DashboardGuide({ onCreate, onProjects, onPickProject, projectCount }: {
-  onCreate: () => void, onProjects: () => void, onPickProject?: () => void, projectCount: number
+export function DashboardGuide({ onProjects, onPickProject, projectCount }: {
+  onProjects: () => void, onPickProject?: () => void, projectCount: number
 }) {
   return <ol className={styles.guide} aria-label={t('版本启航时间线')}>
-    <li><Package aria-hidden size={18} /><div className="flex-1"><h2>{t('新建迭代版本')}</h2>{t('设定发布日期，集中管理需求与交付进度。')}</div>
-      <Button size="xs" onClick={onCreate}><Plus />{t('新建版本')}</Button></li>
+    <li><Package aria-hidden size={18} /><div className="flex-1"><h2>{t('新建迭代版本')}</h2>{t('设定发布日期，集中管理需求与交付进度。')}</div></li>
     <li><FolderGit2 aria-hidden size={18} /><div className="flex-1"><h2>{projectCount ? t('本地项目已就绪') : t('暂无本地项目')}</h2>{t('关联 Git 目录后，可为需求选择交付仓库。')}</div>
       <Button size="xs" variant="outline" onClick={projectCount ? onProjects : onPickProject ?? onProjects}>{projectCount ? t('查看项目库') : t('导入项目目录')}</Button></li>
   </ol>

@@ -84,8 +84,10 @@
     text-decoration: none;
   }
 
-  :global([data-date]):hover .dayAddHint {
-    opacity: 0.85;
+  @media (hover: hover) {
+    :global([data-date]):hover .dayAddHint {
+      opacity: 0.85;
+    }
   }
 }
 
@@ -101,6 +103,10 @@
   opacity: 0;
   color: var(--muted);
   transition: opacity var(--dur-micro) var(--ease-workspace);
+}
+
+@media (hover: none) {
+  .dayAddHint { opacity: 0.55; }
 }
 
 .eventPill {

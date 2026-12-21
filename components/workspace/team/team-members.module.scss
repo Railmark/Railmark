@@ -143,6 +143,12 @@
   gap: 8px;
   padding: 10px 1rem;
   animation: member-row-in var(--dur-panel) var(--ease-workspace) var(--rm-stagger, 0ms) both;
+  &[data-animate='false'] { animation: none; }
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  @media (hover: hover) {
+    &:hover { background: var(--surface-row-hover); }
+  }
 
   @container (min-width: 48rem) {
     display: grid;

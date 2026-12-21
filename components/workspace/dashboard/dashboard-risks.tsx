@@ -104,7 +104,7 @@ export function DashboardRisks({ risks, today, open, toggle, locate, preview, si
       </div>}
       <span className={styles.today}><CalendarDays size={14} aria-hidden />{t('今天 ·')} {dateLabel(today)}</span>
       <Button variant="ghost" size="xs" aria-label={open ? t('收起风险区') : t('展开风险区')} aria-expanded={open}
-        aria-controls="dashboard-risks" onClick={toggle}>{open ? t('收起') : t('展开')}<ChevronDown className={open ? 'rotate-180' : ''} aria-hidden /></Button>
+        aria-controls="dashboard-risks" onClick={toggle}>{open ? t('收起') : t('展开')}<ChevronDown className={`rm-chevron ${open ? '' : '-rotate-90'}`} aria-hidden /></Button>
     </div>
     <Fold open={open} id="dashboard-risks">
       <div className={styles.pair} data-single={single}>

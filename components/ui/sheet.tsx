@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 import { Children, cloneElement, isValidElement } from 'react'
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 import { cn } from '../../lib/utils'
-import { useOverlayLifecycle } from './overlay-lifecycle'
+import { interactOutsideGuard, useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 
 export function Sheet({ open, ...props }: Omit<ComponentProps<typeof Drawer>, 'isOpen'> & { open?: boolean }) {
@@ -22,7 +22,7 @@ export function SheetContent({ children, className, overlayClassName, overlaySta
   overlayState?: Pick<ComponentProps<typeof Drawer.Backdrop>, 'isOpen' | 'onOpenChange'>,
 }) {
   const lateral = side === 'left' || side === 'right'
-  return <Drawer.Backdrop {...overlayState} isDismissable={!onInteractOutside} className={overlayClassName}>
+  return <Drawer.Backdrop {...overlayState} shouldCloseOnInteractOutside={interactOutsideGuard(onInteractOutside)} className={overlayClassName}>
     <Drawer.Content placement={side} className={lateral ? 'p-(--workspace-gap)' : undefined}>
       <SheetSurface className={cn(lateral && 'data-[placement]:rounded-3xl', className)} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>
         <div className="contents" onKeyDownCapture={event => {

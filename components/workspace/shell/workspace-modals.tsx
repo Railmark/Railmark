@@ -15,7 +15,7 @@ interface WorkspaceModalsProps {
   view: View
   versionId: number
   versionEditor?: number
-  preset?: { versionId?: number, squadId?: number }
+  preset?: { versionId?: number, squadId?: number, plannedDate?: string }
   creatingRequirement: boolean
   initialDirection?: string
   directionEditor?: { open: boolean, editing?: BusinessLineSummary }
@@ -62,6 +62,7 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
         <RequirementEditor
           versionId={props.preset?.versionId ?? (view === 'version' && data.versions.some(v => v.id === versionId && v.state === 'open') ? versionId : 0)}
           initialSquadId={props.preset?.squadId}
+          initialPlannedDate={props.preset?.plannedDate}
           versions={data.versions}
           projects={data.projects}
           requirements={data.requirements}

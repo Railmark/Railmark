@@ -215,9 +215,11 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
     ? BOT_BLUEPRINTS.find(item => item.id === form.activeBlueprintId)
     : undefined
   const defaultPrompt = matchedBlueprint?.defaultPrompt ?? BOT_ROLE_PRESETS[form.botRole].defaultPrompt
+  const dirty = JSON.stringify(form) !== JSON.stringify(buildInitialState(bot))
 
   return {
     form,
+    dirty,
     patch,
     currentConfig,
     defaultPrompt,

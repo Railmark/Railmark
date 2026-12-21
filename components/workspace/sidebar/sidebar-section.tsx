@@ -25,7 +25,7 @@ export function SidebarSection({ label, active, actions, children, collapsed = f
             className="w-full justify-between px-2 text-xs font-medium text-muted hover:text-foreground"
             onClick={() => setExpanded(previous => !previous)}>
             <span className="truncate">{label}</span>
-            <ChevronRight aria-hidden="true" className={expanded ? 'rotate-90' : undefined} />
+            <ChevronRight aria-hidden="true" className={`rm-chevron ${expanded ? 'rotate-90' : ''}`} />
           </Button>
         </h2>
         {actions && <SidebarGroupActions className="static">{actions}</SidebarGroupActions>}

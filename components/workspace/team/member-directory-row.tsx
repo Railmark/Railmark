@@ -24,6 +24,7 @@ export function MemberDirectoryRow({
   id,
   member,
   index,
+  animate = true,
   squads,
   isAdmin,
   isSelf,
@@ -40,6 +41,7 @@ export function MemberDirectoryRow({
   id: string
   member: TeamActor
   index: number
+  animate?: boolean
   squads: TeamSquad[]
   isAdmin: boolean
   isSelf: boolean
@@ -56,6 +58,7 @@ export function MemberDirectoryRow({
   return (
     <div
       role="listitem"
+      data-animate={animate ? undefined : 'false'}
       style={{ '--rm-stagger': `${Math.min(index * 35, 160)}ms` } as CSSProperties}
       className={styles.memberRow}
     >

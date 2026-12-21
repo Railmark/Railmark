@@ -11,7 +11,6 @@ import { RequirementFields } from '../../editors/requirement-fields'
 import type { RequirementFieldsDraft, useRequirementDraft } from '../../editors/use-requirement-draft'
 import { Button } from '../../ui/button'
 import { FieldSet } from '../../ui/field'
-import { Spinner } from '../../ui/spinner'
 
 export type RequirementEditTarget = 'request-title' | 'request-background' | 'request-projects'
 
@@ -101,9 +100,8 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
       {!stale && <RequirementSaveError message={error} />}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>{t('取消')}</Button>
-        <Button type="submit" size="sm" disabled={busy || !dirty || stale} aria-keyshortcuts={submitKeys}>
-          {busy && <Spinner aria-hidden="true" />}
-          {busy ? t('保存中…') : t('保存需求')}
+        <Button type="submit" size="sm" disabled={busy || !dirty || stale} isPending={busy} aria-keyshortcuts={submitKeys}>
+          {t('保存需求')}
         </Button>
       </div>
     </form>

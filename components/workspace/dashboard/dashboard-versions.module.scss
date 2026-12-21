@@ -135,7 +135,8 @@
 .guide {
   max-width: 640px;
   margin: 4vh auto;
-  li { padding: 16px 0; gap: 14px; color: var(--muted); border-bottom: 1px solid var(--separator); flex-wrap: wrap; }
+  li { padding: 16px 0; gap: 14px; color: var(--muted); flex-wrap: wrap; }
+  li + li { border-top: 1px solid var(--separator); }
   h2 { color: var(--foreground); margin-bottom: 3px; }
 }
 @container (width >= 40rem) {

@@ -45,7 +45,7 @@ describe('TeamWorkflowPage (browser)', () => {
     await page.getByText('触发条件').first().click()
     await expect.element(page.getByRole('button', { name: '删除节点' })).not.toBeInTheDocument()
 
-    await page.getByRole('button', { name: '+ Bot 节点' }).click()
+    await page.getByRole('button', { name: 'Bot 节点' }).click()
     const deleteBtn = page.getByRole('button', { name: '删除节点' })
     await expect.element(deleteBtn).toBeVisible()
     await deleteBtn.click()
@@ -64,7 +64,7 @@ describe('TeamWorkflowPage (browser)', () => {
     )
 
     await page.getByRole('button', { name: '新建流' }).click()
-    await page.getByRole('button', { name: '+ Bot 节点' }).click()
+    await page.getByRole('button', { name: 'Bot 节点' }).click()
     await page.getByRole('button', { name: /选择编排流/ }).click()
     await page.getByRole('option').first().click()
     await expect.element(page.getByText('放弃未保存的修改？')).toBeVisible()

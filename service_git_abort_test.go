@@ -75,9 +75,17 @@ func TestG8AbortCapability(t *testing.T) {
 			_, err = f.g.ApplyGit(t.Context(), review.Token, GitChange{Kind: "abort", Ref: op})
 			if scenario == "merge" {
 				mustLab(t, err)
-				if f.git("status", "--porcelain=v2") != "" || f.git("rev-parse", "HEAD") != head ||
-					f.git("show", "HEAD:conflict") != "our version" || f.review().Snapshot.InProgressOp != "" {
-					t.Fatal("unexpected state after merge abort")
+				if status := f.git("status", "--porcelain=v2"); status != "" {
+					t.Fatalf("dirty working tree after merge abort: %q", status)
+				}
+				if restored := f.git("rev-parse", "HEAD"); restored != head {
+					t.Fatalf("merge abort changed HEAD from %s to %s", head, restored)
+				}
+				if content := f.git("show", "HEAD:conflict"); content != "our version" {
+					t.Fatalf("merge abort changed the committed file: %q", content)
+				}
+				if operation := f.review().Snapshot.InProgressOp; operation != "" {
+					t.Fatalf("operation still in progress after merge abort: %q", operation)
 				}
 				t.Logf("allowed merge abort, HEAD=%s index=%q", head, f.git("ls-files", "--stage"))
 			} else {

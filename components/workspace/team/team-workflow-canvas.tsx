@@ -91,9 +91,12 @@ export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: nu
   }, [rfInstance, applyViewport])
 
   const closeInspector = useCallback(() => {
+    const closingId = selectedNodeId
     setSelectedNodeId(undefined)
+    const card = isMobile && mobileView === 'list' && closingId ? document.getElementById(`workflow-mobile-node-${closingId}`) : null
+    if (card) { requestAnimationFrame(() => card.focus()); return }
     stageRef.current?.focus({ preventScroll: true })
-  }, [])
+  }, [isMobile, mobileView, selectedNodeId])
 
   function onConnect(connection: Connection): void {
     if (!isAdmin) return
@@ -197,7 +200,7 @@ export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: nu
   }
 
   return (
-    <section aria-label={t('编排流工作台')} className="rm-enter flex flex-col gap-3">
+    <section aria-label={t('编排流工作台')} data-workspace-dirty={dirty} className="rm-enter flex flex-col gap-3">
       <WorkflowToolbar
         current={current}
         workflows={workflows}
@@ -240,7 +243,7 @@ export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: nu
         className={cn(styles.canvasStage, 'outline-none')}
       >
         <div ref={viewportRef} className={styles.canvasViewport} data-inspector-open={inspectorOpen}>
-          <ReactFlow
+          {(!isMobile || mobileView === 'canvas') && <ReactFlow
             nodes={nodes}
             edges={decoratedEdges}
             nodeTypes={nodeTypes}
@@ -277,7 +280,7 @@ export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: nu
           >
             <Background gap={18} size={1.25} color="color-mix(in oklab, var(--foreground) 18%, transparent)" />
             <Controls showInteractive={false} />
-          </ReactFlow>
+          </ReactFlow>}
         </div>
 
         <WorkflowInspector

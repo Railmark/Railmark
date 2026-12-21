@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { sanitizeIssuePrefix } from '../../../lib/cloud/workflow-templates'
 import { useTeamStore } from '../../../lib/cloud/team-store'
-import type { SaveSquadInput, TeamSquad } from '../../../lib/cloud/types'
+import type { SaveSquadInput, TeamSquad, TeamWorkflow } from '../../../lib/cloud/types'
 import { readableError } from '../../../lib/utils'
+import { DiscardChangesDialog } from '../../editors/discard-changes-dialog'
 import { Button } from '../../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
 import { Field as FormField, FieldLabel } from '../../ui/field'
@@ -14,9 +15,19 @@ import { ErrorLine, Field } from '../../ui/form-parts'
 import { Input } from '../../ui/input'
 import { OptionSelect } from '../../ui/option-select'
 import { Separator } from '../../ui/separator'
-import { Spinner } from '../../ui/spinner'
 import { Textarea } from '../../ui/textarea'
 import { SquadActorField } from './squad-actor-autocomplete'
+
+function initialState(squad: TeamSquad | undefined, workflows: TeamWorkflow[]) {
+  const fallbackWf = squad?.defaultWorkflowId ?? workflows[0]?.id
+  return {
+    name: squad?.name ?? '',
+    prefix: squad?.issuePrefix ?? 'SQ',
+    description: squad?.description ?? '',
+    workflowId: fallbackWf ? String(fallbackWf) : '__none__',
+    selectedIds: squad?.actorIds ?? [],
+  }
+}
 
 export function SquadEditorDialog({
   open,
@@ -39,17 +50,30 @@ export function SquadEditorDialog({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setName(squad?.name ?? '')
-    setPrefix(squad?.issuePrefix ?? 'SQ')
-    setDescription(squad?.description ?? '')
-    const fallbackWf = squad?.defaultWorkflowId ?? workflows[0]?.id
-    setWorkflowId(fallbackWf ? String(fallbackWf) : '__none__')
-    setSelectedIds(squad?.actorIds ?? [])
+    const start = initialState(squad, workflows)
+    setName(start.name)
+    setPrefix(start.prefix)
+    setDescription(start.description)
+    setWorkflowId(start.workflowId)
+    setSelectedIds(start.selectedIds)
     setError('')
+    setConfirming(false)
   }, [open, squad, workflows])
+
+  const start = initialState(squad, workflows)
+  const dirty = name !== start.name || prefix !== start.prefix || description !== start.description
+    || workflowId !== start.workflowId
+    || JSON.stringify([...selectedIds].sort((a, b) => a - b)) !== JSON.stringify([...start.selectedIds].sort((a, b) => a - b))
+
+  function requestClose(): void {
+    if (busy) return
+    if (dirty) setConfirming(true)
+    else onClose()
+  }
 
   const humans = actors.filter(a => a.kind === 'human' && a.enabled)
   const bots = actors.filter(a => a.kind === 'bot')
@@ -93,7 +117,8 @@ export function SquadEditorDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
+    <>
+    <Dialog open={open} onOpenChange={next => { if (!next) requestClose() }}>
       <DialogContent
         scroll="inside"
         className="sm:max-w-lg"
@@ -215,13 +240,18 @@ export function SquadEditorDialog({
             </span>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-              <Button type="submit" disabled={busy || !name.trim()}>
-                {busy && <Spinner />}{squad ? t('保存小团队') : t('创建小团队')}
+              <Button type="submit" disabled={busy || !name.trim()} isPending={busy}>
+                {squad ? t('保存小团队') : t('创建小团队')}
               </Button>
             </div>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+    {confirming && <DiscardChangesDialog onKeep={() => setConfirming(false)} onDiscard={() => {
+      setConfirming(false)
+      onClose()
+    }} />}
+    </>
   )
 }

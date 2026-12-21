@@ -52,7 +52,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const token = generation()
   const [versionEditor, editVersion] = useState<number>()
   const [creatingRequirement, setCreatingRequirement] = useState(false)
-  const [preset, setPreset] = useState<{ versionId?: number, squadId?: number }>({})
+  const [preset, setPreset] = useState<{ versionId?: number, squadId?: number, plannedDate?: string }>({})
   const [requirementDirection, setRequirementDirection] = useState<string | undefined>()
   const [directionEditor, setDirectionEditor] = useState<{ open: boolean, editing?: BusinessLineSummary }>()
   const [projectEditor, editProject] = useState<ProjectEditorInput>()
@@ -132,9 +132,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     }
   }
 
-  function openCreateRequirement(dir?: string, target?: number, squadId?: number): void {
+  function openCreateRequirement(dir?: string, target?: number, squadId?: number, plannedDate?: string): void {
     if (inPool && pool.current && !target) return pool.current.create()
-    setPreset({ versionId: target, squadId })
+    setPreset({ versionId: target, squadId, plannedDate })
     setRequirementDirection(dir || undefined)
     setCreatingRequirement(true)
   }

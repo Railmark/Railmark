@@ -29,8 +29,8 @@ function Marker({ released }: { released?: boolean }) {
     : <span className={styles.diamond} />
 }
 
-function ScheduleRow({ row, span, count, selected, onClick }: {
-  row: Row, span: Span, count: number, selected: boolean, onClick: () => void
+function ScheduleRow({ row, span, count, selected, onClick, onDoubleClick }: {
+  row: Row, span: Span, count: number, selected: boolean, onClick: () => void, onDoubleClick: () => void
 }) {
   const { version: v, done, total } = row
   const owner = useOwner(v)
@@ -41,7 +41,7 @@ function ScheduleRow({ row, span, count, selected, onClick }: {
   const health = released ? t('已发布') : VERSION_HEALTHS.find(h => h.id === v.health)?.label ?? t('正常')
   const title = `${v.name} · ${range} · ${health} · ${owner || t('未指派')} · ${done}/${total}`
   return <button type="button" className={styles.row} data-version={v.id} aria-pressed={selected}
-    title={title} aria-label={title} onClick={onClick}>
+    title={title + t(' · 双击预览')} aria-label={title} onClick={onClick} onDoubleClick={onDoubleClick}>
     <span className={styles.info}>
       <span className="truncate" title={v.name}>{v.name}</span>
       <Health version={v} />
@@ -178,10 +178,8 @@ export function DashboardSchedule({ rows, today, month, changeMonth, selected, e
             {(appLocale === 'zh-CN' ? '日一二三四五六' : 'SMTWTFS')[day]}<span>{i + 1}</span></div>)}</div>
         </div>
         {inMonth.map(({ row, span }) => <ScheduleRow key={row.version.id} row={row} span={span} count={days.length}
-          selected={focused === row} onClick={() => {
-            onSelect(row.version.id)
-            if (expanded || focused === row) preview({ versionId: row.version.id })
-          }} />)}
+          selected={focused === row} onClick={() => onSelect(row.version.id)}
+          onDoubleClick={() => preview({ versionId: row.version.id })} />)}
         {hint && <div className={styles.emptySlot} data-has-rows={inMonth.length > 0}>{hint}</div>}
       </div>
     </div>

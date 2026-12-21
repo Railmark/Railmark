@@ -55,7 +55,7 @@ export function ProjectDirectory({ session, projects, grouped }: {
       <div className={styles.heading}>
         <h2>{visible.length === projects.length ? t('全部项目') : t('匹配项目')}</h2>
         <span className="font-mono text-muted">{visible.length}</span>
-        {groups.size > 0 && <Toggle size="sm" pressed={grouped} aria-disabled={saving} aria-busy={saving}
+        {groups.size > 0 && <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
           className="ms-auto gap-1.5 text-xs" onPressedChange={value => void changeGrouping(value)}>
           <FolderTree size={13} aria-hidden />{t('按目录分组')}
         </Toggle>}

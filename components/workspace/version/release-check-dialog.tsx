@@ -14,15 +14,15 @@ import { isDesktopRuntime } from '../../../lib/cloud/runtime'
 import { useWorkspace } from '../../../lib/workspace-store'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../ui/dialog'
-import { Spinner } from '../../ui/spinner'
 
 const slowCheck = 400
 
 // 发布允许显式接受风险，未结交接在重新打开版本前冻结。
-export function ReleaseCheckDialog({ versionId, name, onDone }: {
+export function ReleaseCheckDialog({ versionId, name, onDone, onReady }: {
   versionId: number
   name: string
   onDone: (confirmed: boolean) => void
+  onReady?: () => void
 }) {
   const data = useWorkspace(s => s.data)
   const actors = useTeamStore(s => s.actors)
@@ -64,7 +64,11 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
       active = false
       window.clearTimeout(timer)
     }
-  }, [versionId,data])
+  }, [versionId])
+
+  useEffect(() => {
+    if (facts || slow) onReady?.()
+  }, [facts, slow, onReady])
 
   async function fetchAllAndRecheck(): Promise<void> {
     if (fetching) return
@@ -155,9 +159,8 @@ export function ReleaseCheckDialog({ versionId, name, onDone }: {
         <DialogFooter className="mt-1 flex-row flex-wrap items-center justify-end gap-2">
           {facts && !unchecked && (gitShown || facts.neverFetched) && (
             <Button type="button" variant="ghost" size="sm" className="me-auto text-muted hover:text-foreground"
-              disabled={fetching} onClick={() => void fetchAllAndRecheck()}>
-              {fetching && <Spinner aria-hidden="true" />}
-              {fetching ? t('同步中…') : t('同步远端并重核')}
+              disabled={fetching} isPending={fetching} onClick={() => void fetchAllAndRecheck()}>
+              {t('同步远端并重核')}
             </Button>
           )}
           <Button type="button" variant="outline" disabled={fetching} onClick={() => onDone(false)}>{t('取消')}</Button>

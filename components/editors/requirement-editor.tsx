@@ -20,13 +20,17 @@ interface EditorProps {
   requirements: Requirement[]
   initialDirection?: string
   initialSquadId?: number
+  initialPlannedDate?: string
   onClose: () => void
   onBrowserSettings?: () => void
   onSaved: (id: number, versionId: number) => void
 }
 
-export function RequirementEditor({ versionId, versions, projects, requirements, initialDirection, initialSquadId, onClose, onBrowserSettings, onSaved }: EditorProps) {
-  const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(versionId, projects, undefined, initialDirection, initialSquadId)
+export function RequirementEditor({ versionId, versions, projects, requirements, initialDirection, initialSquadId, initialPlannedDate, onClose, onBrowserSettings, onSaved }: EditorProps) {
+  const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(
+    versionId, projects, undefined, initialDirection, initialSquadId,
+    initialPlannedDate ? { plannedDate: initialPlannedDate } : undefined,
+  )
   const [imported, setImported] = useState(false)
   const [view, setView] = useState<'initial' | 'import' | 'form'>('initial')
   const [importFooter, setImportFooter] = useState<HTMLDivElement | null>(null)
