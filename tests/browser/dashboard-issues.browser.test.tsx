@@ -99,7 +99,8 @@ it('aligns the wide dashboard with its shell and reflows risk cards without losi
   const board = page.getByRole('region', { name: '版本工作台' })
   const progress = page.getByRole('region', { name: '版本进度', exact: true })
   const settled = () => Promise.allSettled(board.element().getAnimations({ subtree: true })
-    .filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity).map(a => a.finished))
+    .filter(a => a.timeline === document.timeline && a.playState === 'running' &&
+      a.effect?.getTiming().iterations !== Infinity).map(a => a.finished))
   await settled()
   const top = () => progress.element().getBoundingClientRect().top
   const start = top()

@@ -103,7 +103,7 @@ test('收起和展开队列后继续填写原草稿，保留分隔线键盘设�
   await button('新建需求').click()
   await title().fill('比较渠道')
   await button('收起左侧列表').click()
-  await expect.element(queue).not.toBeVisible()
+  await expect.element(queue).not.toBeInTheDocument()
   await expect.element(title()).toHaveValue('比较渠道')
   await button('展开左侧列表').click()
   await expect.element(queue).toBeVisible()
