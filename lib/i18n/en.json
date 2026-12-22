@@ -2749,5 +2749,14 @@
   "当前 {0}，需求绑定 {1}": "Checked out {0}, issue linked to {1}",
   "项目列表已变化": "Project list has changed",
   "仍有需求在用，不能移除": "Still used by requirements and cannot be removed",
-  "网页或云端模式下请使用「新建云端项目」": "Use 'New Cloud Project' in web or cloud mode"
+  "网页或云端模式下请使用「新建云端项目」": "Use 'New Cloud Project' in web or cloud mode",
+  "应用图标": "App icon",
+  "暗色图标": "Dark icon",
+  "亮色图标": "Light icon",
+  "跟随外观": "Match appearance",
+  "曜石深底，默认图标": "Obsidian dark tile (default)",
+  "柔白浅底，清爽醒目": "Soft light tile",
+  "随浅色或深色主题自动切换": "Switches with light or dark theme",
+  "无法保存应用图标偏好：{0}": "Could not save app icon preference: {0}",
+  "无效的应用图标选项": "Invalid app icon option"
 }

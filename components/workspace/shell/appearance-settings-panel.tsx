@@ -2,6 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { useLocale } from '@/lib/i18n/use-locale'
+import { AppIconSettings } from './app-icon-settings'
 import { AppearanceChoices } from './appearance-choices'
 import { LanguageSettings } from './language-settings'
 import { ProfileSwitch } from './desktop-profiles'
@@ -117,6 +118,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
       <h2 id="appearance-settings-heading" className="sr-only">{t('外观与主题')}</h2>
 
       <LanguageSettings onError={onError} />
+      <AppIconSettings onError={onError} />
       <AppearanceChoices onError={onError} />
       <div className="space-y-2">
         <h3 id="appearance-mode-heading" className="text-sm font-semibold">{t('基础主题')}</h3>

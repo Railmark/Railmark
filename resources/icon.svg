@@ -1,43 +1,27 @@
-<!-- Render the macOS packaging asset with: sips -s format png resources/icon.svg -o resources/icon.png -->
-
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- Packaged Dark app icon asset (resources/icon.png); Light variant in resources/icon-light.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
   <defs>
-    <linearGradient id="surface" x1=".1" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#273C72"/>
-      <stop offset=".56" stop-color="#15244A"/>
-      <stop offset="1" stop-color="#101831"/>
+    <linearGradient id="tile-bg" x1="0" y1="76" x2="0" y2="948" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B1B23"/>
+      <stop offset="1" stop-color="#101016"/>
     </linearGradient>
-    <linearGradient id="rim" x2="0" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#B4CCFF" stop-opacity=".35"/>
-      <stop offset=".52" stop-color="#7A95DA" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#A0ACD4" stop-opacity=".13"/>
+    <linearGradient id="tile-rim" x1="0" y1="76" x2="0" y2="948" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
     </linearGradient>
-    <linearGradient id="main" x1="0" y1="0" x2=".7" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#FAFCFF"/>
-      <stop offset="1" stop-color="#C8DCFF"/>
-    </linearGradient>
-    <linearGradient id="branch" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#ACC7FF"/>
-      <stop offset="1" stop-color="#7D99FF"/>
-    </linearGradient>
-    <path id="tile" d="M336 76H688C789 76 847 76 898 127C948 177 948 235 948 336V688C948 789 948 847 898 898C847 948 789 948 688 948H336C235 948 177 948 127 898C76 847 76 789 76 688V336C76 235 76 177 127 127C177 76 235 76 336 76Z"/>
-    <path id="stem" fill-rule="evenodd" d="M320 702V336C320 323 331 312 344 312H539C607 312 662 367 662 435C662 503 607 558 539 558H412V702C412 715 402 725 389 725H343C330 725 320 715 320 702ZM412 402V468H539A33 33 0 1 0 539 402H412Z"/>
-    <path id="leg" d="M480 522H598L724 690C735 705 725 725 707 725H650C642 725 636 722 631 715L480 522Z"/>
     <filter id="tile-shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
-    <filter id="mark-shadow" x="250" y="240" width="550" height="565" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="11"/>
+      <feGaussianBlur stdDeviation="16"/>
     </filter>
   </defs>
-  <use href="#tile" fill="#080F23" opacity=".35" transform="translate(0 13)" filter="url(#tile-shadow)"/>
-  <use href="#tile" fill="url(#surface)" stroke="url(#rim)" stroke-width="2"/>
-  <g transform="translate(-8 -7)">
-    <g fill="#080E20" opacity=".27" transform="translate(0 9)" filter="url(#mark-shadow)">
-      <use href="#leg"/>
-      <use href="#stem"/>
+  <rect x="76" y="90" width="872" height="872" rx="196" fill="#080A12" fill-opacity="0.35" filter="url(#tile-shadow)"/>
+  <rect x="76" y="76" width="872" height="872" rx="196" fill="url(#tile-bg)"/>
+  <rect x="77.5" y="77.5" width="869" height="869" rx="194.5" stroke="url(#tile-rim)" stroke-width="3"/>
+  <g transform="translate(512 512) scale(0.92) translate(-512 -512)">
+    <g stroke="#F6F5FA" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M304.5 749V420A146 146 0 0 1 450.5 274H494A146 146 0 0 1 640 420C640 468 621 504 597 526C588.5 534 588.5 544 594.5 554L718.5 749"/>
+      <path d="M379.5 510.4V420A71 71 0 0 1 450.5 349H492A71.5 71.5 0 0 1 492 492H450.5A146 146 0 0 0 304.5 638"/>
+      <path d="M379.5 749V638A71 71 0 0 1 450.5 567"/>
     </g>
-    <use href="#leg" fill="url(#branch)"/>
-    <use href="#stem" fill="url(#main)"/>
+    <path d="M481.2 553.5C509 558 532 576 550.8 603.8L622.8 708.6A36.5 36.5 0 1 1 593.2 729.0L521.2 624.2C508 605 496 586 481.8 579.2A33.5 33.5 0 0 0 481.2 553.5Z" fill="#3C81F8"/>
   </g>
 </svg>

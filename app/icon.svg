@@ -1,5 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#181A1F" />
-  <path d="M9 22V10h7.2a4.6 4.6 0 0 1 0 9.2H12.4M16 19.2 22 22" stroke="#F4F5F7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="22.5" cy="11.5" r="2.2" fill="#3B82F6" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="#14141B" stroke="rgba(255,255,255,0.14)" stroke-width="24"/>
+  <g transform="translate(512 512) scale(1.14) translate(-512 -518)">
+    <g stroke="#F6F5FA" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M304.5 749V420A146 146 0 0 1 450.5 274H494A146 146 0 0 1 640 420C640 468 621 504 597 526C588.5 534 588.5 544 594.5 554L718.5 749"/>
+      <path d="M379.5 510.4V420A71 71 0 0 1 450.5 349H492A71.5 71.5 0 0 1 492 492H450.5A146 146 0 0 0 304.5 638"/>
+      <path d="M379.5 749V638A71 71 0 0 1 450.5 567"/>
+    </g>
+    <path d="M481.2 553.5C509 558 532 576 550.8 603.8L622.8 708.6A36.5 36.5 0 1 1 593.2 729.0L521.2 624.2C508 605 496 586 481.8 579.2A33.5 33.5 0 0 0 481.2 553.5Z" fill="#3C81F8"/>
+  </g>
 </svg>

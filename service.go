@@ -13,6 +13,7 @@ import (
 type Desk struct {
 	spaces       localSpaces
 	appearanceMu sync.Mutex
+	appIconMode  string
 }
 
 func (d *Desk) Appearance() string {
@@ -21,11 +22,13 @@ func (d *Desk) Appearance() string {
 
 func (d *Desk) SetAppearance(ctx context.Context, mode string) error {
 	d.appearanceMu.Lock()
-	defer d.appearanceMu.Unlock()
 	if err := d.current().SetAppearance(ctx, mode); err != nil {
+		d.appearanceMu.Unlock()
 		return err
 	}
+	d.appearanceMu.Unlock()
 	mygo.Theme.SetSource(mygo.ThemeSource(mode))
+	d.syncNativeAppIcon()
 	return nil
 }
 

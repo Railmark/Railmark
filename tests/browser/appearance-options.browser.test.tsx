@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { ThemeSync } from '@/components/ui/theme-sync'
 import { AppearanceSettingsPanel } from '@/components/workspace/shell/appearance-settings-panel'
-import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, LAYOUT_KEY, SIDEBAR_LAYOUTS } from '@/lib/appearance-catalog'
+import { ACCENTS, ACCENT_KEY, APP_ICON_KEY, CUSTOM_ACCENT_KEY, LAYOUT_KEY, SIDEBAR_LAYOUTS } from '@/lib/appearance-catalog'
 import { useSidebarLayout } from '@/lib/appearance-options'
 import { applyThemeToDocument, readThemePreference } from '@/lib/themes'
 
@@ -27,8 +27,33 @@ function Settings() {
 afterEach(() => {
   window.localStorage.clear()
   delete root.dataset.accent
+  delete root.dataset.appIcon
   root.style.removeProperty('--custom-accent')
   applyThemeToDocument(readThemePreference())
+})
+
+test('dark, light, and appearance-following app icons switch live and survive remount', async () => {
+  await page.viewport(1120, 960)
+  const app = await render(<Settings />)
+  await expect.element(radio('暗色图标')).toBeChecked()
+  expect(root.dataset.appIcon).toBe('dark')
+  expect(document.head.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/icon-dark.svg')
+
+  await choose('亮色图标')
+  expect(root.dataset.appIcon).toBe('light')
+  expect(window.localStorage.getItem(APP_ICON_KEY)).toBe('light')
+  expect(document.head.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/icon-light.svg')
+
+  await app.unmount()
+  await render(<Settings />)
+  await expect.element(radio('亮色图标')).toBeChecked()
+  expect(root.dataset.appIcon).toBe('light')
+
+  await choose('跟随外观')
+  await page.getByRole('radio', { name: '雾白亮色', exact: true }).click()
+  expect(root.dataset.appIcon).toBe('light')
+  await page.getByRole('radio', { name: '雾黑暗色', exact: true }).click()
+  expect(root.dataset.appIcon).toBe('dark')
 })
 
 test('three sidebar layouts and all independent accents work in both polarities and survive remount', async () => {

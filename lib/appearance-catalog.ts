@@ -2,6 +2,7 @@ import { t } from './i18n'
 export const LAYOUT_KEY = 'railmark.sidebar-layout.v1'
 export const ACCENT_KEY = 'railmark.accent.v1'
 export const CUSTOM_ACCENT_KEY = 'railmark.custom-accent.v1'
+export const APP_ICON_KEY = 'railmark.app-icon.v1'
 export const DEFAULT_CUSTOM_ACCENT = '#6874D8'
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
@@ -20,5 +21,13 @@ export const ACCENTS = [
   { id: 'jade', get label() { return t('松石') }, name: 'Jade', swatches: ['#165d58', '#299c8e', '#83d4be', '#e2f1da'] },
 ] as const
 
+export const APP_ICONS = [
+  { id: 'dark', get label() { return t('暗色图标') }, get description() { return t('曜石深底，默认图标') } },
+  { id: 'light', get label() { return t('亮色图标') }, get description() { return t('柔白浅底，清爽醒目') } },
+  { id: 'system', get label() { return t('跟随外观') }, get description() { return t('随浅色或深色主题自动切换') } },
+] as const
+
 export type SidebarLayout = typeof SIDEBAR_LAYOUTS[number]['id']
 export type AccentId = typeof ACCENTS[number]['id'] | 'default' | 'custom'
+export type AppIconMode = typeof APP_ICONS[number]['id']
+export type ResolvedAppIcon = 'dark' | 'light'

@@ -1,0 +1,27 @@
+<!-- Runtime Light app icon asset (resources/icon-light.png) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="tile-bg" x1="0" y1="76" x2="0" y2="948" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F2F4FA"/>
+    </linearGradient>
+    <linearGradient id="tile-rim" x1="0" y1="76" x2="0" y2="948" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="0.16"/>
+    </linearGradient>
+    <filter id="tile-shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+  <rect x="76" y="90" width="872" height="872" rx="196" fill="#080A12" fill-opacity="0.20" filter="url(#tile-shadow)"/>
+  <rect x="76" y="76" width="872" height="872" rx="196" fill="url(#tile-bg)"/>
+  <rect x="77.5" y="77.5" width="869" height="869" rx="194.5" stroke="url(#tile-rim)" stroke-width="3"/>
+  <g transform="translate(512 512) scale(0.92) translate(-512 -512)">
+    <g stroke="#16171F" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M304.5 749V420A146 146 0 0 1 450.5 274H494A146 146 0 0 1 640 420C640 468 621 504 597 526C588.5 534 588.5 544 594.5 554L718.5 749"/>
+      <path d="M379.5 510.4V420A71 71 0 0 1 450.5 349H492A71.5 71.5 0 0 1 492 492H450.5A146 146 0 0 0 304.5 638"/>
+      <path d="M379.5 749V638A71 71 0 0 1 450.5 567"/>
+    </g>
+    <path d="M481.2 553.5C509 558 532 576 550.8 603.8L622.8 708.6A36.5 36.5 0 1 1 593.2 729.0L521.2 624.2C508 605 496 586 481.8 579.2A33.5 33.5 0 0 0 481.2 553.5Z" fill="#2563EB"/>
+  </g>
+</svg>

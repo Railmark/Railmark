@@ -47,6 +47,14 @@ func (s *Store) SetAppearance(ctx context.Context, mode string) error {
 	return settings.SetAppearance(ctx, s.db, mode)
 }
 
+func (s *Store) AppIcon(ctx context.Context) (string, error) {
+	return settings.AppIcon(ctx, s.db)
+}
+
+func (s *Store) SetAppIcon(ctx context.Context, mode string) error {
+	return settings.SetAppIcon(ctx, s.db, mode)
+}
+
 func (s *Store) AutomationProvider(ctx context.Context) (string, error) {
 	return settings.AutomationProvider(ctx, s.db)
 }

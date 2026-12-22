@@ -4,7 +4,8 @@ import { useLocale } from '@/lib/i18n/use-locale'
 import { I18nProvider } from '@heroui/react/rac'
 import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect } from 'react'
-import { useAccent, useCustomAccent } from '@/lib/appearance-options'
+import { APP_ICON_KEY } from '@/lib/appearance-catalog'
+import { normalizeAppIconMode, saveAppearanceOption, useAccent, useCustomAccent, useResolvedAppIcon } from '@/lib/appearance-options'
 import { isDesktopRuntime } from '@/lib/cloud/runtime'
 import { Desk } from '@/lib/mygo'
 import {
@@ -23,6 +24,7 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
   const locale = useLocale()
   const accent = useAccent()
   const custom = useCustomAccent()
+  const resolvedIcon = useResolvedAppIcon()
   useLayoutEffect(() => {
     const root = document.documentElement
     if (accent === 'custom') root.style.setProperty('--custom-accent', custom)
@@ -30,6 +32,21 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
     if (accent === 'default') delete root.dataset.accent
     else root.dataset.accent = accent
   }, [accent, custom])
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.appIcon = resolvedIcon
+    const href = resolvedIcon === 'light' ? '/icon-light.svg' : '/icon-dark.svg'
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="icon"][data-rm-app-icon]')
+      ?? document.head.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    link.dataset.rmAppIcon = 'true'
+    link.type = 'image/svg+xml'
+    if (link.getAttribute('href') !== href) link.setAttribute('href', href)
+  }, [resolvedIcon])
 
   useEffect(() => {
     // WKWebView can suspend its animation clock before the first paint of a hidden window.
@@ -69,6 +86,9 @@ export function ThemeSync({ children }: { children?: ReactNode }) {
         }
         saveThemePreference(next)
         applyThemeToDocument(next, media.matches)
+      }).catch(() => {})
+      void Desk.appIcon().then(value => {
+        if (!ignore) saveAppearanceOption(APP_ICON_KEY, normalizeAppIconMode(value))
       }).catch(() => {})
     }
     media.addEventListener('change', sync)

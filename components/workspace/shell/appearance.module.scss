@@ -1,6 +1,6 @@
 @use '../../../styles/mixins';
 
-.layouts, .accents {
+.layouts, .accents, .appIcons {
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -12,6 +12,44 @@
     font-weight: 600;
   }
   legend span { margin-inline-start: 8px; }
+}
+
+.iconChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 12px;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--rm-radius-xl);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-micro) var(--ease-workspace),
+    background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--surface-card-hover); border-color: var(--border-hover); }
+  &:has(input:checked) {
+    background: var(--accent-soft);
+    border-color: var(--focus);
+    &:hover { background: var(--accent-soft-hover); }
+  }
+  &:has(input:focus-visible) { @include mixins.focus-ring(false); }
+}
+
+.iconThumb {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.iconBody {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .hint { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
@@ -178,7 +216,7 @@
   .tick { top: 2px; right: 2px; width: 9px; }
 }
 @container (width < 29rem) {
-  .layouts { grid-template-columns: 1fr; }
+  .layouts, .appIcons { grid-template-columns: 1fr; }
   .layouts .choice { display: grid; grid-template-columns: 29% auto; column-gap: 10px; align-items: center; }
   .thumbnail { grid-row: span 2; height: 61px; margin: 0; }
   .miniRail { gap: 3px; }

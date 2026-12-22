@@ -75,10 +75,13 @@ func main() {
 			service.spaces.dir = data
 		}
 		mygo.App.OnQuit(func() { service.spaces.close() })
+		mygo.Theme.OnUpdated(func() { service.syncNativeAppIcon() })
+		mygo.App.OnWindowCreated(func(w *mygo.Window) { service.applyWindowIcon(w) })
 		win := createDesktopWindow()
 		if win == nil {
 			return
 		}
+		service.applyWindowIcon(win)
 		if windowsDesktop {
 			watchFirstLoad(win)
 			lock.Listen(func() {

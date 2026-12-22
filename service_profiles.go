@@ -31,18 +31,25 @@ func (d *Desk) StartProfile(action, input string) (string, error) {
 	s := &d.spaces
 	s.mu.Lock()
 	data, err := s.start(action, input)
-	var mode string
+	var mode, iconMode string
 	if err == nil {
 		var prefErr error
 		mode, prefErr = s.stores[1].Appearance(context.Background())
 		if prefErr != nil {
 			log.Printf("读取外观设置：%v", prefErr)
 		}
+		iconMode, prefErr = s.stores[1].AppIcon(context.Background())
+		if prefErr != nil {
+			log.Printf("读取应用图标设置：%v", prefErr)
+		}
 	}
 	s.mu.Unlock()
 	// Theme.SetSource waits for the main thread, which also serves the tray.
 	if mode != "" && mygo.App.IsReady() {
 		mygo.Theme.SetSource(mygo.ThemeSource(mode))
+	}
+	if err == nil {
+		d.applySavedAppIcon(iconMode)
 	}
 	return data, err
 }

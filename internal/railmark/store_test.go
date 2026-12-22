@@ -47,6 +47,46 @@ func TestAppearancePreferencePersists(t *testing.T) {
 	}
 }
 
+func TestAppIconPreferencePersists(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "railmark.sqlite3")
+	store, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+
+	if got, err := store.AppIcon(ctx); err != nil || got != "dark" {
+		t.Fatalf("default app icon = %q, %v; want dark", got, err)
+	}
+	if err := store.SetAppIcon(ctx, "light"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetAppIcon(ctx, "invalid"); err == nil {
+		t.Fatal("saved an invalid app icon")
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	if got, err := reopened.AppIcon(ctx); err != nil || got != "light" {
+		t.Fatalf("saved app icon = %q, %v; want light", got, err)
+	}
+	for _, mode := range []string{"system", "dark"} {
+		if err := reopened.SetAppIcon(ctx, mode); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := reopened.AppIcon(ctx); err != nil || got != mode {
+			t.Fatalf("app icon = %q, %v; want %q", got, err, mode)
+		}
+	}
+}
+
 func TestSaveRequirementValidatesLinkedDirectoriesAndPreservesHistory(t *testing.T) {
 	ctx := t.Context()
 	dbPath := filepath.Join(t.TempDir(), "railmark.sqlite3")

@@ -154,6 +154,9 @@ export const Desk = {
   addNote(teamID: number, id: number, note: string): Promise<void> {
     return call("Desk.AddNote", teamID, id, note);
   },
+  appIcon(): Promise<string> {
+    return call("Desk.AppIcon");
+  },
   appearance(): Promise<string> {
     return call("Desk.Appearance");
   },
@@ -216,6 +219,9 @@ export const Desk = {
   },
   selectVersion(teamID: number, id: number): Promise<void> {
     return call("Desk.SelectVersion", teamID, id);
+  },
+  setAppIcon(mode: string): Promise<void> {
+    return call("Desk.SetAppIcon", mode);
   },
   setAppearance(mode: string): Promise<void> {
     return call("Desk.SetAppearance", mode);
