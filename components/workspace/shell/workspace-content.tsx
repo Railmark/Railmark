@@ -7,6 +7,7 @@ import type { Project, Requirement, Version, Workspace } from '@/lib/mygo'
 import type { GitRequest, TeamView, View } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { WorkspaceErrorState } from '../shared/workspace-error-state'
 import { ViewTransition } from '@/components/ui/view-transition'
 import { Dashboard, type DashboardSession } from '../dashboard/dashboard'
 import { DashboardLoading } from '../dashboard/dashboard-loading'
@@ -41,6 +42,7 @@ interface WorkspaceContentProps {
   backLabel: string
   onBack: () => void
   onReload: () => void
+  onSettings?: () => void
   onChanged: () => void
   onCreateVersion: () => void
   onEditVersion: (id: number) => void
@@ -66,7 +68,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const [squadTarget, setSquadTarget] = useState<{ id?: number, visit: number }>()
   const {
     data, error, actionError, view, activeDirection, version, requirement, newRequirementId,
-    picking, detailNavigation, backLabel, onBack, onReload, onChanged, onCreateVersion,
+    picking, detailNavigation, backLabel, onBack, onReload, onSettings, onChanged, onCreateVersion,
     onEditVersion, onCreateRequirement, onCreateDirection, onEditDirection, onShowDirection, onShowVersion, onShowRequirement, onShowProjects,
     onShowProject, onPickProject, onEditProject, onTeamSection, onTeamDetail, onGit,
   } = props
@@ -81,14 +83,17 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   return (
     <div className={pool ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
       : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen || organizing) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
-      {error && (
-        <div className="mb-4 space-y-2">
-          <ErrorLine message={error} />
-          <Button type="button" size="sm" variant="outline" onClick={onReload}>{t('重试读取')}</Button>
+      {error && !data && <WorkspaceErrorState message={error} onReload={onReload} onSettings={onSettings} />}
+      {error && data && (
+        <div className={pool ? 'px-4 pt-3' : 'mb-3'}>
+          <ErrorLine
+            message={error}
+            action={<Button type="button" size="xs" variant="outline" onClick={onReload}>{t('重试读取')}</Button>}
+          />
         </div>
       )}
       {actionError && (
-        <div className="mb-4">
+        <div className={pool ? 'px-4 pt-3' : 'mb-3'}>
           <ErrorLine message={actionError} />
         </div>
       )}

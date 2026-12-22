@@ -218,8 +218,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': view === 'dashboard' || view === 'version' || inPool || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                className: inPool ? 'h-full overflow-hidden' : 'h-auto [scrollbar-gutter:stable]',
+                style: { '--scroll-shadow-size': inPool ? '0px' : view === 'dashboard' || view === 'version' || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
@@ -227,7 +227,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                   version={version} versionId={versionId} requirement={requirement} projects={projects} fromProjects={fromProjects}
                   newRequirementId={newRequirementId} picking={picking}
                   detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
-                  onReload={() => teamError ? void useTeamStore.getState().bootstrap() : reloadThen()} onChanged={() => reloadThen()}
+                  onReload={() => teamError ? void useTeamStore.getState().bootstrap() : reloadThen()}
+                  onSettings={() => settings.openSection()}
+                  onChanged={() => reloadThen()}
                   onCreateVersion={() => editVersion(0)} onEditVersion={editVersion}
                   onCreateRequirement={openCreateRequirement}
                   onCreateDirection={() => setDirectionEditor({ open: true })}

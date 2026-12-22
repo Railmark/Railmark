@@ -50,18 +50,19 @@ export function StateSelect({ id, value, onChange, states = STATES }: {
   )
 }
 
-export function ErrorLine({ message, className }: { message: string; className?: string }) {
+export function ErrorLine({ message, action, className }: { message: string; action?: ReactNode; className?: string }) {
   if (!message) return null
   return (
     <Alert variant="destructive" className={cn('items-center', className)}>
       <AlertIndicator className="p-0 text-danger-soft-foreground">
         <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
       </AlertIndicator>
-      <AlertContent className="min-w-0">
+      <AlertContent className="min-w-0 flex-1">
         <AlertDescription className="wrap-anywhere text-xs leading-snug text-danger-soft-foreground">
           {message}
         </AlertDescription>
       </AlertContent>
+      {action && <div className="ms-auto shrink-0">{action}</div>}
     </Alert>
   )
 }

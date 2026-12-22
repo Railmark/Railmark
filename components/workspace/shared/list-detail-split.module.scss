@@ -8,7 +8,45 @@
 .split[data-list-mode='rail'] > [data-list-pane] { flex: 0 0 36px !important; }
 .split[data-list-mode='rail'] > [data-detail-pane],
 .split[data-list-mode='hidden'] > [data-detail-pane],
+.split[data-list-mode='animating'] > [data-detail-pane],
 .split[data-detail-visible='false'] > [data-list-pane] { flex: 1 1 0 !important; }
+
+/* Smooth collapse/expand glide (zero drag lag — only active during toggle transitions) */
+.split[data-list-mode='animating'] > [data-list-pane] {
+  min-width: 0 !important;
+  max-width: none !important;
+  will-change: flex-basis;
+}
+.split[data-list-mode='animating'] .listInner {
+  min-width: var(--pane-w);
+  will-change: opacity;
+}
+
+.split[data-anim='collapsing-start'] > [data-list-pane] { flex: 0 0 var(--pane-w) !important; }
+.split[data-anim='collapsing-start'] .listInner { opacity: 1; }
+
+.split[data-anim='collapsing-run'] > [data-list-pane] {
+  flex: 0 0 0px !important;
+  transition: flex-basis 190ms var(--ease-exit);
+}
+.split[data-anim='collapsing-run'][data-has-rail='true'] > [data-list-pane] { flex: 0 0 36px !important; }
+.split[data-anim='collapsing-run'] .listInner {
+  opacity: 0;
+  transition: opacity var(--dur-press) var(--ease-exit);
+}
+
+.split[data-anim='expanding-start'] > [data-list-pane] { flex: 0 0 0px !important; }
+.split[data-anim='expanding-start'][data-has-rail='true'] > [data-list-pane] { flex: 0 0 36px !important; }
+.split[data-anim='expanding-start'] .listInner { opacity: 0; }
+
+.split[data-anim='expanding-run'] > [data-list-pane] {
+  flex: 0 0 var(--pane-w) !important;
+  transition: flex-basis var(--dur-panel) var(--ease-workspace);
+}
+.split[data-anim='expanding-run'] .listInner {
+  opacity: 1;
+  transition: opacity var(--dur-micro) var(--ease-workspace) 45ms;
+}
 
 .pane { height: 100%; min-height: 0; }
 
@@ -27,9 +65,11 @@
 }
 
 .split .separator {
+  position: relative;
   width: 16px;
   height: auto;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   cursor: col-resize;
   background: transparent;
   border-radius: var(--rm-radius-sm);
@@ -38,21 +78,21 @@
     content: '';
     position: absolute;
     inset-block: 0;
+    left: 50%;
+    transform: translateX(-50%);
     width: 1px;
     background: var(--border-subtle);
+    transition: background-color var(--dur-micro) var(--ease-workspace), width var(--dur-micro) var(--ease-workspace);
   }
 
+  // Generous invisible drag hit target without painting a bar that clashes with adjacent scrollbars.
   &::after {
     content: '';
-    position: sticky;
-    // Keep the affordance beside the list header, including after scrolling.
-    inset-block-start: 14px;
-    margin-block-start: 9px;
-    width: 3px;
-    height: 18px;
-    border-radius: 3px;
-    background: var(--muted);
-    opacity: 0.65;
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 9px;
   }
 
   &:focus-visible { @include mixins.focus-ring(true); }
@@ -61,6 +101,13 @@
     width: 2px;
     background: var(--board-accent, var(--accent));
   }
+}
 
-  &:is(:hover, :focus-visible, [data-separator='active'])::after { background: var(--board-accent, var(--accent)); opacity: 1; }
+.split[data-flush='true'] .separator {
+  width: 1px;
+  overflow: visible;
+  z-index: 4;
+
+  &::before { width: 1px; }
+  &:is(:hover, :focus-visible, [data-separator='active'])::before { width: 2px; }
 }

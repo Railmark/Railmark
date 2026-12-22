@@ -30,6 +30,12 @@
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   color: var(--muted);
+
+  &[data-tone='danger'] {
+    border-color: color-mix(in oklab, var(--danger) 30%, transparent);
+    background: color-mix(in oklab, var(--danger) 12%, var(--surface));
+    color: var(--danger-soft-foreground);
+  }
 }
 
 .iconBadgeInline {
@@ -42,6 +48,12 @@
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   color: var(--muted);
+
+  &[data-tone='danger'] {
+    border-color: color-mix(in oklab, var(--danger) 30%, transparent);
+    background: color-mix(in oklab, var(--danger) 12%, var(--surface));
+    color: var(--danger-soft-foreground);
+  }
 }
 
 .title {
@@ -64,4 +76,8 @@
   line-height: 1.55;
   color: var(--muted);
   @include tokens.cjk-text;
+}
+
+.bodyDanger {
+  color: var(--danger-soft-foreground);
 }

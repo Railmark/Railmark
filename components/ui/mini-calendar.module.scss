@@ -35,8 +35,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 28px;
+  justify-content: flex-start;
+  gap: 2px;
+  height: 34px;
+  padding-top: 3px;
   border-radius: 0;
   cursor: pointer;
   color: var(--foreground);
@@ -44,8 +46,8 @@
 
   &:focus-visible { @include tokens.focus-ring(true); }
   &[data-in-window='true'] { background: color-mix(in oklab, var(--accent) 13%, transparent); }
-  &[data-band-start='true'] { border-start-start-radius: 7px; border-end-start-radius: 7px; }
-  &[data-band-end='true'] { border-start-end-radius: 7px; border-end-end-radius: 7px; }
+  &[data-band-start='true'] { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+  &[data-band-end='true'] { border-start-end-radius: 8px; border-end-end-radius: 8px; }
   &[data-outside='true'] { color: color-mix(in oklab, var(--muted) 65%, transparent); }
   &:hover:not([data-selected='true']) .dayNum { background: var(--surface-row-hover); }
 }
@@ -53,8 +55,9 @@
 .dayNum {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
@@ -67,10 +70,9 @@
 }
 
 .dayDot {
-  position: absolute;
-  bottom: 1px;
-  width: 3.5px;
-  height: 3.5px;
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
   border-radius: 9999px;
 
   &[data-tone='accent'] { background: var(--accent); }
@@ -78,8 +80,6 @@
   &[data-tone='success'] { background: var(--success); }
   &[data-tone='danger'] { background: var(--danger); }
   &[data-tone='muted'] { background: var(--muted); }
-
-  .dayCell[data-selected='true'] & { background: var(--accent-foreground); }
 }
 
 @media (prefers-reduced-motion: reduce) {

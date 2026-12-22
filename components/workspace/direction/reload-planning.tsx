@@ -9,12 +9,10 @@ import { useAsyncAction } from '../shared/use-async-action'
 export function ReloadPlanning() {
   const { busy, run, error } = useAsyncAction()
   const reload = useWorkspace(state => state.reload)
-  return (
-    <>
-      <Button type="button" size="xs" variant="outline" disabled={busy} isPending={busy} onClick={() => void run(reload)}>
-        {t('读取最新规划')}
-      </Button>
-      <ErrorLine message={error} />
-    </>
+  const trigger = (
+    <Button type="button" size="xs" variant="outline" disabled={busy} isPending={busy} onClick={() => void run(reload)}>
+      {t('读取最新规划')}
+    </Button>
   )
+  return error ? <ErrorLine message={error} action={trigger} /> : trigger
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { GroupImperativeHandle } from 'react-resizable-panels'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -95,22 +95,57 @@ export function ListPaneToggle({ pane, className }: { pane: ListPane, className?
   </Button>
 }
 
-export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail, className }: {
-  pane: ListPane, list: ReactNode, listHeader?: ReactNode, children: ReactNode, mobileDetail: boolean, className?: string
+export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail, flush, className }: {
+  pane: ListPane, list: ReactNode, listHeader?: ReactNode, children: ReactNode, mobileDetail: boolean, flush?: boolean, className?: string
 }) {
   const { id, spec, desktop, collapsed, width, savedWidth } = pane
   const group = useRef<GroupImperativeHandle>(null)
+  const prevCollapsed = useRef<boolean | null>(null)
+  const [anim, setAnim] = useState<'collapsing-start' | 'collapsing-run' | 'expanding-start' | 'expanding-run'>()
   const detailId = `${id}-detail`
-  const showList = desktop ? !collapsed : !mobileDetail
-  const showDetail = desktop || mobileDetail
-  const resizable = desktop && !collapsed
-  const listMode = showList ? 'open' : collapsed && listHeader ? 'rail' : 'hidden'
-  const available = width - 16
+  const available = width - (flush ? 1 : 16)
   const defaultWidth = Math.max(spec.min, Math.min(spec.defaultMax, Math.round(available * spec.ratio)))
   const listWidth = Math.max(spec.min, Math.min(savedWidth ?? defaultWidth, spec.max, available - spec.detailMin))
 
+  useEffect(() => {
+    if (!desktop) {
+      prevCollapsed.current = null
+      setAnim(undefined)
+      return
+    }
+    if (prevCollapsed.current === null) {
+      prevCollapsed.current = collapsed
+      return
+    }
+    if (prevCollapsed.current === collapsed) return
+    prevCollapsed.current = collapsed
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setAnim(undefined)
+      return
+    }
+    const kind = collapsed ? 'collapsing' : 'expanding'
+    setAnim(`${kind}-start`)
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setAnim(`${kind}-run`))
+    })
+    const timer = window.setTimeout(() => setAnim(undefined), collapsed ? 200 : 230)
+    return () => {
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
+      window.clearTimeout(timer)
+    }
+  }, [desktop, collapsed])
+
+  const animating = Boolean(anim)
+  const collapsing = anim?.startsWith('collapsing')
+  const showList = desktop ? (!collapsed || Boolean(collapsing)) : !mobileDetail
+  const showDetail = desktop || mobileDetail
+  const resizable = desktop && !collapsed && !animating
+  const listMode = animating ? 'animating' : showList ? 'open' : collapsed && listHeader ? 'rail' : 'hidden'
+
   useLayoutEffect(() => {
-    if (!resizable) return
+    if (!resizable || available <= 0) return
     const percent = 100 * listWidth / available
     // The separator and pixel constraints may change in this commit.
     const frame = requestAnimationFrame(() => group.current?.setLayout({ [id]: percent, [detailId]: 100 - percent }))
@@ -119,18 +154,20 @@ export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail
 
   return <ResizablePanelGroup orientation="horizontal" groupRef={group} elementRef={pane.setElement}
     className={cn(styles.split, className)} data-narrow={!desktop || undefined} data-list-mode={listMode}
-    data-detail-visible={showDetail} style={{ overflow: 'visible' }}
+    data-anim={anim} data-has-rail={listHeader ? 'true' : undefined}
+    data-detail-visible={showDetail} data-flush={flush || undefined}
+    style={{ overflow: 'visible', '--pane-w': `${Math.max(listWidth, spec.min)}px` } as CSSProperties}
     onLayoutChanged={(layout, meta) => {
       if (meta.isUserInteraction && resizable && layout[id] > 0) pane.storeWidth(Math.round(available * layout[id] / 100))
     }}>
     <ResizablePanel id={id} minSize={resizable ? spec.min : 0}
       maxSize={resizable ? spec.max : '100%'} defaultSize={`${spec.ratio * 100}%`}
-      data-list-pane="" style={{ overflow: 'visible' }}>
+      data-list-pane="" style={{ overflow: animating ? 'hidden' : 'visible' }}>
       {listHeader && (showList || collapsed) && <div className={styles.listBar} data-collapsed={collapsed || undefined}>
         <ListPaneToggle pane={pane} />
         {!collapsed && listHeader}
       </div>}
-      <div id={`${id}-list`} hidden={!showList} className={listHeader ? undefined : styles.pane}>{list}</div>
+      <div id={`${id}-list`} hidden={!showList} className={cn(listHeader ? undefined : styles.pane, styles.listInner)}>{list}</div>
     </ResizablePanel>
     {resizable && <ResizableHandle className={styles.separator} aria-label={t('调整列表与详情宽度')}
       disableDoubleClick onDoubleClick={() => pane.storeWidth()} />}
