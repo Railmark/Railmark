@@ -22,6 +22,7 @@ export default defineConfig({
       '@internationalized/date',
       '@react-aria/utils',
       'date-fns/locale',
+      'motion/react',
       'react-resizable-panels',
       '@heroui/react/avatar',
       '@heroui/react/avatar-group',

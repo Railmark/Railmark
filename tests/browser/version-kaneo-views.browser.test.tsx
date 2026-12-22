@@ -146,7 +146,13 @@ describe('VersionView Direction A alignment and ProjectLibrary', () => {
     await page.getByRole('tab', { name: '日历视图' }).click()
     await expect.poll(() => document.querySelector('[data-date="2026-12-20"]') !== null).toBe(true)
     await expect.element(page.getByText('v2.4.0 发版日')).toBeVisible()
+    const legendBtn = page.getByRole('button', { name: '图例说明' })
+    await expect.element(legendBtn).toBeVisible()
+    await legendBtn.hover()
     await expect.element(page.getByText('版本里程碑')).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: '日', exact: true })).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: '周', exact: true })).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: '月', exact: true })).toBeVisible()
 
     const calEvent = page.getByText('支持双轨 AI 引擎').last()
     await expect.element(calEvent).toBeVisible()
