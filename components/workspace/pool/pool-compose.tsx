@@ -1,7 +1,7 @@
 import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowLeft, CalendarDays, Plus, Sparkles, SquarePen } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { generation } from '@/lib/cloud/scope'
 import { PRIORITIES, REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '@/lib/constants'
@@ -25,8 +25,8 @@ import { resolveDate, type Method } from './planning'
 import { ConflictLink, DateConflict, Timeline } from './timeline'
 import styles from './pool.module.scss'
 
-export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreated, onBrowserSettings }: {
-  data: Workspace, preset: VersionFilters, visible: boolean, onStash: () => void, onCancel: () => void,
+export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCancel, onCreated, onBrowserSettings }: {
+  data: Workspace, preset: VersionFilters, visible: boolean, paneToggle?: ReactNode, onStash: () => void, onCancel: () => void,
   onCreated: (id: number, refreshed: boolean) => void, onBrowserSettings?: () => void
 }) {
   const squad = useTeamStore(s => s.squads.find(row => row.id === preset.squadId))
@@ -81,6 +81,7 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
   }
   return <section className={styles.panel} aria-label={t('新建需求')} hidden={!visible} aria-busy={pending}>
     <header className={styles.bar}>
+      {paneToggle}
       <SquarePen size={14} aria-hidden /><h2 className="me-auto">{importing ? t('解析文档') : t('新建需求')}</h2>
       {isLocalGitAvailable() && <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={() => setImporting(!importing)}>
         {importing ? <><ArrowLeft aria-hidden />{t('返回表单')}</> : <><Sparkles aria-hidden />{t('AI 解析文档')}</>}</Button>}

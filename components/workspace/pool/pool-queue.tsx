@@ -43,10 +43,10 @@ export function Ticket({ item, version, compact, today }: {
 }
 
 export function PoolQueue({ groups, versions, childrenById, selection, onSelectAll, selected, onRead, onOpen,
-  byDate, onSort, onClear, empty }: {
+  byDate, onSort, showSort = true, onClear, empty }: {
   groups: ReturnType<typeof groupRequirements>, versions: Map<number, Version>, childrenById: Map<number, Requirement[]>,
   selection?: Selection, onSelectAll: (ids: number[]) => void, selected: number, onRead: (item: Requirement) => void,
-  onOpen: (item: Requirement) => void, byDate: boolean, onSort: (value: boolean) => void, onClear: () => void, empty: boolean
+  onOpen: (item: Requirement) => void, byDate: boolean, onSort: (value: boolean) => void, showSort?: boolean, onClear: () => void, empty: boolean
 }) {
   const [limit, setLimit] = useState(50)
   const [folded, setFolded] = useState(new Set<string>())
@@ -68,7 +68,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     onSelectAll([...next])
   }
   return <ScrollArea className={styles.queue} viewportProps={{ ref: container, role: 'region', 'aria-label': t('需求队列'),
-    size: 4, className: styles.queueViewport }}>
+    size: 0, className: styles.queueViewport }}>
     {selection && <div className={styles.batchBar}>
       <span className="me-auto">{t('已选择 {0} 条', selection.ids.size)}</span>
       <Button size="xs" variant="ghost" disabled={!all.length} onClick={toggleAll}
@@ -88,7 +88,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
             setFolded(next)
           }}>{foldedHere ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
             <strong className="truncate text-foreground">{group.label}</strong>{group.items.length}</button>
-          {!i && !selection && <PoolSort byDate={byDate} onSort={onSort} />}
+          {showSort && !i && !selection && <PoolSort byDate={byDate} onSort={onSort} />}
         </div>
         {items.map(item => {
           const version = versions.get(item.versionId)

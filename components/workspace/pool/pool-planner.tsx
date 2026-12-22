@@ -13,8 +13,8 @@ import { adjustment, type Result } from './pool-result'
 import { ConflictLink, DateConflict, Timeline } from './timeline'
 import styles from './pool.module.scss'
 
-export function PoolPlanner({ data, ids, single, children, header, onCancel, onSaved, canSkip }: {
-  data: Workspace, ids: number[], single?: number, children?: ReactNode, header?: ReactNode,
+export function PoolPlanner({ data, ids, single, children, header, paneToggle, onCancel, onSaved, canSkip }: {
+  data: Workspace, ids: number[], single?: number, children?: ReactNode, header?: ReactNode, paneToggle?: ReactNode,
   onCancel: () => void, onSaved: (result: Result) => void, canSkip?: boolean
 }) {
   const batch = single === undefined
@@ -34,6 +34,7 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
   return <section className={cn(styles.panel, !batch && styles.reviewPanel)}
     aria-label={batch ? t('批量调整预览') : t('需求审阅')} aria-busy={busy}>
     {batch ? <header className={styles.bar}>
+      {paneToggle}
       <h2 className="me-auto">{t('批量调整')}</h2>
       <Tabs value={field} onValueChange={changeField}>
         <TabsList aria-label={t('调整字段')} className="[&_.tabs__tab]:h-7 [&_.tabs__tab]:text-xs">
@@ -41,7 +42,7 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
         </TabsList>
       </Tabs>
     </header> : header}
-    <ScrollArea className={styles.plannerBody} viewportProps={{ size: 4, className: `${styles.body} ${styles.plannerViewport} rm-enter` }}>
+    <ScrollArea className={styles.plannerBody} viewportProps={{ size: 4, className: `${styles.body} ${styles.plannerViewport}` }}>
       {children}
       {batch && <div className={styles.line}>
         <strong className="me-auto">{t('{0} 条主需求', roots)} · {t('{0} 条子任务', details.length - roots)}</strong>
@@ -49,14 +50,14 @@ export function PoolPlanner({ data, ids, single, children, header, onCancel, onS
           className={styles.choice} onChange={id => changeValue(Number(id))} disabled={busy}
           options={[{ value: '-1', label: t('选择目标{0}', fields[field]) }, ...options]} />
       </div>}
-      {moving && <>
+      {moving && <div className={styles.planCard}>
         <Timeline versions={data.versions} value={value} plans={details.map(d => d.req.plannedDate || '')}
           onChange={changeValue} disabled={busy}
           reset={!batch && !!single && <Button type="button" size="xs" variant={value === 0 ? 'secondary' : 'ghost'}
             disabled={busy} aria-pressed={value === 0} onClick={() => changeValue(value === 0 ? single : 0)}>
             {value === 0 ? t('保留原版本') : t('退回待排期')}</Button>} />
         <DateConflict version={version} items={details.map(d => d.req)} method={dates} choose={setDates} disabled={busy} />
-      </>}
+      </div>}
       {showPreview && details.length > 0 && <>
         <div className={styles.line}>
           <h3 className="me-auto">{t('变更预览')}</h3>

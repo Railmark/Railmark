@@ -25,16 +25,18 @@ interface BoardProps {
   subIssuesByParent: Map<number, Requirement[]>
   checks: GitChecksByDirectory
   showAllColumns?: boolean
+  hideStates?: Readonly<Record<string, true>>
   defaultDirection?: string
   defaultSquadId?: number
   readOnly?: boolean
   versionNamesById?: ReadonlyMap<number, string>
+  onQuickCreate?: (state: string) => void
   onOpen: (requirement: Requirement) => void
 }
 
 export function RequirementBoard({
-  versionId, requirements, subIssuesByParent, checks, showAllColumns = false,
-  defaultDirection = '', defaultSquadId = 0, readOnly = false, versionNamesById, onOpen,
+  versionId, requirements, subIssuesByParent, checks, showAllColumns = false, hideStates,
+  defaultDirection = '', defaultSquadId = 0, readOnly = false, versionNamesById, onQuickCreate, onOpen,
 }: BoardProps) {
   const data = useWorkspace(state => state.data)
   const moveRequirementState = useWorkspace(state => state.moveRequirementState)
@@ -51,7 +53,7 @@ export function RequirementBoard({
   const released = new Set(data?.versions.filter(v => v.state === 'released').map(v => v.id))
   const populated = new Set(requirements.map(req => req.state))
   const columns = REQUIREMENT_STATES.filter(col =>
-    showAllColumns || CORE_LANE_IDS.has(col.id) || populated.has(col.id))
+    (!hideStates?.[col.id] || populated.has(col.id)) && (showAllColumns || CORE_LANE_IDS.has(col.id) || populated.has(col.id)))
 
   async function handleDrop(targetState: string): Promise<void> {
     const id = draggingId
@@ -141,7 +143,7 @@ export function RequirementBoard({
                   <span className="font-normal tabular-nums text-muted">{cards.length}</span>
                 </div>
                 {!readOnly && !released.has(versionId ?? 0) && <Button type="button" size="icon-xs" variant="ghost" aria-label={t('在{0}快速添加需求', col.label)}
-                  onClick={() => { setAddingLane(col.id); setDraftTitle('') }}>
+                  onClick={() => { if (onQuickCreate) onQuickCreate(col.id); else { setAddingLane(col.id); setDraftTitle('') } }}>
                   <Plus aria-hidden="true" className="size-3.5" />
                 </Button>}
               </header>

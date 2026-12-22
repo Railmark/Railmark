@@ -9,13 +9,14 @@ import type { Requirement, Workspace } from '@/lib/mygo'
 import { useGitChecks } from '@/lib/git-checks'
 import { buildSubIssueMap, deliveryIssues, topLevelRequirements } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
+import { Checkbox } from '@heroui/react/checkbox'
 import { Button } from '@/components/ui/button'
 import ui from '../dashboard/dashboard.module.scss'
+import { RequirementBoard } from '../requirement/requirement-board'
+import { RequirementCalendar } from '../requirement/requirement-calendar'
 import { groupRequirements } from '../requirement/requirement-list'
 import { directions, filterRequirements } from '../version/requirement-filters'
 import { poolFilters, useVersionLists, type VersionFilters } from '../version/version-list-state'
-import { PoolBoard } from './pool-board'
-import { PoolCalendar } from './pool-calendar'
 import { PoolCompose } from './pool-compose'
 import { PoolPlanner } from './pool-planner'
 import { EmptyPanel } from '../shared/empty-panel'
@@ -23,7 +24,7 @@ import { ListDetailSplit, ListPaneToggle, useListPane } from '../shared/list-det
 import { PoolQueue } from './pool-queue'
 import { PoolResult, type Result } from './pool-result'
 import { PoolReader } from './pool-reader'
-import { PoolToolbar, type View } from './pool-toolbar'
+import { PoolQueueHeader, PoolToolbar, type View } from './pool-toolbar'
 import styles from './pool.module.scss'
 
 export interface PoolActions { create: () => void }
@@ -55,9 +56,12 @@ function useRows(data: Workspace, filters: VersionFilters, byDate: boolean) {
     const ordered = groups.flatMap(g => g.items)
     const order = new Map(ordered.map((r, i) => [r.id, i]))
     calendar.sort((a, b) => (order.get(a.parentId || a.id) ?? 0) - (order.get(b.parentId || b.id) ?? 0))
-    return { versions, children, summary, hasIssues: !!issues.size, attention: attention.size, calendar, groups, rows: ordered }
+    const versionNames = new Map(data.versions.map(v => [v.id, v.name]))
+    return { versions, versionNames, checks, children, summary, hasIssues: !!issues.size, attention: attention.size, calendar, groups, rows: ordered }
   }, [data, filters, byDate, actors, squads, checks, appLocale])
 }
+
+const CLOSED_STATES: Readonly<Record<string, true>> = { done: true, canceled: true }
 
 export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props) {
   const filters = useVersionLists(s => s.filters[0] ?? poolFilters)
@@ -73,7 +77,7 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
   const [composing, compose] = useState(false)
   const [detail, showDetail] = useState(false)
   const [message, setMessage] = useState<Result>()
-  const { groups, rows, children, versions, summary, calendar, attention, hasIssues } = useRows(data, filters, byDate)
+  const { groups, rows, children, versions, versionNames, checks, summary, calendar, attention, hasIssues } = useRows(data, filters, byDate)
   const current = rows.find(r => r.id === id) ?? rows[0]
   const view: View = filters.viewMode === 'board' || filters.viewMode === 'calendar' ? filters.viewMode : 'list'
   const batch = adjusting && !!batchFrom && view === 'list' && !composing
@@ -149,8 +153,35 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
   const reset = !current && (data.requirements.length > 0 || readOnly)
   const queue = view === 'list'
   const active = !composing && !batch ? current?.id : 0
+  const reading = queue && (composing || (detail && !!current && !batch))
+  const toolbarProps = {
+    data, filters, onFilter: filter, onView: switchTo, summary, attention, hasIssues,
+    reading, batch, composing, draft: !!draft && !draft.saved, selected: checked.size, canBatch: eligible, readOnly,
+    onCreate: () => composing ? closeDraft() : start(),
+    onBatch: () => {
+      if (batch) return endBatch()
+      setBatchFrom(batchFrom || view)
+      setAdjusting(true)
+      filter({ viewMode: 'list' })
+      showDetail(false)
+    },
+  }
+  const noticeBanner = message && <PoolResult key={message.revision + ':' + message.text} data={data} result={message}
+    outside={!!message.created && !rows.some(r => r.id === message.created)}
+    onClear={clear} onClose={() => setMessage(undefined)} onUndo={id => {
+      if (message.created) {
+        if (draft) setDraft({ ...draft, saved: undefined })
+        compose(true)
+        filter({ viewMode: 'list' })
+        showDetail(true)
+        setMessage(undefined)
+      } else {
+        select(id)
+        setMessage({ text: t('已撤销调整') })
+      }
+    }} />
 
-  return <section className={`${ui.workspace} ${styles.pool} rm-enter`} aria-label={t('需求池')}
+  return <section className={`${ui.workspace} ${styles.pool}`} aria-label={t('需求池')}
     onKeyDown={event => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing ||
         !event.currentTarget.contains(event.target as Node) || document.querySelector('[role=dialog],[role=listbox],[role=menu]')) return
@@ -159,60 +190,95 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
       else if (source) switchTo(source)
       else showDetail(false)
     }}>
-    <PoolToolbar data={data} filters={filters} onFilter={filter} onView={switchTo} summary={summary} attention={attention} hasIssues={hasIssues}
-      listToggle={queue && (current || composing || (batch && pending)) ? <ListPaneToggle pane={listPane} /> : undefined}
-      reading={queue && (composing || (detail && !!current && !batch))} batch={batch} composing={composing} draft={!!draft && !draft.saved} selected={checked.size} canBatch={eligible} readOnly={readOnly}
-      onCreate={() => composing ? closeDraft() : start()} onBatch={() => {
-        if (batch) return endBatch()
-        setBatchFrom(batchFrom || view)
-        setAdjusting(true)
-        filter({ viewMode: 'list' })
-        showDetail(false)
-      }} />
-    {message && <PoolResult key={message.revision + ':' + message.text} data={data} result={message}
-      outside={!!message.created && !rows.some(r => r.id === message.created)}
-      onClear={clear} onClose={() => setMessage(undefined)} onUndo={id => {
-        if (message.created) {
-          if (draft) setDraft({ ...draft, saved: undefined })
-          compose(true)
-          filter({ viewMode: 'list' })
-          showDetail(true)
-          setMessage(undefined)
-        } else {
-          select(id)
-          setMessage({ text: t('已撤销调整') })
-        }
-      }} />}
-    {batch && hidden > 0 && <div className={styles.notice}>{t('有')} {hidden} {t('条已选需求不在筛选范围内，仍会参与调整。')}
-      <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>{t('清空选择')}</Button></div>}
-    {queue && !current && !composing && !batch && <div className="pt-3.5">
-      <EmptyPanel icon={<Inbox />} title={reset ? t('没有符合条件的需求') : t('需求池还是空的')}
-        body={reset ? t('请调整筛选条件') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
-        action={reset ? <Button size="sm" variant="outline" onClick={clear}>{t('清除筛选')}</Button>
-          : !draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
-    </div>}
-    <div className={styles.layout} hidden={!queue || (!current && !composing && !batch)}>
-      <ListDetailSplit pane={listPane} mobileDetail={detail && (!!current || composing || batch)}
-        list={(current || batch || composing) && <PoolQueue selected={active || 0} groups={groups} versions={versions}
-          childrenById={children} empty={!data.requirements.length}
-          onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort} onSelectAll={ids => setChecked(new Set(ids))}
-          selection={batch ? { ids: checked, toggle: (id, value) => {
-            const next = new Set(checked)
-            if (value) next.add(id)
-            else next.delete(id)
-            setChecked(next)
-          } } : undefined} />}>
-        {draft && (!draft.saved || message?.created === draft.saved) && <PoolCompose key={draft.key} data={data} preset={draft.preset}
-          visible={composing} onStash={() => closeDraft()} onCancel={() => closeDraft(true)}
-          onCreated={created} onBrowserSettings={onBrowserSettings} />}
-        {batchFrom && <div className={styles.batch} hidden={!batch}>
-          <PoolPlanner data={data} ids={[...checked]} onCancel={() => endBatch()} onSaved={endBatch} />
+    <div className={styles.unifiedShell}>
+      <div className={styles.unifiedFrame}>
+        <PoolToolbar {...toolbarProps} showFilterBar={!queue || (!current && !composing && !batch)} />
+        {noticeBanner && <div className={styles.frameBanner}>{noticeBanner}</div>}
+        {queue && batch && hidden > 0 && <div className={styles.frameNotice}>{t('有')} {hidden} {t('条已选需求不在筛选范围内，仍会参与调整。')}
+          <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>{t('清空选择')}</Button></div>}
+        {queue && !current && !composing && !batch && <div className={styles.frameEmpty}>
+          <EmptyPanel icon={<Inbox />} title={reset ? t('没有符合条件的需求') : t('需求池还是空的')}
+            body={reset ? t('请调整筛选条件') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
+            action={reset ? <Button size="sm" variant="outline" onClick={clear}>{t('清除筛选')}</Button>
+              : !draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
         </div>}
-        {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
-          childrenItems={children.get(current.id) ?? []} source={source} onBack={() => switchTo(source || 'list')}
-          onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
-      </ListDetailSplit>
-      {!composing && (batch || current) && <div className={styles.mobile}>
+        <div className={styles.splitStage} hidden={!queue || (!current && !composing && !batch)}>
+          <ListDetailSplit pane={listPane} flush mobileDetail={detail && (!!current || composing || batch)}
+            list={(current || batch || composing) && <div className={styles.queueColumn}>
+              <PoolQueueHeader data={data} filters={filters} onFilter={filter} summary={summary} attention={attention} hasIssues={hasIssues}
+                reading={reading} byDate={byDate} onSort={sort} showSort={!batch && !!rows.length}
+                listToggle={(current || composing || (batch && pending)) ? <ListPaneToggle pane={listPane} className="size-7 rounded-full" /> : undefined} />
+              <div className={styles.queueBody}>
+                <PoolQueue selected={active || 0} groups={groups} versions={versions}
+                  childrenById={children} empty={!data.requirements.length} showSort={false}
+                  onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort} onSelectAll={ids => setChecked(new Set(ids))}
+                  selection={batch ? { ids: checked, toggle: (id, value) => {
+                    const next = new Set(checked)
+                    if (value) next.add(id)
+                    else next.delete(id)
+                    setChecked(next)
+                  } } : undefined} />
+              </div>
+            </div>}>
+            {draft && (!draft.saved || message?.created === draft.saved) && <PoolCompose key={draft.key} data={data} preset={draft.preset}
+              visible={composing} paneToggle={listPane.collapsed ? <ListPaneToggle pane={listPane} className="size-7 rounded-full" /> : undefined}
+              onStash={() => closeDraft()} onCancel={() => closeDraft(true)}
+              onCreated={created} onBrowserSettings={onBrowserSettings} />}
+            {batchFrom && <div className={styles.batch} hidden={!batch}>
+              <PoolPlanner data={data} ids={[...checked]} paneToggle={listPane.collapsed ? <ListPaneToggle pane={listPane} className="size-7 rounded-full" /> : undefined}
+                onCancel={() => endBatch()} onSaved={endBatch} />
+            </div>}
+            {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
+              childrenItems={children.get(current.id) ?? []} source={source}
+              paneToggle={listPane.collapsed ? <ListPaneToggle pane={listPane} className="size-7 rounded-full" /> : undefined}
+              onBack={() => switchTo(source || 'list')} onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
+          </ListDetailSplit>
+        </div>
+        {(view === 'board' || source === 'board') && <Activity mode={view === 'board' ? 'visible' : 'hidden'}>
+          <section className={styles.frameScene} aria-label={t('状态看板')}>
+            <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-muted">
+              <strong className="text-sm font-semibold text-foreground">{filters.state === 'open' ? t('未完成') : t('主需求')} {rows.length}</strong>
+              <span className="border-s border-separator ps-3 tabular-nums">{t('待排期')} {rows.filter(r => !r.versionId).length}</span>
+              <span className="tabular-nums">{t('已入版')} {rows.filter(r => !!r.versionId).length}</span>
+              {['open', 'all'].includes(filters.state) && (
+                <div className="ms-auto">
+                  <Checkbox isSelected={filters.state === 'all'} onChange={v => filter({ state: v ? 'all' : 'open' })}>
+                    <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                      <span className="text-xs text-muted">{t('显示已完成和已取消')}</span></Checkbox.Content>
+                  </Checkbox>
+                </div>
+              )}
+            </div>
+            <RequirementBoard
+              versionId={filters.targetVersionId > 0 ? filters.targetVersionId : 0}
+              requirements={rows}
+              subIssuesByParent={children}
+              checks={checks}
+              showAllColumns
+              hideStates={filters.state === 'open' ? CLOSED_STATES : undefined}
+              readOnly={readOnly}
+              versionNamesById={versionNames}
+              onQuickCreate={readOnly || (draft && !draft.saved) ? undefined : start}
+              onOpen={review}
+            />
+          </section>
+        </Activity>}
+        {(view === 'calendar' || source === 'calendar') && <Activity mode={view === 'calendar' ? 'visible' : 'hidden'}>
+          <div className={styles.frameScene}>
+            <RequirementCalendar
+              version={versions.get(filters.targetVersionId)}
+              versions={data.versions}
+              requirements={calendar}
+              checks={checks}
+              readOnly={readOnly}
+              initialMode="month"
+              onCreate={readOnly || (draft && !draft.saved) ? undefined : () => start()}
+              onOpen={review}
+            />
+          </div>
+        </Activity>}
+      </div>
+      {queue && !composing && (batch || current) && <div className={styles.mobile}>
         <Button variant="secondary" size="xs" disabled={!detail && batch && !pending}
           onClick={() => showDetail(!detail)}>
           {detail ? <><ArrowLeft aria-hidden />{t('返回队列')}</> :
@@ -220,13 +286,5 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
         </Button>
       </div>}
     </div>
-    {(view === 'board' || source === 'board') && <Activity mode={view === 'board' ? 'visible' : 'hidden'}>
-      <PoolBoard rows={rows} versions={versions} selected={current?.id} byDate={byDate} onSort={sort}
-      state={filters.state} onState={state => filter({ state })} onRead={review} onCreate={readOnly || (draft && !draft.saved) ? undefined : start} />
-    </Activity>}
-    {(view === 'calendar' || source === 'calendar') && <Activity mode={view === 'calendar' ? 'visible' : 'hidden'}>
-      <PoolCalendar rows={calendar} versions={versions} target={filters.targetVersionId}
-      selected={id || current?.id} onSelect={r => select(r.id)} onRead={review} />
-    </Activity>}
   </section>
 }
