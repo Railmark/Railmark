@@ -12,6 +12,7 @@ import { Automation } from '@/lib/mygo-automation'
 import { handoffSnapshot } from '@/lib/planning/handoff'
 import { resolvePlan } from '@/lib/orchestration/plan'
 import { advance, requestFor, start, type Expert } from '@/lib/orchestration/run'
+import { toWireDraftRequest, type DraftRequest } from '@/lib/orchestration/draft'
 import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { draftBatch, runBatch, parallelDrafts, staged, waveSize } from '@/lib/orchestration/batch'
@@ -152,8 +153,10 @@ function Workflow({ requirement, readOnly, storage, business, req, line }: Props
         const draft = staged(next)
         await commit({ run: next, pending: draft ? { ...emptyPending, text: draft.text } : undefined })
       }
-      if (parallel) await parallelDrafts(run, check, Automation.workflowDraft, persist)
-      else await runBatch(run, check, Automation.workflowDraft, persist, () => stop.current)
+      const invoke = (_p: string, _m: string, _prompt: string, req?: DraftRequest) =>
+        Automation.workflowDraft(toWireDraftRequest(req!, spaceKey, activeTeam?.source === 'cloud'))
+      if (parallel) await parallelDrafts(run, check, invoke, persist)
+      else await runBatch(run, check, invoke, persist, () => stop.current)
     })
   }
 
@@ -177,9 +180,8 @@ function Workflow({ requirement, readOnly, storage, business, req, line }: Props
     const token = generation()
     return perform(step!.label + ' · 起草', async commit => {
       const request = requestFor(run, env(), expert)
-      const { provider, model, prompt } = request
       let output
-      try { output = await Automation.workflowDraft(provider, model, prompt) }
+      try { output = await Automation.workflowDraft(toWireDraftRequest(request, spaceKey, activeTeam?.source === 'cloud')) }
       catch (e) {
         ensureCurrent(token)
         await commit({ run: advance(run, env(), { kind: 'error', text: readableError(e), expert }) })
@@ -246,7 +248,7 @@ function Workflow({ requirement, readOnly, storage, business, req, line }: Props
     </section>}
     <WorkflowHistory run={run} previous={record.previous} />
     <WorkflowDetails title={run ? t('下次启动配置') : t('启动配置')} meta={run && plan && workflowPlanLabel(plan)}
-      className={styles.sectionDisclosure} defaultOpen={!run}>
+      className={styles.sectionDisclosure} defaultOpen={false}>
       <fieldset disabled={locked} className={styles.taskFields}>
         <div className={styles.repoLine}>
           <p className={styles.muted}>{t('风险建议 · L{0} · {1} · {2}', risk.level, joinLabels(risk.reasons.map(reason => t(reason))),

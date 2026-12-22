@@ -59,7 +59,10 @@
 }
 
 .canvasIsland[data-dashboard=true] {
-  .canvasHeader { border-block-end-color: transparent; }
+  .canvasHeader {
+    min-block-size: max(2.75rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+    border-block-end-color: var(--separator);
+  }
   .areaTitle:first-child { padding-inline-start: 0; }
 }
 
@@ -88,18 +91,19 @@
 .areaTitle {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   min-inline-size: 0;
   min-block-size: 24px;
   padding-block: 2px;
   padding-inline: 2px;
   font-weight: 600;
   line-height: 1.5;
-  overflow-wrap: anywhere;
   color: var(--foreground);
 }
 
 .canvasBreadcrumbs {
-  flex: 1 1 0%;
+  flex: 0 1 auto;
   min-inline-size: 0;
   flex-wrap: wrap;
   row-gap: 0;
@@ -153,7 +157,7 @@
   flex: none;
   align-items: center;
   gap: 0.5rem;
-  animation: canvasExpandIn 160ms var(--ease-workspace) 60ms both;
+  animation: canvasExpandIn var(--dur-micro) var(--ease-workspace) 60ms both;
 }
 
 @keyframes canvasExpandIn {
@@ -240,6 +244,12 @@
 }
 
 .searchTrigger {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 9999px !important;
+  padding-inline: 10px 6px !important;
+  gap: 6px !important;
+  justify-content: flex-start !important;
   border-color: transparent;
   background: transparent;
   color: var(--muted);
@@ -249,8 +259,13 @@
     color var(--dur-micro) var(--ease-workspace);
 
   @media (min-width: 40rem) {
+    min-inline-size: 112px;
     border-color: var(--border-subtle);
     background: var(--surface-lane);
+  }
+
+  @media (min-width: 80rem) {
+    min-inline-size: 132px;
   }
 
   &:hover:not(:disabled) {
@@ -262,6 +277,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .canvasExpandEnter {
-    animation: canvasExpandFade 140ms ease-out both;
+    animation: canvasExpandFade var(--dur-reduced) ease-out both;
   }
 }

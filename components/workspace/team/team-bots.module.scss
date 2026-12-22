@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 @keyframes bot-card-in {
   from {
@@ -94,14 +94,15 @@
 }
 
 .promptSurface {
-  background: var(--surface-secondary);
+  flex: 1 1 auto;
+  background: color-mix(in oklab, var(--surface-secondary) 74%, transparent);
   border: 0;
   border-radius: var(--rm-radius-lg);
   padding: 0.5625rem 0.75rem;
 }
 
 .contextSwap {
-  animation: bot-context-swap 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bot-context-swap var(--dur-micro) var(--ease-workspace) both;
 }
 
 .guardChip {
@@ -109,7 +110,7 @@
     border-color var(--dur-micro) var(--ease-workspace),
     background-color var(--dur-micro) var(--ease-workspace),
     color var(--dur-micro) var(--ease-workspace),
-    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform var(--dur-press) var(--ease-workspace);
 
   &:active {
     transform: scale(0.97);
@@ -117,7 +118,7 @@
 }
 
 .guardCheckIcon {
-  animation: bot-check-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bot-check-pop var(--dur-micro) var(--ease-workspace) both;
 }
 
 .assistStrip {
@@ -159,11 +160,6 @@
     background: color-mix(in oklab, var(--accent) 7%, var(--surface));
   }
 
-  :global([data-slot='checkbox-control']),
-  :global([data-slot='checkbox-control'])::before {
-    border-radius: 0.25rem !important;
-  }
-
   &:not([data-selected='true']) :global([data-slot='checkbox-control']) {
     border-width: 1.5px;
     border-color: color-mix(in oklab, var(--muted) 72%, var(--border));
@@ -189,28 +185,22 @@
 }
 
 .cardDangerAction {
+  color: var(--muted);
   transition:
-    opacity var(--dur-micro) var(--ease-workspace),
+    background-color var(--dur-micro) var(--ease-workspace),
     color var(--dur-micro) var(--ease-workspace);
-}
 
-@media (hover: hover) {
-  .cardDangerAction {
-    opacity: 0.85;
-  }
-
-  .botCard:hover .cardDangerAction,
-  .botCard:focus-within .cardDangerAction,
-  .cardDangerAction[data-busy='true'] {
-    opacity: 1;
+  &:is(:hover, :focus-visible, [data-busy='true']) {
+    color: var(--danger-soft-foreground);
+    background-color: var(--danger-soft);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .botCard {
-    animation: bot-fade-in 140ms ease-out both;
+    animation: bot-fade-in var(--dur-reduced) ease-out both;
     transform: none;
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 
   .avatarInner,
@@ -218,12 +208,12 @@
   .cardDangerAction,
   .guardChip,
   .skillRow {
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 
   .contextSwap,
   .guardCheckIcon {
-    animation: bot-fade-in 140ms ease-out both;
+    animation: bot-fade-in var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
@@ -236,7 +226,7 @@
   .workflowArrow {
     transform: none;
     transition-property: opacity;
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 
   .workflowTrigger:hover .workflowArrow,

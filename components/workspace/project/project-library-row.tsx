@@ -17,7 +17,7 @@ export function ProjectRow({ project, count, current }: { project: Project, coun
           {directories.length ? t('{0} 个目录', directories.length) : t('未绑定目录')} · {count ? t('{0} 个进行中版本', count) : t('暂无进行中版本')}
         </span>
       </span>
-      {!configured && <Terminal size={14} aria-label={t('未配置校验命令')} className="text-warning-soft-foreground" />}
+      {!configured && <Terminal size={12} aria-label={t('未配置校验命令')} className="shrink-0 text-muted/45" />}
       {configured && <ChevronRight aria-hidden size={13} className={styles.indicator} />}
     </ListBox.Item>
   )

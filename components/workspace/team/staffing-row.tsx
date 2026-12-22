@@ -1,16 +1,31 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { CollapsePanel } from '@/components/ui/view-transition'
+import { actorInitials } from './squad-actor-picker'
 import { describeAssignment, memberLabel, pendingAssignment, scheduledDates, type StaffRow } from './staffing-data'
+import styles from './staffing.module.scss'
 
-export function StaffingRow({ row, editable, data, onEdit, personal }: {
-  personal?: boolean, row: StaffRow, editable: boolean, data: Workspace, onEdit: (entry: Assignment) => void
+function shortPeriod(start: string, end: string) {
+  if (!start && !end) return t('待排时间')
+  const fmt = (iso: string) => iso.length >= 10 ? iso.slice(5).replace('-', '/') : iso
+  return `${fmt(start)} → ${fmt(end)}`
+}
+
+export function StaffingRow({ row, editable, data, onEdit, personal, versionScoped = false, showDisambiguator = false }: {
+  personal?: boolean
+  versionScoped?: boolean
+  showDisambiguator?: boolean
+  row: StaffRow
+  editable: boolean
+  data: Workspace
+  onEdit: (entry: Assignment) => void
 }) {
   const { actorId, member, versionId, version, work, assignments, issues } = row
   const [expanded, setExpanded] = useState(false)
@@ -20,36 +35,82 @@ export function StaffingRow({ row, editable, data, onEdit, personal }: {
   const children = work.filter(w => w.parentId).length
   const show = work.length && (expanded || !actorId)
   const versionLabel = version?.name ?? (versionId ? t('版本待核对') : t('待排期'))
-  const label = member ? memberLabel(member) : actorId ? t('待核对 · #{0}', actorId) : t('未指派')
+  const fullLabel = member ? memberLabel(member) : actorId ? t('待核对 · #{0}', actorId) : t('未指派')
+  const displayName = member ? member.displayName : actorId ? t('待核对 · #{0}', actorId) : t('未指派')
+  const hasOverload = issues.length > 0
+
   return (
-    <section className="space-y-2 px-3 py-3 text-xs">
-      <div className="grid min-w-0 items-start gap-2 @min-[45rem]:grid-cols-[minmax(10rem,1fr)_minmax(16rem,2fr)_auto]">
-        <div className="min-w-0 space-y-1">
-          <h3 className="text-sm font-medium wrap-anywhere">{personal ? versionLabel : label}</h3>
-          <p className="wrap-anywhere text-muted">
-            {!personal && versionLabel}
-            {version?.state === 'released' && (personal ? t('已发布') : t(' · 已发布'))}
-          </p>
-        </div>
-        <div className="min-w-0 space-y-1">
-          {assignments.map(a => (
-            <div key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="wrap-anywhere">{a.role || t('职责待定')}</span>
-              <span className="tabular-nums text-muted">{describeAssignment(a)}</span>
-              {canEdit && <Button type="button" variant="outline" size="xs" aria-label={t('编辑 {0} {1} {2}', label, version.name, describeAssignment(a))}
-                onClick={() => onEdit(a)}>{t('编辑')}</Button>}
+    <section className={styles.row}>
+      <div className={styles.rowGrid}>
+        <div className={styles.memberCell}>
+          {!personal && (
+            <span className={styles.avatar} data-bound={!!member?.userId} aria-hidden="true">
+              {member ? actorInitials(member.displayName) : '—'}
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h3 className="truncate text-[13px] font-medium text-foreground">
+                {personal ? versionLabel : displayName}
+              </h3>
+              {!personal && showDisambiguator && member && (
+                <span className="shrink-0 font-mono text-[10.5px] text-muted">#{member.id}</span>
+              )}
+              {!personal && member && !member.enabled && <span className={styles.tag}>{t('已停用')}</span>}
+              {!personal && member && member.enabled && !member.userId && <span className={styles.tag}>{t('占位')}</span>}
             </div>
-          ))}
-          {!assignments.length && <p className="text-muted">{!actorId ? t('待分工') : versionId ? t('已指派未入版') : t('未定版本')}</p>}
+            {(!versionScoped || version?.state === 'released') && (
+              <p className="truncate text-[11px] text-muted">
+                {!personal && !versionScoped && versionLabel}
+                {version?.state === 'released' && (personal || versionScoped ? t('已发布') : t(' · 已发布'))}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.roleCell}>
+          {assignments.length ? assignments.map(a => (
+            <span key={a.id} className="truncate">{a.role || t('职责待定')}</span>
+          )) : <span className="text-muted">—</span>}
+        </div>
+
+        <div className={styles.scheduleCell}>
+          {assignments.map(a => {
+            const load = hasOverload || a.percent > 100 ? 'over' : a.percent >= 100 ? 'full' : 'normal'
+            const width = `${Math.min(100, Math.max(a.percent, 0))}%`
+            return (
+              <button
+                key={a.id}
+                type="button"
+                disabled={!canEdit}
+                className={styles.segmentBtn}
+                title={canEdit ? `${describeAssignment(a)} · ${t('编辑')}` : describeAssignment(a)}
+                aria-label={canEdit ? t('编辑 {0} {1} {2}', fullLabel, version?.name ?? '', describeAssignment(a)) : describeAssignment(a)}
+                onClick={() => canEdit && onEdit(a)}
+              >
+                <span className="font-mono text-[11.5px] tabular-nums">{a.percent ? shortPeriod(a.startDate, a.endDate) : t('待排时间')}</span>
+                {a.percent > 0 && (
+                  <>
+                    <span className={styles.loadTrack} aria-hidden="true">
+                      <span className={styles.loadFill} data-load={load} style={{ width }} />
+                    </span>
+                    <span className={styles.loadPct} data-load={load}>{a.percent}%</span>
+                  </>
+                )}
+                {canEdit && <Pencil aria-hidden="true" className={`${styles.editIcon} size-3`} />}
+              </button>
+            )
+          })}
+          {!assignments.length && <span className="text-muted">{!actorId ? t('待分工') : versionId ? t('已指派未入版') : t('未定版本')}</span>}
           {issues.map(issue => (
             <div key={issue.startDate}>
-              <Button type="button" variant="ghost" size="xs" className="-ms-2 h-auto min-h-7 max-w-full flex-wrap text-danger"
+              <Button type="button" variant="ghost" size="xs" className="-ms-2 h-auto min-h-6 max-w-full flex-wrap text-danger"
                 aria-expanded={issueDate === issue.startDate} onClick={() => setIssueDate(d => d === issue.startDate ? '' : issue.startDate)}>
                 {issueDate === issue.startDate ? <ChevronDown /> : <ChevronRight />}
                 <span>{issue.startDate} {t('至')} {issue.endDate}</span> <span>{t('超配 ·')} {issue.percent}%</span>
               </Button>
               {issueDate === issue.startDate && (
-                <div className="flex flex-wrap gap-1">
+                <div className="mt-1 flex flex-wrap gap-1">
                   {issue.ids.map(id => {
                     const source = data.planning?.assignments.find(a => a.id === id)
                     if (!source) return null
@@ -62,35 +123,42 @@ export function StaffingRow({ row, editable, data, onEdit, personal }: {
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1 @min-[45rem]:justify-end">
+
+        <div className={styles.workCell}>
           {work.length ? (
-            <Button type="button" variant="ghost" size="xs" disabled={!actorId} aria-expanded={!!show}
-              onClick={() => setExpanded(!expanded)}>
-              {work.length - children} {t('主项 ·')} {children} {t('子项')}
-              {!!actorId && (show ? <ChevronDown /> : <ChevronRight />)}
+            <Button type="button" variant="secondary" size="xs" className="h-6 rounded-full px-2.5 text-[11px]"
+              disabled={!actorId} aria-expanded={!!show} onClick={() => setExpanded(!expanded)}>
+              <span>{work.length - children} {t('主项 ·')} {children} {t('子项')}</span>
+              {!!actorId && (show ? <ChevronDown aria-hidden="true" className="size-3" /> : <ChevronRight aria-hidden="true" className="size-3" />)}
             </Button>
-          ) : <span className="text-muted">{t('暂无待办')}</span>}
+          ) : <span className="text-muted">—</span>}
+        </div>
+
+        <div className={styles.actionCell}>
           {canEdit && (
-            <Button type="button" size="xs" variant="secondary"
+            <Button type="button" size="icon-xs" variant="ghost"
+              aria-label={assignments.length ? t('加一段') : t('补排')}
+              title={assignments.length ? t('加一段') : t('补排')}
               onClick={() => onEdit({ ...pendingAssignment(versionId, actorId), ...scheduledDates(version) })}>
-              <Plus />{assignments.length ? t('加一段') : t('补排')}
+              <Plus aria-hidden="true" className="size-3.5" />
             </Button>
           )}
         </div>
       </div>
-      {!!show && (
-        <div className="grid min-w-0 gap-1">
+
+      <CollapsePanel open={!!show}>
+        <div className={styles.workTray}>
           {work.map(item => (
             <Button key={item.id} type="button" variant="ghost" size="xs" className="min-w-0 max-w-full justify-start"
               onClick={() => openRequirement(item.id, item.versionId)}>
               <span className="shrink-0 font-mono text-muted">{item.key}</span>
               <span className="truncate">{item.parentId > 0 && t('子项 · ')}{item.title}</span>
               {!item.assigneeActorId && item.assignee && <span className="truncate text-muted">{item.assignee} {t('· 待核对')}</span>}
-              <span className="shrink-0 text-muted">{item.plannedDate || t('未定日期')}</span>
+              <span className="ms-auto shrink-0 font-mono text-muted">{item.plannedDate || t('未定日期')}</span>
             </Button>
           ))}
         </div>
-      )}
+      </CollapsePanel>
     </section>
   )
 }

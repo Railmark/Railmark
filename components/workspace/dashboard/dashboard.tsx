@@ -8,6 +8,7 @@ import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import type { TeamView } from '@/lib/types'
 import { Button } from '@/components/ui/button'
+import { TabStage } from '@/components/ui/view-transition'
 import { DashboardToolbar } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
 import { boardData, needsAttention, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
@@ -184,23 +185,25 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
       <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>
       {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>{t('进入业务看板')}</Button>}
     </div> : <>
-      <div ref={board} key={view} className={styles.board}>
-        {view === 'schedule' && <DashboardSchedule rows={rows} today={today} month={month} selected={state.selected}
-          expanded={showRisks} toggle={showRiskArea ? toggleRisk : undefined}
-          focusRequest={focusRequest} changeMonth={month => update({ month })}
-          onSelect={id => update({ selected: id, selectedDirection: '' })} preview={preview} />}
-        {view === 'list' && <div className={stream.layout}>
-          <DashboardVersions rows={rows} today={today} selected={selected} byDate={byDate} expanded={expanded}
-            ongoing={state.ongoing} onOngoing={() => update({ ongoing: !state.ongoing })}
-            archived={state.archived} showAll={status === 'all'} onArchive={() => update({ archived: !state.archived })}
-            onSort={() => update({ byDate: !byDate })} onVersion={onVersion} preview={preview}
-            onToggle={id => update({ selected: id, selectedDirection: '', expanded: selected !== id || !expanded })} />
-          <DashboardContextRail groups={groups} projects={data.projects} rows={rows} choose={choose}
-            onProject={onProject} onProjects={onProjects} onPickProject={onPickProject} onTeamSection={onTeamSection} />
-        </div>}
-        {view === 'business' && <DashboardGroupedStream names={names} groups={groups} rows={rows}
-          showList={() => changeView('list')} selected={state.selected} selectedDirection={state.selectedDirection}
-          preview={preview} choose={choose} onDirection={onDirection} />}
+      <div ref={board} className={styles.board}>
+        <TabStage tabKey={view}>
+          {view === 'schedule' && <DashboardSchedule rows={rows} today={today} month={month} selected={state.selected}
+            expanded={showRisks} toggle={showRiskArea ? toggleRisk : undefined}
+            focusRequest={focusRequest} changeMonth={month => update({ month })}
+            onSelect={id => update({ selected: id, selectedDirection: '' })} preview={preview} />}
+          {view === 'list' && <div className={stream.layout}>
+            <DashboardVersions rows={rows} today={today} selected={selected} byDate={byDate} expanded={expanded}
+              ongoing={state.ongoing} onOngoing={() => update({ ongoing: !state.ongoing })}
+              archived={state.archived} showAll={status === 'all'} onArchive={() => update({ archived: !state.archived })}
+              onSort={() => update({ byDate: !byDate })} onVersion={onVersion} preview={preview}
+              onToggle={id => update({ selected: id, selectedDirection: '', expanded: selected !== id || !expanded })} />
+            <DashboardContextRail groups={groups} projects={data.projects} rows={rows} choose={choose}
+              onProject={onProject} onProjects={onProjects} onPickProject={onPickProject} onTeamSection={onTeamSection} />
+          </div>}
+          {view === 'business' && <DashboardGroupedStream names={names} groups={groups} rows={rows}
+            showList={() => changeView('list')} selected={state.selected} selectedDirection={state.selectedDirection}
+            preview={preview} choose={choose} onDirection={onDirection} />}
+        </TabStage>
       </div>
     </>}
     {target && <DashboardPreview target={target} row={row} change={setTarget} locate={locate} onVersion={onVersion} onRequirement={onRequirement} />}

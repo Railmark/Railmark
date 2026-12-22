@@ -58,5 +58,5 @@ export function RequirementStatusPicker({ requirement, className, compact = fals
   return <InlineStatus label={t('修改「{0}」的需求状态', requirement.title)} state={requirement.state}
     states={REQUIREMENT_STATES} compact={compact}
     hint={t('需求状态单独维护，不会同时修改各项目的交付状态。')}
-    className={className} onSave={state => update(requirement.id, state)} />
+    className={className} onSave={state => update(requirement.id, state, requirement.revision)} />
 }

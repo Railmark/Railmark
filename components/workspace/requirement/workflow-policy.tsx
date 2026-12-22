@@ -97,6 +97,6 @@ export function PolicyEditor({ ctx, value, inherited, onChange }: {
         <p className={styles.inputNote}>{t('输入 · {0}', joinLabels(s.inputs?.map(id => labels.get(id) ?? id) ?? []) || t('需求原文'))}</p>
       </div>)}
     </WorkflowDetails>
-    <div><Button type="button" size="xs" variant="ghost" onClick={() => onChange({})}>{t('重置此层配置')}</Button></div>
+    <div><Button type="button" size="xs" variant="outline" onClick={() => onChange({})}>{t('重置此层配置')}</Button></div>
   </div>
 }

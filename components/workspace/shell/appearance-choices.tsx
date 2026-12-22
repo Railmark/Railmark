@@ -81,7 +81,10 @@ export function AppearanceChoices({ onError }: { onError: (message: string) => v
           <input className="sr-only" type="radio" name={group + 'layout'} value={item.id} checked={layout === item.id}
             aria-label={item.label} onChange={() => save(LAYOUT_KEY, item.id)} />
           <LayoutPreview id={item.id} />
-          <span className={styles.title}>{item.label}{layout === item.id && <Check aria-hidden size={14} />}</span>
+          <span className={styles.title}>
+            {item.label}
+            {layout === item.id && <span className={styles.checkBadge} aria-hidden><Check size={10} /></span>}
+          </span>
           <span className={styles.hint}>{item.description}</span>
         </label>
       ))}
@@ -98,7 +101,7 @@ export function AppearanceChoices({ onError }: { onError: (message: string) => v
               : item.swatches.length ? item.swatches.map(color => <i key={color} style={{ backgroundColor: color }} />) : <Palette size={16} />}
           </span>
           {item.label}
-          {accent === item.id && <Check size={12} aria-hidden className={styles.tick} />}
+          {accent === item.id && <span className={styles.tick} aria-hidden><Check size={9} /></span>}
         </label>
       ))}
       {accent === 'custom' && <CustomColor color={custom} onChange={hex => save(CUSTOM_ACCENT_KEY, hex)} />}

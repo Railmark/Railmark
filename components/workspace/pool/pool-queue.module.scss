@@ -96,8 +96,8 @@
 .ticket {
   display: grid;
   min-width: 0;
-  gap: 4px;
-  padding-block: 8px;
+  gap: 3px;
+  padding-block: 6px;
   strong { font-size: var(--board-title); font-weight: 550; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
   > span { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--muted); font-size: var(--board-small); }
   > span > span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }

@@ -14,6 +14,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { detectAutomation } from '@/components/automation/automation-settings-state'
 import type { ProjectEditorInput } from '@/components/editors/project-editor'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { WorkspaceMotionProvider } from '@/components/ui/view-transition'
 import { SidebarInset } from '@/components/ui/sidebar'
 import { SidebarProvider } from '@/components/ui/sidebar-provider'
 import { useProjectSession } from '../project/use-project-session'
@@ -31,6 +32,7 @@ import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
 import { WorkspaceSettingsPage } from './workspace-settings-page'
 import { Messages } from '../discussion/messages'
+import { WorkspaceHeaderProvider } from './workspace-header-layout'
 import { WorkspaceToolbar } from './workspace-toolbar'
 
 import { generation, scopeKey } from '@/lib/cloud/scope'
@@ -188,7 +190,9 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           onTeamSection={section => showWorkspace(() => showTeam(section))}
         />
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
-          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || inPool || projectArea) && !settingsOpen}>
+          <WorkspaceMotionProvider>
+          <WorkspaceHeaderProvider>
+          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || projectArea || teamOrganization) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={settingsOpen ? t('工作区设置') : breadcrumb}
@@ -215,7 +219,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
                 className: 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': view === 'dashboard' || inPool || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                style: { '--scroll-shadow-size': view === 'dashboard' || view === 'version' || inPool || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
@@ -240,6 +244,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
               </ScrollArea>
             </WorkspacePanels>
           </div>
+          </WorkspaceHeaderProvider>
+          </WorkspaceMotionProvider>
         </SidebarInset>
       </div>
       <WorkspaceModals

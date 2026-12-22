@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .section {
   min-width: 0;
   scroll-margin: 2rem;
@@ -20,7 +22,7 @@
     outline: none;
   }
   &:focus-visible {
-    outline: 2px solid var(--focus);
+    @include mixins.focus-ring(true);
   }
 }
 .avatar {
@@ -43,8 +45,7 @@
   margin-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
   transition: border-color var(--dur-micro) var(--ease-workspace);
   &:focus-within {
-    border-color: var(--focus);
-    box-shadow: 0 0 0 2px var(--accent-soft);
+    @include mixins.field-focus;
   }
   textarea {
     width: 100%;

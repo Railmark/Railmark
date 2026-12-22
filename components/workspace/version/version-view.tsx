@@ -1,12 +1,10 @@
 'use client'
 
 import { appLocale, t } from '@/lib/i18n'
-import { Chip } from '@heroui/react/chip'
-import { ArrowLeft, ArrowRight, CalendarDays, FilePlus2, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FilePlus2, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BatchPlanning } from './batch-planning'
 import { directions, filterRequirements } from './requirement-filters'
-import { VERSION_HEALTHS } from '@/lib/constants'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useDeliveryGit } from '@/lib/delivery-git'
 import type { Project, Requirement, Version } from '@/lib/mygo'
@@ -16,20 +14,21 @@ import { buildSubIssueMap, deliveryIssues, topLevelRequirements, versionDates } 
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { TabStage } from '@/components/ui/view-transition'
 import { ScopePanel } from '../direction/scope-panel'
 import { StaffingPanel } from '../team/staffing-panel'
 import { RequirementBoard } from '../requirement/requirement-board'
 import { RequirementCalendar } from '../requirement/requirement-calendar'
-import { RequirementList } from '../requirement/requirement-list'
+import { groupRequirements, RequirementList } from '../requirement/requirement-list'
 import { EmptyPanel } from '../shared/empty-panel'
-import { VersionStatus } from '../shared/status'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { useVersionGitOverview } from './use-version-git-overview'
 import { VersionControlBar } from './version-filters'
-import { VersionHealthPicker } from './version-health-picker'
-import { emptyVersionFilters, useVersionLists } from './version-list-state'
-import styles from './version.module.scss'
+import { emptyCollapsedGroups, emptyVersionFilters, useVersionLists } from './version-list-state'
+import { VersionHeaderFallback, VersionSummaryStrip, VersionViewTabs } from './version-summary'
 
 interface VersionProps {
+  active?: boolean
   version?: Version
   requirements: Requirement[]
   projects: Project[]
@@ -44,14 +43,17 @@ interface VersionProps {
 }
 
 export function VersionView(props: VersionProps) {
-  const { version, requirements, projects, newRequirementId, onEdit, onCreate, onOpen, onDirection, onProject, onGit } = props
+  const { active = true, version, requirements, projects, newRequirementId, onEdit, onCreate, onOpen, onDirection, onProject, onGit } = props
   const viewId = version?.id ?? 0
+  const hasHeader = useHasWorkspaceHeader()
   const data = useWorkspace(s => s.data)
   const versions = version ? [version] : []
   const [gapVersionId, setGapVersionId] = useState<number>()
   const [selected, setSelected] = useState<Set<number>>()
   const filters = useVersionLists(state => state.filters[viewId] ?? emptyVersionFilters)
   const setFilters = useVersionLists(state => state.setFilters)
+  const collapsedGroups = useVersionLists(state => state.collapsedGroups[viewId] ?? emptyCollapsedGroups)
+  const setAllGroupsCollapsed = useVersionLists(state => state.setAllGroupsCollapsed)
   const { query, direction, squadId, showIssues, viewMode, groupBy } = filters
   const actors = useTeamStore(state => state.actors)
   const squads = useTeamStore(state => state.squads)
@@ -100,80 +102,98 @@ export function VersionView(props: VersionProps) {
   const planning = viewMode === 'staffing' || viewMode === 'scope'
   const gap = data?.versions.find(v => v.id === gapVersionId && v.state === 'open')
   const batching = data && viewMode === 'list' && !readOnly
+  const gitIssueCount = facts?.gitIssues ?? problemProjects.size
+  const listGroupKeys = useMemo(
+    () => (viewMode === 'list' ? groupRequirements(filtered, groupBy, squads).map(g => g.key) : []),
+    [viewMode, filtered, groupBy, squads],
+  )
+  const allGroupsCollapsed = listGroupKeys.length > 0 && listGroupKeys.every(key => !!collapsedGroups[key])
+  const handleFilter = (patch: Partial<typeof filters>) => {
+    if (patch.targetVersionId !== undefined || patch.viewMode !== undefined) setSelected(undefined)
+    setFilters(viewId, { ...filters, ...patch })
+  }
+
+  const tabsNode = <VersionViewTabs value={viewMode} hasHeader={hasHeader} onChange={next => handleFilter({ viewMode: next })} />
+
+  const secondaryVariant = hasHeader ? 'ghost' : 'outline'
+  const actionsNode = (
+    <>
+      {props.onBackToMatrix ? (
+        <Button type="button" variant={secondaryVariant} size="xs" onClick={props.onBackToMatrix}>
+          <ArrowLeft aria-hidden />{t('返回版本矩阵')}
+        </Button>
+      ) : versionProjects.size > 0 && (
+        <Button type="button" variant={secondaryVariant} size="xs" onClick={openProjects}>
+          {t('查看关联')} {versionProjects.size} {t('项目')}
+          <ArrowRight aria-hidden="true" className="size-3" />
+        </Button>
+      )}
+      {batching && !selected && filtered.length > 0 && (
+        <Button type="button" variant={secondaryVariant} size="xs" onClick={() => setSelected(new Set())}>{t('批量调整')}</Button>
+      )}
+      {onEdit && canManage && (
+        <Button type="button" variant={secondaryVariant} size="icon-xs" aria-label={t('编辑版本')} title={t('编辑版本')} onClick={onEdit}>
+          <Pencil className="size-3.5" />
+        </Button>
+      )}
+      {!readOnly && !planning && !selected && topRequirements.length > 0 && (
+        <Button type="button" size="xs" variant="default" onClick={() => create()} title={t('新建需求 (C)')}>
+          <Plus className="size-3.5" />{t('新建需求')}
+        </Button>
+      )}
+    </>
+  )
 
   return (
     <section className="rm-enter min-w-0">
-      <header className="space-y-1 border-b border-separator pb-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <h1 tabIndex={-1} className="min-w-0 text-[length:var(--text-heading-page)] font-semibold break-words tracking-tight outline-none">
-              {version?.name ?? t('需求池')}
-            </h1>
-            {version && <VersionStatus state={version.state} />}
-            {version && (canManage && !readOnly
-              ? <VersionHealthPicker version={version} />
-              : <span className="text-xs text-muted">{VERSION_HEALTHS.find(h => h.id === version.health)?.label}</span>)}
-            {!!facts?.dirtyProjects && <span className="text-xs text-warning-soft-foreground">{t('{0} 个项目有未提交改动', facts.dirtyProjects)}</span>}
-            {!!facts?.unmerged && <span className="text-xs text-muted">{t('{0} 个项目未合入', facts.unmerged)}</span>}
-            {!!facts?.failures.length && <span className="text-xs text-danger">{t('{0} 项检查失败', facts.failures.length)}</span>}
-            {(facts?.gitIssues??problemProjects.size) > 0 && (
-              <Chip size="sm" variant="soft" color="danger">
-                <Chip.Label className="text-[11px] tabular-nums">{t('{0} 个项目有 Git 异常', facts?.gitIssues??problemProjects.size)}</Chip.Label>
-              </Chip>
-            )}
-          </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {props.onBackToMatrix ? (
-              <Button type="button" variant="outline" size="xs" onClick={props.onBackToMatrix}>
-                <ArrowLeft aria-hidden />{t('返回版本矩阵')}
-              </Button>
-            ) : versionProjects.size > 0 && (
-              <Button type="button" variant="outline" size="xs" onClick={openProjects}>
-                {t('查看关联')} {versionProjects.size} {t('项目')}
-                <ArrowRight aria-hidden="true" className="size-3" />
-              </Button>
-            )}
-            {batching && !selected && filtered.length > 0 && (
-              <Button type="button" variant="outline" size="xs" onClick={() => setSelected(new Set())}>{t('批量调整')}</Button>
-            )}
-            {onEdit && canManage && <Button type="button" variant="outline" size="icon-xs" aria-label={t('编辑版本')} title={t('编辑版本')} onClick={onEdit}>
-              <Pencil className="size-3.5" />
-            </Button>}
-            {!readOnly && !planning && !selected && topRequirements.length > 0 && (
-              <Button type="button" size="xs" variant="default" onClick={() => create()} title={t('新建需求 (C)')}>
-                <Plus className="size-3.5" />{t('新建需求')}
-              </Button>
-            )}
-          </div>
-        </div>
-        {(topRequirements.length > 0 || subIssues.length > 0 || dates || version?.description) && (
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted">
-            {topRequirements.length > 0 && (
-              <span className="font-mono tabular-nums">{validCount ? t('{0} / {1} 已完成', doneCount, validCount) : t('暂无有效需求')}</span>
-            )}
-            {subIssues.length > 0 && (
-              <span className="font-mono tabular-nums">{t('· 子任务')} {subDoneCount} / {subIssues.length}</span>
-            )}
-            {dates && (
-              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                <CalendarDays aria-hidden="true" className="size-3 shrink-0 opacity-80" />
-                {dates}
-              </span>
-            )}
-            {version?.description && (
-              <p className={`${styles.description} min-w-0 flex-1 basis-full truncate sm:basis-auto`} title={version?.description}>{version?.description}</p>
-            )}
-          </div>
-        )}
-      </header>
+      {hasHeader && (
+        <>
+          <WorkspaceHeaderSlot active={active} tabs={(topRequirements.length > 0 || version) ? tabsNode : undefined} actions={actionsNode} />
+          <h1 tabIndex={-1} className="sr-only">{version?.name ?? t('需求池')}</h1>
+        </>
+      )}
+      {hasHeader && version ? (
+        <VersionSummaryStrip
+          version={version}
+          canManage={canManage}
+          readOnly={readOnly}
+          doneCount={doneCount}
+          validCount={validCount}
+          subDoneCount={subDoneCount}
+          subTotal={subIssues.length}
+          dates={dates}
+          dirtyProjects={facts?.dirtyProjects}
+          unmerged={facts?.unmerged}
+          failuresCount={facts?.failures.length}
+          gitIssueCount={gitIssueCount}
+          attentionCount={attentionIds.size}
+          hasGitErrors={hasGitErrors}
+          showIssues={showIssues}
+          onToggleIssues={next => handleFilter({ showIssues: next })}
+        />
+      ) : !hasHeader && (
+        <VersionHeaderFallback
+          version={version}
+          canManage={canManage}
+          readOnly={readOnly}
+          topCount={topRequirements.length}
+          doneCount={doneCount}
+          validCount={validCount}
+          subDoneCount={subDoneCount}
+          subTotal={subIssues.length}
+          dates={dates}
+          actions={actionsNode}
+        />
+      )}
 
       {(topRequirements.length > 0 || version) && (
         <VersionControlBar
+          tabsNode={hasHeader ? undefined : tabsNode}
+          hideInlineGitToggle={hasHeader && !!version}
+          allGroupsCollapsed={listGroupKeys.length > 1 ? allGroupsCollapsed : undefined}
+          onToggleAllGroups={listGroupKeys.length > 1 ? () => setAllGroupsCollapsed(viewId, listGroupKeys, !allGroupsCollapsed) : undefined}
           filters={{ ...filters, direction: line?.key ?? direction }}
-          onFilter={patch => {
-            if (patch.targetVersionId !== undefined || patch.viewMode !== undefined) setSelected(undefined)
-            setFilters(viewId, { ...filters, ...patch })
-          }}
+          onFilter={handleFilter}
           directions={directionSummary.list}
           hasUnassignedDirection={directionSummary.hasUnassigned}
           squads={squads}
@@ -218,53 +238,55 @@ export function VersionView(props: VersionProps) {
         </div>
       )}
       <ErrorLine message={error || (reloadError ? t('未合并统计刷新失败：{0}', reloadError) : '')} />
-      {version && viewMode === 'scope' ? (
-        <ScopePanel versionId={version.id} onCreate={onCreate} onOpen={onOpen} />
-      ) : version && viewMode === 'staffing' ? (
-        <StaffingPanel versionId={version.id} />
-      ) : filtered.length > 0 ? (
-        viewMode === 'board' ? (
-          <RequirementBoard
-            versionId={targetId}
-            defaultSquadId={Math.max(squadId, 0)}
-            readOnly={readOnly}
-            requirements={filtered}
-            subIssuesByParent={subIssuesByParent}
-            checks={checks}
-            showAllColumns={filters.showAllBoardColumns}
-            defaultDirection={defaultDirection}
-            onOpen={onOpen}
-          />
-        ) : viewMode === 'calendar' ? (
-          <RequirementCalendar version={version}
-            requirements={calendar} checks={checks}
-            onCreate={readOnly ? undefined : () => create()} readOnly={readOnly} onOpen={onOpen} />
+      <TabStage tabKey={`${viewId}:${viewMode}`}>
+        {version && viewMode === 'scope' ? (
+          <ScopePanel versionId={version.id} onCreate={onCreate} onOpen={onOpen} />
+        ) : version && viewMode === 'staffing' ? (
+          <StaffingPanel versionId={version.id} />
+        ) : filtered.length > 0 ? (
+          viewMode === 'board' ? (
+            <RequirementBoard
+              versionId={targetId}
+              defaultSquadId={Math.max(squadId, 0)}
+              readOnly={readOnly}
+              requirements={filtered}
+              subIssuesByParent={subIssuesByParent}
+              checks={checks}
+              showAllColumns={filters.showAllBoardColumns}
+              defaultDirection={defaultDirection}
+              onOpen={onOpen}
+            />
+          ) : viewMode === 'calendar' ? (
+            <RequirementCalendar version={version}
+              requirements={calendar} checks={checks}
+              onCreate={readOnly ? undefined : () => create()} readOnly={readOnly} onOpen={onOpen} />
+          ) : (
+            <RequirementList versionId={viewId} requirements={filtered} subIssuesByParent={subIssuesByParent}
+              selection={batching && selected ? { ids: selected, toggle: (id, checked) => {
+                const next = new Set(selected)
+                if (checked) next.add(id)
+                else next.delete(id)
+                setSelected(next)
+              } } : undefined}
+              groupBy={groupBy} checks={checks} selectedId={newRequirementId}
+              expandMatches={!!query || !!filters.actorId || filters.waiting || filters.dateStatus !== 'all'}
+              onCreate={readOnly ? undefined : create} onOpen={onOpen} onProject={onProject} onGit={onGit} onDirection={onDirection} />
+          )
         ) : (
-          <RequirementList versionId={viewId} requirements={filtered} subIssuesByParent={subIssuesByParent}
-            selection={batching && selected ? { ids: selected, toggle: (id, checked) => {
-              const next = new Set(selected)
-              if (checked) next.add(id)
-              else next.delete(id)
-              setSelected(next)
-            } } : undefined}
-            groupBy={groupBy} checks={checks} selectedId={newRequirementId}
-            expandMatches={!!query || !!filters.actorId || filters.waiting || filters.dateStatus !== 'all'}
-            onCreate={readOnly ? undefined : create} onOpen={onOpen} onProject={onProject} onGit={onGit} onDirection={onDirection} />
-        )
-      ) : (
-        <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}
-          title={topRequirements.length ? showIssues && error ? t('当前筛选下暂无可显示的异常结果') : t('没有符合条件的需求') : t('当前版本还没有需求')}
-          body={topRequirements.length ? t('尝试放宽筛选条件或清空搜索关键词。') : readOnly ? t('重新打开版本后可以调整范围。') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
-          action={topRequirements.length ? (
-            <Button type="button" size="sm" variant="outline" onClick={() => setFilters(viewId, { ...emptyVersionFilters, viewMode, groupBy })}>
-              {t('清除筛选')}
-            </Button>
-          ) : !readOnly && (
-            <Button type="button" size="sm" onClick={() => create()}>
-              <Plus aria-hidden="true" />{t('新建需求')}
-            </Button>
-          )} />
-      )}
+          <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}
+            title={topRequirements.length ? showIssues && error ? t('当前筛选下暂无可显示的异常结果') : t('没有符合条件的需求') : t('当前版本还没有需求')}
+            body={topRequirements.length ? t('尝试放宽筛选条件或清空搜索关键词。') : readOnly ? t('重新打开版本后可以调整范围。') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
+            action={topRequirements.length ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => setFilters(viewId, { ...emptyVersionFilters, viewMode, groupBy })}>
+                {t('清除筛选')}
+              </Button>
+            ) : !readOnly && (
+              <Button type="button" size="sm" onClick={() => create()}>
+                <Plus aria-hidden="true" />{t('新建需求')}
+              </Button>
+            )} />
+        )}
+      </TabStage>
     </section>
   )
 }

@@ -96,7 +96,7 @@ export function WorkflowDelivery({ run, spaceKey, options, env, perform, value, 
       try {
         const context = JSON.stringify({
           inputs, clauses, advice, instructions, feedback, target: targetOf(d),
-          signedSource: JSON.parse(run.snapshot), previousTest: previous.get(deliveryId(d))?.check?.report
+          previousTest: previous.get(deliveryId(d))?.check?.report
         })
         const result = await Automation.editWorkflow({ ...req, provider, model, context }, channel)
         if (JSON.stringify(requestFor(view, env())) !== JSON.stringify(request)) throw Error(t('节点配置已变更，需重新核对副本'))

@@ -67,22 +67,17 @@ export function WorkflowToolbar({
         <div className="flex flex-col gap-2 @min-[52rem]:min-h-11 @min-[52rem]:flex-row @min-[52rem]:items-center @min-[52rem]:justify-between @min-[52rem]:gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 @min-[52rem]:flex-nowrap @min-[52rem]:gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
-              <h1
-                id="team-workflow-title"
-                data-detail-heading
-                tabIndex={-1}
-                className="shrink-0 text-[length:var(--text-heading-page)] font-semibold tracking-tight outline-none"
-              >
+              <h1 id="team-workflow-title" data-detail-heading tabIndex={-1} className="sr-only">
                 {t('编排流')}
               </h1>
-              <span className="shrink-0 text-xs tabular-nums text-muted @min-[52rem]:hidden @min-[70rem]:inline">
+              <span className="shrink-0 text-xs tabular-nums text-muted">
                 {workflows.length} {t('条流 ·')} {nodeCount} {t('节点')}
               </span>
             </div>
 
             <OptionSelect
               aria-label={t('选择编排流')}
-              className="order-last w-full @min-[52rem]:order-none @min-[52rem]:w-64 @min-[68rem]:w-84"
+              className="order-last w-full @min-[52rem]:order-none @min-[52rem]:w-56 @min-[68rem]:w-64"
               value={String(current.id)}
               options={workflows.map(w => ({ value: String(w.id), label: w.name }))}
               onChange={v => {
@@ -184,7 +179,7 @@ export function WorkflowToolbar({
               <Button
                 type="button"
                 size="sm"
-                variant={dirty || savedFlag ? 'default' : 'outline'}
+                variant={dirty || savedFlag ? 'default' : 'ghost'}
                 className="min-w-22 shrink-0 px-2.5 sm:min-w-24"
                 isPending={busy}
                 disabled={busy || !dirty}

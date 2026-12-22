@@ -82,7 +82,8 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
           onMoveState={(id, state) => requestMove(moveVersionToState(ordered, id, state), [id], state)}
           onPin={async (id, pinned) => {
             try {
-              await pinVersion(id, pinned)
+              const target = versions.find(v => v.id === id)
+              await pinVersion(id, pinned, target?.revision)
               setError('')
             } catch (error) {
               setError(readableError(error))

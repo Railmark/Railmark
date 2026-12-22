@@ -178,7 +178,9 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
         })}
         </div>
       </div>
-      <ProfileSwitch />
+      <div className="border-t border-separator pt-4">
+        <ProfileSwitch />
+      </div>
     </section>
   )
 }

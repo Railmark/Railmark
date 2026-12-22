@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .library { container-name: projects; }
 .body { padding-top: 14px; }
 .controls, .search, .heading, .legend, .folder summary {
@@ -25,7 +27,7 @@
   input { flex: 1; width: 0; color: var(--foreground); outline: none; }
   input::placeholder { color: var(--muted); }
   &:hover { border-color: var(--border-hover); }
-  &:focus-within { border-color: var(--focus); }
+  &:focus-within { @include mixins.field-focus; }
   button { padding: 4px; margin-right: -5px; }
 }
 
@@ -59,7 +61,7 @@
     list-style: none;
     min-height: 32px;
     &:hover { background: var(--board-hover); }
-    &:focus-visible { outline: 2px solid var(--focus); }
+    &:focus-visible { @include mixins.focus-ring(true); }
     &::-webkit-details-marker { display: none; }
   }
   &:not([open]) summary svg { transform: rotate(-90deg); }
@@ -98,7 +100,7 @@
     .indicator { opacity: 1; }
     &[data-hovered] { background: var(--board-selected-hover); }
   }
-  &[data-focus-visible] { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &[data-focus-visible] { @include mixins.focus-ring(true); }
 }
 .indicator { opacity: 0; }
 .repository {
@@ -107,7 +109,7 @@
   display: grid;
   gap: 3px;
   :global(.label) { font-size: var(--board-title); font-weight: 550; }
-  > span:last-child { font-size: var(--board-small); }
+  > span:last-child { font-size: var(--board-small); font-variant-numeric: tabular-nums; }
 }
 
 .saved {

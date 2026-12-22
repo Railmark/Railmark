@@ -1,8 +1,6 @@
+@use '../../../styles/mixins';
+
 .detail {
-  --board-small: 0.6875rem;
-  --board-link: light-dark(var(--accent-hover), var(--accent-soft-foreground));
-  --board-rail: var(--workbench-rail, color-mix(in oklab, var(--foreground) 20%, var(--surface)));
-  --board-accent: var(--accent);
   --detail-inset: clamp(12px, 2.75cqi, 24px);
   container: project-detail / inline-size;
   min-width: 0;
@@ -80,7 +78,7 @@
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.9fr) auto;
     gap: 4px 12px;
     align-items: center;
     min-height: 47px;
@@ -116,7 +114,7 @@
   padding-inline: 12px;
   text-align: start;
   border-radius: var(--rm-radius-md);
-  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &:focus-visible { @include mixins.focus-ring(true); }
   &:active { background: var(--surface-row-hover); }
 }
 .version {
@@ -137,13 +135,13 @@
   flex-shrink: 0;
   font-size: var(--board-small);
   color: var(--muted);
-  [aria-hidden] { width: 66px; }
+  [aria-hidden] { width: 72px; height: 5px; }
 }
 
 .issue {
   display: grid;
   position: relative;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(78px, 11.5%) 72px 13px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr) minmax(78px, 11%) 72px 13px;
   grid-template-areas: 'title branch person status arrow';
   align-items: center;
   gap: 6px 10px;
@@ -164,6 +162,21 @@
   align-items: center;
   gap: var(--workspace-gap);
   > :first-child { font-size: var(--board-small); }
+}
+.subBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  padding: 0 5px;
+  height: 17px;
+  border-radius: var(--rm-radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-secondary);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: 1px;
 }
 .assignee { grid-area: person; min-width: 0; }
 .state { grid-area: status; }

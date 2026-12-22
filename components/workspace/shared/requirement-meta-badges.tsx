@@ -31,7 +31,7 @@ export function RequirementMetaBadges({
     <>
       <SubIssueProgress subIssues={subIssues} />
       {labels.slice(0, 2).map(label => (
-        <Badge key={label} variant="outline" className="text-xs font-normal">{label}</Badge>
+        <Badge key={label} variant="outline" className="h-[18px] rounded-full border-border-subtle bg-transparent px-2 text-[10.5px] leading-none font-normal text-muted">{label}</Badge>
       ))}
       {assignee && (
         <span className={compact ? 'inline-flex items-center gap-1 text-muted' : 'hidden max-w-28 items-center gap-1.5 truncate text-xs text-muted @min-[30rem]:inline-flex @min-[50rem]:max-w-40 @min-[72rem]:max-w-52'}

@@ -1,19 +1,6 @@
+@use '../../../styles/mixins';
+
 .workspace, .preview {
-  --board-accent: color-mix(in oklab, var(--accent) 60%, var(--accent-soft-foreground));
-  --board-link: light-dark(var(--accent-hover), var(--accent-soft-foreground));
-  --board-panel: var(--workbench-panel, color-mix(in oklab, var(--surface-secondary) 70%, var(--surface-tertiary)));
-  --board-panel-hover: color-mix(in oklab, var(--foreground) 6%, var(--board-panel));
-  --board-hover: var(--workbench-hover, color-mix(in oklab, var(--foreground) 9%, transparent));
-  --board-selected: var(--workbench-selected, light-dark(color-mix(in oklab, var(--accent) 10%, var(--surface-canvas)),
-    color-mix(in oklab, var(--accent) 27%, var(--board-panel))));
-  --board-selected-hover: color-mix(in oklab, var(--board-accent) 11%, var(--board-selected));
-  --board-selected-edge: color-mix(in oklab, var(--board-accent) 65%, var(--board-selected));
-  --board-selected-text: color-mix(in oklab, var(--foreground) 78%, var(--board-panel));
-  --board-rail: var(--workbench-rail, color-mix(in oklab, var(--foreground) 20%, var(--board-panel)));
-  --board-small: 0.6875rem;
-  --board-body: 0.75rem;
-  --board-title: 0.8125rem;
-  --board-radius: var(--workspace-radius);
   font-size: var(--board-body);
   line-height: 1.5;
   min-width: 0;
@@ -23,7 +10,7 @@
   :where(button:not([data-slot])) {
     scroll-margin-top: 105px;
     transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-    &:focus-visible { outline: 2px solid var(--board-accent); outline-offset: -2px; }
+    &:focus-visible { @include mixins.focus-ring(true); }
     &:active { background-color: var(--board-hover); transition-duration: var(--dur-press); }
   }
 }
@@ -45,7 +32,7 @@
   border-bottom: 1px solid color-mix(in oklab, var(--separator) 70%, transparent);
   flex-wrap: wrap;
   gap: 6px var(--workspace-gap);
-  min-height: 53px;
+  min-height: 40px;
 
   @container (width < 50rem) {
     row-gap: 8px;
@@ -63,14 +50,13 @@
 .tabs { gap: 14px; }
 .tabs .tab {
   padding: 0;
-  height: 52px;
+  height: 39px;
   font-size: var(--board-title);
   outline: none;
   box-shadow: none;
   [data-slot='tabs-indicator'] { inset-inline: var(--tab-inset); width: auto; }
   &:is([data-focus-visible=true], :focus-visible:not([data-focused])) .tabLabel {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+    @include mixins.focus-ring(true);
   }
 }
 .tabLabel {
@@ -91,18 +77,20 @@
 }
 .filter {
   &:lang(en) {
-    width: 128px;
-    @container (width < 29rem) { width: 103px; }
-    @container (width < 21rem) { width: 92px; }
+    min-width: 128px;
+    @container (width < 29rem) { min-width: 103px; }
+    @container (width < 21rem) { min-width: 92px; }
   }
-  width: 112px;
+  min-width: 112px;
+  width: auto;
   border-radius: 99px;
   font-size: var(--board-body);
-  gap: 5px;
-  padding: 0 10px;
+  gap: 6px;
+  padding: 0 11px;
   background: transparent;
   border: 1px solid var(--border);
   box-shadow: none;
+  :global(.select__indicator) { position: static; margin-inline-start: auto; flex-shrink: 0; }
   &[data-active=true] {
     background: var(--board-selected);
     border-color: var(--board-selected-edge);
@@ -120,7 +108,7 @@
   .controls { width: 100%; }
   .controls > :last-child { margin-left: auto; }
   .tabs { gap: 10px; }
-  .tabs .tab { height: 42px; }
+  .tabs .tab { height: 36px; }
 }
 @container (width < 29rem) {
   .filter { width: 98px; padding-inline: 8px; }
@@ -174,7 +162,7 @@
   &[data-tone='0'] { color: var(--board-link); }
   &[data-tone='1'] { color: var(--warning-soft-foreground); }
   &[data-tone='2'] { color: var(--success-soft-foreground); }
-  &[data-tone='3'] { color: light-dark(#734797, #d3acef); }
+  &[data-tone='3'] { color: var(--avatar-tone-purple); }
 }
 .meter {
   display: block;
@@ -247,17 +235,29 @@
 .fold {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows var(--dur-panel) var(--ease-workspace), opacity var(--dur-micro) var(--ease-workspace);
-  > div { min-height: 0; overflow: clip; }
+  transition: grid-template-rows var(--dur-panel) var(--ease-workspace);
+  > div {
+    min-height: 0;
+    overflow: clip;
+    opacity: 1;
+    transition: opacity var(--dur-micro) var(--ease-workspace) 35ms;
+  }
   &[data-open=false] {
     grid-template-rows: 0fr;
-    opacity: 0;
-    transition-duration: var(--dur-micro), var(--dur-exit);
+    transition: grid-template-rows var(--dur-exit) var(--ease-exit);
+    > div {
+      opacity: 0;
+      transition: opacity var(--dur-press) var(--ease-exit);
+    }
   }
 }
 @keyframes boardIn {
   from { opacity: .55; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
+}
+@keyframes boardFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .board { animation: boardIn var(--dur-panel) var(--ease-workspace); }
 .preview {
@@ -291,6 +291,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .board, .preview { animation: none; }
+  .board, .preview { animation: boardFade var(--dur-reduced) ease-out; }
   .fold, .fold[data-open=false] { transition: none; }
+  .fold > div, .fold[data-open=false] > div { transition: opacity var(--dur-reduced) ease-out; }
 }

@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 .row {
   transition: background-color var(--dur-micro) var(--ease-workspace);
@@ -37,7 +37,7 @@
   .chevron,
   .titleLink .arrow {
     transition-property: opacity, background-color, color;
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
     transform: none;
   }
 

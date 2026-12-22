@@ -89,8 +89,10 @@
 @keyframes arrive { from { opacity: .5; } }
 @keyframes breathe { from { opacity: .75; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton, .reveal, .leaving { animation: none; }
-  .leaving { display: none; }
+  .skeleton { animation: none; }
+  .reveal { animation: arrive var(--dur-reduced) ease-out; }
+  .leaving { animation: retire var(--dur-reduced) ease-out forwards; }
+  .leaving > .skeleton { animation: none; }
 }
 :global([data-native-hidden]) {
   .skeleton, .reveal, .leaving { animation: none; }
@@ -111,6 +113,65 @@
   border-bottom: 1px solid color-mix(in oklab, var(--separator) 70%, transparent);
   > :first-child { gap: 26px; font-size: 0.8125rem; }
   > :last-child { width: min(48%, 400px); }
+}
+.summaryBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding-block: 6px;
+  border-bottom: 1px solid color-mix(in oklab, var(--separator) 72%, transparent);
+  > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+}
+.pillBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 12px;
+  .bar { border-radius: 9999px; }
+}
+.groupCard, .tableCard {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--rm-radius-xl);
+  background: var(--surface);
+}
+.groupHead, .tableHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--separator);
+  background: var(--surface-secondary);
+}
+.groupRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--separator);
+  &:last-child { border-bottom: 0; }
+}
+.tableHead, .tableRow {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.15fr) minmax(6rem, 0.75fr) minmax(14rem, 1.9fr) minmax(7rem, 0.9fr);
+  align-items: center;
+  gap: 12px;
+}
+.tableRow {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--separator);
+  &:last-child { border-bottom: 0; }
+}
+.memberBar, .loadBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  > :first-child { border-radius: 9999px; }
 }
 .line { height: 45px; }
 .risk, .columns { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }

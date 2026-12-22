@@ -32,7 +32,7 @@ export function PoolBoard({ rows, versions, selected, byDate, onSort, state, onS
     drag(undefined)
     setTarget('')
     if (req && canMove(req) && req.state !== state)
-      void run(() => useWorkspace.getState().moveRequirementState(req.id, state, req.sortOrder))
+      void run(() => useWorkspace.getState().moveRequirementState(req.id, state, req.sortOrder, req.revision))
   }
   return <section className={styles.scene} aria-label={t('状态看板')}>
     <header className={styles.head}>

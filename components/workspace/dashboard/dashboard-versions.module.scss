@@ -112,6 +112,7 @@
   font-size: var(--board-small);
   color: var(--muted);
   > :first-child { display: none; }
+  > :nth-child(2) { flex-shrink: 0; max-width: 58%; }
 }
 .amount {
   min-width: 0;

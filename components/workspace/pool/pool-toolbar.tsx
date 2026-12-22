@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import ui from '../dashboard/dashboard.module.scss'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import headerStyles from '../shell/workspace-header.module.scss'
 import { directions } from '../version/requirement-filters'
 import { dateOptions, VersionExtraFilters } from '../version/version-extra-filters'
 import { poolFilters, type VersionFilters } from '../version/version-list-state'
@@ -46,53 +48,71 @@ export function PoolToolbar({ data, filters, onFilter, onView, summary, attentio
   const version = versions.find(v => v.id === targetVersionId)
   if (direction !== 'all') extras.push([t('业务线 · ') + (lines.find(l => l.key === direction)?.name || direction), { direction: 'all' }])
   const count = extras.length
+  const hasHeader = useHasWorkspaceHeader()
+  const tabsNode = (
+    <div className="flex min-w-0 items-center gap-2">
+      <Tabs className={ui.views} variant="secondary" value={filters.viewMode} onValueChange={key => onView(key as View)}>
+        <TabsList aria-label={t('需求池视图')} className={ui.tabs}>
+          {Object.entries(views).map(([key, label]) => <TabsTrigger value={key} key={key} className={ui.tab}>
+            <span className={ui.tabLabel}>{label}</span>
+          </TabsTrigger>)}
+        </TabsList>
+      </Tabs>
+      {listToggle && <span className={styles.divider} aria-hidden="true" />}
+      {listToggle}
+    </div>
+  )
+  const filtersNode = (
+    <>
+      <label className={styles.search}><Search size={13} aria-hidden />
+        <input type="text" aria-label={t('搜索需求池')} placeholder={t('搜索编号、需求或经办人')} value={filters.query}
+          onChange={e => onFilter({ query: e.target.value })} />
+        {filters.query && <button type="button" aria-label={t('清空搜索')} onClick={() => onFilter({ query: '' })}><X size={14} /></button>}
+      </label>
+      <Select aria-label={t('按版本筛选')} value={String(targetVersionId)} onValueChange={id => onFilter({ targetVersionId: +id })}>
+        <SelectTrigger className={ui.filter} data-active={targetVersionId >= 0}>
+          <Package size={13} aria-hidden /><SelectValue className={ui.filterValue}>
+            <span className="truncate" title={version?.name}>{version && version.id <= 0 ? version.name : version?.name.split(' ')[0] || t('待核对')}</span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className={ui.options}>{versions.map(v => <SelectItem value={String(v.id)} key={v.id} textValue={v.name}>{v.name}</SelectItem>)}</SelectContent>
+      </Select>
+      <Select aria-label={t('按业务线筛选')} className={styles.lineFilter} value={direction} onValueChange={direction => onFilter({ direction })}>
+        <SelectTrigger className={ui.filter} data-active={direction !== 'all'}>
+          <Layers size={13} aria-hidden /><SelectValue className={ui.filterValue} />
+        </SelectTrigger>
+        <SelectContent className={ui.options}>{lines.map(l => <SelectItem value={l.key} key={l.key} textValue={l.name}>{l.name}</SelectItem>)}</SelectContent>
+      </Select>
+      <VersionExtraFilters pool directions={summary.list} hasUnassignedDirection={summary.hasUnassigned}
+        attentionCount={attention} hasGitErrors={hasIssues} actors={actors} squads={squads} filters={filters}
+        projects={data.projects} onFilter={onFilter} activeExtrasCount={extras.length} mobileExtraCount={count} />
+    </>
+  )
+  const actionsNode = (
+    <>
+      {!composing && (canBatch || batch || selected > 0) &&
+        <Button type="button" variant={batch ? 'outline' : 'secondary'} size="xs" onClick={onBatch}>
+          {batch ? <><X aria-hidden />{t('退出批量调整')}</> : <><ListChecks aria-hidden />{selected ? t('继续调整 ') + selected : t('批量调整')}</>}
+        </Button>}
+      {!batch && (!readOnly || draft) && <Button type="button" size="xs" variant={composing ? 'secondary' : 'default'}
+        aria-keyshortcuts="c" onClick={onCreate}>
+        {composing ? <><ChevronLeft aria-hidden />{t('收起并保留草稿')}</> : <><Plus aria-hidden />{draft ? t('继续新建') : t('新建需求')}</>}
+      </Button>}
+    </>
+  )
   return <>
-    <header className={ui.tools} data-reading={reading}>
-      <div className="flex min-w-0 items-center gap-2">
-        <Tabs className={ui.views} variant="secondary" value={filters.viewMode} onValueChange={key => onView(key as View)}>
-          <TabsList aria-label={t('需求池视图')} className={ui.tabs}>
-            {Object.entries(views).map(([key, label]) => <TabsTrigger value={key} key={key} className={ui.tab}>
-              <span className={ui.tabLabel}>{label}</span>
-            </TabsTrigger>)}
-          </TabsList>
-        </Tabs>
-        {listToggle}
-      </div>
-      <div className={styles.controls}>
-        <label className={styles.search}><Search size={13} aria-hidden />
-          <input type="text" aria-label={t('搜索需求池')} placeholder={t('搜索编号、需求或经办人')} value={filters.query}
-            onChange={e => onFilter({ query: e.target.value })} />
-          {filters.query && <button type="button" aria-label={t('清空搜索')} onClick={() => onFilter({ query: '' })}><X size={14} /></button>}
-        </label>
-        <Select aria-label={t('按版本筛选')} value={String(targetVersionId)} onValueChange={id => onFilter({ targetVersionId: +id })}>
-          <SelectTrigger className={ui.filter} data-active={targetVersionId >= 0}>
-            <Package size={13} aria-hidden /><SelectValue className={ui.filterValue}>
-              <span className="truncate" title={version?.name}>{version && version.id <= 0 ? version.name : version?.name.split(' ')[0] || t('待核对')}</span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent className={ui.options}>{versions.map(v => <SelectItem value={String(v.id)} key={v.id} textValue={v.name}>{v.name}</SelectItem>)}</SelectContent>
-        </Select>
-        <Select aria-label={t('按业务线筛选')} className={styles.lineFilter} value={direction} onValueChange={direction => onFilter({ direction })}>
-          <SelectTrigger className={ui.filter} data-active={direction !== 'all'}>
-            <Layers size={13} aria-hidden /><SelectValue className={ui.filterValue} />
-          </SelectTrigger>
-          <SelectContent className={ui.options}>{lines.map(l => <SelectItem value={l.key} key={l.key} textValue={l.name}>{l.name}</SelectItem>)}</SelectContent>
-        </Select>
-        <VersionExtraFilters pool directions={summary.list} hasUnassignedDirection={summary.hasUnassigned}
-          attentionCount={attention} hasGitErrors={hasIssues} actors={actors} squads={squads} filters={filters}
-          projects={data.projects} onFilter={onFilter} activeExtrasCount={extras.length} mobileExtraCount={count} />
-        <div className={styles.actions}>
-          {!composing && (canBatch || batch || selected > 0) &&
-            <Button type="button" variant={batch ? 'outline' : 'secondary'} size="xs" onClick={onBatch}>
-              {batch ? <><X aria-hidden />{t('退出批量调整')}</> : <><ListChecks aria-hidden />{selected ? t('继续调整 ') + selected : t('批量调整')}</>}
-            </Button>}
-          {!batch && (!readOnly || draft) && <Button type="button" size="xs" variant={composing ? 'secondary' : 'default'}
-            aria-keyshortcuts="c" onClick={onCreate}>
-            {composing ? <><ChevronLeft aria-hidden />{t('收起并保留草稿')}</> : <><Plus aria-hidden />{draft ? t('继续新建') : t('新建需求')}</>}
-          </Button>}
+    {hasHeader ? <>
+      <WorkspaceHeaderSlot tabs={tabsNode} actions={actionsNode} />
+      <div className={headerStyles.filterBar} data-reading={reading}>{filtersNode}</div>
+    </> : (
+      <header className={ui.tools} data-reading={reading}>
+        {tabsNode}
+        <div className={styles.controls}>
+          {filtersNode}
+          <div className={styles.actions}>{actionsNode}</div>
         </div>
-      </div>
-    </header>
+      </header>
+    )}
     {!!extras.length && <ScrollViewport orientation="horizontal" size={4} className={styles.chips} data-reading={reading}>
       {extras.map(([name, patch]) => <Button key={Object.keys(patch)[0]} size="xs" variant="secondary"
         aria-label={t('清除') + name} onClick={() => onFilter(patch)}>{name}<X aria-hidden /></Button>)}

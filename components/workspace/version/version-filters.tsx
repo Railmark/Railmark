@@ -1,8 +1,8 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { CalendarDays, Check, CloudDownload, GitBranch, Kanban, List, RefreshCw, Search, X } from 'lucide-react'
-import { useRef } from 'react'
+import { Check, ChevronsDownUp, ChevronsUpDown, CloudDownload, GitBranch, RefreshCw, Search, X } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
 import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { TeamSquad } from '@/lib/cloud/types'
@@ -12,12 +12,16 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { OptionSelect } from '@/components/ui/option-select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Toggle } from '@/components/ui/toggle'
 import { dateOptions, VersionExtraFilters } from './version-extra-filters'
-import type { VersionFilters, VersionViewMode } from './version-list-state'
+import type { VersionFilters } from './version-list-state'
+import styles from './version.module.scss'
 
 export interface VersionControlBarProps {
+  tabsNode?: ReactNode
+  hideInlineGitToggle?: boolean
+  allGroupsCollapsed?: boolean
+  onToggleAllGroups?: () => void
   filters: VersionFilters
   onFilter: (value: Partial<VersionFilters>) => void
   directions: Array<{ key: string, name: string, count: number }>
@@ -37,6 +41,7 @@ export interface VersionControlBarProps {
 
 export function VersionControlBar(props: VersionControlBarProps) {
   const {
+    tabsNode, hideInlineGitToggle = false, allGroupsCollapsed, onToggleAllGroups,
     directions, hasUnassignedDirection, squads, projects, hasLocalGit, secondaryBoardCount = 0,
     attentionCount, hasGitErrors, checking, fetchingRemote, recentlyChecked, onRefresh, onFetchRemote,
     filters, onFilter,
@@ -61,48 +66,22 @@ export function VersionControlBar(props: VersionControlBarProps) {
   ].filter(Boolean) as Array<{ id: string, label: string, clear: () => void }>
   const mobileExtraCount = activeExtras.length + (projectId > 0 ? 1 : 0) + (showIssues ? 1 : 0)
 
+  if (planning && !tabsNode) return null
+
   return (
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2.5">
-      <div className="flex min-w-0 w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-start">
-        <Tabs value={viewMode} onValueChange={v => onFilter({ viewMode: v as VersionViewMode })}>
-          <TabsList aria-label={t('视图切换')} className="p-0.5! [&_.tabs__tab]:h-8">
-            <TabsTrigger value="list" aria-label={t('列表视图')} className="gap-1">
-              <List aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">{t('列表')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="board" aria-label={t('看板视图')} className="gap-1">
-              <Kanban aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">{t('看板')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="calendar" aria-label={t('日历视图')} className="gap-1">
-              <CalendarDays aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">{t('日历')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="scope">{t('范围')}</TabsTrigger>
-            <TabsTrigger value="staffing">{t('人员')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+    <div className={styles.controlBar}>
+      <div className={styles.controlLeft}>
+        {tabsNode}
 
         {!planning && <>
-          {viewMode === 'board' && (
-            <Toggle size="sm" pressed={!!showAllBoardColumns} onPressedChange={showAllBoardColumns => onFilter({ showAllBoardColumns })}
-              className="h-9 gap-1 rounded-full px-3 text-xs">
-              <span>{t('全部状态列')}</span>
-              {secondaryBoardCount > 0 && <span className="font-mono tabular-nums text-muted">({secondaryBoardCount})</span>}
-            </Toggle>
-          )}
-
-          {(attentionCount > 0 || showIssues) && (
-            <Toggle size="sm" pressed={showIssues} onPressedChange={showIssues => onFilter({ showIssues })}
-              className={cn('hidden h-9 gap-1 rounded-full px-3 text-xs sm:inline-flex', showIssues && hasGitErrors && 'text-danger')}>
-              <GitBranch aria-hidden="true" className="size-3" />
-              <span>{hasGitErrors ? t('仅看 Git 异常') : t('仅看未合入分支')}</span>
-              <span className="font-mono tabular-nums text-muted">({attentionCount})</span>
-            </Toggle>
-          )}
+          <InputGroup variant="secondary" className="h-7 min-w-0 flex-1 rounded-full sm:w-52 sm:flex-initial">
+            <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
+            <InputGroupInput ref={searchRef} aria-label={t('搜索当前版本需求')} className="min-w-0 text-xs" placeholder={t('搜索编号、需求或分支')}
+              value={query} onChange={event => onFilter({ query: event.target.value })} />
+          </InputGroup>
 
           {projects.length > 0 && (
-            <OptionSelect label={t('按项目筛选')} className="hidden w-auto min-w-26 max-w-36 sm:block [&_.select__trigger]:h-9 [&_.select__trigger]:min-h-9 [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs" value={String(projectId)}
+            <OptionSelect label={t('按项目筛选')} className="hidden w-auto min-w-24 max-w-36 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-md [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs" value={String(projectId)}
               onChange={value => onFilter({ projectId: Number(value) })}
               options={[{ value: '0', label: t('全部仓库') }, ...projects.map(project => ({
                 value: String(project.id), label: project.name,
@@ -112,7 +91,7 @@ export function VersionControlBar(props: VersionControlBarProps) {
           {(directions.length > 0 || direction !== 'all') && (
             <OptionSelect
               label={t('按业务线筛选')}
-              className="hidden w-auto min-w-28 max-w-44 sm:block [&_.select__trigger]:h-9 [&_.select__trigger]:min-h-9 [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
+              className="hidden w-auto min-w-26 max-w-44 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-md [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
               value={direction}
               onChange={direction => onFilter({ direction })}
               options={[
@@ -126,8 +105,35 @@ export function VersionControlBar(props: VersionControlBarProps) {
           <VersionExtraFilters {...props} actors={actors}
             activeExtrasCount={activeExtras.length} mobileExtraCount={mobileExtraCount} />
 
+          {viewMode === 'list' && onToggleAllGroups && (
+            <Button type="button" size="xs" variant="outline" className="h-7 gap-1 rounded-full px-3"
+              onClick={onToggleAllGroups}>
+              {allGroupsCollapsed
+                ? <ChevronsUpDown aria-hidden="true" className="size-3.5" />
+                : <ChevronsDownUp aria-hidden="true" className="size-3.5" />}
+              <span>{allGroupsCollapsed ? t('全部展开') : t('全部折叠')}</span>
+            </Button>
+          )}
+
+          {viewMode === 'board' && (
+            <Toggle size="sm" pressed={!!showAllBoardColumns} onPressedChange={showAllBoardColumns => onFilter({ showAllBoardColumns })}
+              className="h-7 gap-1 rounded-full px-3 text-xs">
+              <span>{t('全部状态列')}</span>
+              {secondaryBoardCount > 0 && <span className="font-mono tabular-nums text-muted">({secondaryBoardCount})</span>}
+            </Toggle>
+          )}
+
+          {!hideInlineGitToggle && (attentionCount > 0 || showIssues) && (
+            <Toggle size="sm" pressed={showIssues} onPressedChange={showIssues => onFilter({ showIssues })}
+              className={cn('hidden h-7 gap-1 rounded-full px-3 text-xs sm:inline-flex', showIssues && hasGitErrors && 'text-danger')}>
+              <GitBranch aria-hidden="true" className="size-3" />
+              <span>{hasGitErrors ? t('仅看 Git 异常') : t('仅看未合入分支')}</span>
+              <span className="font-mono tabular-nums text-muted">({attentionCount})</span>
+            </Toggle>
+          )}
+
           {activeExtras.map(chip => (
-            <Button key={chip.id} type="button" size="xs" variant="secondary" className="h-6 max-w-full gap-1 rounded-full px-2 text-[11px]"
+            <Button key={chip.id} type="button" size="xs" variant="secondary" className="h-6 max-w-full gap-1 rounded-full px-2.5 text-[11px]"
               aria-label={t('清除{0}', chip.label)} onClick={() => { chip.clear(); searchRef.current?.focus({ preventScroll: true }) }}>
               <span className="truncate">{chip.label}</span>
               <X aria-hidden="true" className="size-3" />
@@ -136,33 +142,26 @@ export function VersionControlBar(props: VersionControlBarProps) {
         </>}
       </div>
 
-      {!planning && <div className="flex min-w-0 basis-full items-center justify-end gap-1.5 sm:basis-auto">
-        <InputGroup variant="secondary" className="h-9 min-w-0 flex-1 sm:w-48 sm:flex-initial">
-          <InputGroupInput ref={searchRef} aria-label={t('搜索当前版本需求')} className="min-w-0 text-xs" placeholder={t('搜索编号、需求或分支')}
-            value={query} onChange={event => onFilter({ query: event.target.value })} />
-          <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
-        </InputGroup>
-        {hasLocalGit && (
-          <>
-            <Button type="button" size="xs" variant="outline" onClick={onRefresh}
-              disabled={checking || fetchingRemote} aria-busy={checking}>
-              {recentlyChecked ? <Check aria-hidden="true" /> : (
-                <RefreshCw aria-hidden="true" className={cn(checking && 'motion-safe:animate-spin')} />
-              )}
-              {t('核对 Git')}
-            </Button>
-            <Button type="button" size="xs" variant="outline"
-              aria-label={fetchingRemote ? t('正在同步远端') : t('同步远端')} title={t('同步远端')}
-              onClick={onFetchRemote} disabled={checking || fetchingRemote} aria-busy={fetchingRemote}>
-              <CloudDownload aria-hidden="true" className="size-3.5" />
-              <span className="hidden sm:inline">{t('同步远端')}</span>
-            </Button>
-          </>
-        )}
-        <span role="status" className="sr-only">
-          {fetchingRemote ? t('正在同步远端') : checking ? t('正在核对 Git') : recentlyChecked ? t('Git 核对完成') : ''}
-        </span>
-      </div>}
+      {!planning && hasLocalGit && (
+        <div className={styles.controlRight}>
+          <Button type="button" size="xs" variant="outline" className="h-7 rounded-full" onClick={onRefresh}
+            disabled={checking || fetchingRemote} aria-busy={checking}>
+            {recentlyChecked ? <Check aria-hidden="true" /> : (
+              <RefreshCw aria-hidden="true" className={cn(checking && 'motion-safe:animate-spin')} />
+            )}
+            {t('核对 Git')}
+          </Button>
+          <Button type="button" size="xs" variant="outline" className="h-7 rounded-full"
+            aria-label={fetchingRemote ? t('正在同步远端') : t('同步远端')} title={t('同步远端')}
+            onClick={onFetchRemote} disabled={checking || fetchingRemote} aria-busy={fetchingRemote}>
+            <CloudDownload aria-hidden="true" className="size-3.5" />
+            <span className="hidden sm:inline">{t('同步远端')}</span>
+          </Button>
+          <span role="status" className="sr-only">
+            {fetchingRemote ? t('正在同步远端') : checking ? t('正在核对 Git') : recentlyChecked ? t('Git 核对完成') : ''}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

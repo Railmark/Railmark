@@ -54,7 +54,7 @@ function RequirementRow({ projectId, item, onRequirement }: Pick<Props, 'project
       <span className={styles.issueTitle}>
         <IssueKeyBadge issueKey={item.key || '#' + item.id} className="min-w-0 font-normal wrap-anywhere" />
         <span title={item.title}>
-          {!!item.parentId && <span className="me-1 text-muted">{t('子需求')}</span>}{item.title}
+          {!!item.parentId && <span className={styles.subBadge}>{t('子需求')}</span>}{item.title}
         </span>
       </span>
       <span className={styles.branches}>

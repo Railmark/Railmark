@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0,1fr) clamp(252px, 23%, 292px);
@@ -112,7 +114,7 @@
     border-color: light-dark(color-mix(in oklab, var(--accent) 35%, var(--border)), var(--board-selected-edge));
     .cardTitle > :first-child > :first-child { color: light-dark(var(--foreground), var(--board-link)); }
   }
-  &:has(.cardTitle:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &:has(.cardTitle:focus-visible) { @include mixins.focus-ring(true); }
   .cardTitle:focus-visible { outline: none; }
   > .cardTitle:active { background-color: transparent; }
 }

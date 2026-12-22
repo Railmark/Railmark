@@ -30,6 +30,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .repoItem {
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 }

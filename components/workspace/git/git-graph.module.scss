@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .header, .row {
   display: grid;
   grid-template-columns: var(--graph-width) minmax(0, 1fr) minmax(9rem, 22%) minmax(5rem, 9.5%) 8.25rem 4.75rem;
@@ -33,7 +35,7 @@
     background: var(--git-selected);
     > code { color: var(--git-highlight); }
   }
-  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &:focus-visible { @include mixins.focus-ring(true); }
 }
 
 .subject {
@@ -83,5 +85,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row { transition: none; }
+  .row { transition-duration: var(--dur-reduced); }
 }

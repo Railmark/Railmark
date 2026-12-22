@@ -34,9 +34,9 @@ export function StateLabel({ state }: { state: string }) {
 
 export function RequirementCategory({ category }: { category: string }) {
   return (
-    <Chip size="sm" variant="soft" color="default" className="px-2 text-muted">
-      <Chip.Label className="text-[11px] font-normal">{requirementCategoryLabel(category)}</Chip.Label>
-    </Chip>
+    <span className="inline-flex h-[18px] items-center rounded-full border border-border-subtle px-2 text-[10.5px] leading-none font-normal text-muted">
+      {requirementCategoryLabel(category)}
+    </span>
   )
 }
 

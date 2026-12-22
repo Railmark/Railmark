@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .chart {
   container-type: inline-size;
   > header {
@@ -58,7 +60,7 @@ button.row {
     &:hover:enabled { --row-fill: var(--board-hover); }
     &[aria-pressed=true]:hover:enabled { --row-fill: var(--board-selected-hover); }
   }
-  &:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &:focus-visible::before { @include mixins.focus-ring(true); }
 }
 .chart button.row:focus-visible { outline: none; }
 .version {

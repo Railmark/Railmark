@@ -50,6 +50,7 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
   const [refreshing, setRefreshing] = useState(false)
   const [saved, setSaved] = useState(false)
   const title = useRef<HTMLInputElement>(null)
+  const submitKey = useRef<{ sig: string, key: string }>({ sig: '', key: '' })
   const version = versions.find(v => v.id === draft.versionId)
   const expired = !!draft.versionId && !version
   const invalid = version && outside(draft.plannedDate || '', version)
@@ -66,7 +67,9 @@ export function PoolCompose({ data, preset, visible, onStash, onCancel, onCreate
   async function create() {
     if (blocked || pending) return
     const token = generation()
-    const id = await save(input => WorkspaceAdapter.saveRequirement({ ...input, plannedDate: date }))
+    const sig = JSON.stringify({ draft, links, date })
+    if (submitKey.current.sig !== sig) submitKey.current = { sig, key: crypto.randomUUID() }
+    const id = await save(input => WorkspaceAdapter.saveRequirement({ ...input, plannedDate: date }, submitKey.current.key))
     if (!id || generation() !== token) return
     setRefreshing(true)
     setSaved(true)

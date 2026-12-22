@@ -3,6 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert, ChevronRight } fro
 import { requirementStateLabel } from '@/lib/constants'
 import type { Requirement, Version } from '@/lib/mygo'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DirectionDot } from '../shared/direction-badge'
 import { StateGlyph } from '../shared/status'
 import { directionOf, directionTitle, type Preview, type Row } from './dashboard-data'
@@ -37,17 +38,35 @@ export function Person({ name, compact = false }: { name?: string, compact?: boo
   </span>
 }
 
-export function Direction({ name }: { name: string }) {
-  return <span className={styles.direction} title={directionTitle(name)}>
+export function Direction({ name, showTitle = true }: { name: string, showTitle?: boolean }) {
+  return <span className={styles.direction} title={showTitle ? directionTitle(name) : undefined}>
     <DirectionDot direction={name} className="size-1.5" /><span className="truncate">{directionTitle(name)}</span>
   </span>
 }
 
 export function Directions({ row }: { row: Row }) {
-  return <span className={styles.directions}>
-    {row.directions.slice(0, 2).map(name => <Direction key={name} name={name} />)}
-    {row.directions.length > 2 && <span title={row.directions.slice(2).map(directionTitle).join('、')}>+{row.directions.length - 2}</span>}
-  </span>
+  if (!row.directions.length) return null
+  return <Tooltip delayDuration={220}>
+    <TooltipTrigger asChild>
+      <span className={styles.directions}>
+        {row.directions.slice(0, 2).map(name => <Direction key={name} name={name} showTitle={false} />)}
+        {row.directions.length > 2 && <span className="shrink-0 font-mono">+{row.directions.length - 2}</span>}
+      </span>
+    </TooltipTrigger>
+    <TooltipContent side="bottom" align="start" sideOffset={6} collisionPadding={12} showArrow={false} className="max-w-72">
+      <div className="space-y-1 py-0.5 text-xs">
+        <p className="text-[11px] font-medium text-muted-foreground">{t('业务线')} · {row.directions.length}</p>
+        <ul className="space-y-1">
+          {row.directions.map(name => (
+            <li key={name} className="flex items-center gap-1.5">
+              <DirectionDot direction={name} className="size-1.5" />
+              <span>{directionTitle(name)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </TooltipContent>
+  </Tooltip>
 }
 
 export function Meter({ done, total }: { done: number, total: number }) {

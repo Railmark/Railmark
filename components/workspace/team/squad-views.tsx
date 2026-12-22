@@ -3,6 +3,7 @@
 import { Avatar } from '@heroui/react/avatar'
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Component, GitFork, Pencil, Trash2 } from 'lucide-react'
 import { useId, useRef } from 'react'
+import { getBotSkillNames } from '@/lib/cloud/bot-templates'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS, ROLE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
@@ -104,7 +105,8 @@ function SquadRoster({ view, actions, compact = false }: { view: SquadView, acti
       {!bots.length ? <p className={styles.empty}>{t('暂未编入 Bot')}</p> :
         <ul className={styles.actorList}>
           {bots.map(bot => {
-            const model = [bot.botEngine && BOT_ENGINE_LABELS[bot.botEngine], bot.botConfig?.modelOverride].filter(Boolean).join(' · ')
+            const firstSkill = getBotSkillNames(bot.botConfig)[0]
+            const model = [firstSkill, bot.botEngine && BOT_ENGINE_LABELS[bot.botEngine], bot.botConfig?.modelOverride].filter(Boolean).join(' · ')
             return <li key={bot.id} className={styles.bot}>
               <BotEngineAvatar engine={bot.botEngine} className="size-6" />
               <div className={styles.actorDetails}>

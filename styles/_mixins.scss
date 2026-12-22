@@ -1,0 +1,27 @@
+@mixin focus-ring($inset: false) {
+  box-shadow: none;
+  @if $inset {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  } @else {
+    outline: 1.5px solid color-mix(in oklab, var(--focus) 82%, transparent);
+    outline-offset: 1px;
+  }
+}
+
+@mixin field-focus {
+  border-color: var(--focus);
+  outline: none;
+  box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--focus) 18%, transparent);
+}
+
+@mixin surface-lift {
+  box-shadow:
+    0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent),
+    0 4px 12px color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
+@mixin cjk-text {
+  line-break: strict;
+  overflow-wrap: anywhere;
+}

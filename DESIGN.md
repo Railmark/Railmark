@@ -89,3 +89,12 @@
 
 - **用户确认**　需求池的评审队列、团队目录和本地项目目录使用相同的分隔线与收起按钮。拖拽分隔线或用方向键调整左栏宽度，双击恢复默认宽度。需求池和本地项目的收起入口在页签旁，小团队入口在目录标题行，开合时保持原位。收起后当前详情铺满可用内容区。
 - **工程实现（Agent 推断）**　三处分别在本机保存宽度和开合状态。窗口变窄时优先保证详情可读，恢复宽屏后使用原宽度。窄屏沿用列表与详情切换。筛选无可读详情时显示列表或空态。
+
+## 样式底层、焦点与动效约定
+
+- **用户确认**　所有样式优化保持既有视觉气质与三种侧栏布局不变，不跨页重做品牌资产或色板。
+- **用户确认**　面板、选中与悬停语义变量（`--board-accent`、`--board-link`、`--board-panel`、`--board-hover`、`--board-selected`）以及 Diff 语义变量（`--diff-insert-bg`、`--diff-delete-bg`、`--diff-insert-gutter`、`--diff-delete-gutter`）在 `styles/_tokens.scss` 全局定义，业务模块不重复分叉定义。
+- **用户确认**　行内高危操作（如成员移除、Bot 移除）常驻 `--muted` 低对比显示，悬停、键盘聚焦或处理中转为 `--danger-soft-foreground` 与 `--danger-soft`，不再以不一致透明度弱化；低频辅助编辑图标维持悬停与聚焦显隐。
+- **工程实现（Agent 推断）**　共享 Sass Mixin（`focus-ring`、`field-focus`、`surface-lift`、`cjk-text`）沉淀在零 CSS 输出的 `styles/_mixins.scss` 并由 `styles/_tokens.scss` 转发。所有键盘焦点环统一锚定 `--focus`（外描边或列表内描边），输入凹槽与内嵌搜索框统一使用 `field-focus`，不用 `--board-accent` 替代 `--focus`。
+- **工程实现（Agent 推断）**　全站过渡与入场统一使用 `--ease-workspace`、`--ease-exit` 及 `--dur-press`、`--dur-micro`、`--dur-panel`、`--dur-exit`、`--dur-reduced`。侧栏与折叠区收起时内容在 `--dur-press` 内先淡出，展开时微延迟淡入，不对 `[data-slot='sidebar-gap']` 注入过渡。`@media (prefers-reduced-motion: reduce)` 仅剥离位移、缩放、旋转与无限循环动画，保留 `--dur-reduced` 原位透明度与色彩过渡。
+- **工程实现（Agent 推断）**　可比较数字与计数列统一启用 `tabular-nums`；中文说明与画布节点文本启用 `cjk-text` 防行尾悬空标点；需求池筛选胶囊、团队双列标题行、Bot 规则底块与需求详情启动配置面板均以对应模块 SCSS 保持对齐与可读性。

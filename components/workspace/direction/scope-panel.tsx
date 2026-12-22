@@ -20,6 +20,7 @@ import { scopeKey } from '@/lib/cloud/scope'
 import { cellKey, sameGoal, useGoalDrafts } from './use-goal-drafts'
 import { GoalEditor } from './goal-editor'
 import { ReloadPlanning } from './reload-planning'
+import { ScopeMatrixSkeleton } from '../dashboard/dashboard-loading'
 import { ScopeSummary } from './scope-summary'
 import { ScopeItems } from './scope-items'
 import styles from './scope.module.scss'
@@ -72,7 +73,7 @@ function buildScope(data: Workspace, lineId?: number, versionId?: number) {
 export function ScopePanel(props: ScopeProps) {
   const data = useWorkspace(state => state.data)
   const workspace = useTeamStore(scopeKey)
-  if (!data?.planning) return null
+  if (!data?.planning) return <ScopeMatrixSkeleton />
   return <ScopeTable key={workspace + ':' + cellKey(props.lineId ?? 0, props.versionId ?? 0)} {...props} data={data} />
 }
 

@@ -1,11 +1,11 @@
 .content {
   [data-sidebar='menu-button'], [role='option'], [aria-current='page'] {
-    transition: background-color 140ms var(--ease-workspace), color 140ms var(--ease-workspace);
+    transition: background-color var(--dur-exit) var(--ease-workspace), color var(--dur-exit) var(--ease-workspace);
   }
 
   [data-sidebar='menu-button'] {
     &:is(:active, [data-pressed='true']) { transform: none; }
-    > svg { transition: color 140ms var(--ease-workspace); }
+    > svg { transition: color var(--dur-exit) var(--ease-workspace); }
   }
 
   &[data-switched='true'], [role='tabpanel'] {
@@ -21,7 +21,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .content[data-switched='true'], .content [role='tabpanel'] {
-    animation: fade 140ms ease-out;
+    animation: fade var(--dur-reduced) ease-out;
   }
 }
 

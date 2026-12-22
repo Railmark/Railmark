@@ -26,10 +26,6 @@ function PlaceholderCard({ heading = false }: { heading?: boolean }) {
 
 function DashboardSkeleton({ view }: { view: BoardView }) {
   return <div className={styles.skeleton} aria-hidden="true" data-skeleton-view={view}>
-    <div className={styles.tools}>
-      <div><Bar width="4em" /><Bar width="4em" /><Bar width="4em" /></div>
-      <div><Bar width="28%" height={26} /><Bar width="28%" height={26} /><Bar width="25%" height={26} /></div>
-    </div>
     <div className={styles.line}><Bar width="15%" /><Bar width="8%" /></div>
     <div className={styles.risk}><PlaceholderCard heading /><PlaceholderCard heading /></div>
     <div className={styles.line}><Bar width="17%" height={13} /><Bar width="13%" /></div>
@@ -68,7 +64,77 @@ export function DashboardStartup() {
 
 type Page = View | 'pool'
 
+export function StaffingTableSkeleton() {
+  return (
+    <div className={styles.skeleton} role="status" aria-label={t('正在读取工作区…')} data-skeleton-view="staffing">
+      <div className={styles.pillBar}>
+        <Bar width="176px" height={28} />
+        <Bar width="112px" height={28} />
+        <Bar width="112px" height={28} />
+        <Bar width="136px" height={28} />
+      </div>
+      <div className={styles.tableCard}>
+        <div className={styles.tableHead}>
+          <Bar width="48px" height={10} /><Bar width="40px" height={10} /><Bar width="96px" height={10} /><Bar width="60px" height={10} />
+        </div>
+        {[0, 1, 2, 3, 4].map(i => (
+          <div key={i} className={styles.tableRow}>
+            <span className={styles.memberBar}><Bar width="24px" height={24} /><Bar width="68px" height={12} /></span>
+            <Bar width="64px" height={11} />
+            <span className={styles.loadBar}><Bar width="84px" height={11} /><Bar width="68px" height={6} /><Bar width="32px" height={11} /></span>
+            <Bar width="88px" height={22} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function ScopeMatrixSkeleton() {
+  return (
+    <div className={styles.skeleton} role="status" aria-label={t('正在读取工作区…')} data-skeleton-view="scope">
+      <div className={styles.pillBar}>
+        <Bar width="160px" height={28} />
+        <Bar width="110px" height={28} />
+      </div>
+      <div className={styles.columns}>
+        {[0, 1, 2].map(i => <PlaceholderCard key={i} heading />)}
+      </div>
+    </div>
+  )
+}
+
+function VersionSkeleton() {
+  return (
+    <div className={styles.skeleton} aria-hidden="true" data-skeleton-view="version">
+      <div className={styles.summaryBar}>
+        <div><Bar width="54px" height={12} /><Bar width="54px" height={18} /><Bar width="68px" height={6} /><Bar width="180px" height={11} /></div>
+        <Bar width="116px" height={24} />
+      </div>
+      <div className={styles.pillBar}>
+        <Bar width="204px" height={28} />
+        <Bar width="96px" height={28} />
+        <Bar width="104px" height={28} />
+        <Bar width="72px" height={28} />
+        <Bar width="88px" height={28} />
+      </div>
+      {[0, 1].map(group => (
+        <div key={group} className={styles.groupCard}>
+          <div className={styles.groupHead}><Bar width="72px" height={12} /><Bar width="18px" height={18} /></div>
+          {[62, 78, 54].map(w => (
+            <div key={w} className={styles.groupRow}>
+              <Bar width="52px" height={11} /><Bar width={w + '%'} height={13} /><Bar width="74px" height={11} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function WorkspaceSkeleton({ page }: { page: Page }) {
+  if (page === 'version') return <VersionSkeleton />
+  if (page === 'team-members') return <StaffingTableSkeleton />
   const split = page === 'pool' || page === 'projects' || page === 'project' || page === 'requirement' || page === 'team-squads'
   const cards = page === 'team-bots' || page === 'team-workflow'
   const rows = <div className={styles.entries}>
@@ -79,9 +145,8 @@ function WorkspaceSkeleton({ page }: { page: Page }) {
     </div>)}
   </div>
   return <div className={styles.skeleton} aria-hidden="true" data-skeleton-view={page}>
-    <div className={styles.tools}>
-      <div><Bar width="5em" /><Bar width="4em" /><Bar width="5em" /></div>
-      <div><Bar width="42%" height={26} /><Bar width="24%" height={26} /><Bar width="25%" height={26} /></div>
+    <div className={styles.pillBar}>
+      <Bar width="180px" height={28} /><Bar width="96px" height={28} /><Bar width="96px" height={28} />
     </div>
     {split ? <div className={styles.split}>
       {rows}

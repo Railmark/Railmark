@@ -85,7 +85,7 @@ export function BotCard({
       style={{ '--rm-stagger': `${Math.min(index * 45, 180)}ms` } as CSSProperties}
       className={cn(styles.botCard, 'min-w-0 justify-between gap-3.5 border p-4')}
     >
-      <div className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className={cn(styles.avatarInner, 'shrink-0')}>
@@ -105,6 +105,7 @@ export function BotCard({
               isSelected={bot.enabled}
               isDisabled={toggling || removing}
               aria-label={t('切换 {0} 启用状态', bot.displayName)}
+              className="shrink-0 opacity-85 transition-opacity hover:opacity-100"
               onChange={enabled => onToggle(bot.id, enabled)}
             >
               <Switch.Content>
@@ -124,7 +125,7 @@ export function BotCard({
           )}
         </div>
 
-        <div className="min-w-0 space-y-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <Chip size="sm" variant="secondary">
               <BotEngineIcon engine={bot.botEngine} className="size-3 shrink-0" />
@@ -159,24 +160,23 @@ export function BotCard({
                 </>
               )}
             </span>
+            {skillNames.length > 0 && (
+              <span className="inline-flex flex-wrap items-center gap-1.5" title={t('已挂载 Skills：{0}', skillNames.join('、'))}>
+                {skillNames.slice(0, 2).map((skillName, idx) => (
+                  <Chip key={`${skillName}-${idx}`} size="sm" variant="soft" color="accent" className="max-w-36">
+                    <Sparkles aria-hidden="true" className="size-2.5 shrink-0" />
+                    <Chip.Label className="truncate text-[11px]">{skillName}</Chip.Label>
+                  </Chip>
+                ))}
+                {skillNames.length > 2 && (
+                  <Chip size="sm" variant="secondary">
+                    <Chip.Label className="font-mono text-[11px]">+{skillNames.length - 2}</Chip.Label>
+                  </Chip>
+                )}
+              </span>
+            )}
             {!bot.enabled && <span className="text-xs text-muted">{t('· 已停用')}</span>}
           </div>
-
-          {skillNames.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" title={t('已挂载 Skills：{0}', skillNames.join('、'))}>
-              {skillNames.slice(0, 2).map((skillName, idx) => (
-                <Chip key={`${skillName}-${idx}`} size="sm" variant="soft" color="accent" className="max-w-44">
-                  <Sparkles aria-hidden="true" className="size-2.5 shrink-0" />
-                  <Chip.Label className="truncate text-[11px]">{skillName}</Chip.Label>
-                </Chip>
-              ))}
-              {skillNames.length > 2 && (
-                <Chip size="sm" variant="secondary">
-                  <Chip.Label className="font-mono text-[11px]">+{skillNames.length - 2}</Chip.Label>
-                </Chip>
-              )}
-            </div>
-          )}
 
           <div className={cn(styles.promptSurface, 'space-y-1.5')}>
             <div className="flex items-center justify-between gap-2">

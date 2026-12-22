@@ -24,7 +24,7 @@ export function RequirementContent({ requirement, onEdit }: { requirement: Requi
         <dl className="space-y-3">
           {content.filter(([, value]) => value.trim()).map(([label, value]) => (
             <div key={label}>
-              <dt className="mb-0.5 text-xs font-medium text-muted">{label}</dt>
+              <dt className="mb-1 text-xs font-medium text-foreground/75">{label}</dt>
               <dd className="rm-prose max-w-[82ch] text-sm leading-relaxed whitespace-pre-wrap text-foreground">{value}</dd>
             </div>
           ))}

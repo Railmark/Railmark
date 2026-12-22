@@ -66,6 +66,12 @@
   container-type: inline-size;
 }
 
+.embeddedBody {
+  padding-block-start: 12px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
 @container (width < 48rem) {
   .frame {
     grid-template-rows: auto auto minmax(0, 1fr);

@@ -77,7 +77,7 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
           </Select>
         ) : directory && <span title={directory.path} className={styles.directory}>{directory.path}</span>}
         {directory && directory.id > 0 && hasBoundLocalGit([directory]) ? (
-          <Button size="xs" type="button" variant="secondary"
+          <Button size="xs" type="button" variant="outline"
             onClick={() => onGit({ projectId: project.id, name: project.name, directoryId: directory.id, path: directory.path })}>
             <GitBranch aria-hidden />{t('查看 Git')}
           </Button>

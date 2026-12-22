@@ -1,4 +1,18 @@
-.policy { display: grid; gap: 8px; min-width: 0; }
+.policy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+
+  > div:last-child {
+    padding-block-start: 4px;
+    border-top: 1px solid var(--border-subtle);
+
+    button {
+      color: var(--muted);
+      &:hover { color: var(--foreground); }
+    }
+  }
+}
 .policy > label:first-child { max-width: 24rem; }
 .options { display: flex; flex-wrap: wrap; gap: 4px 8px; padding-block: 2px 6px; }
 

@@ -49,7 +49,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" size="xs" variant={mobileExtraCount ? 'secondary' : 'outline'}
-          aria-label={t('更多筛选与分组')} className={cn('gap-1 rounded-full text-xs', !props.pool && 'h-9 px-3')}>
+          aria-label={t('更多筛选与分组')} className={cn('gap-1 rounded-full text-xs', !props.pool && 'h-7 px-3')}>
           <SlidersHorizontal aria-hidden="true" className="size-3" />
           <span>{t('筛选')}</span>
           {activeExtrasCount > 0 && <span className="hidden font-mono tabular-nums sm:inline">({activeExtrasCount})</span>}

@@ -88,10 +88,10 @@ export function MemberSquadsPopover({
         <Button
           type="button"
           size="xs"
-          variant="outline"
+          variant="ghost"
           disabled={disabled}
           aria-label={t('调整 {0} 所属小团队', member.displayName)}
-          className="h-8 px-2.5 text-xs text-muted hover:text-foreground @min-[48rem]:h-7"
+          className="h-8 border border-dashed border-[var(--border)] px-2 text-xs text-muted hover:border-[var(--border-hover)] hover:bg-[var(--surface-row-hover)] hover:text-foreground @min-[48rem]:h-6.5"
         >
           <Plus aria-hidden="true" className="size-3" />
           {hasSquads ? t('编入') : t('编入小团队')}

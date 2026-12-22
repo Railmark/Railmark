@@ -1,4 +1,4 @@
-@use './tokens';
+@use './mixins' as tokens;
 
 /* 密集列表的焦点环贴合圆角，不要 2px 外扩偏移；按下时不缩放，避免环和背景错位。 */
 .workspace-list .list-box-item[data-focus-visible='true'],
@@ -30,20 +30,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 侧栏收起/展开平滑动效：替代默认 ease-linear，收起前快速淡出标签防止文字挤压裁切 */
-[data-slot='sidebar-gap'],
-[data-slot='sidebar-container'] {
-  transition-timing-function: var(--ease-workspace) !important;
-  transition-duration: var(--dur-panel) !important;
-}
-
+/* 侧栏分组标签淡出先于位移，避免收起期间文字被裁切挤压；sidebar-gap 保持 transition-none 不重排画布 */
 [data-slot='sidebar-group-label'] {
   transition:
     margin var(--dur-panel) var(--ease-workspace),
     opacity var(--dur-press) var(--ease-exit);
 }
 
-/* 焦点环仅键盘可见，鼠标点击不残留亮蓝框；聚焦态统一使用主题靛蓝细环。 */
+/* 焦点环仅键盘可见，鼠标点击不残留亮蓝框；聚焦态统一消费 tokens.focus-ring。 */
 :where(
   button,
   a,
@@ -68,17 +62,17 @@
   .toggle-button,
   [data-slot='sidebar-menu-button']
 ):is(:focus-visible, [data-focus-visible='true']) {
-  outline: 1.5px solid color-mix(in oklab, var(--focus) 78%, transparent);
-  outline-offset: 1px;
-  box-shadow: none;
+  @include tokens.focus-ring(false);
+}
+
+:where([data-slot='sidebar-menu-button'][data-active='true'], [data-sidebar='menu-button'][aria-current='page']):is(:focus-visible, [data-focus-visible='true']) {
+  @include tokens.focus-ring(true);
 }
 
 /* 输入框/文本域与 HeroUI Checkbox 圆角一致性 */
 .textarea:is(:focus-within, [data-focused='true']),
 .input:is(:focus-within, [data-focused='true']) {
-  border-color: var(--focus);
-  outline: none;
-  box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--focus) 18%, transparent);
+  @include tokens.field-focus;
 }
 
 [data-slot='checkbox-control'],
@@ -86,6 +80,44 @@
 .checkbox__control,
 .checkbox__control::before {
   border-radius: 0.25rem !important;
+}
+
+// Unified thin, theme-aware scrollbars across WebKit (WKWebView) and standard engines.
+@media (forced-colors: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted) 26%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--muted) 24%, transparent);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color var(--dur-micro) var(--ease-workspace);
+  }
+
+  *:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--muted) 42%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--muted) 64%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklab, var(--muted) 78%, transparent);
+  }
 }
 
 // Keep the scrollbar width constant while changing its visibility.
@@ -96,8 +128,18 @@
   .scroll-shadow:not([data-scrollbar-visibility='always']) {
     scrollbar-color: transparent transparent;
 
+    &::-webkit-scrollbar-thumb { background-color: transparent; }
+
     &:is(:hover, :focus-visible, :has(:focus-visible)) {
-      scrollbar-color: var(--muted) transparent;
+      scrollbar-color: color-mix(in oklab, var(--muted) 38%, transparent) transparent;
+
+      &::-webkit-scrollbar-thumb {
+        background-color: color-mix(in oklab, var(--muted) 38%, transparent);
+      }
+
+      &::-webkit-scrollbar-thumb:hover {
+        background-color: color-mix(in oklab, var(--muted) 62%, transparent);
+      }
     }
   }
 }

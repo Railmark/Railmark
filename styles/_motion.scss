@@ -19,7 +19,7 @@
 }
 
 .rm-enter {
-  animation: rm-fade-in var(--dur-micro) var(--ease-workspace) both;
+  animation: rm-panel-in var(--dur-panel) var(--ease-workspace) both;
 }
 
 .rm-enter-panel {
@@ -27,7 +27,7 @@
 }
 
 .rm-list-item-in {
-  animation: rm-panel-in 180ms var(--ease-workspace) both;
+  animation: rm-panel-in var(--dur-micro) var(--ease-workspace) both;
 }
 
 @keyframes rm-chip-in {
@@ -42,7 +42,7 @@
 }
 
 .rm-chip-pop {
-  animation: rm-chip-in 180ms var(--ease-workspace) both;
+  animation: rm-chip-in var(--dur-micro) var(--ease-workspace) both;
 }
 
 .rm-chevron {
@@ -59,23 +59,26 @@
   transition: background-color var(--dur-micro) var(--ease-workspace);
 }
 
+// Hidden WKWebViews may never advance from the transparent first frame.
+:root[data-native-hidden] :is(.rm-enter, .rm-enter-panel, .rm-list-item-in, .rm-chip-pop) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rm-enter,
   .rm-enter-panel,
   .rm-list-item-in,
   .rm-chip-pop {
-    animation: rm-fade-in 140ms ease-out both;
+    animation: rm-fade-in var(--dur-reduced) ease-out both;
     transform: none;
   }
 
   .rm-chevron,
   .rm-arrow-nudge,
   .rm-interactive-row,
-  [data-slot='sidebar-gap'],
-  [data-slot='sidebar-container'],
   [data-slot='sidebar-group-label'] {
-    transition-property: opacity, color, background-color, border-color !important;
-    transition-duration: 140ms !important;
+    transition-property: opacity, color, background-color, border-color;
+    transition-duration: var(--dur-reduced);
     transform: none;
     scale: none;
   }
@@ -86,19 +89,12 @@
     scale: none;
     transform: none;
   }
-}
 
-// Hidden WKWebViews may never advance from the transparent first frame.
-:root[data-native-hidden] :is(.rm-enter, .rm-enter-panel, .rm-list-item-in, .rm-chip-pop) {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
   .dropdown__popover[data-placement][data-entering='true'] {
-    animation: rm-fade-in var(--dur-press) ease-out;
+    animation: rm-fade-in var(--dur-reduced) ease-out;
   }
 
   .dropdown__popover[data-placement][data-exiting='true'] {
-    animation: rm-fade-in var(--dur-press) ease-in reverse;
+    animation: rm-fade-in var(--dur-reduced) ease-in reverse;
   }
 }

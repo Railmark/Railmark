@@ -187,7 +187,7 @@ test('无云 Web 通过批量调整携带子任务入版，重新读取保留状
     const id = await WorkspaceAdapter.saveRequirement({
       ...item, id: 0, versionId: 0, squadId: 0, assigneeActorId: 13, assignee: '小林',
     })
-    await WorkspaceAdapter.quickCreateSubIssue(id, '重试入口', 'medium', '')
+    await WorkspaceAdapter.quickCreateSubIssue(id, '重试入口', 'medium', '', undefined, 1)
     await useWorkspace.getState().reload()
     const loaded = useWorkspace.getState().data!
     await render(<RequirementPool data={loaded} onOpen={vi.fn()} />)

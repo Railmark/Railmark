@@ -73,7 +73,7 @@ export function DirectionPicker({
     setError('')
     try {
       await saveRequirementEdit(requirement.id, {
-        direction: clean, businessLineId: catalog.find(line => line.name === clean)?.id ?? 0,
+        direction: clean, businessLineId: catalog.find(line => line.name === clean)?.id ?? 0, revision: requirement.revision,
       })
     } catch (problem) {
       setError(readableError(problem))

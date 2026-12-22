@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { FolderGit2 } from 'lucide-react'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
+import { normalizeDirectionName } from '@/lib/business-lines'
 import type { Delivery, Requirement } from '@/lib/mygo'
 import { cn } from '@/lib/utils'
 import { deliveryIssues } from '@/lib/workspace-data'
@@ -60,6 +61,11 @@ export function RequirementBoardCard({
   const compactBranchText = firstDelivery ? formatCompactBranch(firstDelivery) : ''
   const gitBadge = firstDelivery ? deliveryStatusBadge(firstDelivery, issueCount) : undefined
   const unprioritized = !requirement.priority || requirement.priority === 'none'
+  const cleanDirection = normalizeDirectionName(requirement.direction).toLowerCase()
+  const uniqueLabels = requirement.labels.filter(label => {
+    const trimmed = label.trim().toLowerCase()
+    return trimmed && trimmed !== cleanDirection
+  })
 
   return (
     <article
@@ -85,14 +91,14 @@ export function RequirementBoardCard({
       <button type="button" className={styles.cardTitle} title={requirement.title} onClick={() => onOpen(requirement)}>
         {requirement.title}
       </button>
-      {((showDirection && requirement.direction) || subIssues.length > 0 || requirement.labels.length > 0 || requirement.assignee) && (
+      {((showDirection && requirement.direction) || subIssues.length > 0 || uniqueLabels.length > 0 || requirement.assignee) && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {showDirection && requirement.direction && (
-            <DirectionBadge direction={requirement.direction} className="max-w-36" />
+            <DirectionBadge subtle direction={requirement.direction} className="max-w-36" />
           )}
           <RequirementMetaBadges
             subIssues={subIssues}
-            labels={requirement.labels}
+            labels={uniqueLabels}
             assignee={requirement.assignee} assigneeActorId={requirement.assigneeActorId}
             issueCount={0}
             compact

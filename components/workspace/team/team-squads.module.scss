@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 @keyframes squad-popover-in {
   from {
@@ -44,11 +44,11 @@
   transform-origin: top right;
 
   &[data-entering] {
-    animation: squad-popover-in 180ms var(--ease-workspace) both;
+    animation: squad-popover-in var(--dur-micro) var(--ease-workspace) both;
   }
 
   &[data-exiting] {
-    animation: squad-popover-out 120ms var(--ease-exit) both;
+    animation: squad-popover-out var(--dur-exit) var(--ease-exit) both;
   }
 }
 
@@ -125,15 +125,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .popoverMotion[data-entering] {
-    animation: squad-fade-in 140ms ease-out both;
+    animation: squad-fade-in var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
 
   .popoverMotion[data-exiting] {
-    animation: squad-fade-out 140ms ease-out both;
+    animation: squad-fade-out var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
-
 }

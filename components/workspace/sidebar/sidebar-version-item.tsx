@@ -91,6 +91,7 @@ function VersionNameEditor({ version, onSaved, onCancel }: {
   onCancel: () => void
 }) {
   const saveVersion = useWorkspace(state => state.saveVersion)
+  const [basePlanRev] = useState(() => useWorkspace.getState().data?.planning?.revision)
   const [name, setName] = useState(version.name)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -111,7 +112,7 @@ function VersionNameEditor({ version, onSaved, onCancel }: {
     if (busy) return
     setBusy(true)
     try {
-      await saveVersion({ ...version, name: next })
+      await saveVersion({ ...version, name: next }, basePlanRev)
       setError('')
       closed.current = true
       onSaved()

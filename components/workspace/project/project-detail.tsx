@@ -119,8 +119,8 @@ function ProjectDirectories({ project, activeDirectoryId, onAddDirectory, import
               <li key={dir.id || dir.path}>
                 <span className={styles.path}>
                   <FolderGit2 aria-hidden size={15} className="text-muted" />
-                  <span className="min-w-0 select-text font-mono wrap-anywhere">
-                    {!canInspect && dir.path === remote ? t('云端仓库') : dir.path}
+                  <span className="min-w-0 select-text font-mono wrap-anywhere" title={dir.path}>
+                    {!canInspect && dir.path === remote ? t('云端仓库') : dir.path.replace(/^\/Users\/[^/]+\//, '~/')}
                     {origin && origin !== remote && dir.path !== origin && <span className="block text-muted">{origin}</span>}
                   </span>
                 </span>

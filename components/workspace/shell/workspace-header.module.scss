@@ -1,0 +1,171 @@
+@use '../../../styles/mixins';
+
+.tabsSlot {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 8px;
+  --app-region: no-drag;
+
+  &:empty { display: none; }
+
+  &::before {
+    content: '';
+    inline-size: 1px;
+    block-size: 14px;
+    flex-shrink: 0;
+    background: var(--border);
+    margin-inline: 2px;
+  }
+
+  // Segmented switcher styling inside the universal 44px top canvas header.
+  :global(.tabs) {
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  :global(.tabs__list-container) {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  :global([role='tablist']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9999px;
+    background: var(--surface-lane);
+    border: 1px solid var(--border-subtle);
+  }
+
+  :global([role='tab']) {
+    position: relative;
+    height: 24px !important;
+    min-height: 24px;
+    padding: 0 10px !important;
+    border-radius: 9999px;
+    font-size: var(--board-small) !important;
+    font-weight: 500;
+    color: var(--muted);
+    transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+
+    &::after { display: none !important; }
+    [data-slot='tabs-indicator'] { display: none; }
+
+    > span {
+      padding: 0 !important;
+      background: transparent !important;
+      border-radius: 0;
+    }
+
+    &:hover:not([aria-disabled='true']) {
+      color: var(--foreground);
+    }
+
+    &[aria-selected='true'],
+    &[data-selected='true'] {
+      background: var(--surface);
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+    }
+
+    &:is([data-focus-visible='true'], :focus-visible:not([data-focused])) {
+      @include mixins.focus-ring(true);
+    }
+  }
+}
+
+.actionsSlot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  --app-region: no-drag;
+
+  &:empty { display: none; }
+
+  &::after {
+    content: '';
+    inline-size: 1px;
+    block-size: 14px;
+    flex-shrink: 0;
+    background: var(--border);
+    margin-inline: 4px 2px;
+  }
+
+  > button {
+    height: 28px;
+    min-height: 28px;
+  }
+
+  :global(.select__trigger) {
+    height: 28px;
+    min-height: 28px;
+    min-width: 0 !important;
+    padding: 0 11px;
+    gap: 5px;
+    border-radius: 9999px !important;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--board-small);
+    color: var(--muted);
+
+    &:hover {
+      background: var(--surface-row-hover);
+      border-color: var(--border);
+      color: var(--foreground);
+    }
+
+    &[data-active='true'] {
+      background: var(--board-selected);
+      border-color: var(--board-selected-edge);
+      color: var(--board-link);
+    }
+  }
+}
+
+.actionDivider {
+  inline-size: 1px;
+  block-size: 14px;
+  flex-shrink: 0;
+  background: var(--border);
+  margin-inline: 2px;
+}
+
+// Left-aligned subtle secondary filter strip used below the unified top header.
+.filterBar {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--workspace-gap);
+  min-block-size: 40px;
+  padding-block: 6px;
+  background: var(--surface-canvas);
+  border-bottom: 1px solid color-mix(in oklab, var(--separator) 75%, transparent);
+
+  > button, :global(.select__trigger) {
+    height: 28px;
+    min-height: 28px;
+  }
+
+  @media (max-width: 48rem) {
+    &[data-reading='true'] { display: none; }
+  }
+}
+
+@media (max-width: 48rem) {
+  .tabsSlot {
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    &::before { display: none; }
+  }
+
+  .actionsSlot::after { display: none; }
+}

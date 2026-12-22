@@ -5,7 +5,7 @@
 
   [data-slot='sidebar-inner'] {
     opacity: 1;
-    transition: opacity 160ms var(--ease-workspace) 55ms;
+    transition: opacity var(--dur-micro) var(--ease-workspace) 55ms;
   }
 
   [data-slot='sidebar-content'] {
@@ -15,7 +15,7 @@
 
 :global([data-slot='sidebar'][data-collapsible='offcanvas']) .sidebarChrome [data-slot='sidebar-inner'] {
   opacity: 0;
-  transition: opacity 90ms var(--ease-exit);
+  transition: opacity var(--dur-press) var(--ease-exit);
 }
 
 .sidebarTitlebar {
@@ -255,7 +255,7 @@
   .sidebarChrome [data-slot='sidebar-inner'],
   :global([data-slot='sidebar'][data-collapsible='offcanvas']) .sidebarChrome [data-slot='sidebar-inner'] {
     transition-property: opacity;
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
     transition-delay: 0ms;
   }
 
@@ -267,7 +267,7 @@
   .teamSubmenuRail li,
   .teamSubmenu[data-open='true'] .teamSubmenuRail li {
     transform: none;
-    transition: opacity 140ms ease-out;
+    transition: opacity var(--dur-reduced) ease-out;
   }
 }
 

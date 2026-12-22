@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 @keyframes bot-step-fade {
   from {
@@ -32,11 +32,11 @@
 }
 
 .stepForward {
-  animation: bot-step-forward 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bot-step-forward var(--dur-micro) var(--ease-workspace) both;
 }
 
 .stepBackward {
-  animation: bot-step-backward 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bot-step-backward var(--dur-micro) var(--ease-workspace) both;
 }
 
 .stepper {
@@ -75,8 +75,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
+    @include tokens.focus-ring(false);
   }
 
   &:disabled {
@@ -141,7 +140,7 @@
 @media (prefers-reduced-motion: reduce) {
   .stepForward,
   .stepBackward {
-    animation: bot-step-fade 140ms ease-out both;
+    animation: bot-step-fade var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }

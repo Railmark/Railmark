@@ -19,7 +19,6 @@ import { BotCard } from './bot-card'
 import { BotEditorDialog } from './bot-editor-dialog'
 import { RemoveBotDialog } from './remove-bot-dialog'
 import styles from './team-bots.module.scss'
-import { TeamPageHeader } from './team-page-header'
 import { useInitialCardAnimation } from './use-initial-card-animation'
 
 type RoleFilter = 'all' | BotRole
@@ -144,62 +143,66 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   }
 
   return (
-    <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-3.5">
-      <TeamPageHeader
-        headingId="team-bots-title"
-        title={t('Bot 机器')}
-        meta={t('{0} 个可用 · {1} 个停用', enabledCount, bots.length - enabledCount)}
-        actions={isAdmin ? (
-          <Button type="button" size="sm" onClick={event => openEditor(event.currentTarget)}>
-            <Plus aria-hidden="true" />{t('新建 Bot')}
-          </Button>
-        ) : (
-          <span className="text-xs text-muted">{t('仅管理员可配置 Bot（全员均可在需求中指派）')}</span>
-        )}
-      />
-
+    <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-3">
+      <h1 id="team-bots-title" className="sr-only">{t('Bot 机器')}</h1>
       <div className={styles.toolbarBand}>
-        <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)} className="w-full @min-[48rem]:w-auto">
-          <TabsList aria-label={t('按角色筛选 Bot')} className="w-full flex-nowrap @min-[48rem]:w-fit">
-            {ROLE_FILTERS.map(item => {
-              const count = item.value === 'all'
-                ? bots.length
-                : bots.filter(b => (b.botRole ?? 'custom') === item.value).length
-              return (
-                <TabsTrigger
-                  key={item.value}
-                  value={item.value}
-                  className="flex-1 justify-center px-1.5 text-xs whitespace-nowrap @min-[48rem]:flex-initial @min-[48rem]:px-2.5"
-                >
-                  <span>
-                    {item.prefix ? <span className="hidden @min-[36rem]:inline">{item.prefix}</span> : null}
-                    {item.label}
-                    {item.suffix ? <span className="hidden @min-[36rem]:inline">{item.suffix}</span> : null}
-                    {' '}({count})
-                  </span>
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)} className="w-full @min-[48rem]:w-auto">
+            <TabsList aria-label={t('按角色筛选 Bot')} className="w-full flex-nowrap @min-[48rem]:w-fit">
+              {ROLE_FILTERS.map(item => {
+                const count = item.value === 'all'
+                  ? bots.length
+                  : bots.filter(b => (b.botRole ?? 'custom') === item.value).length
+                return (
+                  <TabsTrigger
+                    key={item.value}
+                    value={item.value}
+                    className="flex-1 justify-center px-1.5 text-xs whitespace-nowrap @min-[48rem]:flex-initial @min-[48rem]:px-2.5"
+                  >
+                    <span>
+                      {item.prefix ? <span className="hidden @min-[36rem]:inline">{item.prefix}</span> : null}
+                      {item.label}
+                      {item.suffix ? <span className="hidden @min-[36rem]:inline">{item.suffix}</span> : null}
+                      {' '}({count})
+                    </span>
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </Tabs>
+          <span className="text-xs text-muted tabular-nums">
+            {t('{0} 个可用 · {1} 个停用', enabledCount, bots.length - enabledCount)}
+          </span>
+        </div>
 
-        <InputGroup variant="secondary" className="w-full min-w-0 @min-[48rem]:w-60">
-          <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
-          <InputGroupInput
-            aria-label={t('搜索 Bot')}
-            placeholder={t('按名称、引擎、模型或 Skill 筛选…')}
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-          {query.trim().length > 0 && (
-            <InputGroupAddon align="inline-end">
-              <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空 Bot 搜索')} onClick={() => setQuery('')}>
-                <X aria-hidden="true" className="size-3.5" />
-              </Button>
-            </InputGroupAddon>
+        <div className="flex items-center gap-2">
+          <InputGroup variant="secondary" className="w-full min-w-0 @min-[48rem]:w-56">
+            <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
+            <InputGroupInput
+              aria-label={t('搜索 Bot')}
+              placeholder={t('按名称、引擎、模型或 Skill 筛选…')}
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+            {query.trim().length > 0 && (
+              <InputGroupAddon align="inline-end">
+                <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空 Bot 搜索')} onClick={() => setQuery('')}>
+                  <X aria-hidden="true" className="size-3.5" />
+                </Button>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+          {isAdmin && (
+            <Button type="button" size="sm" className="shrink-0" onClick={event => openEditor(event.currentTarget)}>
+              <Plus aria-hidden="true" />{t('新建 Bot')}
+            </Button>
           )}
-        </InputGroup>
+        </div>
       </div>
+
+      {!isAdmin && (
+        <p className="text-xs text-muted">{t('仅管理员可配置 Bot（全员均可在需求中指派）')}</p>
+      )}
 
       <ErrorLine message={error} />
 

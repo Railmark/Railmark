@@ -3,7 +3,7 @@
 import { t } from '@/lib/i18n'
 import { ScrollShadow } from '@heroui/react/scroll-shadow'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { REQUIREMENT_STATES } from '@/lib/constants'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
 import type { Requirement } from '@/lib/mygo'
@@ -46,6 +46,7 @@ export function RequirementBoard({
   const [addingLane, setAddingLane] = useState<string>()
   const [draftTitle, setDraftTitle] = useState('')
   const [savingLane, setSavingLane] = useState(false)
+  const addKey = useRef<{ sig: string, key: string }>({ sig: '', key: '' })
 
   const released = new Set(data?.versions.filter(v => v.state === 'released').map(v => v.id))
   const populated = new Set(requirements.map(req => req.state))
@@ -61,7 +62,7 @@ export function RequirementBoard({
     if (!item || readOnly || released.has(item.versionId) || item.state === targetState) return
     setMoveError('')
     try {
-      await moveRequirementState(id, targetState, item.sortOrder)
+      await moveRequirementState(id, targetState, item.sortOrder, item.revision)
     } catch (problem) {
       setMoveError(readableError(problem))
     }
@@ -74,6 +75,8 @@ export function RequirementBoard({
     if (readOnly || released.has(targetVersion)) return
     setSavingLane(true)
     setMoveError('')
+    const sig = `${targetVersion}:${laneState}:${title}`
+    if (addKey.current.sig !== sig) addKey.current = { sig, key: crypto.randomUUID() }
     try {
       await WorkspaceAdapter.saveRequirement({
         id: 0,
@@ -94,7 +97,8 @@ export function RequirementBoard({
         acceptance: '',
         sourceUrl: '',
         projects: [],
-      })
+      }, addKey.current.key)
+      addKey.current = { sig: '', key: '' }
       await reload()
       setDraftTitle('')
       setAddingLane(undefined)

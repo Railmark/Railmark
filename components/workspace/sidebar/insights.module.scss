@@ -17,6 +17,7 @@
   font-variant-numeric: tabular-nums;
   text-align: start;
   white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
 
   &:is(button):hover {
     background: var(--surface-card-hover);
@@ -71,7 +72,7 @@
   display: grid;
   grid-template-columns: repeat(24, minmax(0, 1fr));
   gap: 2px;
-  margin-block-end: -9px;
+  margin-block-end: -4px;
 
   span {
     background: var(--border);

@@ -7,7 +7,7 @@ const MIN_HORIZONTAL_GAP = 268
 const NODE_W = 228
 const NODE_H = 108
 const LOOP_EXTRA_H = 68
-const PAD_X = 28
+const PAD_X = 44
 
 export function normalizeWorkflowNodes(nodes: WorkflowNode[]): WorkflowNode[] {
   if (nodes.length < 2) return nodes
@@ -76,7 +76,7 @@ export function computeWorkflowViewport(
   const maxY = Math.max(...focus.map(n => n.position.y)) + NODE_H + LOOP_EXTRA_H
   const graphW = Math.max(NODE_W, maxX - minX)
   const graphH = Math.max(NODE_H, maxY - minY)
-  const zoom = Math.min(1, Math.max(0.76, Math.min((viewportW - PAD_X * 2) / graphW, (viewportH - 72) / graphH)))
+  const zoom = Math.min(1, Math.max(0.54, Math.min((viewportW - PAD_X * 2) / graphW, (viewportH - 72) / graphH)))
   const x = Math.round((viewportW - graphW * zoom) / 2 - minX * zoom)
   const y = Math.round((viewportH - graphH * zoom) / 2 - minY * zoom)
   return { x, y, zoom }

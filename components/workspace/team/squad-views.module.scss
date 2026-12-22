@@ -1,4 +1,8 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
+
+.directory {
+  min-height: max(26rem, calc(100dvh - 11.5rem));
+}
 
 .directoryTitle {
   display: flex;
@@ -71,7 +75,10 @@
   min-width: 0;
 }
 
-.detail { padding: clamp(12px, 1.6cqi, 20px); }
+.detail {
+  align-self: start;
+  padding: clamp(12px, 1.6cqi, 20px);
+}
 
 .detailHeading, .rosterHeading {
   display: flex;
@@ -104,7 +111,8 @@
 }
 
 .rosterHeading {
-  min-height: 34px;
+  min-height: 40px;
+  padding-block: 4px;
   flex-wrap: wrap;
   h3 { font-weight: 600; }
   h3 span { font-weight: 400; color: var(--muted); margin-inline-start: 3px; }
@@ -137,7 +145,7 @@
 .self { color: var(--accent-soft-foreground); margin-inline-start: 5px; font-size: 11px; }
 .botState { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .statusDot { display: inline-block; width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background-color: var(--muted); }
-.statusDot[data-enabled='true'] { background-color: var(--success); }
+.statusDot[data-enabled='true'] { background-color: color-mix(in oklab, var(--success) 68%, var(--muted)); }
 
 .empty { padding-block: 9px; font-size: 11px; color: var(--muted); }
 
@@ -192,7 +200,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .directoryRow, .groupToggle, .chevron { transition: none; }
+  .directoryRow, .groupToggle { transition-duration: var(--dur-reduced); }
+  .chevron { transition: none; }
 }
 
 .search {
@@ -209,7 +218,7 @@
   background: var(--field-well, var(--surface-lane));
 
   &:hover { border-color: var(--border-hover); }
-  &:focus-within { border-color: var(--focus); }
+  &:focus-within { @include tokens.field-focus; }
   input { width: 0; min-width: 0; flex: 1; outline: none; color: var(--foreground); }
   input::placeholder { color: var(--muted); }
   input::-webkit-search-cancel-button { appearance: none; }

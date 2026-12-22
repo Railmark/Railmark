@@ -7,10 +7,13 @@ import type { Project, Requirement, Workspace } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { Button } from '@/components/ui/button'
+import { TabStage } from '@/components/ui/view-transition'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import board from '../dashboard/dashboard.module.scss'
 import { EmptyPanel } from '../shared/empty-panel'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import headerStyles from '../shell/workspace-header.module.scss'
 import { ListDetailSplit, ListPaneToggle, useListPane } from '../shared/list-detail-split'
 import { ProjectDetail } from './project-detail'
 import { ProjectDirectory } from './project-directory'
@@ -34,62 +37,78 @@ function ProjectTools({ data, session, onImport, importing, listToggle }: Librar
   const { state, patch, select, git, project, stats, choices } = session
   const { view, query, filter } = state
   const input = useRef<HTMLInputElement>(null)
+  const hasHeader = useHasWorkspaceHeader()
 
   function changeView(key: string) {
     if (key === 'git') git()
     else patch({ view: key as ProjectView, reading: false })
   }
 
+  const tabsNode = (
+    <div className="flex min-w-0 items-center gap-2">
+      <Tabs value={view} variant="secondary" className={board.views} onValueChange={changeView}>
+        <TabsList aria-label={t('本地项目视图')} className={board.tabs}>
+          {Object.entries(projectViews).map(([key, label]) =>
+            <TabsTrigger key={key} value={key} className={board.tab} disabled={!project && key === 'git'}>
+              <span className={board.tabLabel}>{label}</span>
+            </TabsTrigger>)}
+        </TabsList>
+      </Tabs>
+      {listToggle}
+    </div>
+  )
+  const filtersNode = view === 'git' && project ? (
+    <Select aria-label={t('选择 Git 项目')} value={String(project.id)} onValueChange={id => select(+id, 'git')}>
+      <SelectTrigger className={styles.gitPicker}>
+        <FolderGit2 aria-hidden size={14} /><SelectValue />
+      </SelectTrigger>
+      <SelectContent className={board.options}>
+        {choices.map(p => <SelectItem value={String(p.id)} key={p.id} textValue={p.name}>{p.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  ) : <>
+    <label className={styles.search}>
+      <Search size={14} aria-hidden />
+      <input aria-label={t('搜索项目')} ref={input} value={query} placeholder={t('搜索项目、路径或校验命令')}
+        onChange={event => patch({ query: event.target.value, reading: false })} />
+      {query && <button type="button" aria-label={t('清空项目搜索')} onClick={() => {
+        patch({ query: '', reading: false })
+        input.current?.focus()
+      }}><X size={14} aria-hidden /></button>}
+    </label>
+    <Select aria-label={t('按项目状态筛选')} value={filter} onValueChange={key => patch({ filter: key as ProjectFilter, reading: false })}>
+      <SelectTrigger className={board.filter} data-active={filter !== 'all'}>
+        <SlidersHorizontal size={13} aria-hidden /><SelectValue className={board.filterValue}>{projectFilters[filter]}</SelectValue>
+      </SelectTrigger>
+      <SelectContent className={board.options}>
+        {Object.entries(projectFilters).map(([key, name]) => (
+          <SelectItem key={key} value={key} textValue={name}>
+            {name}<span className="ms-auto font-mono text-xs text-muted">{data.projects.filter(p =>
+              matchesProject(p, stats, key as ProjectFilter, query)).length}</span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </>
+  const actionsNode = (
+    <Button size="xs" disabled={importing} isPending={importing} onClick={() => onImport()}>
+      <Plus aria-hidden />{importing ? t('导入中…') : isLocalGitAvailable() ? t('导入目录') : t('新建项目')}
+    </Button>
+  )
+
+  if (hasHeader) {
+    return <>
+      <WorkspaceHeaderSlot tabs={tabsNode} actions={actionsNode} />
+      <div className={headerStyles.filterBar}>{filtersNode}</div>
+    </>
+  }
+
   return (
     <header className={board.tools}>
-      <div className="flex min-w-0 items-center gap-2">
-        <Tabs value={view} variant="secondary" className={board.views} onValueChange={changeView}>
-          <TabsList aria-label={t('本地项目视图')} className={board.tabs}>
-            {Object.entries(projectViews).map(([key, label]) =>
-              <TabsTrigger key={key} value={key} className={board.tab} disabled={!project && key === 'git'}>
-                <span className={board.tabLabel}>{label}</span>
-              </TabsTrigger>)}
-          </TabsList>
-        </Tabs>
-        {listToggle}
-      </div>
+      {tabsNode}
       <div className={styles.controls}>
-        {view === 'git' && project ? (
-          <Select aria-label={t('选择 Git 项目')} value={String(project.id)} onValueChange={id => select(+id, 'git')}>
-            <SelectTrigger className={styles.gitPicker}>
-              <FolderGit2 aria-hidden size={14} /><SelectValue />
-            </SelectTrigger>
-            <SelectContent className={board.options}>
-              {choices.map(p => <SelectItem value={String(p.id)} key={p.id} textValue={p.name}>{p.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        ) : <>
-          <label className={styles.search}>
-            <Search size={14} aria-hidden />
-            <input aria-label={t('搜索项目')} ref={input} value={query} placeholder={t('搜索项目、路径或校验命令')}
-              onChange={event => patch({ query: event.target.value, reading: false })} />
-            {query && <button type="button" aria-label={t('清空项目搜索')} onClick={() => {
-              patch({ query: '', reading: false })
-              input.current?.focus()
-            }}><X size={14} aria-hidden /></button>}
-          </label>
-          <Select aria-label={t('按项目状态筛选')} value={filter} onValueChange={key => patch({ filter: key as ProjectFilter, reading: false })}>
-            <SelectTrigger className={board.filter} data-active={filter !== 'all'}>
-              <SlidersHorizontal size={13} aria-hidden /><SelectValue className={board.filterValue}>{projectFilters[filter]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent className={board.options}>
-              {Object.entries(projectFilters).map(([key, name]) => (
-                <SelectItem key={key} value={key} textValue={name}>
-                  {name}<span className="ms-auto font-mono text-xs text-muted">{data.projects.filter(p =>
-                    matchesProject(p, stats, key as ProjectFilter, query)).length}</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </>}
-        <Button size="xs" disabled={importing} isPending={importing} onClick={() => onImport()}>
-          <Plus aria-hidden />{importing ? t('导入中…') : isLocalGitAvailable() ? t('导入目录') : t('新建项目')}
-        </Button>
+        {filtersNode}
+        {actionsNode}
       </div>
     </header>
   )
@@ -123,27 +142,31 @@ export function ProjectLibrary(props: LibraryProps) {
         action={projects.length ? <Button size="sm" variant="outline" onClick={() => patch({ query: '', filter: 'all' })}>
           {t('清除筛选')}</Button> : <Button size="sm" disabled={importing} isPending={importing} onClick={() => onImport()}>
           <Plus aria-hidden />{t('添加第一个项目')}</Button>} />
-        : state.view === 'matrix' ? (
-          <ProjectMatrix projects={choices} project={project} versions={versions} requirements={requirements}
-            onVersion={props.onVersion}
-            versionId={state.versionId} directoryId={directoryId} onDirectory={onDirectory}
-            onEdit={onEdit} onSelect={(id, v) => select(id, 'matrix', v)} onRequirement={onRequirement}
-            onGit={onGit} onProject={id => select(id, 'directory', state.versionId)} />
-        ) : state.view === 'git' ? (
-          <ProjectGit project={project} directoryId={directoryId} onDirectory={onDirectory}
-            onEdit={() => onEdit(project)} onRequirement={onRequirement} onBind={() => patch({ view: 'directory', reading: true })} onClose={() => patch({ view: state.from })} />
-        ) : (
-          <ListDetailSplit pane={listPane} className={styles.split} mobileDetail={state.reading}
-            list={<ProjectDirectory session={session} projects={projects} grouped={data.projectGrouping} />}>
-            <div className={styles.detail}>
-              <Button size="xs" variant="ghost" className={styles.back} onClick={back}>
-                <ChevronLeft aria-hidden />{t('返回项目列表')}
-              </Button>
-              <ProjectDetail key={project.id} project={project} requirements={requirements} versions={versions}
-                backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)} onAddDirectory={() => onImport(project)}
-                importing={importing} onRequirement={onRequirement} onGit={onGit} />
-            </div>
-          </ListDetailSplit>
+        : (
+          <TabStage tabKey={state.view} className="min-h-0 flex-1">
+            {state.view === 'matrix' ? (
+              <ProjectMatrix projects={choices} project={project} versions={versions} requirements={requirements}
+                onVersion={props.onVersion}
+                versionId={state.versionId} directoryId={directoryId} onDirectory={onDirectory}
+                onEdit={onEdit} onSelect={(id, v) => select(id, 'matrix', v)} onRequirement={onRequirement}
+                onGit={onGit} onProject={id => select(id, 'directory', state.versionId)} />
+            ) : state.view === 'git' ? (
+              <ProjectGit project={project} directoryId={directoryId} onDirectory={onDirectory}
+                onEdit={() => onEdit(project)} onRequirement={onRequirement} onBind={() => patch({ view: 'directory', reading: true })} onClose={() => patch({ view: state.from })} />
+            ) : (
+              <ListDetailSplit pane={listPane} className={styles.split} mobileDetail={state.reading}
+                list={<ProjectDirectory session={session} projects={projects} grouped={data.projectGrouping} />}>
+                <div className={styles.detail}>
+                  <Button size="xs" variant="ghost" className={styles.back} onClick={back}>
+                    <ChevronLeft aria-hidden />{t('返回项目列表')}
+                  </Button>
+                  <ProjectDetail key={project.id} project={project} requirements={requirements} versions={versions}
+                    backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)} onAddDirectory={() => onImport(project)}
+                    importing={importing} onRequirement={onRequirement} onGit={onGit} />
+                </div>
+              </ListDetailSplit>
+            )}
+          </TabStage>
         )}
     </div>
   </section>

@@ -13,6 +13,7 @@ import { useSidebar } from '@/components/ui/sidebar-provider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './shell.module.scss'
 import { settingsRoute, settingsTriggerId } from './use-ai-settings-route'
+import { WorkspaceHeaderActionsTarget, WorkspaceHeaderTabsTarget } from './workspace-header-layout'
 
 export function WorkspaceToolbar({
   messages, area, context, details, onHome, onContext, onSearch, loaded,
@@ -73,14 +74,16 @@ export function WorkspaceToolbar({
             {details && <Breadcrumbs.Item id="detail"><span className={styles.breadcrumbLabel}>{t('需求详情')}</span></Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
+        <WorkspaceHeaderTabsTarget />
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
+        <WorkspaceHeaderActionsTarget />
         <Button type="button" variant="outline" size="xs" disabled={!loaded} onClick={onSearch}
           aria-label={searchLabel} title={searchLabel}
-          className={`${styles.searchTrigger} gap-1.5 ps-2 pe-2 sm:pe-[3px] font-normal`}>
+          className={`${styles.searchTrigger} font-normal`}>
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="hidden sm:inline">{t('搜索或命令')}</span>
-          <Kbd className="hidden h-5 rounded-full text-[11px] sm:inline-flex">{chord('K')}</Kbd>
+          <span className="hidden truncate text-xs sm:inline">{t('搜索')}</span>
+          <Kbd className="ms-auto hidden h-[18px] rounded-full px-1.5 text-[10.5px] leading-none sm:inline-flex">{chord('K')}</Kbd>
         </Button>
         {messages}
         <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('工作区设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>

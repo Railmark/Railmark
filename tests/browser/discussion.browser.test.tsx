@@ -97,7 +97,7 @@ it('C4 引用两条评论，取消不建待办，正式确认后双向定位', a
 
 it('C5 子任务独立，跨需求回复和伪造引用被拒，移版转交仍保留问题来源', async () => {
   const { id, productActorId } = await seed()
-  const data = await api.quickCreateSubIssue(id, '重复保护', 'none', '')
+  const data = await api.quickCreateSubIssue(id, '重复保护', 'none', '', undefined, 1)
   const child = data.requirements.find((r) => r.parentId === id)!
   const msg = { id: crypto.randomUUID(), body: '子任务原话' }
   await api.postComment(child.id, msg)
@@ -153,6 +153,7 @@ it('C5 子任务独立，跨需求回复和伪造引用被拒，移版转交仍�
   await expect(api.postComment(child.id, { ...msg, id: crypto.randomUUID() })).rejects.toThrow()
   await api.reorderVersions([{ id: vid, state: 'open' }], await current())
   expect((await api.comments(child.id))[0].id).toBe(msg.id)
-  await api.updateRequirementState(child.id, 'canceled')
+  const latestChild = (await api.loadWorkspace()).requirements.find(r => r.id === child.id)!
+  await api.updateRequirementState(child.id, 'canceled', latestChild.revision!)
   await expect(api.postComment(child.id, { ...msg, id: crypto.randomUUID() })).rejects.toThrow()
 })

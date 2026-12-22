@@ -32,7 +32,7 @@ export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate text-xs font-semibold">{data.title}</p>
-          {data.subtitle && <p className="line-clamp-2 text-[11px] leading-snug text-muted">{data.subtitle}</p>}
+          {data.subtitle && <p className="line-clamp-2 overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-muted" title={data.subtitle}>{data.subtitle}</p>}
           {(data.botEngine || data.onPassState || data.triggerState) && (
             <div className="flex flex-nowrap items-center gap-1 overflow-hidden pt-0.5">
               {data.botEngine && (

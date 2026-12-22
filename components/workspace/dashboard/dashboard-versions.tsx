@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, FolderGit2, Package, Pin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dateLabel, dueLabel, needsAttention, type Preview, type Row } from './dashboard-data'
 import { Directions, Fold, Health, IssueColumns, IssueRow, Meter, Person, previewLimit, useOwner } from './dashboard-parts'
 import styles from './dashboard-versions.module.scss'
@@ -45,7 +46,21 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
               </span>
               <span className={styles.meta} data-empty={!total}>
                 <span>{dateLabel(version.releaseDate)}</span><Directions row={row} />
-                <span className="truncate" title={[...projects.values()].join('、')}>{[...projects.values()].join(' · ')}</span>
+                {projects.size > 0 && (
+                  <Tooltip delayDuration={220}>
+                    <TooltipTrigger asChild>
+                      <span className="min-w-0 truncate">{[...projects.values()].join(' · ')}</span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" align="start" sideOffset={6} collisionPadding={12} showArrow={false} className="max-w-80">
+                      <div className="space-y-1 py-0.5 text-xs">
+                        <p className="text-[11px] font-medium text-muted-foreground">{t('本地项目')} · {projects.size}</p>
+                        <ul className="space-y-0.5 font-mono">
+                          {[...projects.values()].map(repo => <li key={repo} className="break-all">{repo}</li>)}
+                        </ul>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
               </span>
             </span>
             <span className={styles.amount} data-progress>

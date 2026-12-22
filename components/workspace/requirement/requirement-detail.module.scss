@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 .editIcon {
   opacity: 0.55;
@@ -51,7 +51,7 @@
 @media (prefers-reduced-motion: reduce) {
   .editIcon,
   .subissueItem {
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 }
 
@@ -98,12 +98,20 @@
   display: flex;
   min-width: 0;
   overflow: clip;
-  transition: opacity var(--rail-duration) var(--ease-workspace), visibility 0s;
+  transition: opacity var(--dur-micro) var(--ease-workspace) 35ms, visibility 0s;
 
   &[data-expanded='false'] {
     opacity: 0;
     visibility: hidden;
-    transition-delay: 0s, var(--rail-duration);
+    transition: opacity var(--dur-press) var(--ease-exit), visibility 0s linear var(--rail-duration);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--dur-reduced) ease-out, visibility 0s;
+
+    &[data-expanded='false'] {
+      transition: opacity var(--dur-reduced) ease-out, visibility 0s linear var(--dur-reduced);
+    }
   }
 }
 
@@ -145,7 +153,7 @@
 }
 .leftRailAction:not(:empty) { padding-inline-end: 8px; border-inline-end: 1px solid var(--border-subtle); }
 .rightRailAction { padding-inline-start: 8px; border-inline-start: 1px solid var(--border-subtle); }
-.railToggle[aria-expanded='false'] { color: var(--accent-soft-foreground); background: var(--accent-soft); }
+.railToggle[aria-expanded='false'] { color: var(--foreground); background: var(--surface-secondary); }
 
 .detailCommands, .detailIdentity {
   display: flex;

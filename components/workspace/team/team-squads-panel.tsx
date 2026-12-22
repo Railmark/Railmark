@@ -11,6 +11,8 @@ import { ErrorLine } from '@/components/ui/form-parts'
 import { OptionSelect } from '@/components/ui/option-select'
 import board from '../dashboard/dashboard.module.scss'
 import { EmptyPanel } from '../shared/empty-panel'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import headerStyles from '../shell/workspace-header.module.scss'
 import { useListPane } from '../shared/list-detail-split'
 import { RemoveSquadDialog } from './remove-squad-dialog'
 import { findCurrentUserActor } from './squad-actor-picker'
@@ -35,12 +37,14 @@ function matches(view: SquadView, query: string) {
     .some(text => text.toLocaleLowerCase().includes(query))
 }
 
-export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpenBots }: {
+export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpenWorkflow, onOpenBots }: {
   embedded?: boolean
+  active?: boolean
   initialSquadId?: number
   onOpenWorkflow: (id: number, triggerId: string) => void
   onOpenBots?: (triggerId: string) => void
 }) {
+  const hasHeader = useHasWorkspaceHeader() && !!embedded
   const { user, teams, activeTeamId, squads, actors, workflows, saveSquad, removeSquad, initialized, busy, error } = useTeamStore()
   const isAdmin = isTeamAdminRole(teams.find(team => team.id === activeTeamId)?.role)
   const myActor = findCurrentUserActor(actors, user?.id)
@@ -151,8 +155,13 @@ export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpe
       setRemoving(entries.find(entry => entry.squad.id === squad.id))
     } : undefined,
   }
-  const tools = (
-    <div className={organization.toolbar}>
+  const createBtn = isAdmin ? (
+    <Button type="button" size="xs" disabled={loading} onClick={event => openEditor(event.currentTarget)}>
+      <Plus aria-hidden />{t('新建小团队')}
+    </Button>
+  ) : null
+  const filterControls = (
+    <>
       <div className={layout.search}>
         <Search size={14} aria-hidden />
         <input ref={search} type="search" aria-label={t('搜索小团队')} placeholder={t('搜索团队、成员或 Bot')}
@@ -164,9 +173,17 @@ export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpe
       </div>
       <OptionSelect aria-label={t('小团队布局')} className={layout.layoutSelect}
         options={layoutOptions} value={currentLayout} onChange={changeLayout} />
-      {isAdmin && <Button type="button" size="xs" disabled={loading} onClick={event => openEditor(event.currentTarget)}>
-        <Plus aria-hidden />{t('新建小团队')}
-      </Button>}
+    </>
+  )
+  const tools = hasHeader ? (
+    <>
+      <WorkspaceHeaderSlot active={active} actions={createBtn} />
+      <div className={headerStyles.filterBar}>{filterControls}</div>
+    </>
+  ) : (
+    <div className={organization.toolbar}>
+      {filterControls}
+      {createBtn}
     </div>
   )
 
@@ -177,7 +194,7 @@ export function TeamSquadsPage({ embedded, initialSquadId, onOpenWorkflow, onOpe
           actors.filter(actor => actor.kind === 'human' && actor.enabled).length, actors.filter(actor => actor.kind === 'bot').length)
         : t('已加入 {0} 个小团队', entries.length)} />}
       {tools}
-      <section className={organization.body} aria-label={t('小团队')}>
+      <section className={hasHeader ? organization.embeddedBody : organization.body} aria-label={t('小团队')}>
         {loading ? <p role="status" className="py-4 text-muted">{t('正在读取小团队…')}</p>
           : !initialized && error ? (!embedded && <ErrorLine message={error} />)
             : !selected ? <EmptyPanel variant="inline" surface="outline" icon={<Component className="size-4" />}

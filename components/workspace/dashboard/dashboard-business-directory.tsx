@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DirectionDot } from '../shared/direction-badge'
+import { useHasWideWorkspaceHeader, useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import headerStyles from '../shell/workspace-header.module.scss'
 import { directionTitle, statuses, views, type BoardView, type HealthFilter } from './dashboard-data'
 import styles from './dashboard.module.scss'
 
@@ -22,7 +24,9 @@ interface Props {
 
 export function DashboardToolbar(props: Props) {
   const { view, status, direction, directions, counts, onCreate, onCreateDirection } = props
-  return <header className={styles.tools}>
+  const hasHeader = useHasWorkspaceHeader()
+  const inlineFilters = useHasWideWorkspaceHeader()
+  const tabsNode = (
     <Tabs className={styles.views} variant="secondary" aria-label={t('交付视图切换')} value={view} onValueChange={key => props.onView(key as BoardView)}>
       <TabsList aria-label={t('看板视图')} className={styles.tabs}>
         {Object.entries(views).map(([key, label]) => (
@@ -32,7 +36,9 @@ export function DashboardToolbar(props: Props) {
         ))}
       </TabsList>
     </Tabs>
-    <div className={styles.controls}>
+  )
+  const filtersNode = (
+    <>
       <Select aria-label={t('按业务线筛选')} value={direction ? 'line:' + direction : 'all'}
         onValueChange={key => props.onDirection(key === 'all' ? '' : key.slice(5))}>
         <SelectTrigger className={styles.filter} data-active={!!direction}>
@@ -56,9 +62,32 @@ export function DashboardToolbar(props: Props) {
             </SelectItem>)}
         </SelectContent>
       </Select>
-      {onCreateDirection && <Button type="button" size="xs" variant="secondary" className={styles.addLine}
+      {!inlineFilters && onCreateDirection && <Button type="button" size="xs" variant={hasHeader ? 'ghost' : 'secondary'} className={styles.addLine}
+        onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
+    </>
+  )
+  const actionsNode = (
+    <>
+      {inlineFilters && filtersNode}
+      {inlineFilters && <span className={headerStyles.actionDivider} aria-hidden="true" />}
+      {inlineFilters && onCreateDirection && <Button type="button" size="xs" variant="ghost" className={styles.addLine}
         onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
       <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
+    </>
+  )
+
+  if (hasHeader) {
+    return <>
+      <WorkspaceHeaderSlot tabs={tabsNode} actions={actionsNode} />
+      {!inlineFilters && <div className={headerStyles.filterBar}>{filtersNode}</div>}
+    </>
+  }
+
+  return <header className={styles.tools}>
+    {tabsNode}
+    <div className={styles.controls}>
+      {filtersNode}
+      {actionsNode}
     </div>
   </header>
 }

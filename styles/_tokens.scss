@@ -1,3 +1,5 @@
+@forward './mixins';
+
 :root {
   // Layout & density
   --workspace-gap: 8px;
@@ -34,31 +36,37 @@
   --sidebar-border: var(--border);
   --canvas-shadow: 0 1px 2px rgba(15, 23, 42, 0.045), 0 6px 20px rgba(15, 23, 42, 0.035);
 
-  // Motion tokens (exponential ease-out enter + accelerated exit)
+  // Shared workbench surface, selection & density tokens (available across all workspace views)
+  --board-accent: color-mix(in oklab, var(--accent) 60%, var(--accent-soft-foreground));
+  --board-link: light-dark(var(--accent-hover), var(--accent-soft-foreground));
+  --board-panel: var(--workbench-panel, color-mix(in oklab, var(--surface-secondary) 70%, var(--surface-tertiary)));
+  --board-panel-hover: color-mix(in oklab, var(--foreground) 6%, var(--board-panel));
+  --board-hover: var(--workbench-hover, color-mix(in oklab, var(--foreground) 9%, transparent));
+  --board-selected: var(--workbench-selected, light-dark(color-mix(in oklab, var(--accent) 10%, var(--surface-canvas)),
+    color-mix(in oklab, var(--accent) 27%, var(--board-panel))));
+  --board-selected-hover: color-mix(in oklab, var(--board-accent) 11%, var(--board-selected));
+  --board-selected-edge: color-mix(in oklab, var(--board-accent) 65%, var(--board-selected));
+  --board-selected-text: color-mix(in oklab, var(--foreground) 78%, var(--board-panel));
+  --board-rail: var(--workbench-rail, color-mix(in oklab, var(--foreground) 20%, var(--board-panel)));
+  --board-small: 0.6875rem;
+  --board-body: 0.75rem;
+  --board-title: 0.8125rem;
+  --board-radius: var(--workspace-radius);
+
+  // Extended identity & diff semantics (harmonize with all light/dark palettes)
+  --avatar-tone-purple: light-dark(#734797, #d3acef);
+  --diff-insert-bg: color-mix(in oklab, var(--success) 13%, var(--background-secondary));
+  --diff-delete-bg: color-mix(in oklab, var(--danger) 13%, var(--background-secondary));
+  --diff-insert-gutter: color-mix(in oklab, var(--success) 22%, var(--background-secondary));
+  --diff-delete-gutter: color-mix(in oklab, var(--danger) 22%, var(--background-secondary));
+
+  // Motion tokens (exponential ease-out enter + accelerated exit + reduced opacity fallback)
   --ease-workspace: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
   --dur-press: 90ms;
   --dur-micro: 160ms;
   --dur-panel: 220ms;
   --dur-exit: 140ms;
+  --dur-reduced: 140ms;
 }
 
-@mixin focus-ring($inset: false) {
-  outline: none;
-  @if $inset {
-    box-shadow: inset 0 0 0 2px var(--focus);
-  } @else {
-    box-shadow: 0 0 0 2px var(--focus);
-  }
-}
-
-@mixin surface-lift {
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent),
-    0 4px 12px color-mix(in oklab, var(--foreground) 4%, transparent);
-}
-
-@mixin cjk-text {
-  line-break: strict;
-  overflow-wrap: anywhere;
-}

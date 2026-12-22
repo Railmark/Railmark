@@ -14,6 +14,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { OptionSelect } from '@/components/ui/option-select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmptyPanel } from '../shared/empty-panel'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { InviteMemberDialog } from './invite-member-dialog'
 import { MemberDirectoryRow } from './member-directory-row'
 import { MemberInvitesSection } from './member-invites-section'
@@ -26,7 +27,8 @@ import { useInitialCardAnimation } from './use-initial-card-animation'
 
 type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
-export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
+export function TeamMembersPage({ embedded, active = true }: { embedded?: boolean, active?: boolean } = {}) {
+  const hasHeader = useHasWorkspaceHeader() && !!embedded
   const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite } = useTeamStore()
   const activeTeam = teams.find(t => t.id === activeTeamId)
   const cloud = activeTeam?.source === 'cloud'
@@ -169,16 +171,12 @@ export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
 
   return (
     <section aria-labelledby="team-members-title" className={embedded ? organization.embedded : '@container rm-enter space-y-3.5'}>
-      {embedded ? <div className={organization.toolbar}>
+      {embedded ? <>
         <h2 id="team-members-title" tabIndex={-1} className="sr-only">{t('成员名册')}</h2>
-        {actions}
-      </div> : <TeamPageHeader
-        headingId="team-members-title"
-        title={t('成员')}
-        meta={t('{0} 位成员 · {1} 已绑定 · {2} {3}', humans.length, claimedCount, unclaimedCount, cloud ? t('待认领') : t('本地占位'))}
-        actions={actions}
-      />}
-      <div className={cn(styles.directoryBody, embedded && organization.body)}>
+        {hasHeader ? <WorkspaceHeaderSlot active={active} actions={actions} /> : <div className={organization.toolbar}>{actions}</div>}
+      </> : <TeamPageHeader headingId="team-members-title" title={t('成员')} actions={actions}
+        meta={t('{0} 位成员 · {1} 已绑定 · {2} {3}', humans.length, claimedCount, unclaimedCount, cloud ? t('待认领') : t('本地占位'))} />}
+      <div className={cn(styles.directoryBody, embedded && (hasHeader ? organization.embeddedBody : organization.body))}>
       <ErrorLine message={error} />
 
       <div className={styles.toolbarBand}>
@@ -190,15 +188,8 @@ export function TeamMembersPage({ embedded }: { embedded?: boolean } = {}) {
           </TabsList>
         </Tabs>
         <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[48rem]:justify-end">
-          {squads.length >= 2 && (
-            <OptionSelect
-              aria-label={t('按小团队筛选')}
-              className="w-40 shrink-0"
-              value={activeSquadFilter}
-              options={squadOptions}
-              onChange={setSquadFilter}
-            />
-          )}
+          {squads.length >= 2 && <OptionSelect aria-label={t('按小团队筛选')} className="w-40 shrink-0"
+            value={activeSquadFilter} options={squadOptions} onChange={setSquadFilter} />}
           <InputGroup variant="secondary" className={cn(styles.search, 'w-full min-w-0 flex-1 @min-[48rem]:w-56 @min-[48rem]:flex-initial')}>
             <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
             <InputGroupInput

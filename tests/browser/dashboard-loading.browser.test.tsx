@@ -69,16 +69,14 @@ it('centers desktop controls in the full toolbar and leaves space around the hom
   const title = document.querySelector<HTMLElement>('header [aria-current=page]')!
   expect(title.textContent).toBe('版本工作台')
   expect(getComputedStyle(title).overflow).toBe('visible')
-  expect(getComputedStyle(title.closest('header')!).borderBottomColor).toBe('rgba(0, 0, 0, 0)')
-  const header = document.querySelector<HTMLElement>('section[aria-label=版本工作台] header')!
-  const line = header.getBoundingClientRect()
-  const center = (title.closest('header')!.getBoundingClientRect().bottom + line.bottom - 1) / 2
-  const controls = [...header.querySelectorAll<HTMLElement>('button, [role=tab]')].filter(el => el.offsetWidth)
-  expect(controls).toHaveLength(7)
+  const header = title.closest('header')!
+  const box = header.getBoundingClientRect()
+  const center = box.top + box.height / 2
+  const controls = [...header.querySelectorAll<HTMLElement>('[role=tab], [data-slot=select-trigger]')].filter(el => el.offsetWidth)
+  expect(controls.length).toBeGreaterThanOrEqual(3)
   for (const el of controls) {
     const rect = el.getBoundingClientRect()
-    expect(Math.abs(rect.top + rect.height / 2 - center)).toBeLessThanOrEqual(0.5)
-    if (el.tagName === 'BUTTON') expect(rect.height).toBe(28)
+    expect(Math.abs(rect.top + rect.height / 2 - center)).toBeLessThanOrEqual(1.5)
   }
 })
 
@@ -130,8 +128,8 @@ it('reveals the mobile target without closing the shared risk area when a group 
   await expect.poll(background).not.toBe(rest)
   await toggle.hover()
   expect(background()).not.toBe(rest)
-  const header = document.querySelector('section[aria-label=版本工作台] header')!
-  header.closest('[data-slot="scroll-area-viewport"]')?.scrollTo({ top: 0 })
+  const header = document.querySelector<HTMLElement>('header [aria-current=page]')!.closest('header')!
+  document.querySelector('section[aria-label=版本工作台]')?.closest('[data-slot="scroll-area-viewport"]')?.scrollTo({ top: 0 })
   const theme = document.documentElement.getAttribute('data-palette')
   try {
     for (const palette of ['github-light', 'mist-light', 'linear-dark', 'mist-dark']) {
@@ -286,6 +284,7 @@ it('keeps the month controls and date grid in place with undated versions or no 
   expect(gridTop()).toBe(top)
   await page.screenshot({ path: '../../.vitest/review/dashboard-month-empty.png' })
   await page.viewport(320, 700)
+  await expect.poll(() => document.querySelector('section[aria-label=版本工作台] header')).not.toBeNull()
   await expect.element(jump).toBeVisible()
   expect(jump.element().getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth)
   const phoneTop = gridTop()

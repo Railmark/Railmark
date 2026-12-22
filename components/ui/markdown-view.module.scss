@@ -1,4 +1,4 @@
-@use '../../styles/tokens';
+@use '../../styles/mixins' as tokens;
 
 .markdown {
   @include tokens.cjk-text;
@@ -70,7 +70,7 @@
   }
 
   a {
-    color: var(--accent);
+    color: var(--board-link);
     text-decoration: underline;
     text-underline-offset: 2px;
   }

@@ -3,10 +3,10 @@
   --diff-font-family: "IBM Plex Mono", ui-monospace, monospace;
   --diff-background-color: var(--background-secondary);
   --diff-text-color: var(--foreground);
-  --diff-code-insert-background-color: light-dark(#e7f5eb, #142a20);
-  --diff-code-delete-background-color: light-dark(#fae9e8, #351d20);
-  --diff-gutter-insert-background-color: light-dark(#d0ebd8, #1b372a);
-  --diff-gutter-delete-background-color: light-dark(#f7d9d6, #45262a);
+  --diff-code-insert-background-color: var(--diff-insert-bg);
+  --diff-code-delete-background-color: var(--diff-delete-bg);
+  --diff-gutter-insert-background-color: var(--diff-insert-gutter);
+  --diff-gutter-delete-background-color: var(--diff-delete-gutter);
   --diff-omit-gutter-line-color: var(--muted);
   font: 0.75rem var(--diff-font-family);
 }

@@ -52,6 +52,7 @@ export function DirectionBadge({
   toneId,
   count,
   active = false,
+  subtle = false,
   onClick,
   showEmpty = false,
   className,
@@ -60,6 +61,7 @@ export function DirectionBadge({
   toneId?: BusinessLineToneId
   count?: number
   active?: boolean
+  subtle?: boolean
   onClick?: () => void
   showEmpty?: boolean
   className?: string
@@ -96,14 +98,18 @@ export function DirectionBadge({
   )
 
   const baseClass = cn(
-    'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-none transition-[background-color,border-color,color,filter] duration-150',
-    onClick ? 'h-6 cursor-pointer' : 'h-5',
-    clean
-      ? 'border-[var(--dir-border)] bg-[var(--dir-bg)] text-[var(--dir-fg)]'
-      : 'border-dashed border-border bg-transparent text-muted',
-    onClick && clean && !active && 'hover:bg-[color-mix(in_oklab,var(--dir-dot)_18%,transparent)] hover:border-[color-mix(in_oklab,var(--dir-dot)_44%,transparent)]',
-    onClick && clean && active && 'hover:brightness-108',
-    onClick && !clean && 'hover:bg-default/55 hover:text-foreground',
+    subtle
+      ? 'inline-flex max-w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-[11px] font-normal leading-none transition-colors duration-150'
+      : 'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-none transition-[background-color,border-color,color,filter] duration-150',
+    onClick ? (subtle ? 'h-5 cursor-pointer' : 'h-6 cursor-pointer') : 'h-5',
+    subtle
+      ? (clean ? 'text-muted hover:bg-[var(--surface-row-hover)] hover:text-foreground' : 'text-muted')
+      : clean
+        ? 'border-[var(--dir-border)] bg-[var(--dir-bg)] text-[var(--dir-fg)]'
+        : 'border-dashed border-border bg-transparent text-muted',
+    !subtle && onClick && clean && !active && 'hover:bg-[color-mix(in_oklab,var(--dir-dot)_18%,transparent)] hover:border-[color-mix(in_oklab,var(--dir-dot)_44%,transparent)]',
+    !subtle && onClick && clean && active && 'hover:brightness-108',
+    !subtle && onClick && !clean && 'hover:bg-default/55 hover:text-foreground',
     className,
   )
 

@@ -97,7 +97,7 @@ export function MemberDirectoryRow({
 
       <div className={styles.memberMetaMobile}>
         <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
-          <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : 'bg-warning')} />
+          <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : cloud ? 'bg-warning' : 'bg-muted/50')} />
           {member.userId ? t('已绑定') : cloud ? t('占位待认领') : t('本地占位')}
         </span>
 

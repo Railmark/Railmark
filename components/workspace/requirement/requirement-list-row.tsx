@@ -3,6 +3,7 @@ import type { GitChecksByDirectory } from '@/lib/git-checks'
 import type { Requirement } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { normalizeDirectionName } from '@/lib/business-lines'
 import { deliveryIssues } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -52,11 +53,26 @@ export function RequirementListRow({
   const issueCount = new Set(requirement.projects
     .filter(project => deliveryIssues(project, checks[project.directoryId]?.status).length)
     .map(project => project.projectId)).size
+  const cleanDirection = normalizeDirectionName(requirement.direction).toLowerCase()
+  const uniqueLabels = requirement.labels.filter(label => {
+    const trimmed = label.trim().toLowerCase()
+    return trimmed && trimmed !== cleanDirection
+  })
 
   return (
     <Collapsible asChild open={open} onOpenChange={onToggleOpen}>
       <article id={`requirement-${requirement.id}`} aria-labelledby={`requirement-link-${requirement.id}`} className="@container">
-        <div className={cn(styles.row, 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 px-2.5 py-2 @min-[36rem]:items-center')}>
+        <div
+          className={cn(
+            styles.row,
+            'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 px-2.5 py-2.5 @min-[36rem]:items-center',
+            hasDetails && 'cursor-pointer',
+          )}
+          onClick={hasDetails ? event => {
+            if (event.target instanceof Element && event.target.closest('button, a, input, [role="button"], [role="checkbox"], [role="combobox"]')) return
+            onToggleOpen(!open)
+          } : undefined}
+        >
           <div className="flex items-center gap-0.5 pt-0.5 @min-[36rem]:pt-0">
             {selection && <RequirementSelection selection={selection} item={requirement} />}
             {hasDetails ? (
@@ -80,19 +96,20 @@ export function RequirementListRow({
             </Button>
             {showDirection && requirement.direction && (
               <DirectionBadge
+                subtle
                 direction={requirement.direction}
                 onClick={onDirection ? () => onDirection(requirement.direction) : undefined}
               />
             )}
             {versionName && (
-              <span className="max-w-full truncate rounded-full border border-border/70 bg-default/40 px-2 py-0.5 font-mono text-[10.5px] leading-none text-muted">
+              <span className="max-w-full truncate rounded-full border border-border-subtle bg-transparent px-2 py-0.5 font-mono text-[10.5px] leading-none text-muted">
                 {versionName}
               </span>
             )}
             {requirement.category && <RequirementCategory category={requirement.category} />}
             <RequirementMetaBadges
               subIssues={childrenItems}
-              labels={requirement.labels}
+              labels={uniqueLabels}
               issueCount={0}
             />
           </div>
@@ -117,7 +134,7 @@ export function RequirementListRow({
           <RequirementBackground background={requirement.background} />
         </div>
         {hasDetails && (
-          <CollapsibleContent className="space-y-2 px-3 pb-3 pt-0.5 @min-[24rem]:ps-11">
+          <CollapsibleContent className="space-y-2 px-3 pb-3 pt-2 @min-[24rem]:ps-11">
             {childrenItems.length > 0 && (
               <ul aria-label={t('{0} 的子任务', requirement.title)} className={cn(styles.subissueTray, 'divide-y divide-border-subtle/70')}>
                 {childrenItems.map(child => (
@@ -141,7 +158,7 @@ export function RequirementListRow({
                 ))}
               </ul>
             )}
-            <DeliveryGroups scope="version" editable={!readOnly} requirementId={requirement.id} deliveries={requirement.projects}
+            <DeliveryGroups scope="version" editable={!readOnly} requirementId={requirement.id} requirementRevision={requirement.revision} deliveries={requirement.projects}
               onProject={onProject} onGit={onGit} />
           </CollapsibleContent>
         )}

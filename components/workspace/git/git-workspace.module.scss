@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .tools {
   flex: none;
   padding: 0.625rem 1rem 0.875rem;
@@ -6,7 +8,7 @@
   overflow-wrap: anywhere;
   > * + * { margin-top: 0.625rem; }
   svg { flex-shrink: 0; }
-  button:focus-visible, h2:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+  button:focus-visible, h2:focus-visible { @include mixins.focus-ring(true); }
 }
 
 .first, .second, .first h2, .controls, .requirements, .state, .directory {
@@ -57,7 +59,7 @@
 }
 
 .selector :global(.select__indicator) { position: static; }
-.selector[data-focus-visible=true] { outline: 2px solid var(--focus); }
+.selector[data-focus-visible=true] { @include mixins.focus-ring(true); }
 @media (hover: hover) { .selector:hover { color: var(--foreground); } }
 
 .directories { width: max-content; max-width: min(32rem, 88vw); }

@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .workflow {
   --flow-gap: 12px;
   --flow-pad: 14px;
@@ -161,45 +163,48 @@
   }
   > summary::-webkit-details-marker { display: none; }
   > summary:hover { background: var(--surface-row-hover); }
-  > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-  > summary > svg { flex: none; width: 14px; height: 14px; color: var(--flow-muted); }
+  > summary:focus-visible { @include mixins.focus-ring(true); }
+  > summary > svg { flex: none; width: 14px; height: 14px; color: var(--flow-muted); transition: rotate var(--dur-micro) var(--ease-workspace); }
+  @media (prefers-reduced-motion: reduce) { > summary > svg { transition: none; } }
   &[open] > summary > svg { rotate: 90deg; }
   > summary > small { margin-inline-start: auto; color: var(--flow-muted); font-size: 12px; font-weight: 400; text-align: end; }
 }
-.disclosureBody { display: grid; gap: 6px; min-width: 0; padding: 4px 6px 7px; }
-.sectionDisclosure { border-top: 1px solid var(--flow-line); padding-top: 3px; }
-.sectionDisclosure > summary { padding-inline-start: 0; }
-
+.disclosureBody { display: grid; gap: 8px; min-width: 0; padding: 6px 0 8px; }
+.sectionDisclosure {
+  border-top: 1px solid var(--flow-line);
+  padding-top: 4px;
+  > summary { padding-inline: 2px; }
+  &[open] > .disclosureBody {
+    margin-block: 6px 4px; padding: 12px 14px;
+    border: 1px solid var(--border-subtle); border-radius: var(--workspace-radius); background: var(--surface-lane);
+  }
+  &[open] .disclosure > summary { padding-inline-start: 0; }
+}
 .fieldLabel { font-weight: 600; }
 .field {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  gap: 4px;
-  font-size: 12px;
+  display: grid; align-content: start; min-width: 0; gap: 5px; font-size: 12px; color: var(--muted);
   select {
-    width: 100%;
-    min-width: 0;
-    min-height: 32px;
-    padding: 4px 20px 4px 8px;
-    border: 1px solid var(--field-border);
-    border-radius: var(--radius-field);
-    background: var(--field-well);
-    color: var(--foreground);
-    text-overflow: ellipsis;
+    appearance: none; width: 100%; min-width: 0; min-height: 34px; padding: 0 30px 0 10px;
+    border: 1px solid var(--field-border); border-radius: var(--rm-radius-lg); color: var(--foreground); font-size: 13px; text-overflow: ellipsis;
+    background: var(--field-well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center / 14px;
+    transition: border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
     &:hover { border-color: var(--field-border-hover); }
+    &:focus-visible { @include mixins.field-focus; }
   }
 }
 .checkOption {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-radius: var(--rm-radius-md);
-  cursor: pointer;
+  display: flex; gap: 8px; align-items: center; min-height: 30px; padding: 4px 2px; border-radius: var(--rm-radius-md); cursor: pointer;
   &:hover { background: var(--surface-row-hover); }
-  input { flex: none; inline-size: 14px; block-size: 14px; accent-color: var(--accent); }
+  input {
+    appearance: none; flex: none; inline-size: 15px; block-size: 15px; border-radius: 0.25rem;
+    border: 1.5px solid var(--field-border); background: var(--field-well);
+    transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
+    &:checked {
+      border-color: var(--accent);
+      background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center / 10px;
+    }
+    &:focus-visible { @include mixins.focus-ring(false); }
+  }
 }
 
 .editorViewport {
@@ -208,7 +213,7 @@
   border-radius: var(--radius-field);
   background: var(--field-well);
   &:hover { border-color: var(--field-border-hover); }
-  &:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+  &:focus-within { @include mixins.field-focus; }
 }
 .editor.editor {
   display: block;

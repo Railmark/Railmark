@@ -1,3 +1,5 @@
+@use '../../../styles/mixins';
+
 .pool {
   container-name: pool;
   height: 100%;
@@ -34,7 +36,7 @@
   color: var(--muted);
   background: var(--field-well, var(--surface-lane));
   border: 1px solid var(--border-subtle);
-  &:focus-within { border-color: var(--focus); }
+  &:focus-within { @include mixins.field-focus; }
   @media (hover: hover) { &:hover { border-color: var(--border-hover); } }
   input { outline: none; min-width: 0; flex: 1; color: var(--foreground); }
   input::placeholder { color: var(--muted); }
@@ -69,7 +71,7 @@
   min-height: 0;
   flex: 1 1 auto;
 }
-@container pool (width >= 54rem) { .reviewPanel { align-self: start; height: auto; max-height: 100%; } }
+@container pool (width >= 54rem) { .reviewPanel { align-self: stretch; height: 100%; } }
 .bar, .footer { flex-shrink: 0; padding-inline: var(--inset); }
 .bar {
   padding-block: 5px;
@@ -147,7 +149,7 @@ input.title {
   :global(.select__trigger) { background: transparent; height: 28px; min-height: 28px; padding: 0 5px; border: none; box-shadow: none; }
   :global(.select__value) { font-size: var(--board-body); }
   :global(.select__indicator) { position: static; width: 12px; }
-  :global(.select__trigger)[data-focus-visible=true] { outline: 2px solid var(--focus); }
+  :global(.select__trigger)[data-focus-visible=true] { @include mixins.focus-ring(true); }
   @media (hover: hover) { &:hover :global(.select__trigger) { background: var(--board-hover); } }
 }
 .more {

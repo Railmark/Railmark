@@ -1,4 +1,4 @@
-@use '../../../styles/tokens';
+@use '../../../styles/mixins' as tokens;
 
 @keyframes member-row-in {
   from {
@@ -190,40 +190,34 @@
 }
 
 .squadChip {
-  animation: member-chip-in 160ms var(--ease-workspace) both;
+  animation: member-chip-in var(--dur-micro) var(--ease-workspace) both;
 }
 
 .rowDangerAction {
+  color: var(--muted);
   transition:
-    opacity var(--dur-micro) var(--ease-workspace),
+    background-color var(--dur-micro) var(--ease-workspace),
     color var(--dur-micro) var(--ease-workspace);
-}
 
-@media (hover: hover) {
-  .rowDangerAction {
-    opacity: 0.55;
-  }
-
-  .memberRow:hover .rowDangerAction,
-  .memberRow:focus-within .rowDangerAction,
-  .rowDangerAction[data-busy='true'] {
-    opacity: 1;
+  &:is(:hover, :focus-visible, [data-busy='true']) {
+    color: var(--danger-soft-foreground);
+    background-color: var(--danger-soft);
   }
 }
 
 .copyIconPop {
-  animation: member-copy-pop 150ms var(--ease-workspace) both;
+  animation: member-copy-pop var(--dur-micro) var(--ease-workspace) both;
 }
 
 .popoverMotion {
   transform-origin: top left;
 
   &[data-entering] {
-    animation: member-popover-in 180ms var(--ease-workspace) both;
+    animation: member-popover-in var(--dur-micro) var(--ease-workspace) both;
   }
 
   &[data-exiting] {
-    animation: member-popover-out 120ms var(--ease-exit) both;
+    animation: member-popover-out var(--dur-exit) var(--ease-exit) both;
   }
 }
 
@@ -239,32 +233,32 @@
 
 @media (prefers-reduced-motion: reduce) {
   .memberRow {
-    animation: member-fade-in 140ms ease-out both;
+    animation: member-fade-in var(--dur-reduced) ease-out both;
     transform: none;
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 
   .squadChip,
   .copyIconPop {
-    animation: member-fade-in 140ms ease-out both;
+    animation: member-fade-in var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
 
   .popoverMotion[data-entering] {
-    animation: member-fade-in 140ms ease-out both;
+    animation: member-fade-in var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
 
   .popoverMotion[data-exiting] {
-    animation: member-fade-out 140ms ease-out both;
+    animation: member-fade-out var(--dur-reduced) ease-out both;
     transform: none;
     scale: none;
   }
 
   .rowDangerAction,
   .squadListItem {
-    transition-duration: 140ms;
+    transition-duration: var(--dur-reduced);
   }
 }

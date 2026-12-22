@@ -143,11 +143,7 @@ function DetailBody({
             </>
           )}
           {!requirement.parentId && (
-            <>
-              <HandoffPanel requirement={requirement} onDirty={dirty => { handoffDirty.current = dirty }} readOnly={released || !!editing} />
-              <RequirementWorkflow requirement={requirement} readOnly={released || !!editing} />
-              <SubIssueList parentId={requirement.id} squadId={requirement.squadId} readOnly={released || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />
-            </>
+            <HandoffPanel requirement={requirement} onDirty={dirty => { handoffDirty.current = dirty }} readOnly={released || !!editing} />
           )}
           <Card variant="transparent" className={`p-0 ${styles.editableSection}`}>
             <CardHeader className="flex-row items-center gap-1.5">
@@ -165,6 +161,12 @@ function DetailBody({
               )}
             </CardContent>
           </Card>
+          {!requirement.parentId && (
+            <>
+              <SubIssueList parentId={requirement.id} parentRevision={requirement.revision} squadId={requirement.squadId} readOnly={released || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />
+              <RequirementWorkflow requirement={requirement} readOnly={released || !!editing} />
+            </>
+          )}
           <Separator isDecorative />
           <Discussion root={parent??requirement} thread={thread} frozen={released || requirement.state === 'canceled' || parent?.state === 'canceled'} />
           <Separator isDecorative />
@@ -186,7 +188,7 @@ function DetailBody({
                 </div>
               )}
               {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
-                <DeliveryGroups scope="requirement" requirementId={requirement.id} deliveries={requirement.projects}
+                <DeliveryGroups scope="requirement" requirementId={requirement.id} requirementRevision={requirement.revision} deliveries={requirement.projects}
                   versionId={requirement.versionId} onProject={editing ? undefined : onProject}
                   onGit={editing ? undefined : onGit} editable={editable} />
               ) : (

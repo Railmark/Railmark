@@ -83,7 +83,7 @@ export function PoolReader({ data, rows, item, childrenItems, source, onBack, on
     </div>)}
     {!!item.projects.length && <details className={styles.more}>
       <summary>{t('关联项目 ·')} {item.projects.length}</summary>
-      <DeliveryGroups scope="version" requirementId={item.id} editable={!readOnly} deliveries={item.projects}
+      <DeliveryGroups scope="version" requirementId={item.id} requirementRevision={item.revision} editable={!readOnly} deliveries={item.projects}
         onProject={store.openProject} onGit={store.setGit} />
     </details>}
   </>

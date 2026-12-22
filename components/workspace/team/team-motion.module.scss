@@ -29,6 +29,6 @@
 
   .collapseInner,
   .collapseRegion[data-open='true'] .collapseInner {
-    transition: opacity 140ms ease-out;
+    transition: opacity var(--dur-reduced) ease-out;
   }
 }

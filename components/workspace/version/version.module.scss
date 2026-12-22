@@ -1,6 +1,171 @@
 @use '../../../styles/tokens';
 
+.summaryStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-block-size: 36px;
+  padding-block: 5px;
+  border-bottom: 1px solid color-mix(in oklab, var(--separator) 72%, transparent);
+}
+
+.summaryMeta {
+  display: flex;
+  flex: 1 1 20rem;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.summaryAlerts {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.stateBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.stateDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--success);
+  flex-shrink: 0;
+}
+
+.stateBadge[data-open='true'] .stateDot {
+  background: var(--accent);
+}
+
+.progressWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.progressTrack {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--board-rail);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width var(--dur-panel) var(--ease-workspace);
+}
+
 .description {
   @include tokens.cjk-text;
-  max-inline-size: 44rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+  max-inline-size: 38rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gitAlertToggle {
+  height: 24px !important;
+  min-height: 24px !important;
+  padding-inline: 10px !important;
+  gap: 5px !important;
+  border-radius: 9999px !important;
+  font-size: 11px !important;
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-lane);
+  color: var(--muted);
+
+  &[data-selected='true'],
+  &[aria-pressed='true'] {
+    border-color: var(--board-selected-edge);
+    background: var(--board-selected);
+    color: var(--board-link);
+  }
+}
+
+.gitAlertDanger {
+  border-color: color-mix(in oklab, var(--danger) 30%, transparent);
+  background: color-mix(in oklab, var(--danger) 10%, transparent);
+  color: var(--danger-soft-foreground);
+
+  &:hover {
+    background: color-mix(in oklab, var(--danger) 16%, transparent);
+  }
+
+  &[data-selected='true'],
+  &[aria-pressed='true'] {
+    border-color: color-mix(in oklab, var(--danger) 55%, transparent);
+    background: color-mix(in oklab, var(--danger) 20%, transparent);
+    color: var(--danger-soft-foreground);
+  }
+}
+
+.controlBar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 10px 0 12px;
+}
+
+.controlLeft {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  :global(.select__trigger) {
+    height: 28px !important;
+    min-height: 28px !important;
+    border-radius: 9999px !important;
+    padding-block: 0 !important;
+    padding-inline: 11px !important;
+    font-size: 12px !important;
+  }
+
+  :global(.input-group) {
+    height: 28px !important;
+    min-height: 28px !important;
+    border-radius: 9999px !important;
+  }
+}
+
+.controlRight {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressFill { transition: none; }
 }

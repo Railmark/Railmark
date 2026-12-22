@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { Plus, Users } from 'lucide-react'
+import { ChevronDown, Plus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { normalizeDirectionName } from '@/lib/business-lines'
 import type { TeamSquad } from '@/lib/cloud/types'
@@ -11,7 +11,8 @@ import type { GitChecksByDirectory } from '@/lib/git-checks'
 import type { Requirement } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { emptyOpenRows, useVersionLists, type VersionGroupBy } from '../version/version-list-state'
+import { CollapsePanel } from '@/components/ui/view-transition'
+import { emptyCollapsedGroups, emptyOpenRows, useVersionLists, type VersionGroupBy } from '../version/version-list-state'
 import { DirectionDot } from '../shared/direction-badge'
 import { StateGlyph } from '../shared/status'
 import type { Selection } from './requirement-selection'
@@ -73,6 +74,8 @@ export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy,
 export function RequirementList({ versionId, requirements, subIssuesByParent, groupBy, selectedId, selection, versionNames, expandMatches, checks, onCreate, onOpen, onProject, onGit, onDirection }: ListProps) {
   const openRows = useVersionLists(state => state.openRows[versionId] ?? emptyOpenRows)
   const setOpen = useVersionLists(state => state.setOpen)
+  const collapsedGroups = useVersionLists(state => state.collapsedGroups[versionId] ?? emptyCollapsedGroups)
+  const toggleGroup = useVersionLists(state => state.toggleGroup)
   const squads = useTeamStore(state => state.squads)
   const [initialExpanded] = useState(requirements[0]?.id)
   const preferred = selectedId || initialExpanded
@@ -94,48 +97,60 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
   }, [selectedId])
 
   return (
-    <div className="rm-enter space-y-3.5">
-      {page.map(group => (
+    <div className="rm-enter space-y-3">
+      {page.map(group => {
+        const collapsed = !!collapsedGroups[group.key] && !expandMatches
+        return (
         <section key={group.key} className="overflow-hidden rounded-xl border border-border bg-surface">
-          <h3 className="flex items-center justify-between gap-2 border-b border-separator bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-foreground wrap-anywhere">
-            <span className="flex items-center gap-2">
-              {group.state && <StateGlyph state={group.state} />}
-              {group.direction && <DirectionDot direction={group.direction} />}
-              {group.isSquad && <Users aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
-              <span>{group.label}</span>
-              <span className="font-mono font-normal tabular-nums text-muted">{group.total}</span>
-            </span>
+          <div className={`flex items-center justify-between gap-2 bg-[var(--surface-secondary)] pe-2 text-xs font-semibold text-foreground transition-colors hover:bg-[var(--surface-row-hover)] ${collapsed ? '' : 'border-b border-separator'}`}>
+            <h3 className="min-w-0 flex-1 wrap-anywhere">
+              <button
+                type="button"
+                aria-expanded={!collapsed}
+                onClick={() => toggleGroup(versionId, group.key)}
+                className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-2 text-start outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus)]"
+              >
+                <ChevronDown aria-hidden="true" className={`rm-chevron size-3.5 shrink-0 text-muted ${collapsed ? '-rotate-90' : ''}`} />
+                {group.state && <StateGlyph state={group.state} />}
+                {group.direction && <DirectionDot direction={group.direction} />}
+                {group.isSquad && <Users aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
+                <span>{group.label}</span>
+                <span className="font-mono font-normal tabular-nums text-muted">{group.total}</span>
+              </button>
+            </h3>
             {onCreate && (
               <Button type="button" size="icon-xs" variant="ghost" aria-label={t('在{0}新建需求', group.label)} title={t('新建需求')} onClick={() => onCreate(group.direction, group.squadId)}>
                 <Plus aria-hidden="true" className="size-3.5" />
               </Button>
             )}
-          </h3>
-          <div className="divide-y divide-separator">
-            {group.items.map(item => {
-              const childrenItems = subIssuesByParent.get(item.id) ?? []
-              const hasDetails = childrenItems.length > 0 || item.projects.length > 0
-              const open = hasDetails && (openRows[item.id] ?? (expandMatches || item.id === defaultExpanded))
-              return (
-                <RequirementListRow
-                  key={item.id}
-                  requirement={item}
-                  selection={selection}
-                  versionName={versionNames?.get(item.versionId)}
-                  childrenItems={childrenItems}
-                  open={open}
-                  checks={checks}
-                  onToggleOpen={value => setOpen(versionId, item.id, value)}
-                  onOpen={onOpen}
-                  onProject={onProject}
-                  onGit={onGit}
-                  onDirection={onDirection}
-                />
-              )
-            })}
           </div>
+          <CollapsePanel open={!collapsed}>
+            <div className="divide-y divide-separator">
+              {group.items.map(item => {
+                const childrenItems = subIssuesByParent.get(item.id) ?? []
+                const hasDetails = childrenItems.length > 0 || item.projects.length > 0
+                const open = hasDetails && (openRows[item.id] ?? (expandMatches || item.id === defaultExpanded))
+                return (
+                  <RequirementListRow
+                    key={item.id}
+                    requirement={item}
+                    selection={selection}
+                    versionName={versionNames?.get(item.versionId)}
+                    childrenItems={childrenItems}
+                    open={open}
+                    checks={checks}
+                    onToggleOpen={value => setOpen(versionId, item.id, value)}
+                    onOpen={onOpen}
+                    onProject={onProject}
+                    onGit={onGit}
+                    onDirection={onDirection}
+                  />
+                )
+              })}
+            </div>
+          </CollapsePanel>
         </section>
-      ))}
+      )})}
       {requirements.length > visible && <div className="flex items-center justify-center gap-2 text-xs text-muted">
         {t('已显示')} {visible} / {requirements.length} {t('条')}
         <Button size="sm" type="button" variant="outline" onClick={() => setLimit(visible + 50)}>{t('显示更多需求')}</Button>
