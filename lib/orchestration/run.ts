@@ -1,7 +1,6 @@
-import { requiredOutputs, compareContract, contractOf, feedbackFor, inputsFor, outputFor, parseContract, type Output } from './outputs'
+import { requiredOutputs, compareContract, contractOf, inputsFor, outputFor, parseContract, type Output } from './outputs'
 import { assignedRun, deliveryId, targetOf, type Target } from './delivery'
 import { candidates, validateApproval } from './registry'
-import { composeBotEffectivePrompt } from '../cloud/bot-skills-catalog'
 import type { TeamActor } from '../cloud/types'
 import { latestHandoff } from '../planning/handoff'
 import type { Handoff } from '../planning/types'
@@ -9,6 +8,7 @@ import { catalog, type experts } from './catalog'
 import type { Finding, Verification } from '../mygo-automation'
 import { products, checkMatches, requireChecks, requireRepair, type Product } from './delivery'
 import type { Plan, Step } from './plan'
+import { buildDraftRequest, type DraftRequest } from './draft'
 
 export interface Environment {
   snapshot: string
@@ -115,36 +115,12 @@ export function reviewFindings(run: Run): Finding[] {
   return [...findings.values()]
 }
 
-export function requestFor(run: Run, env: Environment, expert?: Expert) {
+export function requestFor(run: Run, env: Environment, expert?: Expert): DraftRequest {
   const { step, actor, round } = current(run, env)
   if (actor?.kind === 'human' || step.slot === 'freeze' || step.slot === 'review') throw Error('人工节点无法调用 Bot')
   if (expert) consult(run, step, round, expert)
-  const builtin = expert ? catalog[expert] : step.slot === 'custom' ? undefined : catalog[step.slot]
-  // A replacement contributes its methods and skills, never the definition of the slot.
-  const promptParts = new Set([builtin?.defaultPrompt, expert ? undefined : actor?.botPrompt?.trim()])
-  const instructions = composeBotEffectivePrompt([...promptParts].filter(Boolean).join('\n\n'),
-    expert ? undefined : actor?.botConfig ?? { builtinSkillIds: builtin?.builtinSkillIds })
-  const provider = actor?.botEngine ?? 'codex'
   const signed = run.revision === undefined ? undefined : signature(run, env)
-  // Consultations are one level deep. Only the requesting node sees advisory drafts.
-  const advice = expert ? undefined : run.log.filter(e => e.step.id === step.id && e.round === round && e.expert && e.kind === 'draft')
-    .map(e => ({ expert: e.expert, text: e.text }))
-  const deliveries = !expert && step.slot === 'tester' ? Array.from(products(run).values(), p => ({
-    project: p.target.projectName, branch: p.target.branch, base: p.result.baseCommit,
-    changes: p.result.changes, verification: p.check ?? '未验证',
-  })) : undefined
-  const inputs = inputsFor(run, step)
-  const feedback = feedbackFor(run, step)
-  const outputs = expert ? undefined : requiredOutputs(step, clauses(run.snapshot).map(c => c.id))
-  return {
-    provider, model: actor?.botConfig?.modelOverride ?? '',
-    prompt: JSON.stringify({
-      requiredOutputs: outputs, intent: deliveries ? 'verify_clauses' : outputs ? 'produce' : 'assist', role: builtin?.label ?? step.label, node: step.label, advice, instructions, deliveries, feedback,
-      outputFormat: step.slot === 'contract' && run.plan.targets?.length > 1 ? '仅输出共享字段，每行 字段名:类型' : undefined,
-      requirement: JSON.parse(run.snapshot),
-      clauses: clauses(run.snapshot), decisions: signed?.questions.filter(q => q.answerState === 'confirmed' && !q.needsRevision).map(q => [q.question, q.answer]), inputs
-    }),
-  }
+  return buildDraftRequest(run, env, step, actor, round, signed, clauses(run.snapshot), expert)
 }
 
 type Action = { kind: 'freeze' }

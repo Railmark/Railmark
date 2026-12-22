@@ -14,17 +14,40 @@ import (
 	"railmark/internal/railmark"
 )
 
-func (a *Automation) WorkflowDraft(ctx context.Context, provider, model, prompt string) (bot.WorkflowReply, error) {
+type WorkflowDeliveryRef struct {
+	DirectoryID int64  `json:"directoryId"`
+	Group       string `json:"group"`
+	Branch      string `json:"branch"`
+}
+
+type WorkflowDraftRequest struct {
+	Mode          string                `json:"mode"`
+	SpaceKey      string                `json:"spaceKey"`
+	RequirementID int64                 `json:"requirementId"`
+	Revision      int64                 `json:"revision"`
+	Snapshot      string                `json:"snapshot"`
+	Targets       []WorkflowDeliveryRef `json:"targets,omitempty"`
+	Slot          string                `json:"slot"`
+	Expert        string                `json:"expert,omitempty"`
+	Provider      string                `json:"provider"`
+	Model         string                `json:"model"`
+	Payload       string                `json:"payload"`
+}
+
+func (a *Automation) WorkflowDraft(ctx context.Context, req WorkflowDraftRequest) (bot.WorkflowReply, error) {
 	release, err := a.enterWorkflow(ctx)
 	if err != nil {
 		return bot.WorkflowReply{}, err
 	}
 	defer release()
-	path, err := directConfigPath()
-	if err != nil {
-		return bot.WorkflowReply{}, err
+	switch req.Mode {
+	case "local":
+		return a.runLocalWorkflowDraft(ctx, req)
+	case "cloud":
+		return a.runCloudWorkflowDraft(ctx, req)
+	default:
+		return bot.WorkflowReply{}, errors.New("缺少有效的编排上下文模式")
 	}
-	return bot.WorkflowDraft(ctx, path, provider, model, prompt)
 }
 
 type WorkflowTarget struct {

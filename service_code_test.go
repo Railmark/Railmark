@@ -27,6 +27,9 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
+	if name == "tokensave" {
+		os.Exit(runFakeTokenSave(os.Args[1:]))
+	}
 	log := os.Getenv("RAILMARK_CAPTURE")
 	if log == "" || (name != "codex" && name != "claude") {
 		os.Exit(m.Run())
@@ -35,9 +38,23 @@ func TestMain(m *testing.M) {
 	if err != nil || os.WriteFile(log, body, 0600) != nil || os.WriteFile(log+".flags", []byte(strings.Join(os.Args, " ")), 0600) != nil {
 		os.Exit(2)
 	}
+	if syncDir := os.Getenv("RAILMARK_DRAFT_SYNC"); syncDir != "" {
+		_ = os.WriteFile(filepath.Join(syncDir, "ready"), []byte("1"), 0600)
+		for range 400 {
+			if _, err := os.Stat(filepath.Join(syncDir, "release")); err == nil {
+				break
+			}
+			sleepDraftSync()
+		}
+	}
+	draftOut := os.Getenv("RAILMARK_DRAFT_OUT")
 	if name == "codex" {
 		i := slices.Index(os.Args, "--output-last-message")
-		if i < 0 || os.WriteFile(os.Args[i+1], []byte("完成"), 0600) != nil {
+		out := "完成"
+		if draftOut != "" {
+			out = draftOut
+		}
+		if i < 0 || os.WriteFile(os.Args[i+1], []byte(out), 0600) != nil {
 			os.Exit(3)
 		}
 	} else {
@@ -49,7 +66,11 @@ func TestMain(m *testing.M) {
 		if os.Getenv("RAILMARK_EDIT") == "1" && os.WriteFile("edit.ts", []byte("export const n = 1"), 0600) != nil {
 			os.Exit(4)
 		}
-		fmt.Println(`{"type":"result","subtype":"success","result":"完成"}`)
+		if draftOut != "" {
+			fmt.Printf(`{"type":"result","subtype":"success","structured_output":%s}`+"\n", draftOut)
+		} else {
+			fmt.Println(`{"type":"result","subtype":"success","result":"完成"}`)
+		}
 	}
 	os.Exit(0)
 }

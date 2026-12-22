@@ -1,9 +1,10 @@
 import { canDraftWorkflow } from './providers'
 import type { TeamActor } from '../cloud/types'
 import type { WorkflowReply } from '../mygo-automation'
+import type { DraftRequest } from './draft'
 import { advance, requestFor, type Environment, type Run } from './run'
 
-type Call = (provider: string, model: string, prompt: string) => Promise<WorkflowReply>
+type Call = (provider: string, model: string, prompt: string, req?: DraftRequest) => Promise<WorkflowReply>
 type Save = (run: Run) => unknown
 
 export function draftBatch(run: Run, actors: TeamActor[]) {
@@ -48,7 +49,7 @@ export async function parallelDrafts(initial: Run, env: () => Environment, call:
   const results = await Promise.allSettled(jobs.map(async ({ view, req }) => {
     if (!req) return
     let reply: WorkflowReply | undefined, error: unknown
-    try { reply = await call(req.provider, req.model, req.prompt) } catch (e) { error = e }
+    try { reply = await call(req.provider, req.model, req.prompt, req) } catch (e) { error = e }
     serial = serial.then(async () => {
       const after = env()
       if (JSON.stringify(requestFor(view, after)) !== JSON.stringify(req)) throw Error('输入已变化，已丢弃过期建议')
@@ -81,7 +82,7 @@ export async function runBatch(initial: Run, env: () => Environment, call: Call,
     } else {
       const req = requestFor(run, env())
       let reply
-      try { reply = await call(req.provider, req.model, req.prompt) }
+      try { reply = await call(req.provider, req.model, req.prompt, req) }
       catch (err) {
         await checkpoint(advance(run, env(), { kind: 'error', text: err instanceof Error ? err.message : '生成失败' }))
         throw err

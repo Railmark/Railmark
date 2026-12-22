@@ -146,7 +146,7 @@ func TestCodeRejectLateResults(t *testing.T) {
 					f.input.Acceptance = "已变更"
 					f.update(t)
 				case "delivery":
-					_, err := f.desk.current().UpdateDeliveryField(t.Context(), f.id, f.dir, "backend", "branch", "new")
+					_, err := f.desk.current().UpdateDeliveryField(t.Context(), f.id, f.dir, "backend", "branch", "new", 1)
 					checked(t, err)
 				case "branch":
 					f.git(t, "commit", "--allow-empty", "-m", "moved")

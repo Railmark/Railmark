@@ -29,8 +29,36 @@ func (a *Automation) runCode(ctx context.Context, id, directory int64, group, br
 	})
 }
 
-func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64, group, branch string, req *WorkflowTarget, run func(context.Context, string, automation.Task) (T, error)) (T, error) {
-	var zero T
+type localSpaceSession struct {
+	team    int64
+	key     string
+	profile string
+	dir     string
+	store   *railmark.Store
+}
+
+func registerSpaceCancelLocked(ctx context.Context, s *localSpaces) (context.Context, func()) {
+	cctx, cancel := context.WithCancel(ctx)
+	if s.cancelCode == nil {
+		s.cancelCode = map[*context.CancelFunc]bool{}
+	}
+	s.cancelCode[&cancel] = true
+	cleanup := func() {
+		cancel()
+		s.mu.Lock()
+		delete(s.cancelCode, &cancel)
+		s.mu.Unlock()
+	}
+	return cctx, cleanup
+}
+
+func registerSpaceCancel(ctx context.Context, s *localSpaces) (context.Context, func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return registerSpaceCancelLocked(ctx, s)
+}
+
+func enterLocalSpace(ctx context.Context, a *Automation, spaceKey string, requireSpaceKey bool) (context.Context, func(), localSpaceSession, error) {
 	s := &a.desk.spaces
 	s.mu.Lock()
 	team, profile, dir := s.active, s.profile, s.dir
@@ -41,18 +69,27 @@ func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64
 			local = true
 		}
 	}
-	if (req != nil && req.SpaceKey != key) || !local || store == nil || key == "" || profile.Profile == "" || !filepath.IsAbs(dir) {
+	if (requireSpaceKey && spaceKey != key) || !local || store == nil || key == "" || profile.Profile == "" || !filepath.IsAbs(dir) {
 		s.mu.Unlock()
-		return zero, changed
+		return nil, nil, localSpaceSession{}, changed
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	if s.cancelCode == nil {
-		s.cancelCode = map[*context.CancelFunc]bool{}
-	}
-	s.cancelCode[&cancel] = true
-	defer func() { s.mu.Lock(); delete(s.cancelCode, &cancel); s.mu.Unlock() }()
+	cctx, cleanup := registerSpaceCancelLocked(ctx, s)
 	s.mu.Unlock()
-	defer cancel()
+	return cctx, cleanup, localSpaceSession{team: team, key: key, profile: profile.Profile, dir: dir, store: store}, nil
+}
+
+func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64, group, branch string, req *WorkflowTarget, run func(context.Context, string, automation.Task) (T, error)) (T, error) {
+	var zero T
+	spaceKey := ""
+	if req != nil {
+		spaceKey = req.SpaceKey
+	}
+	ctx, cleanup, sess, err := enterLocalSpace(ctx, a, spaceKey, req != nil)
+	if err != nil {
+		return zero, err
+	}
+	defer cleanup()
+	team, key, profileID, dir, store := sess.team, sess.key, sess.profile, sess.dir, sess.store
 	read := func(ctx context.Context) (railmark.CodeSnapshot, error) {
 		if ctx.Err() != nil {
 			return railmark.CodeSnapshot{}, ctx.Err()
@@ -74,7 +111,7 @@ func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64
 	task := automation.Task{History: first.History, Title: r.Title, Background: r.Background, Scope: r.Scope, Acceptance: r.Acceptance,
 		Project: d.ProjectName, Directory: d.Path, Branch: d.Branch, Group: d.Group,
 		RequirementID: r.ID, Items: append([]evidence.Item(nil), first.Items...), Check: guard}
-	loadCodeSettings(dir).configure(&task, mem0.Adapter{Team: team, Space: key, Profile: profile.Profile, Dir: dir, Retired: store.CodeTargetRetired})
+	loadCodeSettings(dir).configure(&task, mem0.Adapter{Team: team, Space: key, Profile: profileID, Dir: dir, Retired: store.CodeTargetRetired})
 	if req != nil {
 		if err := first.CheckWorkflow(req.Snapshot, req.Revision); err != nil {
 			return zero, err

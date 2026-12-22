@@ -45,6 +45,10 @@ func (a Adapter) journal(ctx context.Context, namespace string) (journal, error)
 		return journal{}, err
 	}
 	db.SetMaxOpenConns(1)
+	if _, err = db.ExecContext(ctx, "PRAGMA busy_timeout = 1500"); err != nil {
+		db.Close()
+		return journal{}, err
+	}
 	if _, err = db.ExecContext(ctx, `create table if not exists deliveries(
  target integer not null,source text primary key,remote text not null,updated integer not null)`); err != nil {
 		db.Close()

@@ -45,20 +45,36 @@ func (s *Store) CodeSnapshot(ctx context.Context, team int64, key string, id, di
 		return CodeSnapshot{}, err
 	}
 	defer tx.Rollback()
-	var match int
-	if tx.QueryRowContext(ctx, "select count(*) from desktop_space where space_key=? and team_id=?", key, team).Scan(&match) != nil || match != 1 {
-		return CodeSnapshot{}, errors.New("本地空间身份无法核对")
+	if err := verifyDesktopSpace(ctx, tx, team, key); err != nil {
+		return CodeSnapshot{}, err
 	}
 	r, d, err := requirement.ReadAutomationTarget(ctx, tx, id, directory, group, branch)
 	if err != nil {
 		return CodeSnapshot{}, err
 	}
+	snap, err := readSnapshotBase(ctx, tx, r, id)
+	if err != nil {
+		return CodeSnapshot{}, err
+	}
+	snap.Delivery = d
+	return snap, tx.Commit()
+}
+
+func verifyDesktopSpace(ctx context.Context, tx *sql.Tx, team int64, key string) error {
+	var match int
+	if tx.QueryRowContext(ctx, "select count(*) from desktop_space where space_key=? and team_id=?", key, team).Scan(&match) != nil || match != 1 {
+		return errors.New("本地空间身份无法核对")
+	}
+	return nil
+}
+
+func readSnapshotBase(ctx context.Context, tx *sql.Tx, r Requirement, id int64) (CodeSnapshot, error) {
 	root := r.ID
 	if r.ParentID != 0 {
 		root = r.ParentID
 	}
 	var source, version, state string
-	if err = tx.QueryRowContext(ctx, liveSource, root).Scan(&source, &version, &state); err != nil {
+	if err := tx.QueryRowContext(ctx, liveSource, root).Scan(&source, &version, &state); err != nil {
 		return CodeSnapshot{}, err
 	}
 	if r.State == "canceled" || state == "canceled" {
@@ -76,7 +92,7 @@ func (s *Store) CodeSnapshot(ctx context.Context, team int64, key string, id, di
 	if err != nil {
 		return CodeSnapshot{}, err
 	}
-	return CodeSnapshot{VersionState: version, HandoffStatus: handoffStatus, Requirement: r, Delivery: d, Items: items, Snapshot: source, History: history}, tx.Commit()
+	return CodeSnapshot{VersionState: version, HandoffStatus: handoffStatus, Requirement: r, Items: items, Snapshot: source, History: history}, nil
 }
 
 func readItems(ctx context.Context, tx *sql.Tx, root, id int64, source string) ([]evidence.Item, error) {

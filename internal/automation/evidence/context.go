@@ -31,6 +31,7 @@ const (
 )
 
 type Location struct {
+	Project                string `json:",omitempty"`
 	File, Symbol, LineText string
 	Line                   int
 	Calls                  string `json:",omitempty"`
@@ -40,10 +41,28 @@ type Transition struct {
 	RequirementID, EventID, Round int64
 	Action                        string
 }
+
+type ChildRequirement struct {
+	ID             int64  `json:"id"`
+	Title          string `json:"title"`
+	Scope          string `json:"scope"`
+	Acceptance     string `json:"acceptance"`
+	Implementation string `json:"implementation"`
+}
+
+type DeliverySummary struct {
+	Project string `json:"project"`
+	Group   string `json:"group"`
+	Branch  string `json:"branch"`
+}
+
 type Request struct {
-	History                                                      []Transition `json:"-"`
+	History                                                      []Transition       `json:"-"`
 	RequirementID                                                int64
 	Title, Background, Scope, Acceptance, Project, Branch, Group string
+	Implementation                                               string             `json:",omitempty"`
+	Children                                                     []ChildRequirement `json:",omitempty"`
+	Deliveries                                                   []DeliverySummary  `json:",omitempty"`
 }
 
 type Result struct {
@@ -60,7 +79,7 @@ type Memory interface {
 	Rank(context.Context, Request, []Item) ([]int, Result)
 }
 
-type packet struct {
+type Packet struct {
 	Current                    Request
 	History                    []Transition
 	Decisions, Pending, Review []Item
@@ -77,12 +96,28 @@ const Budget = 32 << 10
 
 func size(v any) int { b, _ := json.Marshal(v); return len(b) }
 
+// Assemble applies the shared 32 KiB whole-item budget across both coder and read-only workflow nodes.
 // Never split a decision or silently truncate the qualifiers in acceptance criteria.
-func Prompt(req Request, items []Item, rank []int, code []Location) string {
-	background := req.Background
+func Assemble(req Request, items []Item, rank []int, code []Location, multiRepo bool) (Packet, bool) {
+	background := sanitizeText(req.Background)
 	req.Background = ""
-	p := packet{Current: req}
+	req.Scope = sanitizeText(req.Scope)
+	req.Implementation = sanitizeText(req.Implementation)
+	if len(req.Children) > 0 {
+		children := make([]ChildRequirement, len(req.Children))
+		for i, c := range req.Children {
+			c.Scope = sanitizeText(c.Scope)
+			c.Implementation = sanitizeText(c.Implementation)
+			children[i] = c
+		}
+		req.Children = children
+	}
+	p := Packet{Current: req}
 	remaining := Budget - size(p) - 32
+	overflow := remaining < 0
+	if overflow {
+		remaining = 0
+	}
 	seen := map[int]bool{}
 	order := append([]int{}, rank...)
 	for i := range items {
@@ -111,6 +146,7 @@ func Prompt(req Request, items []Item, rank []int, code []Location) string {
 			}
 		}
 	}
+	diffRepos := map[string]bool{}
 	for _, v := range code {
 		n := size(v) + 1
 		if n > remaining {
@@ -119,10 +155,12 @@ func Prompt(req Request, items []Item, rank []int, code []Location) string {
 		}
 		remaining -= n
 		p.Code = append(p.Code, v)
-		if d := difference(p.Decisions, v); d != "" && len(p.Differences) == 0 {
+		allowDiff := (!multiRepo && len(p.Differences) == 0) || (multiRepo && !diffRepos[v.Project])
+		if d := difference(p.Decisions, v); d != "" && allowDiff {
 			if cost := size(d) + 3; cost <= remaining {
 				remaining -= cost
 				p.Differences = append(p.Differences, d)
+				diffRepos[v.Project] = true
 			} else {
 				p.Omitted++
 			}
@@ -136,11 +174,19 @@ func Prompt(req Request, items []Item, rank []int, code []Location) string {
 			p.Omitted++
 		}
 	}
-	if size(background) <= remaining {
-		p.Current.Background = background
-	} else {
-		p.Omitted++
+	if background != "" {
+		if size(background) <= remaining {
+			p.Current.Background = background
+		} else {
+			p.Omitted++
+		}
 	}
+	return p, overflow
+}
+
+// Never split a decision or silently truncate the qualifiers in acceptance criteria.
+func Prompt(req Request, items []Item, rank []int, code []Location) string {
+	p, _ := Assemble(req, items, rank, code, false)
 	b, _ := json.Marshal(p)
 	return Instructions + string(b)
 }

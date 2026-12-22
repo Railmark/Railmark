@@ -27,7 +27,11 @@ func difference(decisions []Item, l Location) string {
 		}
 		counts := extraRetries.FindAllStringSubmatch(decision.Answer, 2)
 		if len(counts) == 1 && counts[0][1] != m[1] {
-			return fmt.Sprintf("实现差异待核对：%s:%d 的 %s 字面值为 %s，问题 %s 确认的额外次数为 %s。核对适用范围及是否含首次，不据此更改验收。", l.File, l.Line, l.Symbol, m[1], decision.ID, counts[0][1])
+			file := l.File
+			if l.Project != "" {
+				file = l.Project + "/" + file
+			}
+			return fmt.Sprintf("实现差异待核对：%s:%d 的 %s 字面值为 %s，问题 %s 确认的额外次数为 %s。核对适用范围及是否含首次，不据此更改验收。", file, l.Line, l.Symbol, m[1], decision.ID, counts[0][1])
 		}
 	}
 	return ""

@@ -65,7 +65,7 @@ func TestAutomationTargetRequiresSavedDeliveryAndCurrentBranch(t *testing.T) {
 	if _, _, err := store.AutomationTarget(ctx, id, dir.ID, "frontend", "feature/api"); err == nil {
 		t.Fatal("accepted branch from the other group")
 	}
-	if _, err := store.UpdateDeliveryField(ctx, id, dir.ID, "backend", "branch", "feature/updated"); err != nil {
+	if _, err := store.UpdateDeliveryField(ctx, id, dir.ID, "backend", "branch", "feature/updated", requirement.Revision); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := store.AutomationTarget(ctx, id, dir.ID, "backend", "feature/api"); err == nil {

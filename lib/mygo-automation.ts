@@ -136,6 +136,26 @@ export interface Verification {
   diff: string;
 }
 
+export interface WorkflowDeliveryRef {
+  directoryId: number;
+  group: string;
+  branch: string;
+}
+
+export interface WorkflowDraftRequest {
+  mode: string;
+  spaceKey: string;
+  requirementId: number;
+  revision: number;
+  snapshot: string;
+  targets?: WorkflowDeliveryRef[];
+  slot: string;
+  expert?: string;
+  provider: string;
+  model: string;
+  payload: string;
+}
+
 export interface WorkflowRecord {
   locked: boolean;
   revision: number;
@@ -213,8 +233,8 @@ export const Automation = {
   verifyWorkflow(req: WorkflowTarget, test: boolean): Promise<Verification> {
     return call("Automation.VerifyWorkflow", req, test);
   },
-  workflowDraft(provider: string, model: string, prompt: string): Promise<WorkflowReply> {
-    return call("Automation.WorkflowDraft", provider, model, prompt);
+  workflowDraft(req: WorkflowDraftRequest): Promise<WorkflowReply> {
+    return call("Automation.WorkflowDraft", req);
   },
   workflowRecord(spaceKey: string, key: string, revision: number, body: string, owner: string): Promise<WorkflowRecord> {
     return call("Automation.WorkflowRecord", spaceKey, key, revision, body, owner);
