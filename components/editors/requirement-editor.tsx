@@ -38,6 +38,7 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
   const importPane = useRef<HTMLDivElement>(null)
   const entryAction = useRef<HTMLButtonElement>(null)
   const focusTitle = useRef(false)
+  const submitKey = useRef<{ sig: string, key: string }>({ sig: '', key: '' })
 
   useLayoutEffect(() => {
     if (view === 'initial') return
@@ -69,7 +70,9 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
       submitDisabled={importing || !draft.title.trim()} onBack={importing ? showForm : undefined}
       onSubmit={async event => {
         event.preventDefault()
-        const id = await save(WorkspaceAdapter.saveRequirement)
+        const sig = JSON.stringify({ draft, links })
+        if (submitKey.current.sig !== sig) submitKey.current = { sig, key: crypto.randomUUID() }
+        const id = await save(input => WorkspaceAdapter.saveRequirement(input, submitKey.current.key))
         return id ? () => onSaved(id, draft.versionId) : undefined
       }}>
       <fieldset disabled={importing} hidden={importing} className="min-w-0 space-y-3">

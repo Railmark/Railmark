@@ -35,6 +35,7 @@ func TestGitGuard(t *testing.T) {
 		t.Fatal(err)
 	}
 	git("init", "-b", "main")
+	git("config", "--local", "core.hooksPath", os.DevNull)
 	git("config", "user.name", "QA")
 	git("config", "user.email", "qa@example.org")
 	write := func(text string) {

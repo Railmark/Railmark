@@ -31,7 +31,7 @@ func TestIndependentLegacyConcurrentTitle(t *testing.T) {
 	}
 	item := r.Requirements[0]
 	draft := SaveRequirementInput{ID: item.ID, VersionID: item.VersionID, Title: "新标题", State: item.State, Revision: item.Revision}
-	if _, err = s.UpdateRequirementState(ctx, item.ID, "testing"); err != nil {
+	if _, err = s.UpdateRequirementState(ctx, item.ID, "testing", item.Revision); err != nil {
 		t.Fatal(err)
 	}
 	updated, err := s.Workspace(ctx)

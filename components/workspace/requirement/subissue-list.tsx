@@ -21,8 +21,9 @@ import { SubIssueProgress } from '../shared/subissue-progress'
 import { useAsyncAction } from '../shared/use-async-action'
 import styles from './requirement-detail.module.scss'
 
-export function SubIssueList({ parentId, squadId, subIssues, onOpen, readOnly }: {
+export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onOpen, readOnly }: {
   parentId: number
+  parentRevision?: number
   squadId?: number
   readOnly?: boolean
   subIssues: Requirement[]
@@ -39,7 +40,7 @@ export function SubIssueList({ parentId, squadId, subIssues, onOpen, readOnly }:
     event.preventDefault()
     const clean = title.trim()
     if (!clean || busy) return
-    const ok = await run(() => quickCreate(parentId, clean, 'none', owner.name, owner.actorId))
+    const ok = await run(() => quickCreate(parentId, clean, 'none', owner.name, owner.actorId, parentRevision))
     if (ok) {
       setTitle('')
       setOwner({ name: '', actorId: 0 })

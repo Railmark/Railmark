@@ -19,7 +19,7 @@ func TestReopenDesktopData(t *testing.T) {
 	if err := d.SelectSpace(9, d.spaces.profile.Key(9)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.SaveRequirement(t.Context(), railmark.SaveRequirementInput{Title: "数据持久化", State: "todo"}); err != nil {
+	if _, err := d.SaveRequirement(t.Context(), 9, railmark.SaveRequirementInput{Title: "数据持久化", State: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 	d.spaces.close()

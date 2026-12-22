@@ -111,6 +111,7 @@ var planningWrites = []string{
  from json_each(?1,'$.versions') j where versions.id=j.value->>'id'`,
 	`update requirements set version_id=nullif(value->>'versionId',0), direction=value->>'direction',business_line_id=nullif(value->>'businessLineId',0),
  assignee=value->>'assignee',assignee_actor_id=nullif(value->>'assigneeActorId',0),squad_id=value->>'squadId',planned_date=nullif(value->>'plannedDate',''),
+ planned_start_time=nullif(value->>'plannedStartTime',''),planned_end_time=nullif(value->>'plannedEndTime',''),
  product_actor_id=value->>'productActorId',engineer_id=value->>'engineerId',updated_at=value->>'updatedAt'
  from json_each(?1,'$.issues') j where requirements.id=j.value->>'id'`,
 	`insert into planning_events(requirement_id,body) select value->>'requirementId',value from json_each(?1,'$.events')`,

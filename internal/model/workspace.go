@@ -98,9 +98,11 @@ type Requirement struct {
 	BusinessLineID  int64  `json:"businessLineId,omitempty"`
 	AssigneeActorID int64  `json:"assigneeActorId,omitempty"`
 	EngineerID      int64  `json:"engineerId,omitempty"`
-	ProductActorID  int64  `json:"productActorId,omitempty"`
-	PlannedDate     string `json:"plannedDate,omitempty"`
-	Revision        int64  `json:"revision,omitempty"`
+	ProductActorID   int64  `json:"productActorId,omitempty"`
+	PlannedDate      string `json:"plannedDate,omitempty"`
+	PlannedStartTime string `json:"plannedStartTime,omitempty"`
+	PlannedEndTime   string `json:"plannedEndTime,omitempty"`
+	Revision         int64  `json:"revision,omitempty"`
 
 	ID             int64      `json:"id"`
 	VersionID      int64      `json:"versionId"`
@@ -143,9 +145,11 @@ type SaveRequirementInput struct {
 	BusinessLineID  int64  `json:"businessLineId,omitempty"`
 	AssigneeActorID int64  `json:"assigneeActorId,omitempty"`
 	EngineerID      int64  `json:"engineerId,omitempty"`
-	ProductActorID  int64  `json:"productActorId,omitempty"`
-	PlannedDate     string `json:"plannedDate,omitempty"`
-	Revision        int64  `json:"revision,omitempty"`
+	ProductActorID   int64  `json:"productActorId,omitempty"`
+	PlannedDate      string `json:"plannedDate,omitempty"`
+	PlannedStartTime string `json:"plannedStartTime,omitempty"`
+	PlannedEndTime   string `json:"plannedEndTime,omitempty"`
+	Revision         int64  `json:"revision,omitempty"`
 
 	ID             int64         `json:"id"`
 	VersionID      int64         `json:"versionId"`

@@ -13,11 +13,12 @@ import { Button } from '@/components/ui/button'
 import { DialogBody, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { ErrorLine } from '@/components/ui/form-parts'
 
-export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, directoryHint = '' }: {
-  requirementId: number, delivery: Delivery, currentBranch?: string, directoryHint?: string,
+export function DeliveryBranchEditor({ requirementId, requirementRevision, delivery, currentBranch, directoryHint = '' }: {
+  requirementId: number, requirementRevision?: number, delivery: Delivery, currentBranch?: string, directoryHint?: string,
 }) {
   const fieldId = useId()
   const pending = useRef(false)
+  const baseRevision = useRef(requirementRevision)
   const branchLabel = useRef<HTMLSpanElement>(null)
   const update = useWorkspace(state => state.updateDeliveryField)
   const projects = useWorkspace(state => state.data?.projects)
@@ -57,7 +58,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
     setBusy(true)
     setError('')
     try {
-      await update(requirementId, delivery, 'branch', branch)
+      await update(requirementId, delivery, 'branch', branch, baseRevision.current)
       setNotice(branch ? t('已保存') : t('已解除绑定'))
       setOpen(false)
     } catch (problem) {
@@ -72,6 +73,7 @@ export function DeliveryBranchEditor({ requirementId, delivery, currentBranch, d
     <Dialog open={open} onOpenChange={next => {
       if (pending.current) return
       if (next) {
+        baseRevision.current = requirementRevision
         setDraft(delivery.branch)
         setError('')
         setNotice('')

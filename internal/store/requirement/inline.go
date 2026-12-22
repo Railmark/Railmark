@@ -9,12 +9,12 @@ import (
 	"railmark/internal/store/workspace"
 )
 
-func UpdateState(ctx context.Context, db *sql.DB, id int64, state string) (model.Workspace, error) {
+func UpdateState(ctx context.Context, db *sql.DB, id int64, state string, expectedRevision int64) (model.Workspace, error) {
 	if StateLabels[state] == "" {
 		return model.Workspace{}, errors.New("请选择有效的需求状态")
 	}
 
-	return applyEdit(ctx, db, id, func(tx *sql.Tx, now string) (string, error) {
+	return applyEdit(ctx, db, id, expectedRevision, func(tx *sql.Tx, now string) (string, error) {
 		var before string
 		if err := tx.QueryRowContext(ctx, "SELECT state FROM requirements WHERE id=?", id).Scan(&before); err != nil {
 			return "", err
@@ -27,7 +27,7 @@ func UpdateState(ctx context.Context, db *sql.DB, id int64, state string) (model
 	})
 }
 
-func UpdateDeliveryField(ctx context.Context, db *sql.DB, id, directoryID int64, group, field, value string) (model.Workspace, error) {
+func UpdateDeliveryField(ctx context.Context, db *sql.DB, id, directoryID int64, group, field, value string, expectedRevision int64) (model.Workspace, error) {
 	if GroupLabels[group] == "" {
 		return model.Workspace{}, errors.New("请选择有效的项目分组")
 	}
@@ -45,7 +45,7 @@ func UpdateDeliveryField(ctx context.Context, db *sql.DB, id, directoryID int64,
 		return model.Workspace{}, errors.New("该交付字段不可修改")
 	}
 
-	return applyEdit(ctx, db, id, func(tx *sql.Tx, now string) (string, error) {
+	return applyEdit(ctx, db, id, expectedRevision, func(tx *sql.Tx, now string) (string, error) {
 		const key = " WHERE d.requirement_id=? AND d.directory_id=? AND d.group_name=?"
 		delivery, err := workspace.ScanDelivery(tx.QueryRowContext(ctx, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+key, id, directoryID, group))
 		if err != nil {
@@ -65,26 +65,34 @@ func UpdateDeliveryField(ctx context.Context, db *sql.DB, id, directoryID int64,
 		if _, err := tx.ExecContext(ctx, update+" WHERE requirement_id=? AND directory_id=? AND group_name=?", value, id, directoryID, group); err != nil {
 			return "", err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET updated_at=? WHERE id=?", now, id); err != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE requirements SET revision=revision+1, updated_at=? WHERE id=?", now, id); err != nil {
 			return "", err
 		}
 		return workspace.Transition(label, before, after), nil
 	})
 }
 
-func applyEdit(ctx context.Context, db *sql.DB, id int64, edit func(*sql.Tx, string) (string, error)) (model.Workspace, error) {
+func applyEdit(ctx context.Context, db *sql.DB, id, expectedRevision int64, edit func(*sql.Tx, string) (string, error)) (model.Workspace, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	defer tx.Rollback()
 
+	var rev int64
 	var locked bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM requirements r JOIN versions v ON v.id=r.version_id WHERE r.id=? AND v.state='released')", id).Scan(&locked); err != nil {
+	err = tx.QueryRowContext(ctx, "SELECT r.revision, EXISTS(SELECT 1 FROM versions v WHERE v.id=r.version_id AND v.state='released') FROM requirements r WHERE r.id=?", id).Scan(&rev, &locked)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Workspace{}, errors.New("需求或关联项目已不存在")
+	}
+	if err != nil {
 		return model.Workspace{}, err
 	}
 	if locked {
 		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+	}
+	if expectedRevision <= 0 || rev != expectedRevision {
+		return model.Workspace{}, errors.New("需求修订冲突，请刷新后核对")
 	}
 	now := model.Stamp()
 	message, err := edit(tx, now)

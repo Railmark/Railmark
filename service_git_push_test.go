@@ -77,7 +77,7 @@ func TestG1IntentAndRef(t *testing.T) {
 	}
 	before := f.refs()
 	p = f.pushPreview(f.delivery(id, "feature/退款", "origin/审核/a"), "tracking")
-	if _, err := f.d.current().UpdateDeliveryField(ctx, id, f.dir.ID, "frontend", "branch", "main"); err != nil {
+	if _, err := f.d.current().UpdateDeliveryField(ctx, id, f.dir.ID, "frontend", "branch", "main", 1); err != nil {
 		t.Fatal(err)
 	}
 	if f.confirm(p) == nil || f.refs() != before {

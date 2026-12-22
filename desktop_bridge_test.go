@@ -100,14 +100,14 @@ func invokeTest(ctx context.Context, d *Desk, method string, args []json.RawMess
 		return d.ReadPlanning(ctx, id(0), str(1))
 	case "Desk.SaveRequirement":
 		var r railmark.SaveRequirementInput
-		if err := json.Unmarshal(args[0], &r); err != nil {
+		if err := json.Unmarshal(args[1], &r); err != nil {
 			return nil, err
 		}
-		return d.SaveRequirement(ctx, r)
+		return d.SaveRequirement(ctx, id(0), r)
 	case "Desk.Discussion":
 		return d.Discussion(ctx, id(0), id(1), str(2))
 	case "Desk.Logs":
-		return d.Logs(ctx, id(0))
+		return d.Logs(ctx, id(0), id(1))
 	case "Desk.Appearance":
 		return "system", nil
 	case "GitOps.ConfigureGit":

@@ -130,7 +130,7 @@ func placementKey(state string, pinned bool) string {
 	return state + "/open"
 }
 
-func Pin(ctx context.Context, db *sql.DB, id int64, pinned bool) (model.Workspace, error) {
+func Pin(ctx context.Context, db *sql.DB, id int64, pinned bool, expectedRevision int64) (model.Workspace, error) {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Workspace{}, err
@@ -144,6 +144,12 @@ func Pin(ctx context.Context, db *sql.DB, id int64, pinned bool) (model.Workspac
 	if err != nil {
 		return model.Workspace{}, err
 	}
+	if v.State == "released" {
+		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+	}
+	if expectedRevision <= 0 || v.Revision != expectedRevision {
+		return model.Workspace{}, errors.New("版本修订冲突，请刷新后核对")
+	}
 	if v.Pinned != pinned {
 		sortOrder, err := nextPinnedSortOrder(ctx, tx, v.State, pinned, id)
 		if err != nil {
@@ -153,10 +159,11 @@ func Pin(ctx context.Context, db *sql.DB, id int64, pinned bool) (model.Workspac
 			return model.Workspace{}, err
 		}
 	}
-	if err := tx.Commit(); err != nil {
+	data, err := workspace.Read(ctx, tx)
+	if err != nil {
 		return model.Workspace{}, err
 	}
-	return workspace.ReadFromDB(ctx, db)
+	return data, tx.Commit()
 }
 
 func nextPinnedSortOrder(ctx context.Context, db sqlite.Queryer, state string, pinned bool, excludeID int64) (int64, error) {

@@ -24,6 +24,7 @@ import styles from './delivery-groups.module.scss'
 interface DeliveryGroupProps {
   scope: 'version' | 'requirement'
   requirementId: number
+  requirementRevision?: number
   deliveries: Delivery[]
   onProject?: (id: number, triggerId: string) => void
   onGit?: (request: GitRequest) => void
@@ -31,7 +32,7 @@ interface DeliveryGroupProps {
   versionId?: number
 }
 
-export function DeliveryGroups({ scope, requirementId, deliveries, onProject, onGit, editable = true, versionId }: DeliveryGroupProps) {
+export function DeliveryGroups({ scope, requirementId, requirementRevision, deliveries, onProject, onGit, editable = true, versionId }: DeliveryGroupProps) {
   const groups = GROUPS.map(group => ({
     ...group,
     projects: deliveries.filter(delivery => delivery.group === group.id),
@@ -45,7 +46,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
       <Table.ScrollContainer render={props => <ScrollViewport {...props} orientation="horizontal" />}>
         <Table.Content aria-label={t('关联项目')} className="min-w-[30rem] table-fixed">
           <Table.Header>
-            <Table.Column isRowHeader className="w-48 @min-[36rem]/deliveries:w-64">{t('项目')}</Table.Column>
+            <Table.Column isRowHeader className="w-44 @min-[36rem]/deliveries:w-52">{t('项目')}</Table.Column>
             <Table.Column className="w-28 @min-[36rem]/deliveries:w-32">{t('交付状态')}</Table.Column>
             <Table.Column>{t('开发分支')}</Table.Column>
             {onGit && <Table.Column className="w-14 text-end">Git</Table.Column>}
@@ -61,7 +62,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
                 </Table.Row>,
                 ...group.projects.map(delivery => (
                   <DeliveryRow key={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} scope={scope}
-                    requirementId={requirementId} delivery={delivery} editable={editable}
+                    requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery} editable={editable}
                     directoryLabel={directoryLabels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} versionId={versionId} />
                 )),
               ]
@@ -88,7 +89,7 @@ export function DeliveryGroups({ scope, requirementId, deliveries, onProject, on
             ),
             ...group.projects.map(delivery => (
               <DeliveryMobileRow key={`m-${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} scope={scope}
-                requirementId={requirementId} delivery={delivery} editable={editable}
+                requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery} editable={editable}
                 directoryLabel={directoryLabels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} />
             )),
           ]
@@ -136,7 +137,7 @@ function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, dir
   )
 }
 
-function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onProject, onGit, editable }: Omit<DeliveryGroupProps, 'deliveries'> & {
+function DeliveryMobileRow({ scope, requirementId, requirementRevision, delivery, directoryLabel, onProject, onGit, editable }: Omit<DeliveryGroupProps, 'deliveries'> & {
   delivery: Delivery, directoryLabel?: string,
 }) {
   const meta = useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit })
@@ -161,7 +162,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
         <div className="flex shrink-0 items-center gap-1">
           {editable ? (
             <InlineStatus label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
-              onSave={value => meta.update(requirementId, delivery, 'state', value)} />
+              onSave={value => meta.update(requirementId, delivery, 'state', value, requirementRevision)} />
           ) : <StateLabel state={delivery.state} />}
           {onGit && (
             <DeliveryGitButton delivery={delivery} scope={scope} statusIssues={meta.status?.issue}
@@ -173,7 +174,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
       {delivery.bindingState && <p className="text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
       <div className="ps-0.5">
         {editable ? (
-          <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
+          <DeliveryBranchEditor requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery}
             currentBranch={meta.status?.branch} directoryHint={meta.directoryHint} />
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -186,7 +187,7 @@ function DeliveryMobileRow({ scope, requirementId, delivery, directoryLabel, onP
   )
 }
 
-function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject, onGit, editable, versionId }: Omit<DeliveryGroupProps, 'deliveries'> & {
+function DeliveryRow({ scope, requirementId, requirementRevision, delivery, directoryLabel, onProject, onGit, editable, versionId }: Omit<DeliveryGroupProps, 'deliveries'> & {
   delivery: Delivery, directoryLabel?: string,
 }) {
   const meta = useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit })
@@ -235,12 +236,12 @@ function DeliveryRow({ scope, requirementId, delivery, directoryLabel, onProject
       <Table.Cell className="[&_[data-slot=button]]:px-1">
         {editable ? (
           <InlineStatus label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
-            onSave={value => meta.update(requirementId, delivery, 'state', value)} />
+            onSave={value => meta.update(requirementId, delivery, 'state', value, requirementRevision)} />
         ) : <span className="px-1 text-xs"><StateLabel state={delivery.state} /></span>}
       </Table.Cell>
       <Table.Cell>
         {editable ? (
-          <DeliveryBranchEditor requirementId={requirementId} delivery={delivery}
+          <DeliveryBranchEditor requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery}
             currentBranch={meta.status?.branch} directoryHint={meta.directoryHint} />
         ) : (
           <span className="inline-flex items-center gap-1.5 px-1 text-xs text-muted-foreground" title={delivery.branch}>

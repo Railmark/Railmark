@@ -18,8 +18,8 @@ func (s *Store) ReorderVersions(ctx context.Context, placements []VersionPlaceme
 	return version.Reorder(ctx, s.db, placements)
 }
 
-func (s *Store) PinVersion(ctx context.Context, id int64, pinned bool) (Workspace, error) {
-	return version.Pin(ctx, s.db, id, pinned)
+func (s *Store) PinVersion(ctx context.Context, id int64, pinned bool, expectedRevision int64) (Workspace, error) {
+	return version.Pin(ctx, s.db, id, pinned, expectedRevision)
 }
 
 func (s *Store) VersionSortMode(ctx context.Context) (string, error) {
@@ -30,10 +30,10 @@ func (s *Store) SetVersionSortMode(ctx context.Context, mode string) error {
 	return version.SetSortMode(ctx, s.db, mode)
 }
 
-func (s *Store) UpdateVersionHealth(ctx context.Context, id int64, health string) (Workspace, error) {
-	return version.UpdateHealth(ctx, s.db, id, health)
+func (s *Store) UpdateVersionHealth(ctx context.Context, id int64, health string, expectedRevision int64) (Workspace, error) {
+	return version.UpdateHealth(ctx, s.db, id, health, expectedRevision)
 }
 
-func (s *Store) DeleteVersion(ctx context.Context, id int64, name string, requirementCount int) (Workspace, error) {
-	return version.Delete(ctx, s.db, id, name, requirementCount)
+func (s *Store) DeleteVersion(ctx context.Context, id int64, name string, requirementCount int, expectedRevision int64) (Workspace, error) {
+	return version.Delete(ctx, s.db, id, name, requirementCount, expectedRevision)
 }

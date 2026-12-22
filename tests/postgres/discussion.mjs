@@ -124,7 +124,8 @@ try {
     return (await db.query('select workspace_command(1,$1,$2,$3) id', [w.planning.revision, crypto.randomUUID(), c])).rows[0]
       .id
   }
-  const child = await work({ kind: 'child', input: { parentId: 1, title: '子任务' } })
+  const parentRev = (await db.query('select planning_workspace(1) w')).rows[0].w.requirements.find((r) => r.id === 1).revision
+  const child = await work({ kind: 'child', input: { parentId: 1, title: '子任务', parentRevision: parentRev } })
   const cm = { id: crypto.randomUUID(), body: '仅用于子任务' }
   await rpc(1, child, cm)
   await assert.rejects(rpc(1, 1, { ...cm, id: crypto.randomUUID(), replyTo: cm.id }))

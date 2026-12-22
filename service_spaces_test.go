@@ -19,9 +19,12 @@ func TestIsolateLocalTeams(t *testing.T) {
 		if err != nil || len(ws.Requirements) > 0 {
 			t.Fatal(ws, err)
 		}
-		if _, err := d.SaveRequirement(ctx, railmark.SaveRequirementInput{Title: "退款", State: "todo"}); err != nil {
+		if _, err := d.SaveRequirement(ctx, id, railmark.SaveRequirementInput{Title: "退款", State: "todo"}); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if _, err := d.SaveRequirement(ctx, 1, railmark.SaveRequirementInput{Title: "越权串写", State: "todo"}); err == nil {
+		t.Fatal("stale team write accepted")
 	}
 	if _, err := d.ReadPlanning(ctx, 1, ""); err == nil {
 		t.Fatal("old team read accepted")
@@ -47,7 +50,7 @@ func TestDeskDiscussionIsolation(t *testing.T) {
 		if err := d.SelectSpace(space, d.spaces.profile.Key(space)); err != nil {
 			t.Fatal(err)
 		}
-		id, err := d.SaveRequirement(ctx, railmark.SaveRequirementInput{Title: "同号需求", State: "todo"})
+		id, err := d.SaveRequirement(ctx, space, railmark.SaveRequirementInput{Title: "同号需求", State: "todo"})
 		if err != nil {
 			t.Fatal(err)
 		}

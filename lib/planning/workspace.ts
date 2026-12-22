@@ -36,6 +36,9 @@ export function validDate(date: string) {
     new Date(date).toISOString().slice(0, 10) === date
   )
 }
+export function validSlotTime(value: string) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
 export function outside(date: string, v: Version) {
   return !!date && !!((v.startDate && date < v.startDate) || (v.releaseDate && date > v.releaseDate))
 }
@@ -61,6 +64,9 @@ export function prepare<T extends Workspace>(data: T): T & Board {
   const byId = new Map(actors.filter((a) => a.teamId === activeTeamId).map((a) => [a.id, a]))
   const lines = new Map(p.lines.map((l) => [l.id, l.name]))
   const goals = new Set(p.goals.map((g) => g.businessLineId + '/' + g.versionId))
+  for (const v of data.versions) {
+    if (!v.revision) v.revision = 1
+  }
   for (const r of data.requirements) {
     if (!r.revision) r.revision = 1
     if (r.assigneeActorId == null && r.assignee) {
@@ -113,6 +119,10 @@ export function validateIssue(data: Board, r: Requirement, prev?: Requirement) {
       t('小队不存在'),
     )
   if (r.plannedDate) check(validDate(r.plannedDate), t('计划日无效'))
+  if (r.plannedStartTime) check(validSlotTime(r.plannedStartTime), t('计划时段无效'))
+  if (r.plannedEndTime) {
+    check(validSlotTime(r.plannedEndTime) && !!r.plannedStartTime && r.plannedEndTime > r.plannedStartTime, t('计划时段无效'))
+  }
 }
 
 export function change(data: Board, r: Requirement, patch: Partial<Requirement>) {
@@ -142,7 +152,7 @@ export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
         const v = open(data, cmd.versionId)
         if (outside(r.plannedDate, v)) {
           check(cmd.dates, t('计划日越界，请选择保留、清空或改期'))
-          if (cmd.dates === 'clear') patch.plannedDate = ''
+          if (cmd.dates === 'clear') Object.assign(patch, { plannedDate: '', plannedStartTime: '', plannedEndTime: '' })
           if (cmd.dates === 'clamp') patch.plannedDate = r.plannedDate < v.startDate ? v.startDate : v.releaseDate
         }
       }
@@ -154,7 +164,16 @@ export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
           assignee: cmd.assigneeActorId ? actor(cmd.assigneeActorId).displayName : '',
         })
       if (cmd.squadId !== undefined) patch.squadId = cmd.squadId
-      if (cmd.plannedDate !== undefined) patch.plannedDate = cmd.plannedDate
+      if (cmd.plannedDate !== undefined) {
+        patch.plannedDate = cmd.plannedDate
+        if (!cmd.plannedDate) {
+          patch.plannedStartTime = ''
+          patch.plannedEndTime = ''
+        }
+      }
+      if (cmd.plannedStartTime !== undefined) patch.plannedStartTime = cmd.plannedStartTime
+      if (cmd.plannedEndTime !== undefined) patch.plannedEndTime = cmd.plannedEndTime
+      if (patch.plannedStartTime === '') patch.plannedEndTime = ''
     }
     if (Object.entries(patch).some(([key, value]) => r[key as keyof Requirement] !== value)) change(data, r, patch)
   }

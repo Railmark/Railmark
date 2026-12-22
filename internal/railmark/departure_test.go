@@ -32,10 +32,12 @@ func TestReopenFrozenHandoff(t *testing.T) {
 			if _, err = s.db.Exec(`insert into planning_events(requirement_id,body) values(?,json_object('status','confirmed','action','confirm','actorId',2,'requirementId',?,'engineerId',1,'productActorId',2,'revision',1,'questions',json('[{"id":"q","answer":"三次","answerActorId":2}]')))`, id, id); err != nil {
 				t.Fatal(err)
 			}
+			v.Revision = 1
 			v.State = "released"
 			if _, err = s.SaveVersion(ctx, v); err != nil {
 				t.Fatal(err)
 			}
+			v.Revision++
 			var revision int64
 			if err = s.db.QueryRow("select value from preferences where key='planning_revision'").Scan(&revision); err != nil {
 				t.Fatal(err)
@@ -69,6 +71,7 @@ func TestReopenFrozenHandoff(t *testing.T) {
 				if _, err = re.SaveVersion(ctx, v); err != nil {
 					t.Fatal(err)
 				}
+				v.Revision++
 			}
 			if err = re.db.QueryRow("select count(*) from planning_events").Scan(&count); err != nil || count != 2 {
 				t.Fatal(count, err)

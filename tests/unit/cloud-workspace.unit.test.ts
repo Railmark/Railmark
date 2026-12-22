@@ -11,7 +11,8 @@ vi.mock('@/lib/cloud/supabase-client', () => ({
 }))
 
 import { useTeamStore } from '@/lib/cloud/team-store'
-import { reorderCloudVersions, saveCloudRequirement, saveCloudVersion } from '@/lib/cloud/workspace-repository'
+import { cloudPlan } from '@/lib/cloud/workspace-loader'
+import { saveCloudRequirement, saveCloudVersion } from '@/lib/cloud/workspace-repository'
 import { checkRelease } from '@/lib/release-check'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { useWorkspace } from '@/lib/workspace-store'
@@ -139,11 +140,11 @@ describe('Web project CRUD, stale view reset, and release check guard', () => {
 })
 
 describe('Cloud repository error propagation & delivery sync', () => {
-  it('propagates errors in reorderCloudVersions and maps duplicate version names', async () => {
+  it('propagates errors in cloudPlan(order) and maps duplicate version names', async () => {
     supabaseState.client = {
       rpc: vi.fn().mockResolvedValueOnce({error:new Error('network down')}).mockResolvedValueOnce({error:{code:'23505'}}),
     }
-    await expect(reorderCloudVersions(1, [{ id: 10, state: 'open' }])).rejects.toThrow('network down')
+    await expect(cloudPlan(1, { kind: 'order', placements: [{ id: 10, state: 'open' }] }, 0, 'order-1')).rejects.toThrow('network down')
     await expect(saveCloudVersion(1, {
       id: 0, name: '1.0.0', state: 'open', startDate: '', releaseDate: '', description: '', sortOrder: 0, pinned: false, health: 'on_track',
     })).rejects.toThrow('版本名称已存在')

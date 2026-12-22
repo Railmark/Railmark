@@ -67,7 +67,7 @@ select workspace_command(1,8,'v1','{"kind":"version","version":{"id":0,"name":"V
 select workspace_command(1,9,'v2','{"kind":"version","version":{"id":0,"name":"V2","state":"open","health":"on_track","startDate":"2027-01-11","releaseDate":"2027-01-22","description":""}}');
 select workspace_command(1,10,'l','{"kind":"line","line":{"id":0,"name":"支付","description":"","tone":"blue","ownerId":1}}');
 select workspace_command(1,11,'g','{"kind":"goal","goal":{"versionId":1,"businessLineId":2,"goal":"重试","ownerId":5}}');
-select workspace_command(1,12,'sub','{"kind":"child","input":{"parentId":1,"title":"入口","assigneeActorId":5}}');
+select workspace_command(1,12,'sub','{"kind":"child","input":{"parentId":1,"title":"入口","assigneeActorId":5,"parentRevision":2}}');
 select workspace_command(1,13,'move','{"kind":"batch","ids":[1,2],"versionId":1,"businessLineId":2}');
 do $$ declare c jsonb:='{"kind":"assign","save":[
  {"id":0,"role":"开发","actorId":5,"versionId":1,"percent":60,"startDate":"2027-01-04","endDate":"2027-01-15"},

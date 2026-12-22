@@ -35,10 +35,23 @@ func TestDeleteRequirementRemovesLogsAndDeliveriesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := store.DeleteRequirement(ctx, removed, len(logs)-1, 1); err == nil {
+	initial, err := store.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var removedRev int64
+	for _, r := range initial.Requirements {
+		if r.ID == removed {
+			removedRev = r.Revision
+		}
+	}
+	if err := store.DeleteRequirement(ctx, removed, len(logs), 1, removedRev+99); err == nil {
+		t.Fatal("deleted with a stale revision")
+	}
+	if err := store.DeleteRequirement(ctx, removed, len(logs)-1, 1, removedRev); err == nil {
 		t.Fatal("deleted with a stale log count")
 	}
-	if err := store.DeleteRequirement(ctx, removed, len(logs), 1); err != nil {
+	if err := store.DeleteRequirement(ctx, removed, len(logs), 1, removedRev); err != nil {
 		t.Fatal(err)
 	}
 	data, err := store.Workspace(ctx)
@@ -53,7 +66,7 @@ func TestDeleteRequirementRemovesLogsAndDeliveriesOnly(t *testing.T) {
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("deleting a requirement touched the directory: %v", err)
 	}
-	if err := store.DeleteRequirement(ctx, removed, 0, 0); err == nil {
+	if err := store.DeleteRequirement(ctx, removed, 0, 0, 1); err == nil {
 		t.Fatal("deleted the same requirement twice")
 	}
 }

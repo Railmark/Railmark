@@ -15,7 +15,7 @@ func TestPinVersionMovesItemToFrontOfGroup(t *testing.T) {
 	db := openVersionDB(t)
 	first := mustSaveVersion(t, db, model.Version{Name: "first", State: "open"})
 	mustSaveVersion(t, db, model.Version{Name: "second", State: "open"})
-	ws, err := version.Pin(ctx, db, first, true)
+	ws, err := version.Pin(ctx, db, first, true, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,10 @@ func TestPinVersionMovesItemToFrontOfGroup(t *testing.T) {
 	if len(got) != 2 || got[0] != "first:open" || !ws.Versions[0].Pinned || ws.Versions[1].Pinned {
 		t.Fatalf("pinned versions = %v, pinned=%t %t", got, ws.Versions[0].Pinned, ws.Versions[1].Pinned)
 	}
-	ws, err = version.Pin(ctx, db, first, false)
+	if _, err := version.Pin(ctx, db, first, false, 1); err == nil {
+		t.Fatal("accepted stale version revision on pin")
+	}
+	ws, err = version.Pin(ctx, db, first, false, ws.Versions[0].Revision)
 	if err != nil {
 		t.Fatal(err)
 	}

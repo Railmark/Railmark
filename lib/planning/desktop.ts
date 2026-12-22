@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 import { openDesktopSpace } from '../cloud/desktop-profile'
 import { configureLocal } from '../cloud/local-git-bridge'
-import { Desk, type SaveRequirementInput, type Workspace } from '../mygo'
+import { Desk, type Workspace } from '../mygo'
 import { useTeamStore } from '../cloud/team-store'
 import { generation, ensureCurrent } from '../cloud/scope'
 import { apply } from './apply'
@@ -72,38 +72,9 @@ export async function desktopPlan(cmd: Command, expected: number, key: string) {
   return desktopRead()
 }
 
-export async function desktopPatch(id: number, fields: Partial<SaveRequirementInput>, child = false) {
-  const data = await desktopRead()
-  const r = data.requirements.find((x) => x.id === id)
-  check(r, t('需求不存在'))
-  const input = child
-    ? {
-        ...r,
-        id: 0,
-        parentId: id,
-        projects: [],
-        background: '',
-        implementation: '',
-        scope: '',
-        acceptance: '',
-        sourceUrl: '',
-        labels: [],
-        state: 'todo',
-        engineerId: 0,
-        productActorId: 0,
-        plannedDate: '',
-        revision: 0,
-      }
-    : r
+export async function reloadDesktop(operation: () => Promise<unknown>) {
   const token = generation()
-  await Desk.saveRequirement({ ...input, ...fields })
-  ensureCurrent(token)
-  return desktopRead()
-}
-
-export async function reloadDesktop(operation: Promise<unknown>) {
-  const token = generation()
-  await operation
+  await operation()
   ensureCurrent(token)
   return desktopRead()
 }

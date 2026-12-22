@@ -1,4 +1,5 @@
-import type { Version, VersionPlacement } from '../mygo'
+import type { Version } from '../mygo'
+import type { VersionPlacement } from '../version-order'
 import type { BusinessLineToneId } from '../business-lines'
 
 export interface Line {
@@ -108,6 +109,8 @@ export type Command =
       assigneeActorId?: number
       squadId?: number
       plannedDate?: string
+      plannedStartTime?: string
+      plannedEndTime?: string
       dates?: 'keep' | 'clear' | 'clamp'
     }
   | {

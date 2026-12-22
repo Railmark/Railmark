@@ -136,7 +136,8 @@ try {
     await confirm(row)
     cases.push(row.id)
   }
-  await send({ kind: 'state', input: { id: cases[1], state: 'done' } })
+  const rev1 = (await read()).requirements.find((r) => r.id === cases[1]).revision
+  await send({ kind: 'state', input: { id: cases[1], state: 'done', revision: rev1 } })
   await change(versions[2], 'released')
   const timeline = (data, id) => data.planning.handoffs.filter((h) => h.requirementId === id)
   const frozenHistory = timeline(await read(), cases[2])

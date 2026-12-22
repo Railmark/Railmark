@@ -59,7 +59,7 @@ func TestDesktopCommitAndReloadPlanning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.QuickCreateSubIssue(ctx, id, "保护", "none", ""); err != nil {
+	if _, err = s.QuickCreateSubIssue(ctx, id, "保护", "none", "", 0, 1); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := s.ReadPlanning(ctx, roster)

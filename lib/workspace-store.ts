@@ -2,8 +2,8 @@
 
 import { t } from './i18n'
 import { create } from 'zustand'
-import type { Delivery, Requirement, SaveRequirementInput, Version, VersionPlacement, Workspace } from './mygo'
-import type { RequirementMetaInput } from './mygo-tracker'
+import type { Delivery, Requirement, SaveRequirementInput, Version, Workspace } from './mygo'
+import type { VersionPlacement } from './version-order'
 import type { GitRequest, TeamView, View } from './types'
 import { useNoteDrafts } from './note-drafts'
 import { readableError } from './utils'
@@ -17,7 +17,7 @@ import { useVersionLists } from '../components/workspace/version/version-list-st
 import type { Command } from './planning/types'
 
 interface WorkspaceState {
-  plan: (command: Command, expectedRevision: number, key?:string) => Promise<void>
+  plan: (command: Command, expectedRevision: number, key?: string) => Promise<void>
   data: Workspace | null
   error: string
   versionId: number
@@ -31,18 +31,17 @@ interface WorkspaceState {
   setGit: (request?: GitRequest) => void
   setProjectGrouping: (enabled: boolean) => Promise<void>
   setVersionSortMode: (mode: string) => Promise<void>
-  saveVersion: (input: Version) => Promise<void>
-  reorderVersions: (placements: VersionPlacement[], expected?:number) => Promise<void>
+  saveVersion: (input: Version, expectedPlanningRevision?: number) => Promise<void>
+  reorderVersions: (placements: VersionPlacement[], expected?: number) => Promise<void>
   reorderProjects: (ids: number[]) => Promise<void>
-  pinVersion: (id: number, pinned: boolean) => Promise<void>
+  pinVersion: (id: number, pinned: boolean, expectedRevision?: number) => Promise<void>
   reload: () => Promise<void>
   saveRequirementEdit: (id: number, changes: Partial<Omit<SaveRequirementInput, 'id'>>) => Promise<number>
-  updateRequirementState: (id: number, state: string) => Promise<void>
-  updateVersionHealth: (id: number, health: string) => Promise<void>
-  quickCreateSubIssue: (parentId: number, title: string, priority?: string, assignee?: string, actorId?: number) => Promise<void>
-  moveRequirementState: (id: number, state: string, sortOrder: number) => Promise<void>
-  updateRequirementMeta: (id: number, input: RequirementMetaInput) => Promise<void>
-  updateDeliveryField: (id: number, delivery: Delivery, field: 'state' | 'branch', value: string) => Promise<void>
+  updateRequirementState: (id: number, state: string, expectedRevision?: number) => Promise<void>
+  updateVersionHealth: (id: number, health: string, expectedRevision?: number) => Promise<void>
+  quickCreateSubIssue: (parentId: number, title: string, priority?: string, assignee?: string, actorId?: number, parentRevision?: number) => Promise<void>
+  moveRequirementState: (id: number, state: string, sortOrder: number, expectedRevision?: number) => Promise<void>
+  updateDeliveryField: (id: number, delivery: Delivery, field: 'state' | 'branch', value: string, expectedRevision?: number) => Promise<void>
   deleteVersion: (version: Version, requirementCount: number) => Promise<void>
   deleteRequirement: (requirement: Requirement, logCount: number) => Promise<void>
   removeProject: (id: number) => Promise<void>
@@ -56,15 +55,17 @@ interface WorkspaceState {
   openTeam: (section?: TeamView) => void
 }
 
+function writeAndSet(set: (partial: Partial<WorkspaceState>) => void, run: () => Promise<Workspace>, clearError = false) {
+  return applyWorkspaceWrite(async guard => {
+    const data = await run()
+    guard()
+    set(clearError ? { data, error: '' } : { data })
+  })
+}
+
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
-  data: null, error: '',
-  versionId: 0,
-  requirementId: 0,
-  projectId: 0,
-  newRequirementId: 0,
-  activeDirection: '',
-  view: 'dashboard',
-  lastTeamView: 'team-squads',
+  data: null, error: '', versionId: 0, requirementId: 0, projectId: 0, newRequirementId: 0,
+  activeDirection: '', view: 'dashboard', lastTeamView: 'team-squads',
   setGit: git => set({ git }),
   setProjectGrouping(projectGrouping) {
     return applyWorkspaceWrite(async guard => {
@@ -82,9 +83,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       if (data) set({ data: { ...data, versionSortMode: mode }, error: '' })
     })
   },
-  async saveVersion(input) {
+  async saveVersion(input, expectedPlanningRevision) {
     await applyWorkspaceWrite(async guard => {
-      await WorkspaceAdapter.saveVersion(input)
+      const planningRev = input.id > 0 ? (expectedPlanningRevision ?? get().data?.planning?.revision) : undefined
+      await WorkspaceAdapter.saveVersion(input, planningRev)
       guard()
       const data = await WorkspaceAdapter.loadWorkspace()
       guard()
@@ -92,11 +94,11 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     })
   },
   reorderVersions(placements, expected) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.reorderVersions(placements,expected)
-      guard()
-      set({ data, error: '' })
-    })
+    return writeAndSet(set, () => {
+      const rev = expected ?? get().data?.planning?.revision
+      if (rev === undefined) throw new Error(t('请先核对版本列表'))
+      return WorkspaceAdapter.reorderVersions(placements, rev)
+    }, true)
   },
   reorderProjects(ids) {
     return applyWorkspaceWrite(async guard => {
@@ -107,12 +109,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       set({ data, error: '' })
     })
   },
-  pinVersion(id, pinned) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.pinVersion(id, pinned)
-      guard()
-      set({ data, error: '' })
-    })
+  pinVersion(id, pinned, expectedRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.pinVersion(
+      id, pinned, expectedRevision ?? get().data?.versions.find(v => v.id === id)?.revision ?? 0,
+    ), true)
   },
   reload() {
     if (!get().data && get().error) set({ error: '' })
@@ -142,12 +142,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       }
     })
   },
-  plan(command, expectedRevision,key) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.plan(command, expectedRevision,key)
-      guard()
-      set({ data, error: '' })
-    })
+  plan(command, expectedRevision, key) {
+    return writeAndSet(set, () => WorkspaceAdapter.plan(command, expectedRevision, key), true)
   },
   async saveRequirementEdit(id, changes) {
     await applyWorkspaceWrite(async guard => {
@@ -168,47 +164,31 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     })
     return id
   },
-  updateRequirementState(id, state) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.updateRequirementState(id, state)
-      guard()
-      set({ data })
-    })
+  updateRequirementState(id, state, expectedRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.updateRequirementState(
+      id, state, expectedRevision ?? get().data?.requirements.find(r => r.id === id)?.revision ?? 0,
+    ))
   },
-  updateVersionHealth(id, health) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.updateVersionHealth(id, health)
-      guard()
-      set({ data })
-    })
+  updateVersionHealth(id, health, expectedRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.updateVersionHealth(
+      id, health, expectedRevision ?? get().data?.versions.find(v => v.id === id)?.revision ?? 0,
+    ))
   },
-  quickCreateSubIssue(parentId, title, priority = 'none', assignee = '', actorId) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.quickCreateSubIssue(parentId, title, priority, assignee, actorId)
-      guard()
-      set({ data })
-    })
+  quickCreateSubIssue(parentId, title, priority = 'none', assignee = '', actorId, parentRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.quickCreateSubIssue(
+      parentId, title, priority, assignee, actorId,
+      parentRevision ?? get().data?.requirements.find(r => r.id === parentId)?.revision ?? 0,
+    ))
   },
-  moveRequirementState(id, state, sortOrder) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.moveRequirementState(id, state, sortOrder)
-      guard()
-      set({ data })
-    })
+  moveRequirementState(id, state, sortOrder, expectedRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.moveRequirementState(
+      id, state, sortOrder, expectedRevision ?? get().data?.requirements.find(r => r.id === id)?.revision ?? 0,
+    ))
   },
-  updateRequirementMeta(id, input) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.updateRequirementMeta(id, input)
-      guard()
-      set({ data })
-    })
-  },
-  updateDeliveryField(id, delivery, field, value) {
-    return applyWorkspaceWrite(async guard => {
-      const data = await WorkspaceAdapter.updateDeliveryField(id, delivery, field, value)
-      guard()
-      set({ data })
-    })
+  updateDeliveryField(id, delivery, field, value, expectedRevision) {
+    return writeAndSet(set, () => WorkspaceAdapter.updateDeliveryField(
+      id, delivery, field, value, expectedRevision ?? get().data?.requirements.find(r => r.id === id)?.revision ?? 0,
+    ))
   },
   deleteVersion(version, requirementCount) {
     return applyWorkspaceWrite(async guard => {
@@ -229,7 +209,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   },
   deleteRequirement(requirement, logCount) {
     return applyWorkspaceWrite(async guard => {
-      await WorkspaceAdapter.deleteRequirement(requirement.id, logCount, requirement.projects.length,requirement.revision)
+      await WorkspaceAdapter.deleteRequirement(requirement.id, logCount, requirement.projects.length, requirement.revision ?? 0)
       guard()
       useNoteDrafts.getState().setNoteDraft(requirement.id, '')
       const data = await WorkspaceAdapter.loadWorkspace()
@@ -258,8 +238,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       set(state => {
         const projMissing = state.view === 'project' && !data.projects.some(p => p.id === state.projectId)
         return {
-          data,
-          error: '',
+          data, error: '',
           ...(projMissing && { view: 'projects', projectId: 0, git: undefined }),
           ...(state.git?.directoryId === id && { git: undefined }),
         }
@@ -267,9 +246,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     })
   },
   openDashboard() { set({ view: 'dashboard', git: undefined }) },
-  openDirection(direction) {
-    set({ view: 'direction', activeDirection: direction, git: undefined })
-  },
+  openDirection(direction) { set({ view: 'direction', activeDirection: direction, git: undefined }) },
   openVersion(id, newRequirementId = 0) {
     set({ versionId: id, view: 'version', newRequirementId, git: undefined })
     persistVersion(id, error => set({ error }))
@@ -279,9 +256,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     persistVersion(versionId, error => set({ error }))
   },
   openProjects() { set({ view: 'projects', git: undefined }) },
-  openProject(id) {
-    set({ projectId: id, view: 'project', git: undefined })
-  },
+  openProject(id) { set({ projectId: id, view: 'project', git: undefined }) },
   openTeam(section) {
     const target = section ?? get().lastTeamView
     set({ view: target, lastTeamView: target, git: undefined })

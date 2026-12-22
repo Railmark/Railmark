@@ -22,6 +22,7 @@ func TestStashPushListAndPop(t *testing.T) {
 		}
 	}
 	runGit("init", "--template=", "--initial-branch=main")
+	runGit("config", "--local", "core.hooksPath", os.DevNull)
 	if err := os.WriteFile(filepath.Join(work, "tracked.txt"), []byte("v1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

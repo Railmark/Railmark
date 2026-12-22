@@ -69,6 +69,8 @@ export interface Requirement {
   engineerId?: number;
   productActorId?: number;
   plannedDate?: string;
+  plannedStartTime?: string;
+  plannedEndTime?: string;
   revision?: number;
   id: number;
   versionId: number;
@@ -100,6 +102,8 @@ export interface SaveRequirementInput {
   engineerId?: number;
   productActorId?: number;
   plannedDate?: string;
+  plannedStartTime?: string;
+  plannedEndTime?: string;
   revision?: number;
   id: number;
   versionId: number;
@@ -135,11 +139,6 @@ export interface Version {
   health: string;
 }
 
-export interface VersionPlacement {
-  id: number;
-  state: string;
-}
-
 export interface Workspace {
   versions: Version[];
   requirements: Requirement[];
@@ -152,8 +151,8 @@ export interface Workspace {
 // ---- Services ----
 
 export const Desk = {
-  addNote(id: number, note: string): Promise<void> {
-    return call("Desk.AddNote", id, note);
+  addNote(teamID: number, id: number, note: string): Promise<void> {
+    return call("Desk.AddNote", teamID, id, note);
   },
   appearance(): Promise<string> {
     return call("Desk.Appearance");
@@ -164,20 +163,20 @@ export const Desk = {
   copyText(value: string): Promise<void> {
     return call("Desk.CopyText", value);
   },
-  deleteVersion(id: number, name: string, requirementCount: number): Promise<Workspace> {
-    return call("Desk.DeleteVersion", id, name, requirementCount);
+  deleteVersion(teamID: number, id: number, name: string, requirementCount: number, expectedRevision: number): Promise<Workspace> {
+    return call("Desk.DeleteVersion", teamID, id, name, requirementCount, expectedRevision);
   },
   discussion(teamID: number, requirementID: number, message: string): Promise<string> {
     return call("Desk.Discussion", teamID, requirementID, message);
   },
-  importProject(path: string, projectID: number, name: string): Promise<Directory> {
-    return call("Desk.ImportProject", path, projectID, name);
+  importProject(teamID: number, path: string, projectID: number, name: string): Promise<Directory> {
+    return call("Desk.ImportProject", teamID, path, projectID, name);
   },
   languagePreference(): Promise<string> {
     return call("Desk.LanguagePreference");
   },
-  logs(id: number): Promise<LogEntry[]> {
-    return call("Desk.Logs", id);
+  logs(teamID: number, id: number): Promise<LogEntry[]> {
+    return call("Desk.Logs", teamID, id);
   },
   openDirectory(directoryID: number): Promise<void> {
     return call("Desk.OpenDirectory", directoryID);
@@ -188,8 +187,8 @@ export const Desk = {
   pickDirectory(): Promise<DirectoryPreview> {
     return call("Desk.PickDirectory");
   },
-  pinVersion(id: number, pinned: boolean): Promise<Workspace> {
-    return call("Desk.PinVersion", id, pinned);
+  pinVersion(teamID: number, id: number, pinned: boolean, expectedRevision: number): Promise<Workspace> {
+    return call("Desk.PinVersion", teamID, id, pinned, expectedRevision);
   },
   preserveDamagedCatalog(): Promise<void> {
     return call("Desk.PreserveDamagedCatalog");
@@ -200,26 +199,23 @@ export const Desk = {
   readPlanning(teamID: number, key: string): Promise<string> {
     return call("Desk.ReadPlanning", teamID, key);
   },
-  renameProject(id: number, name: string): Promise<void> {
-    return call("Desk.RenameProject", id, name);
-  },
-  reorderVersions(placements: VersionPlacement[]): Promise<Workspace> {
-    return call("Desk.ReorderVersions", placements);
+  renameProject(teamID: number, id: number, name: string): Promise<void> {
+    return call("Desk.RenameProject", teamID, id, name);
   },
   saveProfile(snapshot: string): Promise<string> {
     return call("Desk.SaveProfile", snapshot);
   },
-  saveRequirement(input: SaveRequirementInput): Promise<number> {
-    return call("Desk.SaveRequirement", input);
+  saveRequirement(teamID: number, input: SaveRequirementInput): Promise<number> {
+    return call("Desk.SaveRequirement", teamID, input);
   },
-  saveVersion(input: Version): Promise<number> {
-    return call("Desk.SaveVersion", input);
+  saveVersion(teamID: number, input: Version): Promise<number> {
+    return call("Desk.SaveVersion", teamID, input);
   },
   selectSpace(id: number, key: string): Promise<void> {
     return call("Desk.SelectSpace", id, key);
   },
-  selectVersion(id: number): Promise<void> {
-    return call("Desk.SelectVersion", id);
+  selectVersion(teamID: number, id: number): Promise<void> {
+    return call("Desk.SelectVersion", teamID, id);
   },
   setAppearance(mode: string): Promise<void> {
     return call("Desk.SetAppearance", mode);
@@ -227,11 +223,11 @@ export const Desk = {
   setLanguagePreference(preference: string): Promise<string> {
     return call("Desk.SetLanguagePreference", preference);
   },
-  setProjectGrouping(enabled: boolean): Promise<void> {
-    return call("Desk.SetProjectGrouping", enabled);
+  setProjectGrouping(teamID: number, enabled: boolean): Promise<void> {
+    return call("Desk.SetProjectGrouping", teamID, enabled);
   },
-  setVersionSortMode(mode: string): Promise<void> {
-    return call("Desk.SetVersionSortMode", mode);
+  setVersionSortMode(teamID: number, mode: string): Promise<void> {
+    return call("Desk.SetVersionSortMode", teamID, mode);
   },
   /**
    * One profile per desktop process. A page reload can only reattach to that
@@ -240,11 +236,11 @@ export const Desk = {
   startProfile(action: string, input: string): Promise<string> {
     return call("Desk.StartProfile", action, input);
   },
-  updateDeliveryField(id: number, directoryID: number, group: string, field: string, value: string): Promise<Workspace> {
-    return call("Desk.UpdateDeliveryField", id, directoryID, group, field, value);
+  updateDeliveryField(teamID: number, id: number, directoryID: number, group: string, field: string, value: string, expectedRevision: number): Promise<Workspace> {
+    return call("Desk.UpdateDeliveryField", teamID, id, directoryID, group, field, value, expectedRevision);
   },
-  updateRequirementState(id: number, state: string): Promise<Workspace> {
-    return call("Desk.UpdateRequirementState", id, state);
+  updateRequirementState(teamID: number, id: number, state: string, expectedRevision: number): Promise<Workspace> {
+    return call("Desk.UpdateRequirementState", teamID, id, state, expectedRevision);
   },
   versionSortMode(): Promise<string> {
     return call("Desk.VersionSortMode");

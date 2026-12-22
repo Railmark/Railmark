@@ -17,6 +17,7 @@
     "package:windows:test": "node scripts/windows/build.mjs --test-only && node scripts/windows/package.mjs --test-only",
     "verify:windows": "node scripts/windows/package.mjs --verify",
     "test:windows": "node tests/browser/discussion-e2e.mjs --windows",
+    "test:cloud:live": "node tests/postgres/supabase-live-e2e.mjs",
     "test:desktop-profile": "go test -tags desktopintegration -count=1 -v -run TestDesktopProfileFlow .",
     "audit:windows-git": "vitest run --config tests/windows/vitest.config.ts",
     "build:web": "next build",

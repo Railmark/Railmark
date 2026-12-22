@@ -1,7 +1,6 @@
 'use client'
 
 import type { ProjectLink, SaveRequirementInput } from '../mygo'
-import type { RequirementMetaInput } from '../mygo-tracker'
 import { command } from './planning-rpc'
 import { commitAndLoad } from './workspace-loader'
 
@@ -9,7 +8,6 @@ export { loadCloudWorkspace } from './workspace-loader'
 export {
   deleteCloudVersion,
   pinCloudVersion,
-  reorderCloudVersions,
   saveCloudVersion,
   updateCloudVersionHealth,
 } from './workspace-version-repository'
@@ -28,7 +26,12 @@ function dedupeProjectLinks(links: ProjectLink[]): ProjectLink[] {
   return result
 }
 
-export function saveCloudRequirement(teamId: number, input: SaveRequirementInput, assigneeActorId: number | null = null) {
+export function saveCloudRequirement(
+  teamId: number,
+  input: SaveRequirementInput,
+  assigneeActorId: number | null = null,
+  key?: string,
+) {
   const projects = dedupeProjectLinks(input.projects).map(({ projectId, group, state, branch, baseBranch, pushTarget }) => ({
     projectId,
     group,
@@ -59,6 +62,8 @@ export function saveCloudRequirement(teamId: number, input: SaveRequirementInput
     productActorId,
     engineerId,
     plannedDate,
+    plannedStartTime,
+    plannedEndTime,
     revision,
   } = input
   return command(teamId, {
@@ -86,21 +91,17 @@ export function saveCloudRequirement(teamId: number, input: SaveRequirementInput
       productActorId,
       engineerId,
       plannedDate,
+      plannedStartTime,
+      plannedEndTime,
       revision,
       projects,
     },
-  })
+  }, undefined, key)
 }
-export const updateCloudRequirementState = (teamId: number, id: number, state: string) =>
-  commitAndLoad(teamId, { kind: 'state', input: { id, state } })
-export const moveCloudRequirementState = (teamId: number, id: number, state: string, sortOrder: number) =>
-  commitAndLoad(teamId, { kind: 'state', input: { id, state, sortOrder } })
-export const updateCloudRequirementMeta = (
-  teamId: number,
-  id: number,
-  input: RequirementMetaInput,
-  assigneeActorId: number | null = null,
-) => commitAndLoad(teamId, { kind: 'meta', input: { ...input, id, assigneeActorId } })
+export const updateCloudRequirementState = (teamId: number, id: number, state: string, revision: number) =>
+  commitAndLoad(teamId, { kind: 'state', input: { id, state, revision } })
+export const moveCloudRequirementState = (teamId: number, id: number, state: string, sortOrder: number, revision: number) =>
+  commitAndLoad(teamId, { kind: 'state', input: { id, state, sortOrder, revision } })
 export const quickCreateCloudSubIssue = (
   teamId: number,
   parentId: number,
@@ -108,8 +109,9 @@ export const quickCreateCloudSubIssue = (
   priority: string,
   assignee: string,
   assigneeActorId: number | null = null,
-) => commitAndLoad(teamId, { kind: 'child', input: { parentId, title, priority, assignee, assigneeActorId } })
-export const deleteCloudRequirement = (teamId: number, id: number, logs: number, deliveries: number, revision?: number) =>
+  parentRevision?: number,
+) => commitAndLoad(teamId, { kind: 'child', input: { parentId, title, priority, assignee, assigneeActorId, parentRevision } })
+export const deleteCloudRequirement = (teamId: number, id: number, logs: number, deliveries: number, revision: number) =>
   command(teamId, { kind: 'deleteIssue', input: { id, logs, deliveries, revision } })
 export const updateCloudDeliveryField = (
   teamId: number,
@@ -118,4 +120,5 @@ export const updateCloudDeliveryField = (
   group: string,
   field: 'state' | 'branch',
   value: string,
-) => commitAndLoad(teamId, { kind: 'delivery', input: { id, projectId, group, [field]: value } })
+  revision: number,
+) => commitAndLoad(teamId, { kind: 'delivery', input: { id, projectId, group, [field]: value, revision } })

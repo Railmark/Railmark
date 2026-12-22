@@ -92,8 +92,22 @@ describe('WorkspaceAdapter (web fallback mode)', () => {
     })
     expect(rId).toBeGreaterThan(0)
 
-    let ws = await WorkspaceAdapter.quickCreateSubIssue(rId, '拆分子任务 A', 'medium', '编码 Bot')
+    let ws = await WorkspaceAdapter.quickCreateSubIssue(rId, '拆分子任务 A', 'medium', '编码 Bot', undefined, 1)
     expect(ws.requirements).toHaveLength(2)
+    await expect(WorkspaceAdapter.quickCreateSubIssue(rId, '过期父修订', 'low', '', undefined, 1)).rejects.toThrow(/冲突/)
+
+    const parent = ws.requirements.find(r => r.id === rId)!
+    const child = ws.requirements.find(r => r.parentId === rId)!
+    await expect(WorkspaceAdapter.updateRequirementState(parent.id, 'in_progress', 1)).rejects.toThrow(/冲突/)
+    ws = await WorkspaceAdapter.updateRequirementState(parent.id, 'in_progress', parent.revision!)
+    const updatedParent = ws.requirements.find(r => r.id === rId)!
+    expect(updatedParent.state).toBe('in_progress')
+
+    const v0 = ws.versions[0]!
+    ws = await WorkspaceAdapter.pinVersion(v0.id, true, v0.revision!)
+    await expect(WorkspaceAdapter.updateVersionHealth(v0.id, 'at_risk', v0.revision!)).rejects.toThrow(/冲突/)
+    ws = await WorkspaceAdapter.updateVersionHealth(v0.id, 'at_risk', ws.versions[0]!.revision!)
+    expect(ws.versions[0]!.health).toBe('at_risk')
 
     await WorkspaceAdapter.addNote(rId, '完成云端原型联调')
     const logs = await WorkspaceAdapter.loadLogs(rId)
@@ -101,9 +115,10 @@ describe('WorkspaceAdapter (web fallback mode)', () => {
     expect(logs[0]?.text).toBe('完成云端原型联调')
 
     await expect(WorkspaceAdapter.deleteVersion(ws.versions[0]!, 2)).rejects.toThrow('非空')
-    await expect(WorkspaceAdapter.deleteRequirement(rId,1,0)).rejects.toThrow('子任务')
-    await WorkspaceAdapter.deleteRequirement(ws.requirements[1].id,0,0)
-    await WorkspaceAdapter.deleteRequirement(rId, 1, 0)
+    await expect(WorkspaceAdapter.deleteRequirement(rId, 1, 0, updatedParent.revision!)).rejects.toThrow('子任务')
+    await expect(WorkspaceAdapter.deleteRequirement(child.id, 0, 0, 99)).rejects.toThrow(/冲突/)
+    await WorkspaceAdapter.deleteRequirement(child.id, 0, 0, child.revision!)
+    await WorkspaceAdapter.deleteRequirement(rId, 1, 0, updatedParent.revision!)
     ws = await WorkspaceAdapter.deleteVersion(ws.versions[0]!, 0)
     expect(ws.versions).toHaveLength(0)
     expect(ws.requirements).toHaveLength(0)

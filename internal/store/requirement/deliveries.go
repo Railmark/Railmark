@@ -18,18 +18,18 @@ type deliveryKey struct {
 	group       string
 }
 
-func saveDeliveries(ctx context.Context, tx *sql.Tx, id int64, links []model.ProjectLink, probes []gitops.ScannedDirectory, previous []model.Delivery) ([]model.Delivery, error) {
+func saveDeliveries(ctx context.Context, tx *sql.Tx, id int64, links []model.ProjectLink, probes []gitops.ScannedDirectory, previous []model.Delivery) ([]model.Delivery, bool, error) {
 	if len(links) == len(previous) && slices.EqualFunc(links, previous, func(a model.ProjectLink, b model.Delivery) bool {
 		return a.DirectoryID > 0 && a.DirectoryID == b.DirectoryID && a.Group == b.Group && a.State == b.State && a.Branch == b.Branch && a.BaseBranch == b.BaseBranch && a.PushTarget == b.PushTarget
 	}) {
-		return previous, nil
+		return previous, false, nil
 	}
 	known := make(map[int64]bool)
 	for _, d := range previous {
 		known[d.DirectoryID] = true
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM deliveries WHERE requirement_id=?", id); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	deliveries := make([]model.Delivery, 0, len(links))
@@ -37,27 +37,27 @@ func saveDeliveries(ctx context.Context, tx *sql.Tx, id int64, links []model.Pro
 	for i, link := range links {
 		dir, err := resolveDirectory(ctx, tx, link, probes[i], known)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		key := deliveryKey{dir.ID, link.Group}
 		if seen[key] {
-			return nil, errors.New("同一组中重复关联了同一个项目目录")
+			return nil, false, errors.New("同一组中重复关联了同一个项目目录")
 		}
 		seen[key] = true
 		_, err = tx.ExecContext(ctx, `INSERT INTO deliveries
             (requirement_id,directory_id,group_name,state,branch,base_branch,push_target) VALUES (?,?,?,?,?,?,?)`,
 			id, dir.ID, link.Group, link.State, link.Branch, link.BaseBranch, link.PushTarget)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		d, err := workspace.ScanDelivery(tx.QueryRowContext(ctx, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+
 			" WHERE d.requirement_id=? AND d.directory_id=? AND d.group_name=?", id, dir.ID, link.Group))
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		deliveries = append(deliveries, d)
 	}
-	return deliveries, nil
+	return deliveries, true, nil
 }
 
 func resolveDirectory(ctx context.Context, tx *sql.Tx, link model.ProjectLink, probe gitops.ScannedDirectory, known map[int64]bool) (model.Directory, error) {

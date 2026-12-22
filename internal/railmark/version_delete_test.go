@@ -44,10 +44,10 @@ func TestDeleteVersionProtectsItsRequirements(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := store.DeleteVersion(ctx, remove, "20261116", 0); err == nil {
+	if _, err := store.DeleteVersion(ctx, remove, "20261116", 0, 1); err == nil {
 		t.Fatal("deleted without confirming the current number of requirements")
 	}
-	if _, err := store.DeleteVersion(ctx, remove, "已重命名", 1); err == nil {
+	if _, err := store.DeleteVersion(ctx, remove, "已重命名", 1, 1); err == nil {
 		t.Fatal("deleted a version with a different name")
 	}
 	before, err := store.Workspace(ctx)
@@ -55,7 +55,7 @@ func TestDeleteVersionProtectsItsRequirements(t *testing.T) {
 		t.Fatalf("failed deletion modified the workspace: %+v (%v)", before, err)
 	}
 
-	if _, err = store.DeleteVersion(ctx, remove, "20261116", 1); err == nil {
+	if _, err = store.DeleteVersion(ctx, remove, "20261116", 1, 1); err == nil {
 		t.Fatal("deleted nonempty version")
 	}
 	after, err := store.Workspace(ctx)
@@ -96,7 +96,10 @@ func TestDeleteEmptyVersionKeepsSelection(t *testing.T) {
 	if err := store.SelectVersion(ctx, keep); err != nil {
 		t.Fatal(err)
 	}
-	after, err := store.DeleteVersion(ctx, remove, "2.0", 0)
+	if _, err := store.DeleteVersion(ctx, remove, "2.0", 0, 99); err == nil {
+		t.Fatal("deleted version with stale revision")
+	}
+	after, err := store.DeleteVersion(ctx, remove, "2.0", 0, 1)
 	if err != nil || after.LastVersionID != keep || len(after.Versions) != 1 {
 		t.Fatalf("deleting an empty version changed selection: %+v (%v)", after, err)
 	}

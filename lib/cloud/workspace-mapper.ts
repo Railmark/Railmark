@@ -113,6 +113,8 @@ export function mapCloudRequirement(
     productActorId: Number(row.product_actor_id ?? 0),
     engineerId: Number(row.engineer_id ?? 0),
     plannedDate: String(row.planned_date ?? ''),
+    plannedStartTime: String(row.planned_start_time ?? ''),
+    plannedEndTime: String(row.planned_end_time ?? ''),
     revision: Number(row.revision ?? 0),
     key: String(row.issue_key || `RM-${row.id}`),
     parentId: row.parent_id ? Number(row.parent_id) : 0,

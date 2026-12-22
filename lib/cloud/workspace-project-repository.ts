@@ -3,6 +3,7 @@
 import { sharedRemote } from './git-remote'
 import type { LogEntry } from '../mygo'
 import type { ProjectSettingsInput } from '../mygo-tracker'
+import { command } from './planning-rpc'
 import { getSupabase } from './supabase-client'
 import { mapCloudLog } from './workspace-mapper'
 
@@ -41,17 +42,11 @@ export async function saveCloudProjectSettings(teamId: number, id: number, input
 }
 
 export async function reorderCloudProjects(teamId: number, ids: number[]): Promise<void> {
-  const sb = getSupabase()
-  const results = await Promise.all(ids.map((id, idx) =>
-    sb.from('projects').update({ sort_order: idx + 1 }).eq('team_id', teamId).eq('id', id),
-  ))
-  const failed = results.find(r => r.error)
-  if (failed?.error) throw failed.error
+  await command(teamId, { kind: 'reorderProjects', ids })
 }
 
 export async function removeCloudProject(teamId: number, id: number): Promise<void> {
-  const { error } = await getSupabase().from('projects').delete().eq('team_id', teamId).eq('id', id)
-  if (error) throw error
+  await command(teamId, { kind: 'removeProject', id })
 }
 
 export async function loadCloudLogs(teamId:number, requirementId: number): Promise<LogEntry[]> {

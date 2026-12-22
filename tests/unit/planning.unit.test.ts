@@ -56,7 +56,7 @@ it('keeps empty goals, moves one tree and renames a line without changing the se
   )
   const line = data.planning!.lines[0]
   const id = await api.saveRequirement({ ...issue, businessLineId: line.id, assigneeActorId: 3, assignee: '小林' })
-  const child = (await api.quickCreateSubIssue(id, '保护', 'high', '小林', 2)).requirements[1]
+  const child = (await api.quickCreateSubIssue(id, '保护', 'high', '小林', 2, 1)).requirements[1]
   const versionId = await api.saveVersion(version)
   const rev = (await api.loadWorkspace()).planning!.revision
   const moved = await api.plan({ kind: 'batch', ids: [id, child.id], versionId }, rev, 'move')
@@ -161,7 +161,8 @@ it('cancels pending decisions without removing the signed history', async () => 
     },
     1,
   )
-  await api.updateRequirementState(id, 'canceled')
+  const cur = (await api.loadWorkspace()).requirements.find(r => r.id === id)!
+  await api.updateRequirementState(id, 'canceled', cur.revision!)
   expect((await api.loadWorkspace()).planning!.handoffs.map((h) => h.status)).toEqual(['product', 'canceled'])
 })
 
@@ -247,10 +248,10 @@ it('rejects work on released versions and checks the complete edit revision befo
   const before = await api.loadWorkspace()
   await api.saveVersion({ ...before.versions[0], state: 'released' })
   await expect(api.saveVersion(before.versions[0])).rejects.toThrow(/冲突/)
-  await expect(api.updateRequirementState(id, 'done')).rejects.toThrow(/已发布/)
+  await expect(api.updateRequirementState(id, 'done', before.requirements[0].revision!)).rejects.toThrow(/已发布/)
   const current = await api.loadWorkspace()
   await api.saveVersion({ ...current.versions[0], state: 'open' })
-  expect((await api.updateRequirementState(id, 'done')).requirements[0].state).toBe('done')
+  expect((await api.updateRequirementState(id, 'done', current.requirements[0].revision!)).requirements[0].state).toBe('done')
 })
 
 it('coalesces twenty collaboration notices but bounds a continuous burst', async () => {

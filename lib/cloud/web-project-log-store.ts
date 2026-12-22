@@ -42,6 +42,11 @@ export function saveWebProjectSettings(id: number, input: ProjectSettingsInput):
 
 export function reorderWebProjects(ids: number[]): Workspace {
   const snap = readWebSnapshot()
+  const existing = new Set(snap.projects.map(p => p.id))
+  const unique = new Set(ids)
+  if (ids.length !== snap.projects.length || unique.size !== ids.length || ids.some(id => !existing.has(id))) {
+    throw new Error(t('项目列表已变化'))
+  }
   const order = new Map(ids.map((id, idx) => [id, idx + 1]))
   snap.projects = snap.projects.map(p => ({ ...p, sortOrder: order.get(p.id) ?? p.sortOrder }))
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -50,6 +55,9 @@ export function reorderWebProjects(ids: number[]): Workspace {
 
 export function removeWebProject(id: number): Workspace {
   const snap = readWebSnapshot()
+  if (snap.requirements.some(r => r.projects.some(d => d.projectId === id))) {
+    throw new Error(t('仍有需求在用，不能移除'))
+  }
   snap.projects = snap.projects.filter(p => p.id !== id)
   return writeWebSnapshot(snap)
 }

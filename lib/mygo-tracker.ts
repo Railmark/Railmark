@@ -122,14 +122,6 @@ export interface Requirement {
   projects: Delivery[];
 }
 
-export interface RequirementMetaInput {
-  priority: string;
-  assignee: string;
-  labels: string[];
-  squadId: number;
-  workflowId: number;
-}
-
 export interface ScannedRepoPreview {
   path: string;
   name: string;
@@ -170,14 +162,14 @@ export interface Workspace {
 
 /** Tracker 放交付核对、Linear 流转、扩展 Git 操作与删除类接口，单独生成 lib/mygo-tracker.ts，避免 lib/mygo.ts 超过单文件行数上限。 */
 export const Tracker = {
-  batchImportProjects(items: ImportProjectInput[]): Promise<Directory[]> {
-    return call("Tracker.BatchImportProjects", items);
+  batchImportProjects(teamID: number, items: ImportProjectInput[]): Promise<Directory[]> {
+    return call("Tracker.BatchImportProjects", teamID, items);
   },
   buildRequirementSummary(requirementID: number): Promise<GitDeliverySummary> {
     return call("Tracker.BuildRequirementSummary", requirementID);
   },
-  deleteRequirement(id: number, logCount: number, deliveryCount: number): Promise<void> {
-    return call("Tracker.DeleteRequirement", id, logCount, deliveryCount);
+  deleteRequirement(teamID: number, id: number, logCount: number, deliveryCount: number, expectedRevision: number): Promise<void> {
+    return call("Tracker.DeleteRequirement", teamID, id, logCount, deliveryCount, expectedRevision);
   },
   deliveryGit(versionID: number): Promise<DeliveryGit[]> {
     return call("Tracker.DeliveryGit", versionID);
@@ -185,36 +177,33 @@ export const Tracker = {
   gitBranches(directoryID: number, path: string): Promise<GitBranch[]> {
     return call("Tracker.GitBranches", directoryID, path);
   },
-  importProjectWithSettings(input: ImportProjectInput): Promise<Directory> {
-    return call("Tracker.ImportProjectWithSettings", input);
+  importProjectWithSettings(teamID: number, input: ImportProjectInput): Promise<Directory> {
+    return call("Tracker.ImportProjectWithSettings", teamID, input);
   },
   inspectProjectDirectory(path: string): Promise<ProjectImportPreview> {
     return call("Tracker.InspectProjectDirectory", path);
   },
-  moveRequirementState(id: number, state: string, sortOrder: number): Promise<Workspace> {
-    return call("Tracker.MoveRequirementState", id, state, sortOrder);
+  moveRequirementState(teamID: number, id: number, state: string, sortOrder: number, expectedRevision: number): Promise<Workspace> {
+    return call("Tracker.MoveRequirementState", teamID, id, state, sortOrder, expectedRevision);
   },
-  quickCreateSubIssue(parentID: number, title: string, priority: string, assignee: string): Promise<Workspace> {
-    return call("Tracker.QuickCreateSubIssue", parentID, title, priority, assignee);
+  quickCreateSubIssue(teamID: number, parentID: number, title: string, priority: string, assignee: string, assigneeActorID: number, parentRevision: number): Promise<Workspace> {
+    return call("Tracker.QuickCreateSubIssue", teamID, parentID, title, priority, assignee, assigneeActorID, parentRevision);
   },
-  removeDirectory(id: number): Promise<void> {
-    return call("Tracker.RemoveDirectory", id);
+  removeDirectory(teamID: number, id: number): Promise<void> {
+    return call("Tracker.RemoveDirectory", teamID, id);
   },
-  removeProject(id: number): Promise<void> {
-    return call("Tracker.RemoveProject", id);
+  removeProject(teamID: number, id: number): Promise<void> {
+    return call("Tracker.RemoveProject", teamID, id);
   },
   /** ReorderProjects 保存本地项目列表的自定义顺序，ids 需包含全部项目。 */
-  reorderProjects(ids: number[]): Promise<void> {
-    return call("Tracker.ReorderProjects", ids);
+  reorderProjects(teamID: number, ids: number[]): Promise<void> {
+    return call("Tracker.ReorderProjects", teamID, ids);
   },
-  saveProjectSettings(id: number, input: ProjectSettingsInput): Promise<void> {
-    return call("Tracker.SaveProjectSettings", id, input);
+  saveProjectSettings(teamID: number, id: number, input: ProjectSettingsInput): Promise<void> {
+    return call("Tracker.SaveProjectSettings", teamID, id, input);
   },
-  updateRequirementMeta(id: number, input: RequirementMetaInput): Promise<Workspace> {
-    return call("Tracker.UpdateRequirementMeta", id, input);
-  },
-  updateVersionHealth(id: number, health: string): Promise<Workspace> {
-    return call("Tracker.UpdateVersionHealth", id, health);
+  updateVersionHealth(teamID: number, id: number, health: string, expectedRevision: number): Promise<Workspace> {
+    return call("Tracker.UpdateVersionHealth", teamID, id, health, expectedRevision);
   },
 } as const;
 

@@ -25,6 +25,22 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 		if _, err := time.Parse(time.DateOnly, in.PlannedDate); err != nil {
 			return err
 		}
+	} else {
+		in.PlannedStartTime = ""
+		in.PlannedEndTime = ""
+	}
+	if in.PlannedStartTime != "" {
+		if _, err := time.Parse("15:04", in.PlannedStartTime); err != nil {
+			return err
+		}
+	}
+	if in.PlannedEndTime != "" {
+		if _, err := time.Parse("15:04", in.PlannedEndTime); err != nil {
+			return err
+		}
+		if in.PlannedStartTime == "" || in.PlannedEndTime <= in.PlannedStartTime {
+			return errors.New("计划时段无效")
+		}
 	}
 	if in.BusinessLineID == 0 && in.Direction != "" {
 		if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO business_lines(name) VALUES(?)", in.Direction); err != nil {

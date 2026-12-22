@@ -35,6 +35,7 @@ func TestGitExtraOperationsAndSummary(t *testing.T) {
 
 	run(remote, "init", "--bare", "--template=", "--initial-branch=main")
 	run(local, "init", "--template=", "--initial-branch=main")
+	run(local, "config", "--local", "core.hooksPath", os.DevNull)
 	commitFile(local, "app.txt", "v1", "init app")
 	run(local, "remote", "add", "origin", remote)
 	run(local, "push", "-u", "origin", "main")
@@ -102,7 +103,7 @@ func TestGitExtraOperationsAndSummary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.QuickCreateSubIssue(ctx, reqID, "补单测", "medium", ""); err != nil {
+	if _, err := store.QuickCreateSubIssue(ctx, reqID, "补单测", "medium", "", 0, 1); err != nil {
 		t.Fatal(err)
 	}
 	summary, err := store.BuildRequirementSummary(ctx, reqID)

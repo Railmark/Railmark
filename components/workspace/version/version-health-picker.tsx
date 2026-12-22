@@ -25,7 +25,7 @@ export function VersionHealthPicker({ version }: { version: Version }) {
 
   function save(next: string): void {
     if (next === current) return
-    void run(() => updateHealth(version.id, next))
+    void run(() => updateHealth(version.id, next, version.revision))
   }
 
   return (

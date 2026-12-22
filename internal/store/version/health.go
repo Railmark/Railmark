@@ -25,17 +25,38 @@ func NormalizeHealth(health string) (string, error) {
 	return health, nil
 }
 
-func UpdateHealth(ctx context.Context, db *sql.DB, id int64, health string) (model.Workspace, error) {
+func UpdateHealth(ctx context.Context, db *sql.DB, id int64, health string, expectedRevision int64) (model.Workspace, error) {
 	health, err := NormalizeHealth(health)
 	if err != nil {
 		return model.Workspace{}, err
 	}
-	result, err := db.ExecContext(ctx, "UPDATE versions SET health=? WHERE id=?", health, id)
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return model.Workspace{}, err
 	}
-	if count, err := result.RowsAffected(); err != nil || count == 0 {
+	defer tx.Rollback()
+
+	var state string
+	var rev int64
+	err = tx.QueryRowContext(ctx, "SELECT state, revision FROM versions WHERE id=?", id).Scan(&state, &rev)
+	if errors.Is(err, sql.ErrNoRows) {
 		return model.Workspace{}, errors.New("版本已不存在")
 	}
-	return workspace.ReadFromDB(ctx, db)
+	if err != nil {
+		return model.Workspace{}, err
+	}
+	if state == "released" {
+		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+	}
+	if expectedRevision <= 0 || rev != expectedRevision {
+		return model.Workspace{}, errors.New("版本修订冲突，请刷新后核对")
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE versions SET health=? WHERE id=?", health, id); err != nil {
+		return model.Workspace{}, err
+	}
+	data, err := workspace.Read(ctx, tx)
+	if err != nil {
+		return model.Workspace{}, err
+	}
+	return data, tx.Commit()
 }

@@ -15,38 +15,62 @@ func (t *Tracker) DeliveryGit(ctx context.Context, versionID int64) ([]railmark.
 	return t.desk.current().DeliveryGit(ctx, versionID)
 }
 
-func (t *Tracker) DeleteRequirement(ctx context.Context, id int64, logCount, deliveryCount int) error {
-	return t.desk.current().DeleteRequirement(ctx, id, logCount, deliveryCount)
+func (t *Tracker) DeleteRequirement(ctx context.Context, teamID, id int64, logCount, deliveryCount int, expectedRevision int64) error {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.DeleteRequirement(ctx, id, logCount, deliveryCount, expectedRevision)
 }
 
-func (t *Tracker) RemoveDirectory(ctx context.Context, id int64) error {
-	return t.desk.current().RemoveDirectory(ctx, id)
+func (t *Tracker) RemoveDirectory(ctx context.Context, teamID, id int64) error {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.RemoveDirectory(ctx, id)
 }
 
-func (t *Tracker) RemoveProject(ctx context.Context, id int64) error {
-	return t.desk.current().RemoveProject(ctx, id)
+func (t *Tracker) RemoveProject(ctx context.Context, teamID, id int64) error {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.RemoveProject(ctx, id)
 }
 
 // ReorderProjects 保存本地项目列表的自定义顺序，ids 需包含全部项目。
-func (t *Tracker) ReorderProjects(ctx context.Context, ids []int64) error {
-	_, err := t.desk.current().ReorderProjects(ctx, ids)
+func (t *Tracker) ReorderProjects(ctx context.Context, teamID int64, ids []int64) error {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return err
+	}
+	_, err = store.ReorderProjects(ctx, ids)
 	return err
 }
 
-func (t *Tracker) UpdateVersionHealth(ctx context.Context, id int64, health string) (railmark.Workspace, error) {
-	return t.desk.current().UpdateVersionHealth(ctx, id, health)
+func (t *Tracker) UpdateVersionHealth(ctx context.Context, teamID, id int64, health string, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.UpdateVersionHealth(ctx, id, health, expectedRevision)
 }
 
-func (t *Tracker) QuickCreateSubIssue(ctx context.Context, parentID int64, title, priority, assignee string) (railmark.Workspace, error) {
-	return t.desk.current().QuickCreateSubIssue(ctx, parentID, title, priority, assignee)
+func (t *Tracker) QuickCreateSubIssue(ctx context.Context, teamID, parentID int64, title, priority, assignee string, assigneeActorID, parentRevision int64) (railmark.Workspace, error) {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.QuickCreateSubIssue(ctx, parentID, title, priority, assignee, assigneeActorID, parentRevision)
 }
 
-func (t *Tracker) MoveRequirementState(ctx context.Context, id int64, state string, sortOrder int64) (railmark.Workspace, error) {
-	return t.desk.current().MoveRequirementState(ctx, id, state, sortOrder)
-}
-
-func (t *Tracker) UpdateRequirementMeta(ctx context.Context, id int64, input railmark.RequirementMetaInput) (railmark.Workspace, error) {
-	return t.desk.current().UpdateRequirementMeta(ctx, id, input)
+func (t *Tracker) MoveRequirementState(ctx context.Context, teamID, id int64, state string, sortOrder, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.MoveRequirementState(ctx, id, state, sortOrder, expectedRevision)
 }
 
 func (t *Tracker) GitBranches(ctx context.Context, directoryID int64, path string) ([]railmark.GitBranch, error) {
@@ -61,14 +85,26 @@ func (t *Tracker) InspectProjectDirectory(ctx context.Context, path string) (rai
 	return t.desk.current().InspectProjectDirectory(ctx, path)
 }
 
-func (t *Tracker) ImportProjectWithSettings(ctx context.Context, input railmark.ImportProjectInput) (railmark.Directory, error) {
-	return t.desk.current().ImportProjectWithSettings(ctx, input)
+func (t *Tracker) ImportProjectWithSettings(ctx context.Context, teamID int64, input railmark.ImportProjectInput) (railmark.Directory, error) {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return railmark.Directory{}, err
+	}
+	return store.ImportProjectWithSettings(ctx, input)
 }
 
-func (t *Tracker) BatchImportProjects(ctx context.Context, items []railmark.ImportProjectInput) ([]railmark.Directory, error) {
-	return t.desk.current().BatchImportProjects(ctx, items)
+func (t *Tracker) BatchImportProjects(ctx context.Context, teamID int64, items []railmark.ImportProjectInput) ([]railmark.Directory, error) {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return nil, err
+	}
+	return store.BatchImportProjects(ctx, items)
 }
 
-func (t *Tracker) SaveProjectSettings(ctx context.Context, id int64, input railmark.ProjectSettingsInput) error {
-	return t.desk.current().SaveProjectSettings(ctx, id, input)
+func (t *Tracker) SaveProjectSettings(ctx context.Context, teamID, id int64, input railmark.ProjectSettingsInput) error {
+	store, err := t.desk.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.SaveProjectSettings(ctx, id, input)
 }

@@ -24,6 +24,7 @@ func TestBranchLifecycleAbortAndBatchFetch(t *testing.T) {
 	runGit(remote, "init", "--bare", "--template=", "--initial-branch=main")
 	runGit(work, "init", "--template=", "--initial-branch=main")
 	// OperateGitBranch invokes Git outside runGit and needs a committer even for a conflicted merge.
+	runGit(work, "config", "--local", "core.hooksPath", os.DevNull)
 	runGit(work, "config", "--local", "user.name", "Railmark Test")
 	runGit(work, "config", "--local", "user.email", "railmark@example.invalid")
 	if err := os.WriteFile(filepath.Join(work, "shared.txt"), []byte("base\n"), 0o600); err != nil {

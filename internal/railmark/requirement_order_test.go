@@ -49,17 +49,29 @@ func TestInlineEditsKeepRequirementOrder(t *testing.T) {
 			t.Fatalf("%s changed the requirement order: got %v, want %v", step, got, want)
 		}
 	}
-	data, err := store.UpdateDeliveryField(ctx, target, dir.ID, "backend", "state", "testing")
+	revOf := func(ws Workspace) int64 {
+		for _, item := range ws.Requirements {
+			if item.ID == target {
+				return item.Revision
+			}
+		}
+		return 0
+	}
+	initial, err := store.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := store.UpdateDeliveryField(ctx, target, dir.ID, "backend", "state", "testing", revOf(initial))
 	if err != nil {
 		t.Fatal(err)
 	}
 	check(data, "editing the delivery state")
-	data, err = store.UpdateDeliveryField(ctx, target, dir.ID, "backend", "branch", "feature/renamed")
+	data, err = store.UpdateDeliveryField(ctx, target, dir.ID, "backend", "branch", "feature/renamed", revOf(data))
 	if err != nil {
 		t.Fatal(err)
 	}
 	check(data, "editing the delivery branch")
-	data, err = store.UpdateRequirementState(ctx, target, "in_progress")
+	data, err = store.UpdateRequirementState(ctx, target, "in_progress", revOf(data))
 	if err != nil {
 		t.Fatal(err)
 	}

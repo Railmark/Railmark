@@ -33,56 +33,96 @@ func (d *Desk) Workspace(ctx context.Context) (railmark.Workspace, error) {
 	return d.current().Workspace(ctx)
 }
 
-func (d *Desk) SetProjectGrouping(ctx context.Context, enabled bool) error {
-	return d.current().SetProjectGrouping(ctx, enabled)
+func (d *Desk) SetProjectGrouping(ctx context.Context, teamID int64, enabled bool) error {
+	store, err := d.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.SetProjectGrouping(ctx, enabled)
 }
 
-func (d *Desk) SaveVersion(ctx context.Context, input railmark.Version) (int64, error) {
-	return d.current().SaveVersion(ctx, input)
+func (d *Desk) SaveVersion(ctx context.Context, teamID int64, input railmark.Version) (int64, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return 0, err
+	}
+	return store.SaveVersion(ctx, input)
 }
 
-func (d *Desk) ReorderVersions(ctx context.Context, placements []railmark.VersionPlacement) (railmark.Workspace, error) {
-	return d.current().ReorderVersions(ctx, placements)
-}
-
-func (d *Desk) PinVersion(ctx context.Context, id int64, pinned bool) (railmark.Workspace, error) {
-	return d.current().PinVersion(ctx, id, pinned)
+func (d *Desk) PinVersion(ctx context.Context, teamID, id int64, pinned bool, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.PinVersion(ctx, id, pinned, expectedRevision)
 }
 
 func (d *Desk) VersionSortMode(ctx context.Context) (string, error) {
 	return d.current().VersionSortMode(ctx)
 }
 
-func (d *Desk) SetVersionSortMode(ctx context.Context, mode string) error {
-	return d.current().SetVersionSortMode(ctx, mode)
+func (d *Desk) SetVersionSortMode(ctx context.Context, teamID int64, mode string) error {
+	store, err := d.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.SetVersionSortMode(ctx, mode)
 }
 
-func (d *Desk) DeleteVersion(ctx context.Context, id int64, name string, requirementCount int) (railmark.Workspace, error) {
-	return d.current().DeleteVersion(ctx, id, name, requirementCount)
+func (d *Desk) DeleteVersion(ctx context.Context, teamID, id int64, name string, requirementCount int, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.DeleteVersion(ctx, id, name, requirementCount, expectedRevision)
 }
 
-func (d *Desk) SelectVersion(ctx context.Context, id int64) error {
-	return d.current().SelectVersion(ctx, id)
+func (d *Desk) SelectVersion(ctx context.Context, teamID, id int64) error {
+	store, err := d.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.SelectVersion(ctx, id)
 }
 
-func (d *Desk) SaveRequirement(ctx context.Context, input railmark.SaveRequirementInput) (int64, error) {
-	return d.current().SaveRequirement(ctx, input)
+func (d *Desk) SaveRequirement(ctx context.Context, teamID int64, input railmark.SaveRequirementInput) (int64, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return 0, err
+	}
+	return store.SaveRequirement(ctx, input)
 }
 
-func (d *Desk) UpdateRequirementState(ctx context.Context, id int64, state string) (railmark.Workspace, error) {
-	return d.current().UpdateRequirementState(ctx, id, state)
+func (d *Desk) UpdateRequirementState(ctx context.Context, teamID, id int64, state string, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.UpdateRequirementState(ctx, id, state, expectedRevision)
 }
 
-func (d *Desk) UpdateDeliveryField(ctx context.Context, id, directoryID int64, group, field, value string) (railmark.Workspace, error) {
-	return d.current().UpdateDeliveryField(ctx, id, directoryID, group, field, value)
+func (d *Desk) UpdateDeliveryField(ctx context.Context, teamID, id, directoryID int64, group, field, value string, expectedRevision int64) (railmark.Workspace, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return railmark.Workspace{}, err
+	}
+	return store.UpdateDeliveryField(ctx, id, directoryID, group, field, value, expectedRevision)
 }
 
-func (d *Desk) Logs(ctx context.Context, id int64) ([]railmark.LogEntry, error) {
-	return d.current().Logs(ctx, id)
+func (d *Desk) Logs(ctx context.Context, teamID, id int64) ([]railmark.LogEntry, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return nil, err
+	}
+	return store.Logs(ctx, id)
 }
 
-func (d *Desk) AddNote(ctx context.Context, id int64, note string) error {
-	return d.current().AddNote(ctx, id, note)
+func (d *Desk) AddNote(ctx context.Context, teamID, id int64, note string) error {
+	store, err := d.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.AddNote(ctx, id, note)
 }
 
 func (d *Desk) PickDirectory(ctx context.Context) (railmark.DirectoryPreview, error) {
@@ -95,12 +135,20 @@ func (d *Desk) PickDirectory(ctx context.Context) (railmark.DirectoryPreview, er
 	return d.current().PreviewDirectory(ctx, paths[0])
 }
 
-func (d *Desk) ImportProject(ctx context.Context, path string, projectID int64, name string) (railmark.Directory, error) {
-	return d.current().ImportProject(ctx, path, projectID, name)
+func (d *Desk) ImportProject(ctx context.Context, teamID int64, path string, projectID int64, name string) (railmark.Directory, error) {
+	store, err := d.space(teamID)
+	if err != nil {
+		return railmark.Directory{}, err
+	}
+	return store.ImportProject(ctx, path, projectID, name)
 }
 
-func (d *Desk) RenameProject(ctx context.Context, id int64, name string) error {
-	return d.current().RenameProject(ctx, id, name)
+func (d *Desk) RenameProject(ctx context.Context, teamID, id int64, name string) error {
+	store, err := d.space(teamID)
+	if err != nil {
+		return err
+	}
+	return store.RenameProject(ctx, id, name)
 }
 
 func (d *Desk) CopyText(value string) {

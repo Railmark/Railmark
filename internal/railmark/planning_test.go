@@ -1,6 +1,7 @@
 package railmark
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 )
@@ -17,7 +18,7 @@ func TestPoolTreeReopens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.QuickCreateSubIssue(ctx, id, "保护", "none", "小林"); err != nil {
+	if _, err = s.QuickCreateSubIssue(ctx, id, "保护", "none", "小林", 0, 1); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()
@@ -88,14 +89,50 @@ func TestCancelEndsDesktopReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.UpdateRequirementState(ctx, id, "canceled"); err != nil {
+	ws, err := s.UpdateRequirementState(ctx, id, "canceled", 1)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.UpdateRequirementState(ctx, id, "todo"); err != nil {
+	if _, err = s.UpdateRequirementState(ctx, id, "todo", ws.Requirements[0].Revision); err != nil {
 		t.Fatal(err)
 	}
 	var status string
 	if err := s.db.QueryRow("select body->>'status' from planning_events order by id desc limit 1").Scan(&status); err != nil || status != "canceled" {
 		t.Fatal(status, err)
+	}
+}
+
+func TestRequirementPlannedSlotTimePersistence(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	ctx := t.Context()
+	id, err := s.SaveRequirement(ctx, SaveRequirementInput{
+		Title: "退款时段排期", State: "todo",
+		PlannedDate: "2026-12-16", PlannedStartTime: "10:00", PlannedEndTime: "12:00",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, err := s.Workspace(ctx)
+	if err != nil || len(ws.Requirements) != 1 {
+		t.Fatal(ws, err)
+	}
+	if ws.Requirements[0].PlannedStartTime != "10:00" || ws.Requirements[0].PlannedEndTime != "12:00" {
+		t.Fatalf("unexpected slot times after SaveRequirement: %+v", ws.Requirements[0])
+	}
+	delta := `{"expected":1,"key":"slot-update","message":"调整需求规划","profiles":{},"issues":[{"id":` + fmt.Sprint(id) + `,"versionId":0,"direction":"","businessLineId":0,"assignee":"","assigneeActorId":0,"squadId":0,"plannedDate":"2026-12-17","plannedStartTime":"14:00","plannedEndTime":"15:30","productActorId":0,"engineerId":0,"updatedAt":"2026-12-16T00:00:00Z"}]}`
+	if err := s.CommitPlanning(ctx, delta); err != nil {
+		t.Fatal(err)
+	}
+	ws, err = s.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := ws.Requirements[0]
+	if r.PlannedDate != "2026-12-17" || r.PlannedStartTime != "14:00" || r.PlannedEndTime != "15:30" {
+		t.Fatalf("unexpected slot times after CommitPlanning: %+v", r)
 	}
 }

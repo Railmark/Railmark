@@ -5,9 +5,8 @@ import { syncRoster, type Profiles } from '../planning/roster'
 import { onWebReopen } from '../planning/handoff-ownership'
 import { adjust, validateVersion } from '../planning/lifecycle'
 import type {
-  Delivery, LogEntry, Requirement, SaveRequirementInput, Version, VersionPlacement, Workspace,
+  Delivery, LogEntry, Requirement, SaveRequirementInput, Version, Workspace,
 } from '../mygo'
-import type { RequirementMetaInput } from '../mygo-tracker'
 
 import { closeCanceled, activeRound } from '../planning/handoff'
 import { prepare, check, change, validateIssue, open, admin } from '../planning/workspace'
@@ -110,50 +109,37 @@ export function saveWebVersion(input: Version): number {
   return id
 }
 
-export function reorderWebVersions(placements: VersionPlacement[], expected?:number): Workspace {
-  const snap = readWebSnapshot()
+export function pinWebVersion(id: number, pinned: boolean, expectedRevision: number): Workspace {
+  const snap = prepare(readWebSnapshot())
   admin()
-  prepare(snap).planning.revision++
-  check(expected===undefined || expected===snap.planning!.revision-1,t('版本排序冲突，请刷新'))
-  check(placements.length === snap.versions.length && placements.every(p => ['open','released'].includes(p.state)), t('版本列表已变化'))
-  const reopen = onWebReopen(prepare(snap))
-  const order = new Map(placements.map((p, idx) => [p.id, { state: p.state, sortOrder: idx + 1 }]))
-  check(snap.versions.every(v => order.has(v.id)), t('版本列表已变化'))
-  snap.versions = snap.versions.map(v => {
-    const next = order.get(v.id)
-    return next ? { ...v, revision:(v.revision ?? 0)+1, state: next.state, sortOrder: next.sortOrder } : v
-  }).sort((a, b) => a.sortOrder - b.sortOrder)
-  reopen()
+  const target = open(snap, id)
+  check(target.revision === expectedRevision, t('版本修订冲突'))
+  snap.planning.revision++
+  snap.versions = snap.versions.map(v => v.id === id ? { ...v, revision: (v.revision ?? 0) + 1, pinned } : v)
   return writeWebSnapshot(snap)
 }
 
-export function pinWebVersion(id: number, pinned: boolean): Workspace {
-  const snap = readWebSnapshot()
+export function updateWebVersionHealth(id: number, health: string, expectedRevision: number): Workspace {
+  const snap = prepare(readWebSnapshot())
   admin()
-  open(snap,id)
-  prepare(snap).planning.revision++
-  snap.versions = snap.versions.map(v => v.id === id ? { ...v, revision:(v.revision ?? 0)+1, pinned } : v)
+  const target = open(snap, id)
+  check(target.revision === expectedRevision, t('版本修订冲突'))
+  snap.planning.revision++
+  snap.versions = snap.versions.map(v => v.id === id ? { ...v, revision: (v.revision ?? 0) + 1, health } : v)
   return writeWebSnapshot(snap)
 }
 
-export function updateWebVersionHealth(id: number, health: string): Workspace {
-  const snap = readWebSnapshot()
+export function deleteWebVersion(version: Version): Workspace {
+  const snap = prepare(readWebSnapshot())
   admin()
-  open(snap,id)
-  prepare(snap).planning.revision++
-  snap.versions = snap.versions.map(v => v.id === id ? { ...v, revision:(v.revision ?? 0)+1, health } : v)
-  return writeWebSnapshot(snap)
-}
-
-export function deleteWebVersion(id: number): Workspace {
-  const snap = readWebSnapshot()
-  admin()
-  const p = prepare(snap).planning
-  open(snap,id)
-  check(![...snap.requirements, ...p.goals, ...p.assignments].some(r => r.versionId === id), t('非空版本不能删除，请先移走需求、目标与人员'))
-  snap.versions = snap.versions.filter(v => v.id !== id)
+  const p = snap.planning
+  const target = open(snap, version.id)
+  check(target.name === version.name, t('版本列表已变化'))
+  check(target.revision === version.revision, t('版本修订冲突'))
+  check(![...snap.requirements, ...p.goals, ...p.assignments].some(r => r.versionId === version.id), t('非空版本不能删除，请先移走需求、目标与人员'))
+  snap.versions = snap.versions.filter(v => v.id !== version.id)
   p.revision++
-  if (snap.lastVersionId === id) snap.lastVersionId = snap.versions[0]?.id ?? 0
+  if (snap.lastVersionId === version.id) snap.lastVersionId = snap.versions[0]?.id ?? 0
   return writeWebSnapshot(snap)
 }
 
@@ -201,65 +187,61 @@ export function saveWebRequirement(input: SaveRequirementInput): number {
   return id
 }
 
-function patchRequirement(id: number, patch: Partial<Requirement>): Workspace {
+function patchRequirement(id: number, expectedRevision: number, patch: Partial<Requirement>): Workspace {
   const snap = prepare(readWebSnapshot())
-  const r = snap.requirements.find(r => r.id === id)
+  const r = snap.requirements.find(item => item.id === id)
   check(r, t('需求不存在'))
-  change(snap,r,patch)
+  check(r.revision === expectedRevision, t('需求修订冲突，请刷新后核对更改'))
+  change(snap, r, patch)
   snap.planning.revision++
   return writeWebSnapshot(snap)
 }
 
-export function updateWebRequirementState(id: number, state: string): Workspace {
-  return patchRequirement(id, { state })
+export function updateWebRequirementState(id: number, state: string, expectedRevision: number): Workspace {
+  return patchRequirement(id, expectedRevision, { state })
 }
 
-export function moveWebRequirementState(id: number, state: string, sortOrder: number): Workspace {
-  return patchRequirement(id, { state, sortOrder })
+export function moveWebRequirementState(id: number, state: string, sortOrder: number, expectedRevision: number): Workspace {
+  return patchRequirement(id, expectedRevision, { state, sortOrder })
 }
 
-export function updateWebRequirementMeta(id: number, input: RequirementMetaInput): Workspace {
-  return patchRequirement(id, {
-    priority: input.priority || 'none',
-    assignee: input.assignee ?? '',
-    assigneeActorId: input.assigneeActorId,
-    labels: input.labels ?? [],
-    squadId: input.squadId || 0,
-    workflowId: input.workflowId || 0,
-  })
-}
-
-export function quickCreateWebSubIssue(parentId: number, title: string, priority: string, assignee: string, assigneeActorId?: number): Workspace {
-  const snap = readWebSnapshot()
-  const parent = snap.requirements.find(r => r.id === parentId)
-  if (!parent) throw new Error(t('父需求不存在'))
-  const board = prepare(snap)
+export function quickCreateWebSubIssue(
+  parentId: number, title: string, priority: string, assignee: string, assigneeActorId: number | undefined, parentRevision: number,
+): Workspace {
+  const board = prepare(readWebSnapshot())
+  const parent = board.requirements.find(r => r.id === parentId)
+  check(parent, t('父需求不存在'))
   check(!parent.parentId, t('不支持二级子任务'))
-  if (parent.versionId) open(snap,parent.versionId)
+  check(parent.state !== 'canceled', t('需求已取消'))
+  check(parent.revision === parentRevision, t('需求修订冲突，请刷新后核对更改'))
+  if (parent.versionId) open(board, parent.versionId)
   board.planning.revision++
-  const id = snap.nextId++
+  const id = board.nextId++
   const now = new Date().toISOString()
-  snap.requirements.push({
+  board.requirements.push({
     id, versionId: parent.versionId, key: `RM-${id}`, parentId, title: title.trim(), category: parent.category,
     direction: parent.direction, businessLineId: parent.businessLineId, assigneeActorId, state: 'todo', priority: priority || 'none', assignee, labels: [],
-    squadId: parent.squadId ?? 0, workflowId: parent.workflowId ?? 0,
-    sortOrder: snap.requirements.length + 1, background: '', implementation: '', scope: '', acceptance: '',
+    squadId: parent.squadId ?? 0, workflowId: parent.workflowId ?? 0, revision: 1,
+    sortOrder: board.requirements.length + 1, background: '', implementation: '', scope: '', acceptance: '',
     sourceUrl: '', updatedAt: now, latestLog: '', projects: [],
   })
-  validateIssue(board, snap.requirements.at(-1)!)
-  return writeWebSnapshot(snap)
+  validateIssue(board, board.requirements.at(-1)!)
+  parent.revision = (parent.revision ?? 1) + 1
+  parent.updatedAt = now
+  return writeWebSnapshot(board)
 }
 
-export function deleteWebRequirement(id: number,logs:number,deliveries:number,revision?:number): Workspace {
-  const snap = readWebSnapshot()
-  const p = prepare(snap).planning
+export function deleteWebRequirement(id: number, logs: number, deliveries: number, revision: number): Workspace {
+  const snap = prepare(readWebSnapshot())
+  const p = snap.planning
   const removed = snap.requirements.filter(r => r.id === id || r.parentId === id)
-  check(removed.length===1 && removed[0].id===id,t('请先处理子任务'))
-  check((snap.logs[id]?.length ?? 0)===logs && removed[0].projects.length===deliveries && (revision===undefined || revision===removed[0].revision),t('需求已变化，请重新核对'))
+  check(removed.length === 1 && removed[0].id === id, t('请先处理子任务'))
+  check(removed[0].revision === revision, t('需求修订冲突，请刷新后核对更改'))
+  check((snap.logs[id]?.length ?? 0) === logs && removed[0].projects.length === deliveries, t('需求已变化，请重新核对'))
   for (const item of removed) {
-    if (item.versionId) open(snap,item.versionId)
+    if (item.versionId) open(snap, item.versionId)
     check(!p.handoffs.some(h => h.requirementId === item.id), t('有交接历史，请改为取消需求'))
-    if (typeof window !== 'undefined') check(!localRows(id).length,t('有评论记录，请改为取消需求'))
+    if (typeof window !== 'undefined') check(!localRows(id).length, t('有评论记录，请改为取消需求'))
     delete snap.logs[item.id]
   }
   p.revision++
@@ -269,17 +251,19 @@ export function deleteWebRequirement(id: number,logs:number,deliveries:number,re
 }
 
 export function updateWebDeliveryField(
-  id: number, projectId: number, directoryId: number, group: string, field: 'state' | 'branch', value: string,
+  id: number, projectId: number, directoryId: number, group: string, field: 'state' | 'branch', value: string, expectedRevision: number,
 ): Workspace {
-  const snap = readWebSnapshot()
-  const target = snap.requirements.find(r=>r.id===id)
-  if (target?.versionId) open(snap,target.versionId)
-  prepare(snap).planning.revision++
+  const snap = prepare(readWebSnapshot())
+  const target = snap.requirements.find(r => r.id === id)
+  check(target, t('需求不存在'))
+  if (target.versionId) open(snap, target.versionId)
+  check(target.revision === expectedRevision, t('需求修订冲突，请刷新后核对更改'))
+  const matches = (d: Delivery) => (directoryId > 0 ? d.directoryId === directoryId : d.projectId === projectId) && d.group === group
+  check(target.projects.some(matches), t('绑定已变化，请刷新'))
+  snap.planning.revision++
   snap.requirements = snap.requirements.map(r => r.id !== id ? r : {
-    ...r, revision:(r.revision ?? 0)+1,
-    projects: r.projects.map(d => (directoryId > 0 ? d.directoryId === directoryId : d.projectId === projectId) && d.group === group
-      ? { ...d, [field]: value }
-      : d),
+    ...r, revision: (r.revision ?? 0) + 1, updatedAt: new Date().toISOString(),
+    projects: r.projects.map(d => matches(d) ? { ...d, [field]: value } : d),
   })
   return writeWebSnapshot(snap)
 }

@@ -106,10 +106,10 @@ export function ProjectEditor({ input, onClose, onSaved }: {
           branchPrefix: 'feat/',
           verifyCommand: r.verifyCommand,
         }))
-        const dirs = await Tracker.batchImportProjects(items)
+        const dirs = await WorkspaceAdapter.batchImportProjects(items)
         return () => onSaved(dirs.length === 1 ? dirs[0].projectId : undefined)
       }
-      const dir = await Tracker.importProjectWithSettings({
+      const dir = await WorkspaceAdapter.importProjectWithSettings({
         path: input.preview.path,
         projectId: input.project?.id ?? probe?.matchedProjectId ?? input.preview.projectId,
         name, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
