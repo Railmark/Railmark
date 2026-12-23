@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { emptyVersionFilters, useVersionLists } from '@/components/workspace/version/version-list-state'
 import { BatchPlanning } from '@/components/workspace/version/batch-planning'
+import { PoolPlanner } from '@/components/workspace/pool/pool-planner'
 import { RequirementPool } from '@/components/workspace/pool/requirement-pool'
 import { VersionView } from '@/components/workspace/version/version-view'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -279,4 +280,16 @@ test('单选子项不能移版，可改派给指定同名成员，提交不包�
     useWorkspace.setState(previous)
     useTeamStore.setState(team)
   }
+})
+
+test('PoolPlanner 未修改时静默同步修订号，修改后并发变更仍提示重新预览', async () => {
+  const renderPool = (value: Workspace) =>
+    <PoolPlanner data={value} ids={[1]} single={2} onCancel={vi.fn()} onSaved={vi.fn()} />
+  const view = await render(renderPool(data))
+  await view.rerender(renderPool({ ...data, planning: { ...data.planning!, revision: 6 } }))
+  await expect.element(page.getByText('规划已更新，请核对当前值并重新预览。')).not.toBeInTheDocument()
+  await page.getByRole('button', { name: '退回待排期' }).click()
+  await view.rerender(renderPool({ ...data, planning: { ...data.planning!, revision: 7 } }))
+  await expect.element(page.getByText('规划已更新，请核对当前值并重新预览。')).toBeVisible()
+  await expect.element(page.getByRole('button', { name: '确认退回待排期' })).toBeDisabled()
 })

@@ -21,13 +21,6 @@ import (
 	"railmark/lib/i18n"
 )
 
-type cloudSnapshotDoc struct {
-	Title          string `json:"title"`
-	Scope          string `json:"scope"`
-	Implementation string `json:"implementation"`
-	Acceptance     string `json:"acceptance"`
-}
-
 func (req WorkflowTarget) cloudTargetID(repo railmark.Repository, authoritativeSnap string) string {
 	raw, _ := json.Marshal([]any{
 		"cloud",

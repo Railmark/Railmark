@@ -28,7 +28,6 @@ import {
   sanitizeCloudTarget,
   sanitizeCloudVerification,
   serializeCloudWorkflowRecord,
-  serializeWithCloudBaseline,
   type CloudWorkflowLineDto,
   type CloudWorkflowRecordDto,
 } from './workflow-record-schema'
@@ -84,7 +83,7 @@ export function deserializeCloudWorkflowRecord(raw: string, line: boolean): Chec
   return checked
 }
 
-function enforceCloudRpcBody(key: string, body: string, baseline?: string): string {
+function enforceCloudRpcBody(key: string, body: string): string {
   if (!body) return ''
   let parsed: unknown
   try { parsed = JSON.parse(body) }
@@ -109,7 +108,7 @@ function enforceCloudRpcBody(key: string, body: string, baseline?: string): stri
       }
     }
   }
-  return serializeWithCloudBaseline(doc as unknown as Checkpoint, false, baseline)
+  return serializeCloudWorkflowRecord(doc as unknown as Checkpoint, false)
 }
 
 function parseJobStatus(body: string): string {
@@ -146,7 +145,6 @@ export function createCloudWorkflowBackend(
   options?: CloudWorkflowBackendOptions,
 ): WorkflowRecordBackend {
   const vault = createLeaseVault()
-  let baseline: string | undefined
 
   function install(owner: string, cred: { leaseId: string, leaseToken: string, expiresAt: string }, now: string, started: number, sink = executionGrantSink(owner)) {
     const remaining = Date.parse(cred.expiresAt) - Date.parse(now)
@@ -161,15 +159,8 @@ export function createCloudWorkflowBackend(
     const started = performance.now()
     ensureCurrent(token)
     if (!owner) {
-      if (!body) {
-        const result = await cloudWorkflowRecordRead(teamId, key, expected < 0, token)
-        if (expected >= 0) baseline = result.body
-        return result
-      }
-      const safe = enforceCloudRpcBody(key, body, baseline)
-      const result = await cloudWorkflowDraftSave(teamId, key, expected, safe, token, intent)
-      baseline = safe
-      return result
+      if (!body) return cloudWorkflowRecordRead(teamId, key, expected < 0, token)
+      return cloudWorkflowDraftSave(teamId, key, expected, enforceCloudRpcBody(key, body), token, intent)
     }
     if (!body) {
       const cred = vault.get(owner)
@@ -178,7 +169,7 @@ export function createCloudWorkflowBackend(
       if (vault.get(owner) === cred) install(owner, { ...cred, expiresAt: renewed.expiresAt }, renewed.serverNow, started)
       return { locked: true, revision: 0, body: '', leaseExpiresAt: renewed.expiresAt, serverNow: renewed.serverNow }
     }
-    const safeBody = enforceCloudRpcBody(key, body, baseline)
+    const safeBody = enforceCloudRpcBody(key, body)
     const status = parseJobStatus(safeBody)
     const existing = vault.get(owner)
     if (status === 'queued' && !existing) {
@@ -196,11 +187,9 @@ export function createCloudWorkflowBackend(
       if (action === 'save') throw err
       const latest = await cloudWorkflowRecordRead(teamId, key, false, token)
       if (latest.locked || latest.revision !== expected + 1 || latest.body !== safeBody) throw err
-      baseline = latest.body
       vault.delete(owner)
       return latest
     }
-    baseline = safeBody
     if (action !== 'save') vault.delete(owner)
     else if (vault.get(owner) && res.expiresAt) install(owner, { ...existing, expiresAt: res.expiresAt }, res.serverNow, started)
     return { locked: res.locked, revision: res.revision, body: '', leaseExpiresAt: res.expiresAt, serverNow: res.serverNow }
@@ -211,7 +200,7 @@ export function createCloudWorkflowBackend(
     cloudTeamId: teamId,
     archives: key.startsWith('req:') ? cloudWorkflowHistory(teamId, key, token, raw => deserializeCloudWorkflowRecord(raw, false)) : undefined,
     command,
-    serialize: (record, line) => serializeWithCloudBaseline(record, line, baseline),
+    serialize: serializeCloudWorkflowRecord,
     deserialize: deserializeCloudWorkflowRecord,
     migrate: (raw, record, meta) => {
       const parsed = JSON.parse(raw) as Record<string, unknown>

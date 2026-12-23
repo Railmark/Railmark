@@ -10,10 +10,9 @@ import type { Job } from '../orchestration/queue'
 import type { Entry, Run } from '../orchestration/run'
 import { entryOrigin, pendingDraft } from '../orchestration/content-origin'
 import { verificationDTO } from './workflow-verification-dto'
-import { MachineFragments, machineText, confirmedContract } from './workflow-content-boundary'
 import {
-  assertSafeSignedSnapshot, REDACTED_ERROR_OUTPUT, REDACTED_MACHINE_OUTPUT,
-  sanitizeCloudChanges, sanitizePendingText, sanitizeSafeToken,
+  assertSafeSignedSnapshot, machineText, REDACTED_ERROR_OUTPUT, REDACTED_MACHINE_OUTPUT,
+  sanitizeCloudChanges, sanitizeHumanText, sanitizePendingText, sanitizeSafeToken,
 } from './workflow-record-sanitize'
 import {
   CLOUD_WORKFLOW_SCHEMA_VERSION, isCloudDeliveryKey, isLegacyDeliveryKey,
@@ -123,7 +122,7 @@ export function toCloudVerificationDTO(check: Verification): CloudVerificationDT
   return verificationDTO(check)
 }
 
-function toCloudOutputDTO(output: Output, machineOrigin: boolean, human: (text: string) => string): CloudOutputDTO {
+function toCloudOutputDTO(output: Output, machineOrigin: boolean): CloudOutputDTO {
   const out: CloudOutputDTO = {
     kind: sanitizeSafeToken(output.kind, 64),
     producer: sanitizeSafeToken(output.producer, 128),
@@ -131,20 +130,19 @@ function toCloudOutputDTO(output: Output, machineOrigin: boolean, human: (text: 
     items: Array.isArray(output.items)
       ? output.items.map(item => ({
           id: isLegacyDeliveryKey(item.id) ? sanitizeSafeToken(output.producer, 128) : sanitizeSafeToken(item.id, 256),
-          text: machineOrigin ? REDACTED_MACHINE_OUTPUT : human(item.text),
+          text: machineOrigin ? REDACTED_MACHINE_OUTPUT : sanitizeHumanText(item.text),
         }))
       : [],
   }
   if (posInt(output.revision)) out.revision = output.revision
   if (output.contracts && typeof output.contracts === 'object') {
-    const contracts = stringRecord(output.contracts, machineOrigin ? () => REDACTED_MACHINE_OUTPUT : human, true)
+    const contracts = stringRecord(output.contracts, machineOrigin ? () => REDACTED_MACHINE_OUTPUT : sanitizeHumanText, true)
     if (Object.keys(contracts).length > 0) out.contracts = contracts
   }
   return out
 }
 
-function toCloudEntryDTO(entry: Entry, draft: Entry | undefined, fragments: MachineFragments, active: boolean): CloudEntryDTO {
-  const human = fragments.human, attest = active && entry.kind === 'pass' ? fragments.attest : human
+function toCloudEntryDTO(entry: Entry, draft: Entry | undefined): CloudEntryDTO {
   const kind = Object.hasOwn(VALID_KINDS, entry.kind) ? entry.kind : 'draft'
   const inferred = entryOrigin(entry, draft?.text === REDACTED_MACHINE_OUTPUT ? undefined : draft)
   const origin = kind === 'pass' || kind === 'reject' ? entry.origin ?? inferred : inferred, machineEntry = origin !== 'human'
@@ -167,9 +165,9 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined, fragments: Mach
   } else if (kind === 'error') {
     text = REDACTED_ERROR_OUTPUT
   } else if (machineEntry) {
-    text = active && kind === 'pass' && entry.step.slot === 'contract' ? confirmedContract(entry.text) : machineText(origin)
+    text = machineText(origin)
   } else {
-    text = human(entry.text)
+    text = sanitizeHumanText(entry.text)
   }
 
   const out: CloudEntryDTO = {
@@ -180,8 +178,8 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined, fragments: Mach
     by: sanitizeSafeToken(entry.by, 128),
     text,
   }
-  if (entry.output) out.output = toCloudOutputDTO(entry.output, machineEntry, human)
-  if (entry.contracts) out.contracts = stringRecord(entry.contracts, active && kind === 'pass' ? fragments.contract : human, true)
+  if (entry.output) out.output = toCloudOutputDTO(entry.output, machineEntry)
+  if (entry.contracts) out.contracts = stringRecord(entry.contracts, sanitizeHumanText, true)
   if (posInt(entry.approvedBy)) out.approvedBy = entry.approvedBy
   if (product) out.product = product
   if (check) out.check = check
@@ -192,11 +190,11 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined, fragments: Mach
       reason: '复核详情仅保存在执行设备',
     }))
   }
-  if (entry.resolutions) out.resolutions = stringRecord(entry.resolutions, attest)
+  if (entry.resolutions) out.resolutions = stringRecord(entry.resolutions, sanitizeHumanText)
   if (typeof entry.expert === 'string' && Object.hasOwn(VALID_EXPERTS, entry.expert)) out.expert = entry.expert
   if (entry.provider) out.provider = sanitizeSafeToken(entry.provider, 64)
   if (entry.model) out.model = sanitizeSafeToken(entry.model, 128)
-  if (entry.evidence) out.evidence = stringRecord(entry.evidence, attest, true)
+  if (entry.evidence) out.evidence = stringRecord(entry.evidence, sanitizeHumanText, true)
   if (posInt(entry.operatorId)) out.operatorId = entry.operatorId
   return out
 }
@@ -233,19 +231,18 @@ function validateRunId(id: string) {
   return id
 }
 
-function cloudLog(entries: Entry[], fragments: MachineFragments, active: boolean) {
+function cloudLog(entries: Entry[]) {
   const drafts = new Map<string, Entry>()
   return entries.map(entry => {
     const prior = drafts.get(entry.step.id)
-    fragments.add(entry)
-    const dto = toCloudEntryDTO(entry, prior?.round === entry.round ? prior : undefined, fragments, active)
+    const dto = toCloudEntryDTO(entry, prior?.round === entry.round ? prior : undefined)
     if (entry.kind === 'draft' && !entry.expert) drafts.set(entry.step.id, entry)
-    if (['pass','reject','proposal'].includes(entry.kind)) drafts.delete(entry.step.id)
+    if (['pass', 'reject', 'proposal'].includes(entry.kind)) drafts.delete(entry.step.id)
     return dto
   })
 }
 
-function toCloudRunDTO(run: Run, fragments = new MachineFragments()): CloudRunDTO {
+function toCloudRunDTO(run: Run): CloudRunDTO {
   const snapshot = assertSafeSignedSnapshot(run.snapshot)
   return {
     ...(run.runId ? { runId: validateRunId(run.runId) } : {}),
@@ -253,7 +250,7 @@ function toCloudRunDTO(run: Run, fragments = new MachineFragments()): CloudRunDT
     snapshot,
     snapshotHash: sha256Hex(snapshot),
     cursor: Number.isSafeInteger(run.cursor) && run.cursor >= 0 ? run.cursor : 0,
-    log: cloudLog(run.log, fragments, !!run.runId),
+    log: cloudLog(run.log),
     ...(posInt(run.revision) ? { revision: run.revision } : {}),
   }
 }
@@ -275,18 +272,17 @@ export function toCloudWorkflowRecordDTO(record: Checkpoint): CloudWorkflowRecor
     }
     out.job = dto
   }
-  const fragments = new MachineFragments()
-  if (record.previous?.length) out.previous = record.previous.map(run => toCloudRunDTO(run, fragments))
-  if (record.run) out.run = toCloudRunDTO(record.run, fragments)
+  if (record.previous?.length) out.previous = record.previous.map(toCloudRunDTO)
+  if (record.run) out.run = toCloudRunDTO(record.run)
   if (record.pending) {
     const p: Pending = record.pending
     const draft = pendingDraft(record.run)
     const machine = p.origin ? p.origin !== 'human' : draft && draft.text !== REDACTED_MACHINE_OUTPUT
     const dto: CloudPendingDTO = {
-      text: p.text && machine ? machineText(p.origin) : fragments.human(sanitizePendingText(p.text)),
-      evidence: stringRecord(p.evidence, fragments.human, true),
-      resolutions: stringRecord(p.resolutions, fragments.human),
-      ...(p.contracts ? { contracts: stringRecord(p.contracts, fragments.human, true) } : {}),
+      text: p.text && machine ? machineText(p.origin) : sanitizePendingText(p.text),
+      evidence: stringRecord(p.evidence, sanitizeHumanText, true),
+      resolutions: stringRecord(p.resolutions, sanitizeHumanText),
+      ...(p.contracts ? { contracts: stringRecord(p.contracts, sanitizeHumanText, true) } : {}),
       ...(posInt(p.approvedBy) ? { approvedBy: p.approvedBy } : {}),
     }
     out.pending = dto

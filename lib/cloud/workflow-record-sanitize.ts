@@ -1,5 +1,6 @@
 import type { Change, Verification } from '../mygo-automation'
 import type { Checkpoint } from '../orchestration/checkpoint'
+import type { ContentOrigin } from '../orchestration/content-origin'
 import { CloudSnapshotUnsafeError, type CloudVerificationSummary } from './workflow-record-types'
 
 // A new mount need not live under /home or /Users. Keep repository-relative
@@ -14,6 +15,12 @@ const RAW_CLI_NOISE_RE = /(?:\x1b\[[0-9;]*[A-Za-z]|(?:^|\n)\s*(?:TAP version \d+
 
 export const REDACTED_MACHINE_OUTPUT = '机器输出含本机路径、源码片段或敏感信息，已省略，请在生成副本的桌面设备查看'
 export const REDACTED_ERROR_OUTPUT = '执行错误详情含本机路径或敏感信息，已脱敏，请在执行设备查看完整日志'
+export const confirmedDraftSummary = '已人工确认机器草稿，原文仅在生成设备查看'
+export const editedDraftSummary = '已人工编辑机器草稿，混合原文仅在编辑设备查看'
+
+export function machineText(origin?: ContentOrigin): string {
+  return origin === 'confirmed_bot' ? confirmedDraftSummary : origin === 'edited_bot' ? editedDraftSummary : REDACTED_MACHINE_OUTPUT
+}
 
 export function detectMachineLeakReason(text: string): string | undefined {
   if (!text) return undefined

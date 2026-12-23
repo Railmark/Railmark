@@ -53,17 +53,27 @@ interface BatchProps {
   data: Workspace
   ids: number[]
   initialVersionId?: number
+  autoSyncWhenClean?: boolean
   onClose: (gapVersionId: number | undefined, command: Batch) => void
 }
 
-export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: BatchProps) {
+export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenClean = false, onClose }: BatchProps) {
   const [base, setBase] = useState(data)
+  const [dirty, setDirty] = useState(false)
   const [field, setField] = useState<Field>('versionId')
   const [value, setValue] = useState(initialVersionId)
   const [dateChoice, setDateChoice] = useState<{ ids: string, method: Batch['dates'] }>()
   const scope = ids.join(',')
+  const canAutoSync = autoSyncWhenClean && !dirty
+  if (canAutoSync && base.planning?.revision !== data.planning?.revision) {
+    setBase(data)
+  }
+  const effectiveBase = canAutoSync ? data : base
   const dates = dateChoice?.ids === scope ? dateChoice.method : undefined
-  const setDates = (method: Batch['dates']) => setDateChoice({ ids: scope, method })
+  const setDates = (method: Batch['dates']) => {
+    setDirty(true)
+    setDateChoice({ ids: scope, method })
+  }
   const { busy, error, run } = useAsyncAction()
   const actors = useTeamStore(state => state.actors)
   const squads = useTeamStore(state => state.squads)
@@ -80,8 +90,8 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: Batc
   const { command, details, roots, missing } = preview(data, actors, ids, field, value, dates)
   const changed = details.filter(d => d.changed).length
   const outsideCount = details.filter(d => d.invalidDate).length
-  const stale = base.planning?.revision !== data.planning?.revision
-  const original = new Map(base.requirements.map(r => [r.id, r]))
+  const stale = !canAutoSync && effectiveBase.planning?.revision !== data.planning?.revision
+  const original = new Map(effectiveBase.requirements.map(r => [r.id, r]))
   const blocked = !target || !changed || !!(outsideCount && !dates) || stale || missing || details.some(d => d.block)
 
   function source(req: Requirement) {
@@ -92,23 +102,27 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, onClose }: Batc
   }
 
   function changeValue(id: number) {
+    setDirty(true)
     setValue(id)
     setDates(undefined)
   }
   function changeField(next: string) {
+    setDirty(true)
     setField(next as Field)
-    changeValue(-1)
+    setValue(-1)
+    setDateChoice({ ids: scope, method: undefined })
   }
   function refresh() {
     void run(async () => {
       if (!stale) await useWorkspace.getState().reload()
       setBase(useWorkspace.getState().data ?? data)
-      setDates(undefined)
+      setDirty(false)
+      setDateChoice({ ids: scope, method: undefined })
     })
   }
   function submit() {
     if (blocked || busy) return
-    void run(() => plan(command, base.planning?.revision)).then(saved => {
+    void run(() => plan(command, effectiveBase.planning?.revision)).then(saved => {
       if (saved) onClose(details.some(row => row.gap) ? command.versionId : undefined, command)
     })
   }

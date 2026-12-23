@@ -5,9 +5,7 @@ import { sha256Hex } from '../orchestration/hash'
 import type { Policy } from '../orchestration/plan'
 import type { Run } from '../orchestration/run'
 import { readVerificationSummary } from './workflow-verification-dto'
-import { restoreCloudReceipts } from './workflow-record-baseline'
-import { REDACTED_MACHINE_OUTPUT } from './workflow-record-sanitize'
-import { editedDraftSummary } from './workflow-content-boundary'
+import { editedDraftSummary, REDACTED_MACHINE_OUTPUT } from './workflow-record-sanitize'
 import {
   toCloudPolicyDTO,
   toCloudRunResultDTO,
@@ -105,15 +103,11 @@ export function sanitizeCloudLinePolicy(policy: Policy): CloudWorkflowLineDto {
 }
 
 export function serializeCloudWorkflowRecord(record: Checkpoint, line: boolean): string {
-  return serializeWithCloudBaseline(record, line)
-}
-
-export function serializeWithCloudBaseline(record: Checkpoint, line: boolean, baselineBody?: string): string {
   const source = line ? record.policy : record
   if (hasForbiddenCloudKey(source)) {
     throw new Error('[FORBIDDEN_SECRET_FIELD] 云端记录包含禁止的本机或秘密字段')
   }
-  const payload = line ? toCloudWorkflowLineDTO(record.policy) : restoreCloudReceipts(record, toCloudWorkflowRecordDTO(record), baselineBody)
+  const payload = line ? toCloudWorkflowLineDTO(record.policy) : toCloudWorkflowRecordDTO(record)
   if (hasForbiddenCloudKey(payload)) {
     throw new Error('[FORBIDDEN_SECRET_FIELD] 云端记录包含禁止的本机或秘密字段')
   }
@@ -122,4 +116,8 @@ export function serializeWithCloudBaseline(record: Checkpoint, line: boolean, ba
     throw new Error('[INVALID_BODY] 编排记录超过 4 MiB 上限')
   }
   return json
+}
+
+export function serializeWithCloudBaseline(record: Checkpoint, line: boolean): string {
+  return serializeCloudWorkflowRecord(record, line)
 }

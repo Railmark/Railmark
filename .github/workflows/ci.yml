@@ -54,6 +54,9 @@ jobs:
       - run: npm ci
       - run: npm run audit:windows-git
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-artifact@v7
         with:
           name: railmark-darwin-arm64
@@ -119,6 +122,9 @@ jobs:
             if ($result.ExitCode -ne 0) { throw 'WebView2 installation failed' }
           }
       - if: github.event_name == 'workflow_dispatch'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run package:windows
       - if: github.event_name == 'workflow_dispatch'
         run: npm run verify:windows

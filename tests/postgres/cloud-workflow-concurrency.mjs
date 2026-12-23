@@ -103,7 +103,7 @@ try {
   assert.match(lLosses[0].err, /CAS_CONFLICT|LEASE_ACTIVE/)
 
   // 3. TRUE parallel lease takeover after expiry (2 connections, same expired lease).
-  await runPsql(connArgs, `update public.workflow_leases set expires_at = now() - interval '1 second' where team_id=1 and record_key='req:1';`)
+  await runPsql(connArgs, `update public.workflow_records set lease_expires_at = now() - interval '1 second' where team_id=1 and record_key='req:1';`)
   const [tA, tB] = await Promise.all([
     runPsql(connArgs, `set role authenticated; set request.jwt.claim.sub='${uid(1)}'; select public.workflow_lease_acquire(1,'req:1',3,'{"schemaVersion":1,"policy":{"workflow":"signed"},"job":{"id":"take-a","status":"queued","at":"t","label":"a"}}','take-a',60);`),
     runPsql(connArgs, `set role authenticated; set request.jwt.claim.sub='${uid(2)}'; select public.workflow_lease_acquire(1,'req:1',3,'{"schemaVersion":1,"policy":{"workflow":"signed"},"job":{"id":"take-b","status":"queued","at":"t","label":"b"}}','take-b',60);`),
@@ -177,7 +177,7 @@ try {
   // A complete and an interrupt from the same authorized session cannot both
   // terminate the last lease, even though both callers own the same credential.
   const scoped = `set role authenticated; set request.jwt.claim.sub='${uid(1)}';`
-  const expire = await runPsql(connArgs, "update public.workflow_leases set expires_at=now()-interval '1 second' where team_id=1 and record_key='req:1';")
+  const expire = await runPsql(connArgs, "update public.workflow_records set lease_expires_at=now()-interval '1 second' where team_id=1 and record_key='req:1';")
   assert.equal(expire.code, 0, expire.err)
   const final = await runPsql(connArgs, `${scoped} select public.workflow_lease_acquire(1,'req:1',4,'{"schemaVersion":1,"policy":{},"job":{"id":"finish","status":"queued","at":"t","label":"终结"}}','finish',60);`)
   assert.equal(final.code, 0, final.err)
