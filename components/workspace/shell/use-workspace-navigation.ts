@@ -5,6 +5,7 @@ import type { Requirement, Workspace } from '@/lib/mygo'
 import type { GitRequest, TeamView, View } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { RequirementNavigation } from '../requirement/requirement-detail'
+import type { WorkflowNavigation } from '../team/team-workflow-canvas'
 import { useListReturn } from './use-list-return'
 import type { ViewPosition } from './use-list-return'
 import { emptyVersionFilters, useVersionLists } from '../version/version-list-state'
@@ -53,6 +54,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   data: Workspace | null
 }) {
   const detailNavigation = useRef<RequirementNavigation>(null)
+  const workflowNavigation = useRef<WorkflowNavigation>(null)
   const [route, setRoute] = useState<{ destination: string, entry?: ReturnEntry }>()
   const current: Location = view === 'version' ? { view, id: versionId }
     : view === 'direction' ? { view, name: activeDirection }
@@ -65,12 +67,14 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   const latestRef = useRef({ view, versionId, requirementId, projectId, current, entry })
   latestRef.current = { view, versionId, requirementId, projectId, current, entry }
 
-  function navigate(action: () => void): void {
+  function navigate(action: () => void, destination?: View): void {
     const run = () => {
       rememberVersion()
       action()
     }
     if (detailNavigation.current) detailNavigation.current.leave(run)
+    // The workflow editor asks before leaving its tab while it has unsaved changes.
+    else if (workflowNavigation.current && destination !== 'team-workflow') workflowNavigation.current.leave(run)
     else run()
   }
 
@@ -92,7 +96,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
         : activeView === 'requirement' ? 'requirement-detail-title' : undefined
       recordVisit({ view: 'requirement', id: item.id }, trigger, sourceGit)
       useWorkspace.getState().openRequirement(item.id, item.versionId)
-    })
+    }, 'requirement')
   }
 
   function showProject(id: number, triggerId?: string, sourceGit?: GitRequest): void {
@@ -110,14 +114,14 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       if (activeView === 'project') setRoute({ destination: 'project:' + id, entry: latestRef.current.entry })
       else recordVisit({ view: 'project', id }, trigger, sourceGit)
       useWorkspace.getState().openProject(id)
-    })
+    }, 'project')
   }
 
   function showDirection(name: string): void {
     navigate(() => {
       setRoute(undefined)
       useWorkspace.getState().openDirection(name)
-    })
+    }, 'direction')
   }
 
   function showMatrixBoard(id: number): void {
@@ -126,7 +130,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       setFilters(id, { ...(filters[id] ?? emptyVersionFilters), viewMode: 'board' })
       recordVisit({ view: 'version', id }, 'matrix-version-link')
       useWorkspace.getState().openVersion(id)
-    })
+    }, 'version')
   }
 
   function showVersion(id: number, newRequirementId?: number): void {
@@ -138,7 +142,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
         setOpen(id, newRequirementId, true)
       }
       useWorkspace.getState().openVersion(id, newRequirementId)
-    })
+    }, 'version')
   }
 
   function showRoot(view: 'dashboard' | 'projects' | TeamView): void {
@@ -148,7 +152,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       if (view === 'dashboard') openDashboard()
       else if (view === 'projects') { enterProject(); openProjects() }
       else openTeam(view)
-    })
+    }, view)
   }
 
   function showTeam(section = useWorkspace.getState().lastTeamView, resume = true): void {
@@ -160,10 +164,11 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     navigate(() => {
       recordVisit({ view: section }, triggerId)
       useWorkspace.getState().openTeam(section)
-    })
+    }, section)
   }
 
   function back(): void {
+    const backTarget = nextReturn(entry, useWorkspace.getState().data)?.location.view
     navigate(() => {
       const store = useWorkspace.getState()
       const backEntry = nextReturn(entry, store.data)
@@ -209,7 +214,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
         }
       }
       if (backEntry.git) store.setGit(backEntry.git)
-    })
+    }, backTarget)
   }
 
   const target = returnEntry?.location
@@ -229,7 +234,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   return {
     fromProjects: target?.view === 'project' || target?.view === 'projects',
     fromPool: target?.view === 'version' && !target.id,
-    viewport, detailNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
+    viewport, detailNavigation, workflowNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
     showTeam, showTeamDetail,

@@ -1,300 +1,167 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import '@xyflow/react/dist/style.css'
-import { Background, Controls, MarkerType, ReactFlow, addEdge, useEdgesState, useNodesState, type Connection, type ReactFlowInstance } from '@xyflow/react'
-import { GitFork, Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, GitFork, Info, Plus } from 'lucide-react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
-import type { WorkflowEdge, WorkflowNode } from '@/lib/cloud/types'
-import { useIsMobile } from '@/lib/use-mobile'
-import { cn, readableError } from '@/lib/utils'
+import type { TeamWorkflow } from '@/lib/cloud/types'
+import { buildStarterWorkflow } from '@/lib/cloud/workflow-templates'
+import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { DiscardChangesDialog } from '@/components/editors/discard-changes-dialog'
 import { EmptyPanel } from '../shared/empty-panel'
-import styles from './workflow-canvas.module.scss'
-import { WorkflowInspector } from './workflow-inspector'
-import { computeWorkflowViewport, decorateWorkflowEdges, getFocusedWorkflowNodeIds, normalizeWorkflowNodes } from './workflow-layout'
-import { WorkflowMobileList } from './workflow-mobile-list'
-import { WorkflowStageNode } from './workflow-node'
-import { WorkflowToolbar } from './workflow-toolbar'
+import { WorkflowEditor } from './workflow-editor'
+import { WorkflowGallery } from './workflow-gallery'
 
-const nodeTypes = { workflowStage: WorkflowStageNode }
+export interface WorkflowNavigation {
+  leave: (navigate: () => void) => void
+}
 
-export function TeamWorkflowPage({ initialWorkflowId }: { initialWorkflowId?: number } = {}) {
-  const { teams, activeTeamId, actors, workflows, saveWorkflow, createWorkflow } = useTeamStore()
-  const activeTeam = teams.find(t => t.id === activeTeamId)
-  const isAdmin = isTeamAdminRole(activeTeam?.role)
-  const isMobile = useIsMobile()
-  const bots = actors.filter(a => a.kind === 'bot')
-  const [selectedWfId, setSelectedWfId] = useState<number>(() => initialWorkflowId ?? workflows[0]?.id ?? 0)
-  const current = workflows.find(w => w.id === selectedWfId) ?? workflows[0]
-
-  const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current ? normalizeWorkflowNodes(current.nodes) : [])
-  const [edges, setEdges, onEdgesChange] = useEdgesState<WorkflowEdge>(current?.edges ?? [])
-  const [selectedNodeId, setSelectedNodeId] = useState<string>()
-  const [mobileView, setMobileView] = useState<'list' | 'canvas'>('list')
-  const [rfInstance, setRfInstance] = useState<ReactFlowInstance<WorkflowNode, WorkflowEdge> | null>(null)
-  const [dirty, setDirty] = useState(false)
-  const [undoSnap, setUndoSnap] = useState<{ title: string, nodes: WorkflowNode[], edges: WorkflowEdge[], id: string }>()
+export function TeamWorkflowPage({ initialWorkflowId, ref }: { initialWorkflowId?: number, ref?: Ref<WorkflowNavigation> } = {}) {
+  const { teams, activeTeamId, actors, workflows } = useTeamStore()
+  const isAdmin = isTeamAdminRole(teams.find(t => t.id === activeTeamId)?.role)
+  const [editingId, setEditingId] = useState<number | undefined>(() =>
+    initialWorkflowId !== undefined && workflows.some(w => w.id === initialWorkflowId) ? initialWorkflowId : undefined)
+  const dirtyRef = useRef(false)
+  const [pendingLeave, setPendingLeave] = useState<{ run: () => void }>()
   const [busy, setBusy] = useState(false)
-  const [savedFlag, setSavedFlag] = useState(false)
   const [error, setError] = useState('')
-  const stageRef = useRef<HTMLDivElement>(null)
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => () => {
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+  const [draft, setDraft] = useState<TeamWorkflow>()
+  const [toast, setToast] = useState<{ text: string, tone: 'success' | 'info' }>()
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const showToast = useCallback((text: string, tone: 'success' | 'info' = 'success') => {
+    setToast({ text, tone })
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setToast(undefined), 2400)
   }, [])
 
-  useEffect(() => {
-    if (!current) return
-    setSelectedWfId(current.id)
-    setNodes(normalizeWorkflowNodes(current.nodes))
-    setEdges(current.edges)
-    setSelectedNodeId(undefined)
-    setDirty(false); setUndoSnap(undefined)
-  }, [current?.id, activeTeamId])
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+  }, [])
+  const teamRef = useRef(activeTeamId)
+  const galleryFocusRef = useRef<number | undefined>(undefined)
 
-  const selectedNode = nodes.find(n => n.id === selectedNodeId)
-  const inspectorOpen = !!selectedNode
-  const focusedNodeIds = useMemo(() => (!isMobile && inspectorOpen && nodes.length > 6) ? getFocusedWorkflowNodeIds(nodes, selectedNodeId) : undefined, [isMobile, nodes, inspectorOpen, selectedNodeId])
-  const decoratedEdges = useMemo(() => decorateWorkflowEdges(edges, nodes, focusedNodeIds), [edges, nodes, focusedNodeIds])
+  const markDirty = useCallback((next: boolean) => {
+    dirtyRef.current = next
+  }, [])
 
-  const applyViewport = useCallback((duration: number) => {
-    const el = viewportRef.current
-    if (!rfInstance || !el || el.clientWidth <= 0 || el.clientHeight <= 0) return
-    const next = computeWorkflowViewport(nodes, el.clientWidth, el.clientHeight, inspectorOpen ? selectedNodeId : undefined)
-    void rfInstance.setViewport(next, { duration })
-  }, [rfInstance, nodes, inspectorOpen, selectedNodeId])
-
-  useEffect(() => {
-    if (!rfInstance) return
-    const timer = setTimeout(() => applyViewport(180), 260)
-    return () => clearTimeout(timer)
-  }, [rfInstance, inspectorOpen, selectedNodeId, current?.id, mobileView, applyViewport])
-
-  useEffect(() => {
-    const el = viewportRef.current
-    if (!el || !rfInstance || typeof ResizeObserver === 'undefined') return
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const observer = new ResizeObserver(() => {
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(() => applyViewport(160), 240)
+  const showGallery = useCallback(() => {
+    setDraft(undefined)
+    setEditingId(current => {
+      galleryFocusRef.current = current
+      return undefined
     })
-    observer.observe(el)
-    return () => {
-      if (timer) clearTimeout(timer)
-      observer.disconnect()
-    }
-  }, [rfInstance, applyViewport])
+    markDirty(false)
+  }, [markDirty])
 
-  const closeInspector = useCallback(() => {
-    const closingId = selectedNodeId
-    setSelectedNodeId(undefined)
-    const card = isMobile && mobileView === 'list' && closingId ? document.getElementById(`workflow-mobile-node-${closingId}`) : null
-    if (card) { requestAnimationFrame(() => card.focus()); return }
-    stageRef.current?.focus({ preventScroll: true })
-  }, [isMobile, mobileView, selectedNodeId])
+  useImperativeHandle(ref, () => ({
+    leave(run) {
+      if (dirtyRef.current) setPendingLeave({ run })
+      else run()
+    },
+  }), [])
 
-  function onConnect(connection: Connection): void {
-    if (!isAdmin) return
-    setEdges(eds => addEdge({ ...connection, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } }, eds))
-    setDirty(true)
+  // Switching team or space drops the open editor and any pending leave prompt.
+  useEffect(() => {
+    if (teamRef.current === activeTeamId) return
+    teamRef.current = activeTeamId
+    setEditingId(undefined)
+    setDraft(undefined)
+    setPendingLeave(undefined)
+    galleryFocusRef.current = undefined
+    markDirty(false)
+  }, [activeTeamId, markDirty])
+
+  useEffect(() => {
+    if (editingId !== undefined || galleryFocusRef.current === undefined) return
+    const id = galleryFocusRef.current
+    galleryFocusRef.current = undefined
+    requestAnimationFrame(() => {
+      const card = document.getElementById('workflow-card-' + id)
+      if (card) card.focus({ preventScroll: true })
+      else document.getElementById('team-workflow-title')?.focus({ preventScroll: true })
+    })
+  }, [editingId])
+
+  const finishDelete = useCallback((message: string, tone: 'success' | 'info' = 'success') => {
+    if (tone === 'success') showGallery()
+    showToast(message, tone)
+  }, [showGallery, showToast])
+  function requestGallery(): void {
+    if (dirtyRef.current) setPendingLeave({ run: showGallery })
+    else showGallery()
   }
 
-  function addNode(kind: 'bot' | 'review'): void {
-    const firstBot = bots[0]
-    const id = `node-${Date.now()}`
-    const x = 24 + (nodes.length % 4) * 286
-    const y = nodes[0]?.position.y ?? 110
-    const next: WorkflowNode = {
-      id,
-      type: 'workflowStage',
-      position: { x, y },
-      data: kind === 'bot'
-        ? {
-          kind: 'bot',
-          title: firstBot?.displayName ?? t('新 Bot 节点'),
-          subtitle: t('待分配执行步骤'),
-          botActorId: firstBot?.id,
-          botEngine: firstBot?.botEngine ?? 'codex',
-          botRole: firstBot?.botRole,
-          onPassState: 'in_review',
-        }
-        : { kind: 'review', title: t('人类审阅节点'), subtitle: t('确认代码后进入下一阶段'), onPassState: 'done' },
-    }
-    setNodes(nds => [...nds, next])
-    setSelectedNodeId(id)
-    setDirty(true)
-  }
-
-  function patchNode(id: string, patch: Partial<WorkflowNode['data']>): void {
-    setNodes(nds => nds.map(n => n.id === id ? { ...n, data: { ...n.data, ...patch } } : n))
-    setDirty(true)
-  }
-
-  function removeNode(id: string): void {
-    const target = nodes.find(n => n.id === id)
-    if (target) setUndoSnap({ title: target.data.title, nodes, edges, id })
-    setNodes(nds => nds.filter(n => n.id !== id))
-    setEdges(eds => eds.filter(e => e.source !== id && e.target !== id))
-    setSelectedNodeId(undefined)
-    setDirty(true)
-  }
-
-  async function runBusy(task: () => Promise<void>): Promise<void> {
-    if (busy) return
-    setBusy(true)
+  // A new workflow starts as an unsaved draft and is only stored when the user clicks 保存编排.
+  function addWorkflow(): void {
+    const starter = buildStarterWorkflow(activeTeamId, actors.filter(a => a.kind === 'bot'), 0)
     setError('')
-    try {
-      await task()
-    } catch (problem) {
-      setError(readableError(problem))
-    } finally {
-      setBusy(false)
-    }
+    setEditingId(undefined)
+    setDraft({ ...starter, id: 0, name: t('自定义编排流 {0}', workflows.length + 1), description: t('支持拖拽节点与连线定义 Bot 流转顺序'), isDefault: false })
+    markDirty(true)
   }
 
-  function persist(): Promise<void> {
-    if (!current) return Promise.resolve()
-    return runBusy(async () => {
-      await saveWorkflow({ ...current, nodes, edges })
-      setDirty(false); setUndoSnap(undefined)
-      setSavedFlag(true)
-      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
-      savedTimerRef.current = setTimeout(() => setSavedFlag(false), 1800)
-    })
-  }
+  const editing = !!draft || (editingId !== undefined && workflows.some(w => w.id === editingId))
 
-  function addWorkflow(): Promise<void> {
-    return runBusy(async () => {
-      const created = await createWorkflow(t('自定义编排流 {0}', workflows.length + 1), t('支持拖拽节点与连线定义 Bot 流转顺序'))
-      setSelectedWfId(created.id)
-    })
-  }
-
-  function renameWorkflow(name: string): Promise<void> {
-    if (!current) return Promise.resolve()
-    return runBusy(() => saveWorkflow({ ...current, name, nodes, edges }))
-  }
-
-  if (!current) {
-    return (
-      <section aria-label={t('编排流工作台')} className="rm-enter py-6">
-        <EmptyPanel
-          variant="inline"
-          surface="outline"
-          icon={<GitFork className="size-4" />}
-          title={t('还没有配置编排流')}
-          body={isAdmin ? t('新建第一条编排流即可拖拽配置分析、编码与验收阶段。') : t('当前团队还没有启用的编排流，请联系管理员创建。')}
-          action={isAdmin ? (
-            <Button type="button" size="sm" disabled={busy} onClick={() => void addWorkflow()}>
-              <Plus aria-hidden="true" />{t('新建编排流')}
-            </Button>
-          ) : undefined}
-        />
-      </section>
-    )
-  }
+  // If the open workflow disappears (deleted elsewhere), fall back to the gallery without a stale dirty flag.
+  useEffect(() => {
+    if (draft || editingId === undefined || editing) return
+    setEditingId(undefined)
+    setPendingLeave(undefined)
+    markDirty(false)
+  }, [editingId, editing, markDirty])
 
   return (
-    <section aria-label={t('编排流工作台')} data-workspace-dirty={dirty} className="rm-enter flex flex-col gap-3">
-      <WorkflowToolbar
-        current={current}
-        workflows={workflows}
-        nodeCount={nodes.length}
-        isAdmin={isAdmin}
-        dirty={dirty}
-        busy={busy}
-        savedFlag={savedFlag}
-        undoTitle={undoSnap?.title}
-        mobileView={mobileView}
-        onToggleMobileView={() => setMobileView(v => v === 'list' ? 'canvas' : 'list')}
-        onSelectWorkflow={setSelectedWfId}
-        onCreateWorkflow={() => void addWorkflow()}
-        onRenameWorkflow={renameWorkflow}
-        onAddNode={addNode}
-        onUndo={() => { if (!undoSnap) return; setNodes(undoSnap.nodes); setEdges(undoSnap.edges); setSelectedNodeId(undoSnap.id); setUndoSnap(undefined); setDirty(true) }}
-        onPersist={() => void persist()}
-      />
-
-      <ErrorLine message={error} />
-
-      {isMobile && mobileView === 'list' && (
-        <WorkflowMobileList
-          nodes={nodes}
-          edges={decoratedEdges}
-          selectedNode={selectedNode}
-          bots={bots}
+    <>
+      {editing ? (
+        <WorkflowEditor key={activeTeamId + ':' + (draft ? 'draft' : editingId)} initialWorkflowId={draft ? 0 : editingId!} draft={draft} onDraftSaved={id => { setDraft(undefined); setEditingId(id) }} onBack={requestGallery} onDirtyChange={markDirty} onDefaultSaved={name => showToast(t('已将「{0}」设为默认编排流', name))} onDeleted={finishDelete} />
+      ) : workflows.length === 0 ? (
+        <section aria-label={t('编排流工作台')} className="rm-enter py-6">
+          <EmptyPanel
+            variant="inline"
+            surface="outline"
+            icon={<GitFork className="size-4" />}
+            title={t('还没有配置编排流')}
+            body={isAdmin ? t('新建第一条编排流即可拖拽配置分析、编码与验收阶段。') : t('当前团队还没有启用的编排流，请联系管理员创建。')}
+            action={isAdmin ? (
+              <Button type="button" size="sm" disabled={busy} onClick={addWorkflow}>
+                <Plus aria-hidden="true" />{t('新建编排流')}
+              </Button>
+            ) : undefined}
+          />
+          <ErrorLine message={error} />
+        </section>
+      ) : (
+        <WorkflowGallery
+          workflows={workflows}
           isAdmin={isAdmin}
-          onSelectNode={setSelectedNodeId}
-          onPatchNode={patchNode}
-          onRemoveNode={removeNode}
-          onCloseDialog={closeInspector}
+          busy={busy}
+          error={error}
+          onOpen={setEditingId}
+          onCreate={addWorkflow}
         />
       )}
-
-      <div
-        ref={stageRef}
-        tabIndex={-1}
-        data-hidden={isMobile && mobileView === 'list' ? 'true' : undefined}
-        className={cn(styles.canvasStage, 'outline-none')}
-      >
-        <div ref={viewportRef} className={styles.canvasViewport} data-inspector-open={inspectorOpen}>
-          {(!isMobile || mobileView === 'canvas') && <ReactFlow
-            nodes={nodes}
-            edges={decoratedEdges}
-            nodeTypes={nodeTypes}
-            defaultViewport={{ x: 24, y: 80, zoom: 0.78 }}
-            onInit={instance => {
-              setRfInstance(instance)
-              requestAnimationFrame(() => {
-                const el = viewportRef.current
-                if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) return
-                void instance.setViewport(computeWorkflowViewport(nodes, el.clientWidth, el.clientHeight), { duration: 0 })
-              })
-            }}
-            onNodesChange={isAdmin ? onNodesChange : undefined}
-            onEdgesChange={isAdmin ? onEdgesChange : undefined}
-            onBeforeDelete={async ({ nodes: delNodes, edges: delEdges }) => {
-              if (!isAdmin) return false
-              return { nodes: delNodes.filter(n => n.data.kind !== 'trigger'), edges: delEdges }
-            }}
-            onNodeDragStop={() => { if (isAdmin) setDirty(true) }}
-            onNodesDelete={deleted => {
-              if (!isAdmin) return
-              if (deleted.some(n => n.id === selectedNodeId)) setSelectedNodeId(undefined)
-              setDirty(true)
-            }}
-            onEdgesDelete={() => { if (isAdmin) setDirty(true) }}
-            onConnect={onConnect}
-            onNodeClick={(_, node) => setSelectedNodeId(node.id)}
-            onPaneClick={() => setSelectedNodeId(undefined)}
-            nodesDraggable={isAdmin}
-            nodesConnectable={isAdmin}
-            elementsSelectable
-            minZoom={0.2}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background gap={18} size={1.25} color="color-mix(in oklab, var(--foreground) 18%, transparent)" />
-            <Controls showInteractive={false} />
-          </ReactFlow>}
+      {toast && (
+        <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+          <span className="rm-enter inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground shadow-[var(--surface-shadow)]">
+            {toast.tone === 'success' ? <Check aria-hidden="true" className="size-3.5 shrink-0 text-success" /> : <Info aria-hidden="true" className="size-3.5 shrink-0 text-muted" />}
+            <span className="truncate">{toast.text}</span>
+          </span>
         </div>
-
-        <WorkflowInspector
-          node={selectedNode}
-          nodes={nodes}
-          edges={decoratedEdges}
-          bots={bots}
-          isAdmin={isAdmin}
-          onPatch={patchNode}
-          onRemove={removeNode}
-          onSelectNode={setSelectedNodeId}
-          onClose={closeInspector}
+      )}
+      {pendingLeave && (
+        <DiscardChangesDialog
+          description={t('离开后，当前画布上未保存的节点与连线修改会丢失。')}
+          onKeep={() => setPendingLeave(undefined)}
+          onDiscard={() => {
+            const { run } = pendingLeave
+            setPendingLeave(undefined)
+            markDirty(false)
+            run()
+          }}
         />
-      </div>
-    </section>
+      )}
+    </>
   )
 }

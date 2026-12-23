@@ -194,6 +194,23 @@ export async function saveCloudWorkflow(wf: TeamWorkflow): Promise<TeamWorkflow>
   return { ...wf, id: Number(data.id) }
 }
 
+export async function setCloudDefaultWorkflow(teamId: number, id: number): Promise<void> {
+  const sb = getSupabase()
+  const updatedAt = new Date().toISOString()
+  // Mark the new default first so the team never briefly has no default if the second write fails.
+  const { error } = await sb.from('team_workflows').update({ is_default: true, updated_at: updatedAt }).eq('id', id).eq('team_id', teamId)
+  if (error) throw error
+  const { error: clearError } = await sb.from('team_workflows').update({ is_default: false, updated_at: updatedAt }).eq('team_id', teamId).neq('id', id)
+  if (clearError) throw clearError
+}
+
+export async function deleteCloudWorkflow(teamId: number, id: number): Promise<void> {
+  const sb = getSupabase()
+  // Foreign keys clear squad, requirement and run references (on delete set null).
+  const { error } = await sb.from('team_workflows').delete().eq('id', id).eq('team_id', teamId).eq('is_default', false)
+  if (error) throw error
+}
+
 export async function addCloudPlaceholderMember(teamId: number, displayName: string, email: string, targetSquadIds: number[]): Promise<void> {
   await command(teamId,{kind:'placeholder',displayName,email,targetSquadIds})
 }
