@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { useAsyncAction } from '../shared/use-async-action'
 import { readScheduleMap } from './calendar-events'
+import { CalendarOverflowTooltip, CalendarTipCard } from './calendar-tooltip'
 
 function claimKey(id: number) {
   return `railmark.req_schedule.claim.v1.${id}`
@@ -59,13 +60,18 @@ export function CalendarImport({ requirements }: { requirements: Requirement[] }
         {t('核对旧日历 ·')} {items.length}
       </Button>
       {opened && (
-        <section className="mt-1.5 space-y-1 rounded-xl border border-border bg-surface p-3">
+        <section className="mt-1.5 space-y-1.5 rounded-xl border border-border bg-surface p-3">
           <p className="text-muted">{t('旧日历只记录了编号。请核对标题，确认归属后再写入「{0}」。', team?.name ?? t('当前工作区'))}</p>
           {items.map(({ item, date }) => (
-            <div key={item.id} className="flex flex-wrap items-center gap-2">
-              <span className="font-mono">{item.key}</span>
-              <span className="min-w-0 flex-1 wrap-anywhere">{item.title}</span>
-              <time>{date}</time>
+            <div key={item.id} className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 font-mono text-muted">{item.key}</span>
+              <CalendarOverflowTooltip
+                watchKey={item.title}
+                content={<CalendarTipCard eyebrow={[item.key, date].filter(Boolean).join(' · ')} title={item.title} />}
+              >
+                <span data-ellipsis className="min-w-0 flex-1 truncate">{item.title}</span>
+              </CalendarOverflowTooltip>
+              <time className="shrink-0 font-mono text-muted tabular-nums">{date}</time>
               <Button type="button" size="xs" variant="secondary" aria-label={t('确认认领 {0}', item.key)}
                 disabled={busy} onClick={() => claim(item, date)}>{t('确认认领')}</Button>
             </div>

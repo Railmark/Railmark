@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { CalendarDays } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Requirement } from '@/lib/mygo'
 import { plan } from '@/lib/planning/actions'
 import { outside } from '@/lib/planning/workspace'
@@ -14,7 +14,12 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAsyncAction } from '../shared/use-async-action'
 
-export function RequirementListDate({ item, compact }: { item: Requirement, compact?: boolean }) {
+export function RequirementListDate({ item, compact, prefix, className }: {
+  item: Requirement
+  compact?: boolean
+  prefix?: ReactNode
+  className?: string
+}) {
   const version = useWorkspace(s => s.data?.versions.find(v => v.id === item.versionId))
   const [draft, setDraft] = useState<{ date: string, revision: number }>()
   const { busy, error, run, clearError } = useAsyncAction()
@@ -28,7 +33,16 @@ export function RequirementListDate({ item, compact }: { item: Requirement, comp
     if (saved) setDraft(undefined)
   }
 
-  if (version?.state === 'released') return compact ? null : <span className="text-xs text-muted">{label}</span>
+  if (version?.state === 'released') {
+    if (compact) return null
+    return prefix ? (
+      <span className={className}>
+        {prefix}
+        <CalendarDays aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className={planned ? 'tabular-nums' : 'text-muted'}>{label}</span>
+      </span>
+    ) : <span className="text-xs text-muted">{label}</span>
+  }
 
   return (
     <Popover open={!!draft} onOpenChange={open => {
@@ -38,11 +52,21 @@ export function RequirementListDate({ item, compact }: { item: Requirement, comp
     }}>
       <PopoverTrigger>
         <Button type="button" size="xs" variant="ghost" aria-label={t('{0} 计划日 · {1}', item.key, label)}
-          className={cn('h-7 gap-1 px-1.5 text-xs tabular-nums', invalid ? 'text-warning' : 'text-muted')}>
-          <CalendarDays aria-hidden="true" />{compact ? t('改期') : label}{invalid && t(' · 越界')}
+          className={cn('h-7 gap-1 px-1.5 text-xs tabular-nums', invalid ? 'text-warning' : 'text-muted', className)}>
+          {prefix ? (
+            <>
+              {prefix}
+              <CalendarDays aria-hidden="true" className={cn('size-3.5 shrink-0', invalid ? 'text-warning' : 'text-muted-foreground')} />
+              <span className={cn(invalid ? 'text-warning' : planned ? 'text-foreground' : 'text-muted')}>
+                {label}{invalid && t(' · 越界')}
+              </span>
+            </>
+          ) : (
+            <><CalendarDays aria-hidden="true" />{compact ? t('改期') : label}{invalid && t(' · 越界')}</>
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-60">
+      <PopoverContent align={prefix ? 'start' : 'end'} className="w-60">
         {draft && (
           <form className="space-y-2" onSubmit={e => { e.preventDefault(); void save(draft.date) }}>
             <p className="text-xs text-muted">{item.key} {t('· 计划日')}</p>

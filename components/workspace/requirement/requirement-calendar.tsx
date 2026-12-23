@@ -26,15 +26,13 @@ import { CalendarEventCard } from './calendar-event-card'
 import { CalendarImport } from './calendar-import'
 import { CalendarRightDock } from './calendar-right-dock'
 import { CalendarToolbar } from './calendar-toolbar'
+import { CalendarActionTooltip } from './calendar-tooltip'
 import { buildCalendarEvents, buildDayDotMap } from './calendar-events'
 import styles from './requirement-calendar.module.scss'
 
-type EventContentFn = Extract<NonNullable<CalendarOptions['eventContent']>, (...args: never[]) => unknown>
-type EventContentInfo = Parameters<EventContentFn>[0]
-type DayCellTopFn = Extract<NonNullable<CalendarOptions['dayCellTopContent']>, (...args: never[]) => unknown>
-type DayCellTopInfo = Parameters<DayCellTopFn>[0]
-type DayHeaderFn = Extract<NonNullable<CalendarOptions['dayHeaderContent']>, (...args: never[]) => unknown>
-type DayHeaderInfo = Parameters<DayHeaderFn>[0]
+type EventContentInfo = Parameters<Extract<NonNullable<CalendarOptions['eventContent']>, (...args: never[]) => unknown>>[0]
+type DayCellTopInfo = Parameters<Extract<NonNullable<CalendarOptions['dayCellTopContent']>, (...args: never[]) => unknown>>[0]
+type DayHeaderInfo = Parameters<Extract<NonNullable<CalendarOptions['dayHeaderContent']>, (...args: never[]) => unknown>>[0]
 
 const VIEW_MAP: Record<CalendarMode, string> = { day: 'timeGridDay', week: 'dayGridWeek', month: 'dayGridMonth' }
 
@@ -92,8 +90,9 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
     if (mobile) return
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
       const key = e.key.toLowerCase()
       if (key === 'd') switchMode('day')
       else if (key === 'w') switchMode('week')
@@ -123,12 +122,10 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
 
   function handleQuickSlot(reqId: number, dateIso: string) {
     if (readOnly || busy) return
-    const occupied = requirements
-      .filter(r => isoDatePrefix(r.plannedDate) === dateIso && validSlotTime(r.plannedStartTime))
-      .map(r => {
-        const start = validSlotTime(r.plannedStartTime)
-        return { start, end: validSlotTime(r.plannedEndTime) || defaultEndTime(start) }
-      })
+    const occupied = requirements.filter(r => isoDatePrefix(r.plannedDate) === dateIso && validSlotTime(r.plannedStartTime)).map(r => {
+      const start = validSlotTime(r.plannedStartTime)
+      return { start, end: validSlotTime(r.plannedEndTime) || defaultEndTime(start) }
+    })
     const { startTime, endTime } = findNextOpenSlot(occupied)
     void run(() => plan({ kind: 'batch', ids: [reqId], plannedDate: dateIso, plannedStartTime: startTime, plannedEndTime: endTime }, revision))
   }
@@ -156,8 +153,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
 
   function handleEventReceive(arg: EventReceiveInfo): void {
     const reqId = Number(arg.event.extendedProps?.reqId)
-    const start = arg.event.start
-    const end = arg.event.end
+    const { start, end } = arg.event
     const allDay = arg.event.allDay || arg.view.type === 'dayGridMonth' || arg.view.type === 'dayGridWeek'
     arg.event.remove()
     if (!reqId || !start || readOnly || busy) return
@@ -168,17 +164,47 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
   }
 
   const renderEvent = (arg: EventContentInfo) => (
-    <CalendarEventCard
-      title={arg.event.title} startStr={arg.event.startStr} allDay={arg.event.allDay}
+    <CalendarEventCard title={arg.event.title} startStr={arg.event.startStr} allDay={arg.event.allDay}
       viewType={arg.view.type} readOnly={readOnly} props={(arg.event.extendedProps ?? {}) as Record<string, unknown>}
-      onQuickSlot={handleQuickSlot} onClearSlot={handleClearSlot}
-    />
+      onQuickSlot={handleQuickSlot} onClearSlot={handleClearSlot} />
   )
 
-  const dayCellClassNames = (info: { date: Date }) => {
-    if (!hasVersionWindow) return ''
+  const renderDayHeader = (info: DayHeaderInfo) => {
+    if (mode !== 'week') return info.text
     const iso = format(info.date, 'yyyy-MM-dd')
-    return iso >= windowStart && iso <= windowEnd ? `rm-in-window ${styles.inVersionWindow}` : ''
+    const isEdge = hasVersionWindow && (iso === windowStart || iso === windowEnd)
+    const viewLabel = t('查看 {0} 日程', iso)
+    return (
+      <CalendarActionTooltip label={viewLabel}>
+        <button type="button" className={styles.weekHeaderBtn} aria-label={viewLabel}
+          data-today={info.isToday || undefined} data-selected={iso === activeDate || undefined} data-edge={isEdge || undefined}
+          onClick={() => goToDate(iso, 'day')}>
+          <span>{SHORT_WEEKDAYS_SUN_FIRST[info.date.getDay()]}</span>
+          <span className="tabular-nums">{info.date.getDate()}</span>
+        </button>
+      </CalendarActionTooltip>
+    )
+  }
+
+  const renderDayCellTop = (info: DayCellTopInfo) => {
+    const iso = format(info.date, 'yyyy-MM-dd')
+    if (mode === 'week') {
+      return onCreate && !readOnly
+        ? <span className={styles.weekTopBar}><Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} /></span>
+        : null
+    }
+    const isEdge = hasVersionWindow && (iso === windowStart || iso === windowEnd)
+    const viewLabel = t('查看 {0} 日程', iso)
+    return (
+      <span className={styles.dayHeader}>
+        {onCreate && !readOnly && <Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} />}
+        <CalendarActionTooltip label={viewLabel}>
+          <button type="button" aria-label={viewLabel}
+            className={info.isToday ? styles.todayNum : isEdge ? styles.edgeDayNum : styles.dayNumBtn}
+            onClick={e => { e.stopPropagation(); goToDate(iso, 'day') }}>{info.text}</button>
+        </CalendarActionTooltip>
+      </span>
+    )
   }
 
   const toolbarNode = (
@@ -204,85 +230,36 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
             <div className={styles.emptyDayBanner}>{t('当天暂无排期，可从右侧拖入需求或点击下方时间格新建')}</div>
           )}
           <div className={styles.calendarWorkspace}>
-            <div
-              className={styles.calendarShell}
-              data-mode={mode}
-              data-focus-window={mode === 'month' && focusWindow && hasVersionWindow ? 'true' : undefined}
-            >
+            <div className={styles.calendarShell} data-mode={mode}
+              data-focus-window={mode === 'month' && focusWindow && hasVersionWindow ? 'true' : undefined}>
               <FullCalendar
                 ref={calendarRef}
                 plugins={[classicTheme, dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                locale={zhCnLocale}
-                initialView={VIEW_MAP[initialMode]}
-                initialDate={initialDate}
-                headerToolbar={false}
-                eventDisplay="block"
-                height={mode === 'month' ? 'auto' : '100%'}
-                firstDay={1}
-                dayHeaders={mode !== 'day'}
-                dayMaxEvents={mode === 'month' ? 4 : undefined}
-                allDaySlot={true}
-                allDayText={t('全天')}
-                slotMinTime="08:00:00"
-                slotMaxTime="22:00:00"
-                slotDuration="00:30:00"
+                locale={zhCnLocale} initialView={VIEW_MAP[initialMode]} initialDate={initialDate}
+                headerToolbar={false} eventDisplay="block" height={mode === 'month' ? 'auto' : '100%'}
+                firstDay={1} dayHeaders={mode !== 'day'} dayMaxEvents={mode === 'month' ? 4 : undefined}
+                allDaySlot={true} allDayText={t('全天')} slotMinTime="08:00:00" slotMaxTime="22:00:00" slotDuration="00:30:00"
                 slotHeaderContent={info => <span className={styles.slotLabel}>{format(info.date, 'HH:mm')}</span>}
-                slotEventOverlap={false}
-                scrollTime="09:00:00"
-                nowIndicator={true}
-                editable={!readOnly && !busy}
-                droppable={!readOnly && !busy}
-                eventDurationEditable={!readOnly && !busy}
+                slotEventOverlap={false} scrollTime="09:00:00" nowIndicator={true}
+                editable={!readOnly && !busy} droppable={!readOnly && !busy} eventDurationEditable={!readOnly && !busy}
                 events={events}
-                dayCellClass={dayCellClassNames}
-                dayHeaderContent={(info: DayHeaderInfo) => {
-                  if (mode !== 'week') return info.text
+                dayCellClass={info => {
+                  if (!hasVersionWindow) return ''
                   const iso = format(info.date, 'yyyy-MM-dd')
-                  const isEdge = hasVersionWindow && (iso === windowStart || iso === windowEnd)
-                  return (
-                    <button
-                      type="button" className={styles.weekHeaderBtn} title={t('查看 {0} 日程', iso)}
-                      data-today={info.isToday || undefined} data-selected={iso === activeDate || undefined} data-edge={isEdge || undefined}
-                      onClick={() => goToDate(iso, 'day')}
-                    >
-                      <span>{SHORT_WEEKDAYS_SUN_FIRST[info.date.getDay()]}</span>
-                      <span className="tabular-nums">{info.date.getDate()}</span>
-                    </button>
-                  )
+                  return iso >= windowStart && iso <= windowEnd ? `rm-in-window ${styles.inVersionWindow}` : ''
                 }}
+                dayHeaderContent={renderDayHeader}
                 datesSet={(info: DatesSetInfo) => {
                   const startIso = format(info.view.currentStart, 'yyyy-MM-dd')
                   const endIso = format(info.view.currentEnd, 'yyyy-MM-dd')
                   setActiveDate(prev => (prev >= startIso && prev < endIso ? prev : startIso))
                 }}
-                eventClick={handleEventClick}
-                eventDrop={handleEventDrop}
-                eventResize={handleEventResize}
-                eventReceive={handleEventReceive}
-                eventContent={renderEvent}
+                eventClick={handleEventClick} eventDrop={handleEventDrop} eventResize={handleEventResize}
+                eventReceive={handleEventReceive} eventContent={renderEvent}
                 dateClick={info => { if (onCreate && !readOnly && mode !== 'month') onCreate(info.dateStr.slice(0, 10)) }}
-                dayCellTopContent={(info: DayCellTopInfo) => {
-                  const iso = format(info.date, 'yyyy-MM-dd')
-                  if (mode === 'week') {
-                    return onCreate && !readOnly ? (
-                      <span className={styles.weekTopBar}>
-                        <Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} />
-                      </span>
-                    ) : null
-                  }
-                  const isEdge = hasVersionWindow && (iso === windowStart || iso === windowEnd)
-                  return (
-                    <span className={styles.dayHeader}>
-                      {onCreate && !readOnly && <Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} />}
-                      <button type="button" title={t('查看 {0} 日程', iso)} className={info.isToday ? styles.todayNum : isEdge ? styles.edgeDayNum : styles.dayNumBtn} onClick={e => { e.stopPropagation(); goToDate(iso, 'day') }}>
-                        {info.text}
-                      </button>
-                    </span>
-                  )
-                }}
+                dayCellTopContent={renderDayCellTop}
               />
             </div>
-
             {dockOpen && (
               <CalendarRightDock
                 mode={mode} activeDate={activeDate} todayIso={todayIso}

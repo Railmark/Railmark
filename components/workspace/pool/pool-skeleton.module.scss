@@ -1,0 +1,219 @@
+.root {
+  container-type: inline-size;
+  container-name: pool-skeleton;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  --pool-list-w: clamp(272px, calc((100cqi - 1px) * 0.31), 450px);
+}
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(272px, min(calc(var(--pool-list-w) + 1px), calc(100cqi - 480px))) minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--board-panel);
+}
+
+.bar, .barStrong, .chipShell, .circle, .ctaPill { flex-shrink: 0; }
+.bar { border-radius: var(--rm-radius-md); background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+.barStrong { border-radius: var(--rm-radius-md); background: color-mix(in oklab, var(--foreground) 14%, transparent); }
+.chipShell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--surface) 84%, transparent);
+  &[data-accent='true'] {
+    border-color: color-mix(in oklab, var(--accent) 22%, var(--border-subtle));
+    background: color-mix(in oklab, var(--accent) 7%, var(--surface));
+  }
+}
+.circle { border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 11%, transparent); }
+.ctaPill {
+  height: 32px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--accent) 18%, color-mix(in oklab, var(--foreground) 12%, var(--surface)));
+}
+.pushEnd { margin-left: auto; }
+
+/* Left Queue Column */
+.queuePane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border-subtle);
+}
+.queueHeader {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.searchBtn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--foreground) 2.5%, var(--surface));
+  flex-shrink: 0;
+}
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+  flex-shrink: 0;
+}
+.headerIcons { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-right: 3px; flex-shrink: 0; }
+.queueList { flex: 1; min-height: 0; overflow: hidden; padding: 0 8px 12px; }
+.groupHeader { display: flex; align-items: center; gap: 6px; height: 38px; padding: 4px 6px 0; }
+.ticketRow {
+  display: grid;
+  gap: 7px;
+  margin-block: 3px;
+  padding: 9px 11px;
+  border-radius: var(--rm-radius-xl);
+  border: 1px solid transparent;
+  &[data-active='true'] {
+    background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+    border-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+}
+.ticketMeta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+/* Right Flush Detail Column */
+.detailPane {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--board-panel);
+  --inset: clamp(16px, 2vw, 24px);
+}
+.detailHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding-inline: var(--inset);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.detailHeaderRight { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.stepperPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 82px;
+  height: 26px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+.headerDivider { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
+.detailBody { flex: 1; min-height: 0; overflow: hidden; padding: 20px var(--inset); }
+.titleWrap { display: flex; align-items: center; min-height: 28px; }
+.propsRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-bottom: 16px; }
+.inlineMeta { display: inline-flex; align-items: center; gap: 6px; padding-inline: 4px; }
+.notesGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.noteCard {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 74px;
+  padding: 12px 14px;
+  border-radius: var(--rm-radius-xl);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+.planCard {
+  margin-top: 14px;
+  padding: 6px 14px 14px;
+  border-radius: var(--rm-radius-xl);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+.planTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 12px; }
+.planTopMeta, .legendGroup, .legendItem { display: inline-flex; align-items: center; gap: 8px; }
+.legendItem { gap: 5px; }
+.planGrid, .planRow {
+  display: grid;
+  grid-template-columns: minmax(0, 29fr) minmax(102px, 17fr) minmax(0, 54fr);
+  align-items: center;
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+  padding-inline: 10px;
+}
+.planGrid { min-height: 24px; }
+.planTicks { display: flex; align-items: center; justify-content: space-between; padding-inline: 18px; }
+.planRow {
+  min-height: 42px;
+  border-radius: var(--rm-radius-md);
+  &[data-selected='true'] { background: color-mix(in oklab, var(--board-selected) 44%, transparent); }
+}
+.versionCell { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 10px; }
+.radioRing {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 20%, transparent);
+  flex-shrink: 0;
+  &[data-checked='true'] {
+    border-color: color-mix(in oklab, var(--accent) 36%, color-mix(in oklab, var(--foreground) 28%, transparent));
+    background: radial-gradient(circle, color-mix(in oklab, var(--accent) 40%, color-mix(in oklab, var(--foreground) 30%, transparent)) 36%, transparent 43%);
+  }
+}
+.ganttTrack { position: relative; height: 8px; margin-inline: 18px; }
+.ganttBar {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+  &[data-selected='true'] { background: color-mix(in oklab, var(--accent) 26%, color-mix(in oklab, var(--foreground) 16%, transparent)); }
+}
+.planLegend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.detailFooter {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  min-height: 54px;
+  padding-inline: var(--inset);
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--surface) 45%, var(--board-panel));
+  flex-shrink: 0;
+}
+
+@container (width < 36rem) { .notesGrid { grid-template-columns: minmax(0, 1fr); } }
+@container (width < 31rem) {
+  .planGrid, .planRow { grid-template-columns: minmax(0, 1fr) 104px; }
+  .planTicks, .ganttTrack, .planLegend { display: none; }
+}
+@container pool-skeleton (width < 54rem) {
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  .queuePane { border-right: 0; }
+  .detailPane { display: none; }
+}

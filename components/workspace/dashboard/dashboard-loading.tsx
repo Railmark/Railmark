@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '@/lib/types'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import type { BoardView } from './dashboard-data'
+import { PoolSkeleton } from '../pool/pool-skeleton'
 import styles from './dashboard-loading.module.scss'
 
 function Bar({ width, height = 10 }: { width: string, height?: number }) {
@@ -133,9 +134,10 @@ function VersionSkeleton() {
 }
 
 function WorkspaceSkeleton({ page }: { page: Page }) {
+  if (page === 'pool') return <PoolSkeleton className={styles.skeleton} />
   if (page === 'version') return <VersionSkeleton />
   if (page === 'team-members') return <StaffingTableSkeleton />
-  const split = page === 'pool' || page === 'projects' || page === 'project' || page === 'requirement' || page === 'team-squads'
+  const split = page === 'projects' || page === 'project' || page === 'requirement' || page === 'team-squads'
   const cards = page === 'team-bots' || page === 'team-workflow'
   const rows = <div className={styles.entries}>
     {[68, 86, 54, 79, 63, 75].map(width => <div key={width}>

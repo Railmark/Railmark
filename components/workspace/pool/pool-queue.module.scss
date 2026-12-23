@@ -64,12 +64,11 @@
   background: var(--field-well, var(--surface-canvas));
   border: 1px solid var(--board-selected-edge);
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 14%, transparent);
-  transform-origin: left center;
-  transform: scaleX(0.18);
+  clip-path: inset(0 calc(100% - 28px) 0 0 round 9999px);
   opacity: 0;
   pointer-events: none;
-  transition: transform 240ms var(--ease-workspace), opacity 160ms var(--ease-workspace);
-  &[data-open='true'] { transform: scaleX(1); opacity: 1; pointer-events: auto; }
+  transition: clip-path 220ms var(--ease-workspace), opacity 140ms var(--ease-workspace);
+  &[data-open='true'] { clip-path: inset(0 0 0 0 round 9999px); opacity: 1; pointer-events: auto; }
   input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--foreground); font-size: var(--board-body); }
   input::placeholder { color: var(--muted); }
 }
@@ -84,7 +83,10 @@
   &:focus-visible { @include mixins.focus-ring(true); }
   @media (hover: hover) { &:hover { background: var(--board-hover); color: var(--foreground); } }
 }
-@media (prefers-reduced-motion: reduce) { .queueHeadRow, .searchDrawer, .searchTrigger { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .queueHeadRow, .searchDrawer { transform: none; clip-path: none; transition: opacity var(--dur-reduced) ease-out; }
+  .searchTrigger, .row { transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
+}
 
 .group, .group > button, .row, .child, .batchBar {
   display: flex;
@@ -98,7 +100,6 @@
 }
 .queueViewport {
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   padding: 0 8px 12px;
 }
 .group, .batchBar {

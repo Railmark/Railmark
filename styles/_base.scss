@@ -82,69 +82,129 @@
   border-radius: 0.25rem !important;
 }
 
-// Unified thin, theme-aware scrollbars across WebKit (WKWebView) and standard engines.
-@media (forced-colors: none) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--muted) 26%, transparent) transparent;
-  }
+// ScrollArea uses a position:absolute floating overlay scrollbar (0px layout impact across all engines).
+// Standalone scroll containers keep standard thin styling without forcing global ::-webkit-scrollbar
+// tracks that hijack macOS zero-width overlay scrollbars into layout-shifting classic bars.
+.dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
+.dropdown__popover > .scroll-shadow { max-block-size: inherit; }
 
-  *::-webkit-scrollbar {
+[data-slot='scroll-area'] > [data-slot='scroll-area-viewport'] {
+  scrollbar-width: none;
+  scrollbar-color: auto;
+  scrollbar-gutter: auto;
+  --scroll-shadow-scrollbar-size: 0px;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+[data-slot='scroll-area-scrollbar'] {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  pointer-events: none;
+  user-select: none;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+
+  &[data-orientation='vertical'] {
+    inset-block: 4px;
+    inset-inline-end: 1px;
     width: 6px;
+    padding-inline: 1px;
+    flex-direction: column;
+  }
+
+  &[data-orientation='horizontal'] {
+    inset-inline: 4px;
+    inset-block-end: 1px;
     height: 6px;
+    padding-block: 1px;
+    flex-direction: row;
+  }
+}
+
+[data-slot='scroll-area-thumb'] {
+  position: relative;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--muted) 38%, transparent);
+  pointer-events: none;
+  cursor: default;
+  will-change: transform;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] > & {
+    width: 100%;
+    min-height: 24px;
   }
 
-  *::-webkit-scrollbar-track,
-  *::-webkit-scrollbar-corner {
-    background: transparent;
+  [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] > & {
+    height: 100%;
+    min-width: 24px;
   }
 
-  *::-webkit-scrollbar-thumb {
-    background-color: color-mix(in oklab, var(--muted) 24%, transparent);
-    border-radius: 9999px;
-    border: 1px solid transparent;
-    background-clip: content-box;
-    transition: background-color var(--dur-micro) var(--ease-workspace);
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in oklab, var(--muted) 62%, transparent);
+    }
   }
 
-  *:hover::-webkit-scrollbar-thumb {
-    background-color: color-mix(in oklab, var(--muted) 42%, transparent);
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in oklab, var(--muted) 64%, transparent);
-  }
-
-  *::-webkit-scrollbar-thumb:active {
+  &[data-active='true'],
+  &:active {
     background-color: color-mix(in oklab, var(--muted) 78%, transparent);
   }
 }
 
-// Keep the scrollbar width constant while changing its visibility.
-.scroll-shadow { scrollbar-width: thin; }
-.dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
-.dropdown__popover > .scroll-shadow { max-block-size: inherit; }
-@media (hover: hover) and (forced-colors: none) {
-  .scroll-shadow:not([data-scrollbar-visibility='always']) {
-    scrollbar-color: transparent transparent;
+[data-slot='scroll-area-scrollbar'][data-overflow='true'] > [data-slot='scroll-area-thumb'] {
+  pointer-events: auto;
+}
 
-    &::-webkit-scrollbar-thumb { background-color: transparent; }
+[data-slot='scroll-area']:is(
+  [data-scrolling='true'],
+  [data-dragging='true'],
+  [data-scrollbar-visibility='always'],
+  :has(> [data-slot='scroll-area-viewport']:focus-visible)
+) > [data-slot='scroll-area-scrollbar'][data-overflow='true'] {
+  opacity: 1;
+}
 
-    &:is(:hover, :focus-visible, :has(:focus-visible)) {
-      scrollbar-color: color-mix(in oklab, var(--muted) 38%, transparent) transparent;
+@media (hover: hover) {
+  [data-slot='scroll-area']:not([data-scrollbar-type='scroll']):hover > [data-slot='scroll-area-scrollbar'][data-overflow='true'] {
+    opacity: 1;
+  }
+}
 
-      &::-webkit-scrollbar-thumb {
-        background-color: color-mix(in oklab, var(--muted) 38%, transparent);
-      }
+@media (forced-colors: none) {
+  :root,
+  [data-theme] {
+    --scrollbar-thumb: color-mix(in oklab, var(--muted) 34%, transparent);
+    --scrollbar-track: transparent;
+  }
+}
 
-      &::-webkit-scrollbar-thumb:hover {
-        background-color: color-mix(in oklab, var(--muted) 62%, transparent);
-      }
-    }
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='scroll-area-scrollbar'],
+  [data-slot='scroll-area-thumb'] {
+    transition-duration: var(--dur-reduced);
+    transition-timing-function: ease-out;
   }
 }
 
 @media (forced-colors: active) {
+  [data-slot='scroll-area-thumb'] {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+
+    &[data-active='true'],
+    &:active {
+      background-color: Highlight;
+    }
+  }
+
   :root :is(input, textarea, select, button, a, [tabindex]):is(:focus-visible, [data-focus-visible='true']) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

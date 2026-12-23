@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { StateGlyph, StateLabel } from './status'
 import { useAsyncAction } from './use-async-action'
 
-export function InlineStatus({ label, state, onSave, hint, className, states = STATES, compact = false }: {
+export function InlineStatus({ label, state, onSave, hint, className, states = STATES, compact = false, plain = false }: {
   label: string
   hint?: string
   state: string
@@ -18,6 +18,7 @@ export function InlineStatus({ label, state, onSave, hint, className, states = S
   className?: string
   states?: readonly { id: string, label: string }[]
   compact?: boolean
+  plain?: boolean
 }) {
   const errorId = useId()
   const { busy, error, pending, run } = useAsyncAction()
@@ -29,11 +30,11 @@ export function InlineStatus({ label, state, onSave, hint, className, states = S
   }
 
   return (
-    <div className="min-w-0">
+    <div className="inline-flex min-w-0 flex-col items-start">
       <Dropdown isOpen={open} onOpenChange={value => { if (!value || !pending.current) setOpen(value) }}>
-        <Button type="button" variant="ghost" size={compact ? 'icon-sm' : undefined} aria-label={label} title={hint} disabled={busy}
+        <Button type="button" variant="ghost" size={compact ? 'icon-sm' : plain ? 'xs' : undefined} aria-label={label} title={hint} disabled={busy}
           aria-describedby={error ? errorId : undefined} className={className}>
-          {busy ? (compact ? <Spinner /> : <><Spinner />{t('保存中')}</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} />)}
+          {busy ? (compact ? <Spinner /> : <><Spinner />{t('保存中')}</>) : (compact ? <StateGlyph state={state} /> : <StateLabel state={state} plain={plain} />)}
         </Button>
         <Dropdown.Popover>
           <Dropdown.Menu render={renderScrollViewport} aria-label={label} selectionMode="single" selectedKeys={[state]}
@@ -49,14 +50,15 @@ export function InlineStatus({ label, state, onSave, hint, className, states = S
   )
 }
 
-export function RequirementStatusPicker({ requirement, className, compact = false }: {
+export function RequirementStatusPicker({ requirement, className, compact = false, plain = false }: {
   requirement: Requirement
   className?: string
   compact?: boolean
+  plain?: boolean
 }) {
   const update = useWorkspace(state => state.updateRequirementState)
   return <InlineStatus label={t('修改「{0}」的需求状态', requirement.title)} state={requirement.state}
-    states={REQUIREMENT_STATES} compact={compact}
+    states={REQUIREMENT_STATES} compact={compact} plain={plain}
     hint={t('需求状态单独维护，不会同时修改各项目的交付状态。')}
     className={className} onSave={state => update(requirement.id, state, requirement.revision)} />
 }

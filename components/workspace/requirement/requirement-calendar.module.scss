@@ -90,17 +90,9 @@
 .weekTopBar { display: flex; justify-content: flex-end; width: 100%; min-height: 14px; }
 
 .weekHeaderBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--muted);
-  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 9999px;
+  font-size: 11.5px; font-weight: 500; color: var(--muted); cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-
   &:hover { background: var(--surface-row-hover); color: var(--foreground); }
   &[data-selected='true']:not([data-today='true']) { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent-soft-foreground); font-weight: 600; }
   &[data-today='true'] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
@@ -109,18 +101,10 @@
 }
 
 .dayNumBtn, .edgeDayNum, .todayNum {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding-inline: 5px;
-  border-radius: 9999px;
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding-inline: 5px; border-radius: 9999px;
+  font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-
   &:hover { background: var(--surface-row-hover); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
@@ -129,13 +113,8 @@
 .todayNum { font-weight: 600; background: var(--accent); color: var(--accent-foreground); &:hover { background: var(--accent); } }
 
 .dayAddHint {
-  width: 0.8rem;
-  height: 0.8rem;
-  opacity: 0;
-  color: var(--muted);
-  cursor: pointer;
+  width: 0.8rem; height: 0.8rem; opacity: 0; color: var(--muted); cursor: pointer;
   transition: opacity var(--dur-micro) var(--ease-workspace);
-
   @media (hover: none) { opacity: 0.55; }
 }
 
@@ -172,72 +151,36 @@
   }
 }
 
-.pillTime {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  color: var(--muted);
-  flex-shrink: 0;
-}
+.pillTime { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); flex-shrink: 0; }
 
 .pillSlotBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 18px;
-  padding-inline: 6px;
-  border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--surface-lane);
-  color: var(--muted);
-  font-size: 10px;
-  opacity: 0;
-  flex-shrink: 0;
-  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 3px; height: 18px; padding-inline: 6px;
+  border-radius: 9999px; border: 1px solid var(--border); background: var(--surface-lane);
+  color: var(--muted); font-size: 10px; opacity: 0; flex-shrink: 0; cursor: pointer;
   transition: opacity var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-
   .eventPill:hover &, &:focus-visible { opacity: 1; }
   &:hover { color: var(--foreground); border-color: var(--accent); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 
 .timeBlock {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  height: 100%;
-  padding: 6px 9px;
-  border-radius: var(--rm-radius-md);
+  container-type: inline-size; display: flex; flex-direction: column; gap: 3px;
+  height: 100%; padding: 6px 9px; border-radius: var(--rm-radius-md);
   border: 1px solid color-mix(in oklab, var(--accent) 36%, var(--border));
   border-inline-start: 3.5px solid var(--accent);
   background: color-mix(in oklab, var(--accent) 11%, var(--surface));
-  color: var(--foreground);
-  overflow: hidden;
-  cursor: pointer;
+  color: var(--foreground); overflow: hidden; cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
-
   &:hover { background: color-mix(in oklab, var(--accent) 16%, var(--surface)); }
-  &[data-state='testing'] {
-    border-color: color-mix(in oklab, var(--warning) 40%, var(--border));
-    border-inline-start-color: var(--warning);
-    background: color-mix(in oklab, var(--warning) 11%, var(--surface));
-  }
-  &[data-state='done'] {
-    border-color: color-mix(in oklab, var(--success) 38%, var(--border));
-    border-inline-start-color: var(--success);
-    background: color-mix(in oklab, var(--success) 10%, var(--surface));
-  }
-  &[data-state='todo'], &[data-state='backlog'] {
-    border-color: var(--border);
-    border-inline-start-color: var(--muted);
-    background: var(--surface-lane);
-  }
+  &[data-state='testing'] { border-color: color-mix(in oklab, var(--warning) 40%, var(--border)); border-inline-start-color: var(--warning); background: color-mix(in oklab, var(--warning) 11%, var(--surface)); }
+  &[data-state='done'] { border-color: color-mix(in oklab, var(--success) 38%, var(--border)); border-inline-start-color: var(--success); background: color-mix(in oklab, var(--success) 10%, var(--surface)); }
+  &[data-state='todo'], &[data-state='backlog'] { border-color: var(--border); border-inline-start-color: var(--muted); background: var(--surface-lane); }
   &[data-compact='true'] { padding: 4px 6px; gap: 2px; }
 }
 
 .blockTop { display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.2; min-width: 0; }
-
 .blockTime {
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-weight: 600;
   color: var(--accent-soft-foreground);
@@ -252,11 +195,12 @@
   .blockEndTime, .blockHours { display: none; }
 }
 
-.blockKey { font-family: var(--font-mono); color: var(--muted); }
-.urgentTag { padding: 0 5px; border-radius: 9999px; font-size: 9.5px; font-weight: 600; color: var(--danger); background: color-mix(in oklab, var(--danger) 16%, transparent); }
-.blockAssignee { margin-inline-start: auto; color: var(--muted); white-space: nowrap; }
+.blockKey { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); color: var(--muted); }
+.urgentTag { flex-shrink: 0; padding: 0 5px; border-radius: 9999px; font-size: 9.5px; font-weight: 600; color: var(--danger); background: color-mix(in oklab, var(--danger) 16%, transparent); }
+.blockAssignee { min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 
 .slotQuickBtn {
+  flex-shrink: 0;
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -287,9 +231,33 @@
   .timeBlock[data-compact='true'] & { font-size: 11px; line-height: 1.28; }
 }
 
-.blockFoot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--muted); }
-.issueDot { color: var(--danger); font-weight: 500; white-space: nowrap; }
+.blockFoot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 10.5px; color: var(--muted); }
+.issueDot { flex-shrink: 0; color: var(--danger); font-weight: 500; white-space: nowrap; }
+
+.tooltipFocusable:focus-visible {
+  @include tokens.focus-ring(true);
+  border-radius: var(--rm-radius-sm);
+}
+
+.calendarTooltip {
+  max-width: min(19.5rem, calc(100vw - 24px));
+  padding: 7px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--rm-radius-lg);
+  color: var(--foreground);
+  pointer-events: none;
+}
+
+.calendarTooltipCompact { padding: 5px 8.5px; font-size: 11.5px; line-height: 1.3; }
+.tipBody { display: flex; flex-direction: column; gap: 3px; text-align: start; }
+.tipEyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; line-height: 1.25; color: var(--muted); }
+.tipMono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tipBadge { font-weight: 600; &[data-tone='danger'] { color: var(--danger); } &[data-tone='warning'] { color: var(--warning); } }
+.tipTitle { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--foreground); overflow-wrap: anywhere; }
+.tipMeta { font-size: 11px; line-height: 1.32; color: var(--muted); overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: reduce) {
   .weekHeaderBtn, .dayNumBtn, .edgeDayNum, .todayNum, .dayAddHint, .eventPill, .pillSlotBtn, .timeBlock, .slotQuickBtn { transition: none; }
+  .calendarTooltip[data-entering='true'], .calendarTooltip[data-placement][data-entering='true'] { animation: heroui-overlay-fade-in var(--dur-reduced) ease-out; transform: none; }
+  .calendarTooltip[data-exiting='true'], .calendarTooltip[data-placement][data-exiting='true'] { animation: heroui-overlay-fade-out var(--dur-reduced) ease-in; transform: none; }
 }

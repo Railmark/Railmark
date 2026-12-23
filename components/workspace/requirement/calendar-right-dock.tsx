@@ -11,6 +11,7 @@ import type { Requirement } from '@/lib/mygo'
 import { MiniCalendar, type MiniCalendarDotTone } from '@/components/ui/mini-calendar'
 import { ScrollViewport } from '@/components/ui/scroll-area'
 import { computeRangeStats } from './calendar-events'
+import { CalendarOverflowTooltip, CalendarTipCard } from './calendar-tooltip'
 import styles from './calendar-right-dock.module.scss'
 
 interface CalendarRightDockProps {
@@ -111,30 +112,45 @@ export function CalendarRightDock({
               <p className={styles.emptyQueue}>{t('全部需求均已排期')}</p>
             ) : (
               unscheduled.map(req => {
+                const keyLabel = req.key || `#${req.id}`
                 const direction = normalizeDirectionName(req.direction)
                 const priorityText = req.priority && req.priority !== 'none' ? priorityLabel(req.priority) : ''
+                const metaText = [direction, requirementStateLabel(req.state)].filter(Boolean).join(' · ')
+                const priorityTone = req.priority === 'urgent' ? 'danger' : req.priority === 'high' ? 'warning' : undefined
                 return (
-                  <button
+                  <CalendarOverflowTooltip
                     key={req.id}
-                    type="button"
-                    data-cal-drag-id={req.id}
-                    data-cal-title={req.title}
-                    className={styles.queueCard}
-                    onClick={() => onOpen(req)}
+                    placement="left"
+                    watchKey={`${keyLabel}|${req.title}|${metaText}`}
+                    content={
+                      <CalendarTipCard
+                        eyebrow={keyLabel}
+                        badge={priorityText}
+                        badgeTone={priorityTone}
+                        title={req.title}
+                        meta={metaText}
+                      />
+                    }
                   >
-                    <div className={styles.cardTop}>
-                      <span className={styles.cardKey}>{req.key || `#${req.id}`}</span>
-                      {priorityText && (
-                        <span className={styles.cardPriority} data-priority={req.priority}>
-                          {priorityText}
-                        </span>
-                      )}
-                    </div>
-                    <p className={styles.cardTitle}>{req.title}</p>
-                    <p className={styles.cardMeta}>
-                      {[direction, requirementStateLabel(req.state)].filter(Boolean).join(' · ')}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      data-cal-drag-id={req.id}
+                      data-cal-title={req.title}
+                      className={styles.queueCard}
+                      onClick={() => onOpen(req)}
+                    >
+                      <div className={styles.cardTop}>
+                        <span data-ellipsis className={styles.cardKey}>{keyLabel}</span>
+                        {priorityText && (
+                          <span className={styles.cardPriority} data-priority={req.priority}>
+                            {priorityText}
+                          </span>
+                        )}
+                      </div>
+                      <p data-ellipsis className={styles.cardTitle}>{req.title}</p>
+                      <p data-ellipsis className={styles.cardMeta}>{metaText}</p>
+                    </button>
+                  </CalendarOverflowTooltip>
                 )
               })
             )}
@@ -142,9 +158,9 @@ export function CalendarRightDock({
         </ScrollViewport>
       </div>
 
-      <div className={styles.statsBar}>
-        <span>{statsText}</span>
-      </div>
+      <CalendarOverflowTooltip placement="top" compact watchKey={statsText} content={statsText}>
+        <div data-ellipsis className={styles.statsBar}>{statsText}</div>
+      </CalendarOverflowTooltip>
     </aside>
   )
 }

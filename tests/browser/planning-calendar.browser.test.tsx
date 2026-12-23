@@ -88,3 +88,36 @@ test('拖动计划日写入失败时还原日历位置', async () => {
     useWorkspace.setState(previous)
   }
 })
+
+test('超长日程与排期栏卡片悬停显示 HeroUI Tooltip，短文本不弹浮层且无原生 title', async () => {
+  await page.viewport(1280, 800)
+  const onOpen = vi.fn()
+  const longScheduled = {
+    ...task, id: 3, key: 'RM-3', plannedDate: '2026-12-21',
+    title: '跨区域清结算网关超时重试与对账流水自动补偿幂等校验机制重构方案',
+  }
+  const longUnscheduled = {
+    ...task, id: 4, key: 'RM-4',
+    title: '多币种商户结算账单导出中心支持按业务线分片异步生成与对象存储签名下载通知',
+  }
+  const shortScheduled = { ...task, id: 2, key: 'RM-2', title: '查账', plannedDate: '2026-12-20' }
+  await render(<RequirementCalendar version={version} requirements={[shortScheduled, longScheduled, longUnscheduled]} checks={{}} onOpen={onOpen} />)
+
+  await expect.element(page.getByText('查账')).toBeVisible()
+  expect(document.querySelectorAll('[title]')).toHaveLength(0)
+
+  await page.getByText('查账').hover()
+  await new Promise(resolve => setTimeout(resolve, 300))
+  expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull()
+
+  const truncatedPill = page.getByText(longScheduled.title)
+  await truncatedPill.hover()
+  await expect.poll(() => document.querySelector('[data-slot="tooltip-content"]')?.textContent ?? '').toContain(longScheduled.title)
+
+  const truncatedDock = page.getByText(longUnscheduled.title)
+  await truncatedDock.hover()
+  await expect.poll(() => document.querySelector('[data-slot="tooltip-content"]')?.textContent ?? '').toContain(longUnscheduled.title)
+
+  await truncatedPill.click()
+  expect(onOpen).toHaveBeenCalledWith(longScheduled)
+})

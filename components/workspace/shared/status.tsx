@@ -26,9 +26,17 @@ export function StateGlyph({ state, className }: { state: string, className?: st
   return <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', iconClass, className)} />
 }
 
-export function StateLabel({ state }: { state: string }) {
+export function StateLabel({ state, plain = false }: { state: string, plain?: boolean }) {
   const { Icon, color } = treatments[state] ?? treatments.todo
   const label = requirementStateLabel(state)
+  if (plain) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs">
+        <StateGlyph state={state} />
+        <span>{label}</span>
+      </span>
+    )
+  }
   return <StatusChip icon={Icon} color={color} label={label} />
 }
 

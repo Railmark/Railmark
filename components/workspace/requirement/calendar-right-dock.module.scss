@@ -58,9 +58,10 @@
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 
-.cardTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.cardKey { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.cardTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.cardKey { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
 .cardPriority {
+  flex-shrink: 0;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--muted);

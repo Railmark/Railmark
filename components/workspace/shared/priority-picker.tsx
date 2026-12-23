@@ -52,7 +52,7 @@ export function PriorityPicker({ requirement, compact = false, pill = false, cla
   }
 
   return (
-    <div className="min-w-0">
+    <div className="inline-flex min-w-0 flex-col items-start">
       <Dropdown>
         <Button
           type="button"

@@ -1,9 +1,10 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronUp, Copy, Package } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronUp, Copy, Package } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { requirementCategoryLabel } from '@/lib/constants'
 import { Desk, type Requirement, type Workspace } from '@/lib/mygo'
+import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { directionOf } from '../dashboard/dashboard-data'
@@ -12,6 +13,7 @@ import { DeliveryGroups } from '../delivery/delivery-groups'
 import { RequirementListDate } from '../requirement/requirement-list-date'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityLabel, PriorityPicker } from '../shared/priority-picker'
+import { StateLabel } from '../shared/status'
 import type { Result } from './pool-result'
 import { PoolPlanner } from './pool-planner'
 import { views, type View } from './pool-toolbar'
@@ -59,29 +61,37 @@ export function PoolReader({ data, rows, item, childrenItems, source, paneToggle
   const body = <>
     <h2 className={styles.title}>{item.title}</h2>
     <div className={styles.propsBar}>
-      <span className={readOnly ? styles.propChip : styles.propChipInteractive}>
-        {readOnly ? <IssueState item={item} /> : <RequirementStatusPicker requirement={item} className={styles.propBtn} />}
-      </span>
-      <span className={styles.propChip}>
+      {readOnly ? <span className={styles.propChip}><StateLabel state={item.state} plain /></span>
+        : <RequirementStatusPicker requirement={item} plain className={styles.propAction} />}
+      <span className={cn(styles.propChip, styles.propPerson)}>
         <Person name={item.assignee} />
       </span>
-      <span className={readOnly ? styles.propChip : styles.propChipInteractive}>
-        {readOnly ? <PriorityLabel priority={item.priority} /> : <PriorityPicker requirement={item} className={styles.propBtn} />}
-      </span>
-      <span className={styles.propChip}>
-        <span className={styles.propLabel}>{t('计划日')}</span>
-        {readOnly ? <span>{item.plannedDate || t('未定日期')}</span> : <RequirementListDate item={item} />}
-      </span>
-      <span className={version ? styles.propChipInteractive : styles.propChip} data-accent={!version || undefined}>
-        {version ? (
-          <button type="button" title={version.name} onClick={() => store.openVersion(version.id)} className={styles.verBtn}>
-            <span className={styles.propLabel}>{t('所属版本')}</span>
-            <Package size={12} aria-hidden /><span className="truncate">{version.name}</span>
-          </button>
-        ) : <><span className={styles.propLabel}>{t('所属版本')}</span><span>{t('待排期')}</span></>}
-      </span>
+      {readOnly ? <span className={styles.propChip}><PriorityLabel priority={item.priority} /></span>
+        : <PriorityPicker requirement={item} className={styles.propAction} />}
+      {readOnly ? (
+        <span className={styles.propChip}>
+          <span className={styles.propLabel}>{t('计划日')}</span>
+          <CalendarDays aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className={item.plannedDate ? 'tabular-nums' : 'text-muted'}>{item.plannedDate || t('未定日期')}</span>
+        </span>
+      ) : (
+        <RequirementListDate item={item} prefix={<span className={styles.propLabel}>{t('计划日')}</span>} className={styles.propAction} />
+      )}
+      {version ? (
+        <Button type="button" variant="ghost" size="xs" aria-label={`${t('所属版本')} ${version.name}`} tooltip={version.name}
+          onClick={() => store.openVersion(version.id)} className={cn(styles.propAction, styles.verBtn)}>
+          <span className={styles.propLabel}>{t('所属版本')}</span>
+          <Package aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className={cn('truncate', styles.verValue)}>{version.name}</span>
+        </Button>
+      ) : (
+        <span className={styles.propChip} data-accent="true">
+          <span className={styles.propLabel}>{t('所属版本')}</span>
+          <span>{t('待排期')}</span>
+        </span>
+      )}
       <span className={styles.propMeta}>
-        <button type="button" onClick={() => store.openDirection(directionOf(item))}><Direction name={directionOf(item)} /></button>
+        <button type="button" className={styles.metaLink} onClick={() => store.openDirection(directionOf(item))}><Direction name={directionOf(item)} /></button>
         <span className={styles.metaDot} aria-hidden="true">·</span>
         <span>{requirementCategoryLabel(item.category)}</span>
         {item.labels.map(label => <span key={label} className={styles.metaTag}>#{label}</span>)}
@@ -110,7 +120,9 @@ export function PoolReader({ data, rows, item, childrenItems, source, paneToggle
     </details>}
   </>
   if (readOnly) return <section className={styles.panel} aria-label={t('需求审阅')}>{header}
-    <ScrollViewport className={styles.body}>{body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p></ScrollViewport>
+    <ScrollArea className={styles.plannerBody} viewportProps={{ size: 4, className: `${styles.body} ${styles.plannerViewport}` }}>
+      {body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p>
+    </ScrollArea>
   </section>
   return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header}
     onCancel={() => { if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId} onSaved={onSaved}>{body}</PoolPlanner>
