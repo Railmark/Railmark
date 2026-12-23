@@ -1,7 +1,7 @@
 'use client'
 
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { GroupImperativeHandle } from 'react-resizable-panels'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -96,15 +96,17 @@ export function ListPaneToggle({ pane, className }: { pane: ListPane, className?
   </Button>
 }
 
-export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail, flush, className }: {
-  pane: ListPane, list: ReactNode, listHeader?: ReactNode, children: ReactNode, mobileDetail: boolean, flush?: boolean, className?: string
+export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail, flush, seamless, className }: {
+  pane: ListPane, list: ReactNode, listHeader?: ReactNode, children: ReactNode, mobileDetail: boolean, flush?: boolean, seamless?: boolean, className?: string
 }) {
   const { id, spec, desktop, collapsed, width, savedWidth } = pane
   const group = useRef<GroupImperativeHandle>(null)
   const prevCollapsed = useRef<boolean | null>(null)
   const [anim, setAnim] = useState<'collapsing-start' | 'collapsing-run' | 'expanding-start' | 'expanding-run'>()
+  const [draggingEdge, setDraggingEdge] = useState(false)
+  const suppressClickRef = useRef(false)
   const detailId = `${id}-detail`
-  const available = width - (flush ? 1 : 16)
+  const available = width - (seamless ? 10 : flush ? 1 : 16)
   const defaultWidth = Math.max(spec.min, Math.min(spec.defaultMax, Math.round(available * spec.ratio)))
   const listWidth = Math.max(spec.min, Math.min(savedWidth ?? defaultWidth, spec.max, available - spec.detailMin))
 
@@ -143,7 +145,7 @@ export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail
   const showList = desktop ? (!collapsed || Boolean(collapsing)) : !mobileDetail
   const showDetail = desktop || mobileDetail
   const resizable = desktop && !collapsed && !animating
-  const listMode = animating ? 'animating' : showList ? 'open' : collapsed && listHeader ? 'rail' : 'hidden'
+  const listMode = animating ? 'animating' : showList ? 'open' : collapsed && listHeader && !seamless ? 'rail' : 'hidden'
 
   useLayoutEffect(() => {
     if (!resizable || available <= 0) return
@@ -153,10 +155,41 @@ export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail
     return () => cancelAnimationFrame(frame)
   }, [available, resizable, listWidth, id, detailId])
 
+  function onEdgePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (collapsed || !resizable || event.button !== 0 || event.pointerType === 'touch') return
+    const startX = event.clientX
+    const startW = listWidth
+    let moved = false
+    let latestW = startW
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX
+      if (!moved && Math.abs(dx) < 3) return
+      if (!moved) { moved = true; setDraggingEdge(true) }
+      latestW = Math.max(spec.min, Math.min(spec.max, available - spec.detailMin, Math.round(startW + dx)))
+      const pct = available > 0 ? 100 * latestW / available : 25
+      group.current?.setLayout({ [id]: pct, [detailId]: 100 - pct })
+    }
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      if (moved) {
+        suppressClickRef.current = true
+        window.setTimeout(() => { suppressClickRef.current = false }, 0)
+        setDraggingEdge(false)
+        pane.storeWidth(latestW)
+      }
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
   return <ResizablePanelGroup orientation="horizontal" groupRef={group} elementRef={pane.setElement}
     className={cn(styles.split, className)} data-narrow={!desktop || undefined} data-list-mode={listMode}
-    data-anim={anim} data-has-rail={listHeader ? 'true' : undefined}
-    data-detail-visible={showDetail} data-flush={flush || undefined}
+    data-anim={anim} data-has-rail={listHeader && !seamless ? 'true' : undefined}
+    data-detail-visible={showDetail} data-flush={flush || undefined} data-seamless={seamless || undefined}
+    data-dragging={draggingEdge || undefined}
     style={{ overflow: 'visible', '--pane-w': `${Math.max(listWidth, spec.min)}px` } as CSSProperties}
     onLayoutChanged={(layout, meta) => {
       if (meta.isUserInteraction && resizable && layout[id] > 0) pane.storeWidth(Math.round(available * layout[id] / 100))
@@ -164,8 +197,8 @@ export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail
     <ResizablePanel id={id} minSize={resizable ? spec.min : 0}
       maxSize={resizable ? spec.max : '100%'} defaultSize={`${spec.ratio * 100}%`}
       data-list-pane="" style={{ overflow: animating ? 'hidden' : 'visible' }}>
-      {listHeader && (showList || collapsed) && <div className={styles.listBar} data-collapsed={collapsed || undefined}>
-        <ListPaneToggle pane={pane} />
+      {listHeader && (seamless ? showList : (showList || collapsed)) && <div className={styles.listBar} data-collapsed={collapsed || undefined}>
+        {!seamless && <ListPaneToggle pane={pane} />}
         {!collapsed && listHeader}
       </div>}
       <div id={`${id}-list`} hidden={!showList} className={cn(listHeader ? undefined : styles.pane, styles.listInner)}>{list}</div>
@@ -174,6 +207,27 @@ export function ListDetailSplit({ pane, list, listHeader, children, mobileDetail
       disableDoubleClick onDoubleClick={() => pane.storeWidth()} />}
     <ResizablePanel id={detailId} data-detail-pane="" minSize={resizable ? spec.detailMin : 0}
       style={{ overflow: 'visible' }}>
+      {seamless && desktop && (
+        <div className={styles.edgeZone} data-collapsed={collapsed || undefined}>
+          <button
+            type="button"
+            className={styles.edgeToggle}
+            data-collapsed={collapsed || undefined}
+            title={collapsed ? t('展开左侧列表') : t('收起左侧列表')}
+            aria-label={collapsed ? t('展开左侧列表') : t('收起左侧列表')}
+            aria-expanded={!collapsed}
+            aria-controls={`${id}-list`}
+            onPointerDown={onEdgePointerDown}
+            onClick={() => {
+              if (suppressClickRef.current) { suppressClickRef.current = false; return }
+              pane.toggle()
+            }}
+          >
+            <span className={styles.chevronBarTop} aria-hidden />
+            <span className={styles.chevronBarBot} aria-hidden />
+          </button>
+        </div>
+      )}
       <div hidden={!showDetail} className={styles.pane}>{children}</div>
     </ResizablePanel>
   </ResizablePanelGroup>

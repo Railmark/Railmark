@@ -24,7 +24,9 @@ export function MemberDirectoryRow({
   id,
   member,
   index,
+  selected = false,
   animate = true,
+  loadPercent = 0,
   squads,
   isAdmin,
   isSelf,
@@ -41,7 +43,9 @@ export function MemberDirectoryRow({
   id: string
   member: TeamActor
   index: number
+  selected?: boolean
   animate?: boolean
+  loadPercent?: number
   squads: TeamSquad[]
   isAdmin: boolean
   isSelf: boolean
@@ -58,11 +62,13 @@ export function MemberDirectoryRow({
   return (
     <div
       role="listitem"
+      data-selected={selected ? 'true' : undefined}
       data-animate={animate ? undefined : 'false'}
       style={{ '--rm-stagger': `${Math.min(index * 35, 160)}ms` } as CSSProperties}
       className={styles.memberRow}
     >
       <Button id={id} type="button" variant="ghost" size="xs" className={styles.memberLink}
+        aria-current={selected ? 'true' : undefined}
         aria-label={t('查看 {0} 的工作', memberLabel(member))} onClick={event => onOpen(event.currentTarget)}>
         <Avatar size="sm" variant="soft" color={member.userId ? 'accent' : 'default'} className="size-7 shrink-0">
           <Avatar.Fallback>{actorInitials(member.displayName)}</Avatar.Fallback>
@@ -70,8 +76,8 @@ export function MemberDirectoryRow({
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-baseline gap-1.5">
             <span className="truncate text-[13px] font-medium text-foreground">{member.displayName}</span>
-            <span className="shrink-0 font-mono text-[11px] text-muted">#{member.id}</span>
-            {isSelf && <span className="shrink-0 text-[11px] text-accent-soft-foreground">{t('我')}</span>}
+            <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-muted">#{member.id}</span>
+            {isSelf && <span className="shrink-0 whitespace-nowrap text-[11px] text-accent-soft-foreground">{t('我')}</span>}
           </span>
           {(member.email || member.jobs?.length) && (
             <span className="block truncate text-[11px] text-muted">{[member.email, ...(member.jobs ?? [])].filter(Boolean).join(' · ')}</span>
@@ -81,8 +87,8 @@ export function MemberDirectoryRow({
 
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {squads.map(sq => (
-          <Chip key={sq.id} size="sm" variant="secondary" className={styles.squadChip}>
-            <Chip.Label className="inline-flex items-center gap-1">
+          <Chip key={sq.id} size="sm" variant="secondary" className={cn(styles.squadChip, 'shrink-0 rounded-full')}>
+            <Chip.Label className="inline-flex items-center gap-1 whitespace-nowrap">
               <span className="font-mono text-[11px] text-muted">{sq.issuePrefix}</span>
               <span>{sq.name}</span>
             </Chip.Label>
@@ -91,31 +97,41 @@ export function MemberDirectoryRow({
         {isAdmin ? (
           <MemberSquadsPopover member={member} hasSquads={squads.length > 0} />
         ) : !squads.length ? (
-          <span className="text-xs text-muted">{t('未编入')}</span>
+          <span className="whitespace-nowrap text-xs text-muted">{t('未编入')}</span>
         ) : null}
       </div>
 
+      <div className={styles.loadCell} aria-label={t('当前总负荷 {0}%', loadPercent)}>
+        <span className={styles.loadTrack} aria-hidden="true">
+          <span className={styles.loadFill} data-over={loadPercent > 100 || undefined}
+            style={{ width: `${Math.min(100, loadPercent)}%` }} />
+        </span>
+        <span className={styles.loadText} data-over={loadPercent > 100 || undefined} data-zero={loadPercent === 0 || undefined}>
+          {loadPercent}%
+        </span>
+      </div>
+
       <div className={styles.memberMetaMobile}>
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted">
+        <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted">
           <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', member.userId ? 'bg-success' : cloud ? 'bg-warning' : 'bg-muted/50')} />
           {member.userId ? t('已绑定') : cloud ? t('占位待认领') : t('本地占位')}
         </span>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="shrink-0">
             {member.role === 'owner' ? (
-              <span className="text-xs font-medium text-accent-soft-foreground">{ROLE_LABELS.owner}</span>
+              <span className="whitespace-nowrap text-xs font-medium text-accent-soft-foreground">{ROLE_LABELS.owner}</span>
             ) : isAdmin && member.userId ? (
               <OptionSelect
                 aria-label={t('调整 {0} 权限', member.displayName)}
-                className="w-24"
+                className={styles.roleSelect}
                 disabled={updatingRole || removing}
                 value={member.role ?? 'member'}
                 options={memberRoleOptions}
                 onChange={v => onRoleChange(member.id, v as 'admin' | 'member')}
               />
             ) : (
-              <span className="text-xs text-muted">{ROLE_LABELS[member.role ?? 'member']}</span>
+              <span className="whitespace-nowrap text-xs text-muted">{ROLE_LABELS[member.role ?? 'member']}</span>
             )}
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1">
@@ -125,7 +141,7 @@ export function MemberDirectoryRow({
                 size="xs"
                 variant="outline"
                 disabled={busy}
-                className="min-w-22"
+                className="min-w-22 shrink-0 whitespace-nowrap rounded-full"
                 onClick={() => onExclusiveInvite(member.id)}
               >
                 {copied
@@ -142,7 +158,7 @@ export function MemberDirectoryRow({
                 disabled={removing}
                 data-busy={removing ? 'true' : undefined}
                 aria-label={t('移除 {0}', member.displayName)}
-                className={cn(styles.rowDangerAction, 'text-muted hover:text-danger')}
+                className={cn(styles.rowDangerAction, 'shrink-0 rounded-full text-muted hover:text-danger')}
                 onClick={event => onRemove(event.currentTarget, member)}
               >
                 <Trash2 aria-hidden="true" />

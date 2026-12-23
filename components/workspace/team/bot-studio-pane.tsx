@@ -10,7 +10,7 @@ import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { ScrollViewport } from '@/components/ui/scroll-area'
-import { ListPaneToggle, type ListPane } from '../shared/list-detail-split'
+import type { ListPane } from '../shared/list-detail-split'
 import { BotAvatarPopover } from './bot-avatar-popover'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotContextRail } from './bot-context-rail'
@@ -91,17 +91,16 @@ export function BotStudioPane({
   }
 
   return (
-    <div className={styles.detailPane} data-overlay-open={avatarOpen || engineCfgOpen || squadsOpen || undefined}>
+    <div className={styles.detailPane} data-pane-collapsed={pane.collapsed ? 'true' : undefined} data-overlay-open={avatarOpen || engineCfgOpen || squadsOpen || undefined}>
       <div className={styles.paneHead}>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {!pane.desktop ? (
             <button type="button" className={styles.mobileBackBtn} onClick={onMobileBack}>← {t('目录')}</button>
           ) : null}
-          {pane.collapsed ? <ListPaneToggle pane={pane} /> : null}
           <button ref={avatarAnchor} type="button" disabled={!isAdmin} className={styles.avatarTrigger} aria-label={t('定制 Bot 3D 形象')} title={t('定制 Bot 3D 形象')}
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}>
-            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={33} disabled={!bot.enabled} />
+            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={30} disabled={!bot.enabled} />
           </button>
           <BotIdentity
             key={bot.id}
@@ -176,8 +175,8 @@ export function BotStudioPane({
           </section>
         ) : null}
 
-        <ScrollViewport className={styles.studioGrid}>
-          <ScrollViewport className={styles.promptCol}>
+        <ScrollViewport size={0} className={styles.studioGrid}>
+          <ScrollViewport size={0} className={styles.promptCol}>
             <BotEditorWell
               mode="studio"
               isAdmin={isAdmin}

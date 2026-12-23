@@ -192,4 +192,39 @@ describe('TeamSquadsPage (browser)', () => {
     await expect.element(search).toHaveFocus()
     expect(localStorage.getItem('railmark.squad-layout.v1')).toBe('groups')
   })
+
+  it('renders dual-mode workflow stage & side spine with 48px Bot cards and bidirectional highlight', async () => {
+    window.localStorage.removeItem('railmark.squad-stage-mode.v1')
+    await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} />)
+
+    const stage = page.getByRole('complementary')
+    await expect.element(stage).toBeVisible()
+    await expect.element(stage.getByText('编排画布')).toBeVisible()
+    await expect.element(page.getByText(/节点 Bot 已就绪|缺 \d+ 台节点 Bot/)).toBeVisible()
+
+    // Exact 48px Bot card height ruler
+    const botBtn = page.getByRole('region', { name: 'Bot 机器' }).getByRole('button', { name: /需求分析 Bot/ })
+    await expect.element(botBtn).toBeVisible()
+    expect(Math.round(botBtn.element().getBoundingClientRect().height)).toBe(48)
+
+    // Bidirectional highlight: clicking Bot card highlights bound workflow node(s)
+    await botBtn.click()
+    await expect.element(botBtn).toHaveAttribute('data-highlighted', 'true')
+
+    // Switch between 顶置舞台 and 侧边联动
+    const modeGroup = page.getByRole('group', { name: '切换编排视图' })
+    const sideBtn = modeGroup.getByRole('button', { name: '侧边联动' })
+    const topBtn = modeGroup.getByRole('button', { name: '顶置舞台' })
+    await expect.element(topBtn).toHaveAttribute('aria-pressed', 'true')
+    await sideBtn.click()
+    await expect.element(sideBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect.element(page.getByRole('complementary').getByText('编排画布')).toBeVisible()
+    expect(Math.round(botBtn.element().getBoundingClientRect().height)).toBe(48)
+
+    const layoutBtn = page.getByRole('button', { name: /小团队布局/ }).element()
+    const val = layoutBtn.querySelector('.select__value')?.getBoundingClientRect()
+    const ind = layoutBtn.querySelector('.select__indicator')?.getBoundingClientRect()
+    expect(val && ind).toBeTruthy()
+    expect(val!.right).toBeLessThanOrEqual(ind!.left + 1)
+  })
 })

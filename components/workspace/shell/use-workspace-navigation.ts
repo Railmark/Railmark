@@ -15,7 +15,7 @@ type Location =
   | { view: 'direction', name: string }
   | { view: 'requirement', id: number }
   | { view: 'project', id: number }
-  | { view: 'dashboard' | 'projects' | TeamView }
+  | { view: 'dashboard' | 'my-work' | 'projects' | TeamView }
 
 interface ReturnEntry {
   location: Location
@@ -27,7 +27,7 @@ interface ReturnEntry {
 function locationKey(location: Location): string {
   if ('id' in location) return `${location.view}:${location.id}`
   if ('name' in location) return `${location.view}:${location.name}`
-  return location.view === 'team-members' ? 'team-squads' : location.view
+  return location.view === 'team-members' || location.view === 'team-staffing' ? 'team-squads' : location.view
 }
 
 function canReturn(location: Location, data: Workspace | null): boolean {
@@ -145,11 +145,12 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     }, 'version')
   }
 
-  function showRoot(view: 'dashboard' | 'projects' | TeamView): void {
+  function showRoot(view: 'dashboard' | 'my-work' | 'projects' | TeamView): void {
     navigate(() => {
       setRoute(undefined)
-      const { openDashboard, openProjects, openTeam } = useWorkspace.getState()
+      const { openDashboard, openMyWork, openProjects, openTeam } = useWorkspace.getState()
       if (view === 'dashboard') openDashboard()
+      else if (view === 'my-work') openMyWork()
       else if (view === 'projects') { enterProject(); openProjects() }
       else openTeam(view)
     }, view)
@@ -189,6 +190,9 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
         case 'dashboard':
           store.openDashboard()
           break
+        case 'my-work':
+          store.openMyWork()
+          break
         case 'direction':
           store.openDirection(target.name)
           break
@@ -197,6 +201,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
           break
         case 'team-squads':
         case 'team-members':
+        case 'team-staffing':
         case 'team-bots':
         case 'team-workflow':
           store.openTeam(target.view)
@@ -221,10 +226,12 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   const backLabel = target?.view === 'project' ? t('返回项目')
     : target?.view === 'requirement' ? view === 'requirement' ? t('返回原需求') : t('返回需求')
     : target?.view === 'dashboard' ? t('返回版本工作台')
+    : target?.view === 'my-work' ? t('返回我的工作')
     : target?.view === 'direction' ? t('返回 {0}', target.name === UNASSIGNED_DIRECTION ? t('未归属业务线') : target.name)
     : target?.view === 'projects' ? t('返回本地项目')
     : target?.view === 'team-squads' ? t('返回小团队')
     : target?.view === 'team-members' ? t('返回成员')
+    : target?.view === 'team-staffing' ? t('返回人员与版本')
     : target?.view === 'team-bots' ? t('返回 Bot 机器')
     : target?.view === 'team-workflow' ? t('返回编排流')
     : target?.view === 'version'
@@ -237,6 +244,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     viewport, detailNavigation, workflowNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
+    showMyWork: () => showRoot('my-work'),
     showTeam, showTeamDetail,
   }
 }

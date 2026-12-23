@@ -15,6 +15,7 @@ import { DirectionView } from '../direction/direction-view'
 import type { ProjectSession } from '../project/use-project-session'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
+import { MyWorkPage } from '../team/my-work-page'
 import { TeamBotsPage } from '../team/team-bots-panel'
 import { TeamOrganization } from '../team/team-organization'
 import { TeamWorkflowPage, type WorkflowNavigation } from '../team/team-workflow-canvas'
@@ -75,16 +76,16 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   } = props
 
   const projectsOpen = view === 'projects' || view === 'project'
-  const organizing = view === 'team-squads' || view === 'team-members'
+  const organizing = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
   const pool = view === 'version' && !props.versionId
-  const fullSplit = pool || view === 'team-bots'
+  const fullSplit = pool || view === 'team-bots' || organizing || view === 'my-work' || organizing
   useEffect(() => {
     if (view !== 'team-workflow') setWorkflowTarget(undefined)
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
   }, [view, squadTarget])
   return (
     <div className={fullSplit ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
-      : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen || organizing) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
+      : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && !data && <WorkspaceErrorState message={error} onReload={onReload} onSettings={onSettings} />}
       {error && data && (
         <div className={fullSplit ? 'px-4 pt-3' : 'mb-3'}>
@@ -183,6 +184,19 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                   <ProjectLibrary data={data} session={props.projects} onImport={onPickProject} importing={picking}
                     onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
                 </Activity>
+              )}
+              {view === 'my-work' && (
+                <ViewTransition transitionKey="route:my-work" className="h-full min-h-0">
+                  <MyWorkPage
+                    data={data}
+                    onOpenRequirement={onShowRequirement}
+                    onOpenSquad={id => {
+                      setSquadTarget(prev => ({ id, visit: (prev?.visit ?? 0) + 1 }))
+                      onTeamSection('team-squads', false)
+                    }}
+                    onOpenTeam={() => onTeamSection('team-members')}
+                  />
+                </ViewTransition>
               )}
               {(organizing || view === 'team-bots' || view === 'team-workflow') && (
                 <Activity mode={organizing ? 'visible' : 'hidden'}>

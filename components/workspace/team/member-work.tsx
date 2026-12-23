@@ -11,12 +11,14 @@ import { ReloadPlanning } from '../direction/reload-planning'
 import { Button } from '@/components/ui/button'
 import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { HandoffInbox } from '../requirement/handoff-inbox'
 import { memberLabel } from './staffing-data'
 import { StaffingPanel } from './staffing-panel'
 import { useStaffingWrite } from './use-staffing-write'
+import styles from './team-members.module.scss'
 
-function MemberProfile({ actor, onClose }: { actor: TeamActor, onClose: () => void }) {
+export function MemberProfile({ actor, onClose }: { actor: TeamActor, onClose: () => void }) {
   const revision = useWorkspace(s => s.data?.planning?.revision ?? 0)
   const { busy, save, error, changed, review } = useStaffingWrite(revision, onClose)
   const [name, setName] = useState(actor.displayName)
@@ -43,8 +45,8 @@ function MemberProfile({ actor, onClose }: { actor: TeamActor, onClose: () => vo
       <ErrorLine message={error} />
       {error && !changed && <ReloadPlanning />}
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!name.trim() || busy || changed} isPending={busy}>{t('保存资料')}</Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>{t('取消')}</Button>
+        <Button type="submit" size="sm" className="rounded-full" disabled={!name.trim() || busy || changed} isPending={busy}>{t('保存资料')}</Button>
+        <Button type="button" variant="outline" size="sm" className="rounded-full" disabled={busy} onClick={onClose}>{t('取消')}</Button>
       </div>
     </form>
   )
@@ -54,28 +56,40 @@ export function MemberWork({ actor, headingRef, onBack }: {
   actor?: TeamActor, headingRef: Ref<HTMLHeadingElement>, onBack: () => void
 }) {
   const { activeTeamId, teams, squads } = useTeamStore()
-  const isAdmin = isTeamAdminRole(teams.find(t => t.id === activeTeamId)?.role)
+  const isAdmin = isTeamAdminRole(teams.find(item => item.id === activeTeamId)?.role)
   const [editing, setEditing] = useState(false)
   const teamNames = actor && squads.filter(s => s.actorIds.includes(actor.id)).map(s => s.name)
 
   return (
-    <section className="rm-enter space-y-4">
-      <header className="flex flex-wrap items-center gap-2 border-b border-separator pb-2">
-        <Button type="button" size="xs" variant="ghost" onClick={onBack}><ArrowLeft />{t('成员目录')}</Button>
-        <h1 ref={headingRef} tabIndex={-1} className="text-[length:var(--text-heading-page)] font-semibold wrap-anywhere">
-          {actor ? memberLabel(actor) : t('人员与版本')}
-        </h1>
-        {actor && <p className="text-xs wrap-anywhere text-muted">{[...actor.jobs ?? [], ...teamNames ?? []].join(' · ')}</p>}
-        {actor && isAdmin && !editing && (
-          <Button type="button" size="xs" variant="outline" className="ms-auto" onClick={() => setEditing(true)}>
-            <Pencil />{t('编辑资料')}
-          </Button>
-        )}
-      </header>
-      {actor && isAdmin && editing && <MemberProfile actor={actor} onClose={() => setEditing(false)} />}
-      {actor && <HandoffInbox actorId={actor.id} />}
-      {actor && <h2 className="text-sm font-medium">{t('版本投入与待办')}</h2>}
-      <StaffingPanel actorId={actor?.id} />
+    <section className={styles.staffingShell}>
+      <div className={styles.ledgerWell}>
+        <header className={styles.wellTopBar}>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <Button type="button" size="xs" variant="ghost" className="shrink-0 whitespace-nowrap rounded-full" onClick={onBack}>
+              <ArrowLeft className="size-3.5" aria-hidden="true" />{t('成员目录')}
+            </Button>
+            <h1 ref={headingRef} tabIndex={-1} className="min-w-0 truncate text-[13.5px] font-semibold text-foreground outline-none">
+              {actor ? memberLabel(actor) : t('人员与版本')}
+            </h1>
+            {actor && (
+              <p className="min-w-0 truncate text-xs text-muted">{[...actor.jobs ?? [], ...teamNames ?? []].join(' · ')}</p>
+            )}
+          </div>
+          {actor && isAdmin && !editing && (
+            <Button type="button" size="xs" variant="outline" className="shrink-0 whitespace-nowrap rounded-full" onClick={() => setEditing(true)}>
+              <Pencil className="size-3" aria-hidden="true" />{t('编辑资料')}
+            </Button>
+          )}
+        </header>
+        <ScrollViewport className="min-h-0 flex-1 p-4">
+          <div className="space-y-4">
+            {actor && isAdmin && editing && <MemberProfile actor={actor} onClose={() => setEditing(false)} />}
+            {actor && <HandoffInbox actorId={actor.id} />}
+            {actor && <h2 className="text-sm font-medium">{t('版本投入与待办')}</h2>}
+            <StaffingPanel actorId={actor?.id} />
+          </div>
+        </ScrollViewport>
+      </div>
     </section>
   )
 }

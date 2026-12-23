@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
-import { BotEngineAvatar } from './bot-engine-avatar'
+import { BotCharacterAvatar } from './bot-character-avatar'
 import styles from './team-squads.module.scss'
 
 export function actorInitials(name: string): string {
@@ -69,7 +69,12 @@ export function renderSquadActorItem(actor: TeamActor, busyActorId?: number) {
         </>
       ) : (
         <>
-          <BotEngineAvatar engine={actor.botEngine} />
+          <BotCharacterAvatar
+            avatar={actor.botConfig?.avatar}
+            seed={{ id: actor.id, name: actor.displayName, role: actor.botRole, slotKey: actor.botConfig?.slotKey }}
+            size={22}
+            disabled={!actor.enabled}
+          />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className={cn('truncate text-xs font-medium', actor.enabled ? 'text-foreground' : 'text-muted')}>
               {actor.displayName}
