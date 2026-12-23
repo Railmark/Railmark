@@ -7,11 +7,12 @@ import (
 
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func UpdateState(ctx context.Context, db *sql.DB, id int64, state string, expectedRevision int64) (model.Workspace, error) {
 	if StateLabels[state] == "" {
-		return model.Workspace{}, errors.New("请选择有效的需求状态")
+		return model.Workspace{}, i18n.New("请选择有效的需求状态")
 	}
 
 	return applyEdit(ctx, db, id, expectedRevision, func(tx *sql.Tx, now string) (string, error) {
@@ -29,20 +30,20 @@ func UpdateState(ctx context.Context, db *sql.DB, id int64, state string, expect
 
 func UpdateDeliveryField(ctx context.Context, db *sql.DB, id, directoryID int64, group, field, value string, expectedRevision int64) (model.Workspace, error) {
 	if GroupLabels[group] == "" {
-		return model.Workspace{}, errors.New("请选择有效的项目分组")
+		return model.Workspace{}, i18n.New("请选择有效的项目分组")
 	}
 	var update string
 	switch field {
 	case "state":
 		if DeliveryStateLabels[value] == "" {
-			return model.Workspace{}, errors.New("请选择有效的交付状态")
+			return model.Workspace{}, i18n.New("请选择有效的交付状态")
 		}
 		update = "UPDATE deliveries SET state=?"
 	case "branch":
 		value = model.LocalBranchName(value)
 		update = "UPDATE deliveries SET branch=?"
 	default:
-		return model.Workspace{}, errors.New("该交付字段不可修改")
+		return model.Workspace{}, i18n.New("该交付字段不可修改")
 	}
 
 	return applyEdit(ctx, db, id, expectedRevision, func(tx *sql.Tx, now string) (string, error) {
@@ -83,21 +84,21 @@ func applyEdit(ctx context.Context, db *sql.DB, id, expectedRevision int64, edit
 	var locked bool
 	err = tx.QueryRowContext(ctx, "SELECT r.revision, EXISTS(SELECT 1 FROM versions v WHERE v.id=r.version_id AND v.state='released') FROM requirements r WHERE r.id=?", id).Scan(&rev, &locked)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Workspace{}, errors.New("需求或关联项目已不存在")
+		return model.Workspace{}, i18n.New("需求或关联项目已不存在")
 	}
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	if locked {
-		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+		return model.Workspace{}, i18n.New("已发布版本请先重新打开")
 	}
 	if expectedRevision <= 0 || rev != expectedRevision {
-		return model.Workspace{}, errors.New("需求修订冲突，请刷新后核对")
+		return model.Workspace{}, i18n.New("需求修订冲突，请刷新后核对")
 	}
 	now := model.Stamp()
 	message, err := edit(tx, now)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Workspace{}, errors.New("需求或关联项目已不存在")
+		return model.Workspace{}, i18n.New("需求或关联项目已不存在")
 	}
 	if err != nil {
 		return model.Workspace{}, err

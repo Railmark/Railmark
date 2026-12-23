@@ -9,6 +9,7 @@ import (
 	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func normalizeSettings(input *model.ProjectSettingsInput) error {
@@ -18,7 +19,7 @@ func normalizeSettings(input *model.ProjectSettingsInput) error {
 	input.BranchPrefix = strings.TrimSpace(input.BranchPrefix)
 	input.VerifyCommand = strings.TrimSpace(input.VerifyCommand)
 	if input.DefaultGroup != "" && input.DefaultGroup != "frontend" && input.DefaultGroup != "backend" {
-		return errors.New("无效的默认归属分组")
+		return i18n.New("无效的默认归属分组")
 	}
 	return nil
 }
@@ -28,7 +29,7 @@ func SaveSettings(ctx context.Context, db *sql.DB, id int64, input model.Project
 		return err
 	}
 	if input.Name == "" {
-		return errors.New("请填写项目名称")
+		return i18n.New("请填写项目名称")
 	}
 	result, err := db.ExecContext(ctx,
 		"UPDATE projects SET name=?, default_group=?, default_base_branch=?, branch_prefix=?, verify_command=? WHERE id=?",
@@ -37,7 +38,7 @@ func SaveSettings(ctx context.Context, db *sql.DB, id int64, input model.Project
 		return err
 	}
 	if count, err := result.RowsAffected(); err != nil || count == 0 {
-		return errors.New("项目已不存在")
+		return i18n.New("项目已不存在")
 	}
 	return nil
 }
@@ -107,7 +108,7 @@ func ImportWithSettings(ctx context.Context, db *sql.DB, input model.ImportProje
 
 func BatchImport(ctx context.Context, db *sql.DB, items []model.ImportProjectInput) ([]model.Directory, error) {
 	if len(items) == 0 {
-		return nil, errors.New("请至少选择一个仓库")
+		return nil, i18n.New("请至少选择一个仓库")
 	}
 	probes := make([]gitops.ScannedDirectory, len(items))
 	for i, item := range items {

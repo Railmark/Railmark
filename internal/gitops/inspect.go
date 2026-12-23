@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 func Inspect(ctx context.Context, d model.Directory, base string, details bool) model.GitSnapshot {
@@ -20,12 +21,12 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 		DirectoryID: d.ID, CheckedAt: model.Stamp(), Commits: []model.GitCommit{},
 		ReleaseCommits: []model.GitCommit{}, Branches: []model.GitBranch{},
 	}
-	if state.Issue = DirectoryIssue(ctx, d.Path); state.Issue != "" {
+	if state.Issue = i18n.ErrorText(directoryIssue(ctx, d.Path)); state.Issue != "" {
 		return state
 	}
 	state.InProgressOp = detectInProgressOp(ctx, d.Path)
 	if err := CheckFilters(ctx, d.Path); err != nil {
-		state.Issue = err.Error()
+		state.Issue = i18n.ErrorText(err)
 		// No status, worktree diff or clean/smudge invocation in this mode.
 		state.Branches, state.BranchesIssue = ListBranches(ctx, d.Path)
 		if name, e := Run(ctx, d.Path, "symbolic-ref", "--quiet", "HEAD"); e == nil {
@@ -35,14 +36,14 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 			state.Head = Line(oid)
 			state.Commits, state.MoreCommits, err = commits(ctx, d.Path, state.Head, HistoryLimit, 0)
 			if err != nil {
-				state.HistoryIssue = "无法读取提交历史"
+				state.HistoryIssue = i18n.Text("无法读取提交历史")
 			}
 		}
 		return state
 	}
 	status, err := Run(ctx, d.Path, "status", "--branch", "--porcelain=v2", "--no-renames", "--untracked-files=normal", "-z")
 	if err != nil {
-		state.Issue = "无法读取 Git 工作区状态"
+		state.Issue = i18n.Text("无法读取 Git 工作区状态")
 		return state
 	}
 
@@ -59,7 +60,7 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 
 	if state.InProgressOp != "" {
 		if err := checkAbortOperation(ctx, d.Path, state.InProgressOp); err != nil {
-			state.AbortIssue = err.Error()
+			state.AbortIssue = i18n.ErrorText(err)
 		} else {
 			state.AbortAllowed = true
 		}
@@ -70,7 +71,7 @@ func Inspect(ctx context.Context, d model.Directory, base string, details bool) 
 	if state.Head != "" {
 		state.Commits, state.MoreCommits, err = commits(ctx, d.Path, state.Head, HistoryLimit, 0)
 		if err != nil {
-			state.HistoryIssue = "无法读取当前分支的提交"
+			state.HistoryIssue = i18n.Text("无法读取当前分支的提交")
 		}
 	}
 	if base != "" {
@@ -115,24 +116,24 @@ func parseGitStatus(output string, state *model.GitSnapshot) {
 func compareGitHistory(ctx context.Context, path, head, base string) model.GitComparison {
 	result := model.GitComparison{Commits: []model.GitCommit{}}
 	if head == "" {
-		result.Issue = "当前分支还没有提交"
+		result.Issue = i18n.Text("当前分支还没有提交")
 		return result
 	}
 
 	label, ref := ResolveTargetBranch(ctx, path, base)
 	if ref == "" {
-		result.Issue = "本地和 origin 都找不到目标合入分支 " + base
+		result.Issue = i18n.Text("本地和 origin 都找不到目标合入分支 %s", base)
 		return result
 	}
 	output, err := Run(ctx, path, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
 	if err != nil {
-		result.Issue = "本地和 origin 都找不到目标合入分支 " + base
+		result.Issue = i18n.Text("本地和 origin 都找不到目标合入分支 %s", base)
 		return result
 	}
 	baseHash := Line(output)
 	items, more, err := commits(ctx, path, baseHash+".."+head, HistoryLimit, 0)
 	if err != nil {
-		result.Issue = "无法读取相对目标分支的提交"
+		result.Issue = i18n.Text("无法读取相对目标分支的提交")
 		return result
 	}
 	return model.GitComparison{Base: baseHash, BaseLabel: label, Commits: items, More: more}

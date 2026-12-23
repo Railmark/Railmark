@@ -12,6 +12,7 @@ import (
 
 	"railmark/internal/automation"
 	"railmark/internal/instance"
+	"railmark/lib/i18n"
 )
 
 func main() {
@@ -58,7 +59,7 @@ func main() {
 		initDesktopLanguage()
 		if windowsDesktop {
 			if lockErr != nil || lock == nil {
-				startupFailure(fmt.Sprintf(desktopText("无法独占本地资料，请检查目录权限或正在运行的实例。%v", "Cannot lock local data. Check folder permissions and running instances. %v"), lockErr))
+				startupFailure(fmt.Sprintf(desktopText("无法独占本地资料，请检查目录权限或正在运行的实例。%s", "Cannot lock local data. Check folder permissions and running instances. %s"), i18n.ErrorText(lockErr)))
 				return
 			}
 			if issue := webViewIssue("windows", mygo.WebViewAvailable()); issue != "" {
@@ -69,7 +70,7 @@ func main() {
 		if !windowsDesktop {
 			data, err := desktopData()
 			if err != nil {
-				startupFailure(fmt.Sprintf(desktopText("无法打开 Railmark 数据：%v。请保留原数据库，检查磁盘空间与目录权限。", "Cannot open Railmark data: %v. Keep the database and check disk space and folder permissions."), err))
+				startupFailure(fmt.Sprintf(desktopText("无法打开 Railmark 数据：%s。请保留原数据库，检查磁盘空间与目录权限。", "Cannot open Railmark data: %s. Keep the database and check disk space and folder permissions."), i18n.ErrorText(err)))
 				return
 			}
 			service.spaces.dir = data

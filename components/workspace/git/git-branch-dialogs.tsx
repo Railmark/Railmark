@@ -3,7 +3,7 @@ import { Checkbox } from '@heroui/react/checkbox'
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GitBranch } from '@/lib/mygo-git'
-import { applyGit } from '@/lib/git-operations'
+import { applyGit, needsForceBranchDeletion } from '@/lib/git-operations'
 import { useReview } from './review-context'
 import { readableError } from '@/lib/utils'
 import { localBranchName } from '@/lib/workspace-data'
@@ -121,7 +121,7 @@ export function DeleteBranchDialog({ directoryId, branch, onClose, onDeleted }: 
     } catch (problem) {
       const msg = readableError(problem)
       setError(msg)
-      if (!force && msg.includes('未合并')) setNeedsForce(true)
+      if (!force && needsForceBranchDeletion(problem)) setNeedsForce(true)
     } finally {
       setBusy(false)
     }

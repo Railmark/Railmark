@@ -7,6 +7,7 @@ import (
 
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 var versionHealthLabels = map[string]string{
@@ -20,7 +21,7 @@ func NormalizeHealth(health string) (string, error) {
 		return "on_track", nil
 	}
 	if versionHealthLabels[health] == "" {
-		return "", errors.New("请选择有效的版本健康度")
+		return "", i18n.New("请选择有效的版本健康度")
 	}
 	return health, nil
 }
@@ -40,16 +41,16 @@ func UpdateHealth(ctx context.Context, db *sql.DB, id int64, health string, expe
 	var rev int64
 	err = tx.QueryRowContext(ctx, "SELECT state, revision FROM versions WHERE id=?", id).Scan(&state, &rev)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Workspace{}, errors.New("版本已不存在")
+		return model.Workspace{}, i18n.New("版本已不存在")
 	}
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	if state == "released" {
-		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+		return model.Workspace{}, i18n.New("已发布版本请先重新打开")
 	}
 	if expectedRevision <= 0 || rev != expectedRevision {
-		return model.Workspace{}, errors.New("版本修订冲突，请刷新后核对")
+		return model.Workspace{}, i18n.New("版本修订冲突，请刷新后核对")
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE versions SET health=? WHERE id=?", health, id); err != nil {
 		return model.Workspace{}, err

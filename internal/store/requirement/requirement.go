@@ -11,6 +11,7 @@ import (
 	"railmark/internal/model"
 	"railmark/internal/store/sqlite"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (int64, error) {
@@ -22,7 +23,7 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		if link.DirectoryID == 0 {
 			probe, err := gitops.InspectDirectory(ctx, link.Path)
 			if err != nil {
-				return 0, fmt.Errorf("%s：%w", link.Path, err)
+				return 0, i18n.Errorf("%s：%w", link.Path, err)
 			}
 			probes[i] = probe
 		}
@@ -38,33 +39,33 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		var pVersion, grandParent int64
 		err := tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0),direction,coalesce(business_line_id,0) FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent, &input.Direction, &input.BusinessLineID)
 		if errors.Is(err, sql.ErrNoRows) {
-			return 0, errors.New("父需求已不存在")
+			return 0, i18n.New("父需求已不存在")
 		}
 		if err != nil {
 			return 0, err
 		}
 		if grandParent != 0 {
-			return 0, errors.New("暂不支持二级子任务嵌套")
+			return 0, i18n.New("暂不支持二级子任务嵌套")
 		}
 		input.VersionID = pVersion
 	}
 
 	target, err := targetVersion(ctx, tx, input.VersionID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, errors.New("请选择有效的版本")
+		return 0, i18n.New("请选择有效的版本")
 	}
 	if err != nil {
 		return 0, err
 	}
 
 	if target.State == "released" {
-		return 0, errors.New("已发布版本请先重新打开")
+		return 0, i18n.New("已发布版本请先重新打开")
 	}
 	var previous model.Requirement
 	if input.ID != 0 {
 		previous, err = workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", input.ID))
 		if errors.Is(err, sql.ErrNoRows) {
-			return 0, errors.New("需求已不存在")
+			return 0, i18n.New("需求已不存在")
 		}
 		if err != nil {
 			return 0, err
@@ -74,10 +75,10 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 			return 0, err
 		}
 		if previous.ParentID != input.ParentID {
-			return 0, errors.New("不能更换父需求")
+			return 0, i18n.New("不能更换父需求")
 		}
 		if old, err := targetVersion(ctx, tx, previous.VersionID); err != nil || old.State == "released" {
-			return 0, errors.New("原版本不可编辑")
+			return 0, i18n.New("原版本不可编辑")
 		}
 	}
 
@@ -176,7 +177,7 @@ func AutomationTarget(ctx context.Context, db *sql.DB, id, directoryID int64, gr
 func ReadAutomationTarget(ctx context.Context, tx *sql.Tx, id, directoryID int64, group, expectedBranch string) (model.Requirement, model.Delivery, error) {
 	req, err := workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", id))
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Requirement{}, model.Delivery{}, errors.New("需求已删除")
+		return model.Requirement{}, model.Delivery{}, i18n.New("需求已删除")
 	}
 	if err != nil {
 		return model.Requirement{}, model.Delivery{}, err
@@ -184,13 +185,13 @@ func ReadAutomationTarget(ctx context.Context, tx *sql.Tx, id, directoryID int64
 	delivery, err := workspace.ScanDelivery(tx.QueryRowContext(ctx, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+
 		" WHERE d.requirement_id=? AND d.directory_id=? AND d.group_name=?", id, directoryID, group))
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Requirement{}, model.Delivery{}, errors.New("该项目目录已取消关联")
+		return model.Requirement{}, model.Delivery{}, i18n.New("该项目目录已取消关联")
 	}
 	if err != nil {
 		return model.Requirement{}, model.Delivery{}, err
 	}
 	if strings.TrimSpace(delivery.Branch) == "" || delivery.Branch != expectedBranch {
-		return model.Requirement{}, model.Delivery{}, errors.New("请核对关联项目的开发分支后重试")
+		return model.Requirement{}, model.Delivery{}, i18n.New("请核对关联项目的开发分支后重试")
 	}
 	return req, delivery, nil
 }

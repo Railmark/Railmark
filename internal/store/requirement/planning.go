@@ -3,14 +3,14 @@ package requirement
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 	"time"
 )
 
 func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementInput, old model.Requirement) error {
 	if old.ID != 0 && (in.Revision <= 0 || in.Revision != old.Revision) {
-		return errors.New("需求修订冲突，请刷新后核对")
+		return i18n.New("需求修订冲突，请刷新后核对")
 	}
 	if old.ID != 0 && (old.EngineerID != in.EngineerID || old.ProductActorID != in.ProductActorID) {
 		var pending bool
@@ -18,7 +18,7 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 			return err
 		}
 		if pending {
-			return errors.New("请从待确认事项转交")
+			return i18n.New("请从待确认事项转交")
 		}
 	}
 	if in.PlannedDate != "" {
@@ -39,7 +39,7 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 			return err
 		}
 		if in.PlannedStartTime == "" || in.PlannedEndTime <= in.PlannedStartTime {
-			return errors.New("计划时段无效")
+			return i18n.New("计划时段无效")
 		}
 	}
 	if in.BusinessLineID == 0 && in.Direction != "" {
@@ -56,7 +56,7 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 			return err
 		}
 		if archived != "" && old.BusinessLineID != in.BusinessLineID {
-			return errors.New("业务线已归档")
+			return i18n.New("业务线已归档")
 		}
 		if in.VersionID > 0 && in.ParentID == 0 {
 			if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO business_line_versions(business_line_id,version_id) VALUES(?,?)", in.BusinessLineID, in.VersionID); err != nil {
@@ -71,10 +71,10 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 		}
 		var kind string
 		if err := tx.QueryRowContext(ctx, "SELECT json_extract(body,'$.kind') FROM local_actors WHERE id=? AND json_extract(body,'$.enabled')", id).Scan(&kind); err != nil {
-			return errors.New("成员不可用")
+			return i18n.New("成员不可用")
 		}
 		if kind != "human" && pos > 0 {
-			return errors.New("需指定人类成员")
+			return i18n.New("需指定人类成员")
 		}
 	}
 	return nil

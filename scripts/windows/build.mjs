@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { desktopBuild } from '../desktop-build.mjs'
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -9,8 +9,8 @@ const stage = resolve('build/windows-amd64')
 const out = resolve('dist/windows', testOnly ? 'test-x64' : arch)
 const env = { ...process.env, CGO_ENABLED: '0', NEXT_TELEMETRY_DISABLED: '1' }
 // Do not inherit a developer's cloud endpoints from .env.local during export.
-for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY']) env[key] = testOnly ? '' : env[key] ?? ''
-execFileSync('go', ['tool', 'mygo', 'build', '-platform', 'windows/amd64', '-skip-installer'], { stdio: 'inherit', env })
+if (testOnly) for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY']) env[key] = ''
+desktopBuild(['build', '-platform', 'windows/amd64', '-skip-installer'], env)
 const exe = join(stage, 'Railmark.exe')
 const bytes = readFileSync(exe)
 const pe = bytes.readUInt32LE(60)

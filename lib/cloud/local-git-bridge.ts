@@ -19,6 +19,7 @@ import { gitBindingKey, scpReviewAddress } from './git-remote'
 import { isDesktopRuntime } from './runtime'
 import { ensureCurrent, generation, scopeKey } from './scope'
 import { useTeamStore } from './team-store'
+import { clearCloudExecutionSession } from './workflow-auth'
 
 export { normalizeGitRemote } from './git-remote'
 export type { CloudLocalBinding, LocalDirectoryOption } from './git-resolution'
@@ -115,6 +116,7 @@ function watch() {
     if (generation() === last) return
     last = generation()
     invalidateCatalog()
+    void clearCloudExecutionSession()
     void configure(0, false, []).catch(() => {})
   }
   useTeamStore.subscribe(clear)
@@ -125,9 +127,9 @@ function watch() {
 function configure(space: number, cloud: boolean, bindings: GitBinding[]) {
   const token = generation()
   const next = serial.then(async () => {
-    ensureCurrent(token)
+    if (space !== 0) ensureCurrent(token)
     await GitOps.configureGit(space ? gitScope() : '', space, cloud, bindings)
-    ensureCurrent(token)
+    if (space !== 0) ensureCurrent(token)
   })
   serial = next.catch(() => {})
   return next
@@ -166,6 +168,8 @@ export async function listLocalDirectoriesForBinding(fresh = false) {
 export async function resolveCloudLocalBindings(teamId: number, projects: CloudProject[], fresh = false) {
   const result = new Map<number, Resolution>()
   if (!isDesktopRuntime()) return result
+  // Always install scope switch / sign-out cancellation even when a cloud team has zero projects.
+  watch()
   const token = generation(),
     load = ++latestLoad
   const valid = () => {

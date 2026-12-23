@@ -3,12 +3,13 @@ package spaces
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
+	"railmark/lib/i18n"
 )
 
 var catalogs = []string{"railmark-catalog.sqlite3", "railmark-directory-copy.sqlite3"}
@@ -53,7 +54,7 @@ func PreserveDamaged(dir string) error {
 		}
 		for _, suffix := range []string{"-journal", "-wal", "-shm"} {
 			if _, err := os.Lstat(path + suffix); !errors.Is(err, os.ErrNotExist) {
-				return fmt.Errorf("%s 仍有日志或文件占用，请退出并备份整个资料目录后检查", name)
+				return i18n.Errorf("%s 仍有日志或文件占用，请退出并备份整个资料目录后检查", name)
 			}
 		}
 		folder, err := os.MkdirTemp(dir, "damaged-")

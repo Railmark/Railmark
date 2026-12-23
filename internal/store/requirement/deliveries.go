@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
 	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 type deliveryKey struct {
@@ -41,7 +41,7 @@ func saveDeliveries(ctx context.Context, tx *sql.Tx, id int64, links []model.Pro
 		}
 		key := deliveryKey{dir.ID, link.Group}
 		if seen[key] {
-			return nil, false, errors.New("同一组中重复关联了同一个项目目录")
+			return nil, false, i18n.New("同一组中重复关联了同一个项目目录")
 		}
 		seen[key] = true
 		_, err = tx.ExecContext(ctx, `INSERT INTO deliveries
@@ -66,14 +66,14 @@ func resolveDirectory(ctx context.Context, tx *sql.Tx, link model.ProjectLink, p
 	}
 	dir, err := workspace.ScanDirectory(tx.QueryRowContext(ctx, workspace.DirectorySelect+" WHERE id=?", link.DirectoryID))
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Directory{}, errors.New("所选项目目录已不存在")
+		return model.Directory{}, i18n.New("所选项目目录已不存在")
 	}
 	if err != nil {
 		return model.Directory{}, err
 	}
 	if !known[dir.ID] {
 		if _, err := model.CanonicalDirectory(dir.Path); err != nil {
-			return model.Directory{}, fmt.Errorf("%s：%w", dir.Path, err)
+			return model.Directory{}, i18n.Errorf("%s：%w", dir.Path, err)
 		}
 	}
 	return dir, err

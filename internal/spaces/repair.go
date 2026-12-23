@@ -3,11 +3,12 @@ package spaces
 import (
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 // The two small directory databases use SQLite's rollback journal and are
@@ -152,7 +153,7 @@ func Repair(dir, key string) (Snapshot, error) {
 	for _, t := range s.Teams {
 		st, err := Open(dir, s, t.ID, t.SpaceKey)
 		if err != nil {
-			return Snapshot{}, fmt.Errorf("恢复前核对数据库失败：%w", err)
+			return Snapshot{}, i18n.Errorf("恢复前核对数据库失败：%w", err)
 		}
 		if err = st.Close(); err != nil {
 			return Snapshot{}, err

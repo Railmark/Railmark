@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+
+	"railmark/lib/i18n"
 )
 
 // The position of each mode is its value in the preferences table.
@@ -29,7 +31,7 @@ func Appearance(ctx context.Context, db *sql.DB) (string, error) {
 func SetAppearance(ctx context.Context, db *sql.DB, mode string) error {
 	value := slices.Index(appearanceModes[:], mode)
 	if value < 0 {
-		return errors.New("无效的外观选项")
+		return i18n.New("无效的外观选项")
 	}
 	_, err := db.ExecContext(ctx, "INSERT INTO preferences (key, value) VALUES ('appearance', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", value)
 	return err
@@ -53,7 +55,7 @@ func AppIcon(ctx context.Context, db *sql.DB) (string, error) {
 func SetAppIcon(ctx context.Context, db *sql.DB, mode string) error {
 	value := slices.Index(appIconModes[:], mode)
 	if value < 0 {
-		return errors.New("无效的应用图标选项")
+		return i18n.New("无效的应用图标选项")
 	}
 	_, err := db.ExecContext(ctx, "INSERT INTO preferences (key, value) VALUES ('app_icon', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", value)
 	return err

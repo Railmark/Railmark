@@ -3,10 +3,10 @@ package project
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 // Reorder stores ids as the new project order. ids must list every project exactly once.
@@ -35,11 +35,11 @@ func Reorder(ctx context.Context, db *sql.DB, ids []int64) (model.Workspace, err
 		return model.Workspace{}, err
 	}
 	if len(ids) != len(existing) {
-		return model.Workspace{}, errors.New("项目列表已变化，请重试")
+		return model.Workspace{}, i18n.New("项目列表已变化，请重试")
 	}
 	for index, id := range ids {
 		if !existing[id] {
-			return model.Workspace{}, errors.New("项目列表已变化，请重试")
+			return model.Workspace{}, i18n.New("项目列表已变化，请重试")
 		}
 		delete(existing, id)
 		if _, err := tx.ExecContext(ctx, "UPDATE projects SET sort_order=? WHERE id=?", index, id); err != nil {

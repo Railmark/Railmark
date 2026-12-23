@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 func Save(ctx context.Context, db *sql.DB, input model.Version) (int64, error) {
@@ -21,7 +22,7 @@ func Save(ctx context.Context, db *sql.DB, input model.Version) (int64, error) {
 	var id int64
 	err = tx.QueryRowContext(ctx, "SELECT id FROM versions WHERE name = ? AND id <> ?", input.Name, input.ID).Scan(&id)
 	if err == nil {
-		return 0, errors.New("版本名称已存在")
+		return 0, i18n.New("版本名称已存在")
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
@@ -48,16 +49,16 @@ func Save(ctx context.Context, db *sql.DB, input model.Version) (int64, error) {
 	var rev int64
 	err = tx.QueryRowContext(ctx, "SELECT state, revision FROM versions WHERE id=?", input.ID).Scan(&current, &rev)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, errors.New("版本已不存在")
+		return 0, i18n.New("版本已不存在")
 	}
 	if err != nil {
 		return 0, err
 	}
 	if input.Revision <= 0 || rev != input.Revision {
-		return 0, errors.New("版本修订冲突，请刷新后核对")
+		return 0, i18n.New("版本修订冲突，请刷新后核对")
 	}
 	if current == "released" && input.State != "open" {
-		return 0, errors.New("已发布版本请先重新打开")
+		return 0, i18n.New("已发布版本请先重新打开")
 	}
 	query := "UPDATE versions SET name=?, state=?, start_date=?, release_date=?, description=?, health=?, owner_id=NULLIF(?,0) WHERE id=?"
 	args := []any{input.Name, input.State, input.StartDate, input.ReleaseDate, input.Description, input.Health, input.OwnerID, input.ID}
@@ -74,7 +75,7 @@ func Save(ctx context.Context, db *sql.DB, input model.Version) (int64, error) {
 		return 0, err
 	}
 	if count, err := result.RowsAffected(); err != nil || count == 0 {
-		return 0, errors.New("版本已不存在")
+		return 0, i18n.New("版本已不存在")
 	}
 	return input.ID, tx.Commit()
 }
@@ -88,7 +89,7 @@ func Select(ctx context.Context, db *sql.DB, id int64) error {
 	}
 	count, err := result.RowsAffected()
 	if err == nil && count == 0 {
-		return errors.New("版本已不存在")
+		return i18n.New("版本已不存在")
 	}
 	return err
 }

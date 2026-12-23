@@ -8,20 +8,21 @@ import (
 	"time"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 var validStashRefPattern = regexp.MustCompile(`^stash@\{\d+\}$`)
 
 func ListStashes(ctx context.Context, dir model.Directory) ([]model.GitStashEntry, error) {
-	if issue := DirectoryIssue(ctx, dir.Path); issue != "" {
-		return nil, errors.New(issue)
+	if issue := directoryIssue(ctx, dir.Path); issue != nil {
+		return nil, issue
 	}
 	if _, err := Run(ctx, dir.Path, "rev-parse", "--verify", "--quiet", "refs/stash"); err != nil {
 		return []model.GitStashEntry{}, nil
 	}
 	out, err := Run(ctx, dir.Path, "stash", "list", "--format=%gd%x00%aI%x00%gs")
 	if err != nil {
-		return nil, errors.New("无法读取暂存记录")
+		return nil, i18n.New("无法读取暂存记录")
 	}
 	entries := []model.GitStashEntry{}
 	for line := range strings.SplitSeq(out, "\n") {
@@ -48,10 +49,10 @@ func StashPush(ctx context.Context, dir model.Directory, locker *Locker, message
 		return errors.New(state.Issue)
 	}
 	if state.InProgressOp != "" || state.Conflicted > 0 {
-		return errors.New("当前存在未完成的合并或冲突，请先处理后再暂存")
+		return i18n.New("当前存在未完成的合并或冲突，请先处理后再暂存")
 	}
 	if state.Staged == 0 && state.Unstaged == 0 && (!includeUntracked || state.Untracked == 0) {
-		return errors.New("工作区没有需要暂存的改动")
+		return i18n.New("工作区没有需要暂存的改动")
 	}
 
 	msg := strings.TrimSpace(message)
@@ -73,17 +74,17 @@ func StashPush(ctx context.Context, dir model.Directory, locker *Locker, message
 		return nil
 	}
 	if ctxOp.Err() != nil {
-		return errors.New("暂存改动超时，请核对工作区状态")
+		return i18n.New("暂存改动超时，请核对工作区状态")
 	}
 	if strings.Contains(string(out), "No local changes") {
-		return errors.New("工作区没有需要暂存的改动")
+		return i18n.New("工作区没有需要暂存的改动")
 	}
-	return errors.New("暂存工作区改动失败，请检查仓库权限")
+	return i18n.New("暂存工作区改动失败，请检查仓库权限")
 }
 
 func StashPop(ctx context.Context, dir model.Directory, locker *Locker, ref string) error {
 	if !validStashRefPattern.MatchString(strings.TrimSpace(ref)) {
-		return errors.New("无效的暂存引用")
+		return i18n.New("无效的暂存引用")
 	}
 	unlock, err := locker.Lock(dir.Path)
 	if err != nil {
@@ -96,7 +97,7 @@ func StashPop(ctx context.Context, dir model.Directory, locker *Locker, ref stri
 		return errors.New(state.Issue)
 	}
 	if state.InProgressOp != "" || state.Conflicted > 0 {
-		return errors.New("当前存在未完成的合并或冲突，请先处理后再恢复暂存")
+		return i18n.New("当前存在未完成的合并或冲突，请先处理后再恢复暂存")
 	}
 	ctxOp, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
@@ -108,14 +109,14 @@ func StashPop(ctx context.Context, dir model.Directory, locker *Locker, ref stri
 		return nil
 	}
 	if ctxOp.Err() != nil {
-		return errors.New("恢复暂存超时，请核对工作区状态")
+		return i18n.New("恢复暂存超时，请核对工作区状态")
 	}
 	msg := string(out)
 	if strings.Contains(msg, "CONFLICT") {
-		return errors.New("恢复暂存产生冲突，已保留暂存记录，请在工作区解决冲突")
+		return i18n.New("恢复暂存产生冲突，已保留暂存记录，请在工作区解决冲突")
 	}
 	if strings.Contains(msg, "would be overwritten") {
-		return errors.New("恢复暂存会覆盖当前未提交改动，请先清理或提交当前改动")
+		return i18n.New("恢复暂存会覆盖当前未提交改动，请先清理或提交当前改动")
 	}
-	return errors.New("恢复暂存失败，请确认该暂存记录仍存在")
+	return i18n.New("恢复暂存失败，请确认该暂存记录仍存在")
 }

@@ -3,11 +3,11 @@ package project
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
 
 	"railmark/internal/store/sqlite"
+	"railmark/lib/i18n"
 )
 
 // RemoveDirectory 只移除目录记录，不动磁盘；有交付在用或项目只剩这一个目录时拒绝。
@@ -25,10 +25,10 @@ func RemoveDirectory(ctx context.Context, db *sql.DB, id int64) error {
 		return err
 	}
 	if siblings == 0 {
-		return errors.New("本地项目目录已不存在")
+		return i18n.New("本地项目目录已不存在")
 	}
 	if siblings == 1 {
-		return errors.New("项目只剩这一个目录，请改为移除整个项目")
+		return i18n.New("项目只剩这一个目录，请改为移除整个项目")
 	}
 	if err := checkDirectoryUsage(ctx, tx, "d.directory_id=?", id); err != nil {
 		return err
@@ -52,7 +52,7 @@ func RemoveProject(ctx context.Context, db *sql.DB, id int64) error {
 		return err
 	}
 	if exists == 0 {
-		return errors.New("项目已不存在")
+		return i18n.New("项目已不存在")
 	}
 	if err := checkDirectoryUsage(ctx, tx, "dir.project_id=?", id); err != nil {
 		return err
@@ -80,7 +80,7 @@ func checkDirectoryUsage(ctx context.Context, tx *sql.Tx, where string, id int64
 		return err
 	}
 	if len(titles) > 0 {
-		return fmt.Errorf("仍有需求在用，不能移除：%s", strings.Join(titles, "、"))
+		return i18n.Errorf("仍有需求在用，不能移除：%s", strings.Join(titles, "、"))
 	}
 	return nil
 }

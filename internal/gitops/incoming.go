@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os/exec"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 func checkAttributes(ctx context.Context, path, paths string, sources []string) error {
@@ -32,7 +34,7 @@ func checkAttributes(ctx context.Context, path, paths string, sources []string) 
 	return nil
 }
 
-var unsafeTree = errors.New("无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端")
+var unsafeTree = i18n.New("无法安全核对目标树、过滤器或合并策略，请使用受信任的外部 Git 客户端")
 
 func commitID(ctx context.Context, path, ref string) string {
 	value, err := Run(ctx, path, "rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
@@ -93,10 +95,10 @@ func incoming(ctx context.Context, path, action, ref string) (string, error) {
 		}
 	case "abort":
 		if auto, err := Run(ctx, path, "rev-parse", "--verify", "--quiet", "MERGE_AUTOSTASH"); err == nil || auto != "" {
-			return "", errors.New("合并含自动储藏，请使用受信任的外部 Git 客户端处理中止")
+			return "", i18n.New("合并含自动储藏，请使用受信任的外部 Git 客户端处理中止")
 		}
 		if commitID(ctx, path, "ORIG_HEAD") != head {
-			return "", errors.New("无法确认合并的恢复来源，请使用受信任的外部 Git 客户端处理中止")
+			return "", i18n.New("无法确认合并的恢复来源，请使用受信任的外部 Git 客户端处理中止")
 		}
 	}
 	current, err := Run(ctx, path, "ls-files", "--cached", "--others", "--exclude-standard", "-z")

@@ -5,9 +5,11 @@ import (
 	"errors"
 	"os/exec"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
-var specialIndex = errors.New("无法精确还原意向添加或索引标记，请在受信任的 Git 客户端单独处理相关文件")
+var specialIndex = i18n.New("无法精确还原意向添加或索引标记，请在受信任的 Git 客户端单独处理相关文件")
 
 func checkSparse(ctx context.Context, path string) error {
 	value, e := Run(ctx, path, "config", "--bool", "--get", "core.sparseCheckout")
@@ -15,7 +17,7 @@ func checkSparse(ctx context.Context, path string) error {
 	if (e == nil && Line(value) == "false") || (errors.As(e, &exit) && exit.ExitCode() == 1) {
 		return nil
 	}
-	return errors.New("稀疏检出需在受信任的 Git 客户端核对暂存范围")
+	return i18n.New("稀疏检出需在受信任的 Git 客户端核对暂存范围")
 }
 
 // A tree cannot express intent-to-add or per-entry flags. Restore them

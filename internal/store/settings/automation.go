@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+
+	"railmark/lib/i18n"
 )
 
 // Indices are stored in preferences. The first entry is the default.
@@ -28,7 +30,7 @@ func AutomationProvider(ctx context.Context, db *sql.DB) (string, error) {
 func SetAutomationProvider(ctx context.Context, db *sql.DB, provider string) error {
 	value := slices.Index(automationProviders[:], provider)
 	if value < 0 {
-		return errors.New("无效的 AI 工具")
+		return i18n.New("无效的 AI 工具")
 	}
 	_, err := db.ExecContext(ctx, "INSERT INTO preferences (key, value) VALUES ('automation_provider', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", value)
 	return err

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 const (
@@ -17,21 +18,21 @@ const (
 	gitPatchLimit    = 256 << 10
 )
 
-var errGitOutputLimit = errors.New("Git 输出超过预览大小")
+var errGitOutputLimit = i18n.New("Git 输出超过预览大小")
 
 func ReadCommitFiles(ctx context.Context, d model.Directory, hash string) (model.GitCommitFiles, error) {
 	if !validObjectID(hash) {
-		return model.GitCommitFiles{}, errors.New("请选择有效的提交")
+		return model.GitCommitFiles{}, i18n.New("请选择有效的提交")
 	}
-	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
-		return model.GitCommitFiles{}, errors.New(issue)
+	if issue := directoryIssue(ctx, d.Path); issue != nil {
+		return model.GitCommitFiles{}, issue
 	}
 	out, err := boundedGitOutput(ctx, d.Path, gitFileListLimit,
 		"show", "--no-patch", "--format=raw", "--no-color", "--no-notes", "--no-show-signature", hash, "--")
 	header, _, _ := strings.Cut(out, "\n\n")
 	firstLine, rest, _ := strings.Cut(header, "\n")
 	if err != nil || !strings.EqualFold(firstLine, "commit "+hash) {
-		return model.GitCommitFiles{}, errors.New("本地找不到该提交")
+		return model.GitCommitFiles{}, i18n.New("本地找不到该提交")
 	}
 
 	parent := ""
@@ -44,15 +45,15 @@ func ReadCommitFiles(ctx context.Context, d model.Directory, hash string) (model
 	args := commitDiffArgs(hash, parent, "--name-status", "-z")
 	output, err := boundedGitOutput(ctx, d.Path, gitFileListLimit, args...)
 	if errors.Is(err, errGitOutputLimit) {
-		return model.GitCommitFiles{}, errors.New("改动文件过多，请在本地 Git 工具中查看")
+		return model.GitCommitFiles{}, i18n.New("改动文件过多，请在本地 Git 工具中查看")
 	}
 	if err != nil {
 		if parent != "" {
 			if _, parentErr := Run(ctx, d.Path, "cat-file", "-e", parent+"^{commit}"); parentErr != nil {
-				return model.GitCommitFiles{}, errors.New("本地缺少父提交，无法查看此提交的差异")
+				return model.GitCommitFiles{}, i18n.New("本地缺少父提交，无法查看此提交的差异")
 			}
 		}
-		return model.GitCommitFiles{}, errors.New("无法读取该提交的改动文件")
+		return model.GitCommitFiles{}, i18n.New("无法读取该提交的改动文件")
 	}
 	files, err := parseChangedFiles(output)
 	return model.GitCommitFiles{Parent: parent, Files: files}, err
@@ -64,7 +65,7 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 		return model.GitFilePatch{}, err
 	}
 	if index < 0 || index >= len(detail.Files) {
-		return model.GitFilePatch{}, errors.New("该提交中找不到所选文件")
+		return model.GitFilePatch{}, i18n.New("该提交中找不到所选文件")
 	}
 	file := detail.Files[index]
 	args := commitDiffArgs(hash, detail.Parent, "--patch", "--unified=3", "--src-prefix=a/", "--dst-prefix=b/")
@@ -74,13 +75,13 @@ func ReadFilePatch(ctx context.Context, d model.Directory, hash string, index in
 	}
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
-		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("此文件改动过大，请在本地 Git 工具中查看")}, nil
 	}
 	if err != nil {
-		return model.GitFilePatch{}, errors.New("无法读取文件差异")
+		return model.GitFilePatch{}, i18n.New("无法读取文件差异")
 	}
 	if patch == "" {
-		return model.GitFilePatch{}, errors.New("无法读取所选文件的提交差异")
+		return model.GitFilePatch{}, i18n.New("无法读取所选文件的提交差异")
 	}
 	return model.GitFilePatch{Patch: patch}, nil
 }
@@ -98,18 +99,18 @@ func commitDiffArgs(hash, parent string, format ...string) []string {
 
 func parseChangedFiles(output string) ([]model.GitChangedFile, error) {
 	if !utf8.ValidString(output) {
-		return nil, errors.New("提交文件名编码无效，无法准确定位文件")
+		return nil, i18n.New("提交文件名编码无效，无法准确定位文件")
 	}
 	files := []model.GitChangedFile{}
 	fields := strings.Split(strings.TrimSuffix(output, "\x00"), "\x00")
 	for i := 0; i < len(fields) && fields[i] != ""; i += 2 {
 		if i+1 >= len(fields) || fields[i+1] == "" {
-			return nil, errors.New("无法解析提交的文件列表")
+			return nil, i18n.New("无法解析提交的文件列表")
 		}
 		file := model.GitChangedFile{Status: fields[i][:1], Path: fields[i+1]}
 		if file.Status == "R" || file.Status == "C" {
 			if i+2 >= len(fields) || fields[i+2] == "" {
-				return nil, errors.New("无法解析重命名的文件路径")
+				return nil, i18n.New("无法解析重命名的文件路径")
 			}
 			file.OldPath, file.Path = file.Path, fields[i+2]
 			i++

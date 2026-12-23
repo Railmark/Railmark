@@ -1,15 +1,14 @@
 package main
 
 import (
-	"errors"
 	"strings"
-	"sync/atomic"
 
 	"github.com/egoist/mygo"
+
+	"railmark/lib/i18n"
 )
 
 var desktopLanguages = []string{"en", "zh-Hans", "zh-Hant"}
-var desktopChinese atomic.Bool
 
 func primaryChinese(tags []string) bool {
 	if len(tags) == 0 {
@@ -20,7 +19,7 @@ func primaryChinese(tags []string) bool {
 }
 
 func updateDesktopLanguage(tag string) {
-	desktopChinese.Store(primaryChinese([]string{tag}))
+	i18n.SetChinese(primaryChinese([]string{tag}))
 }
 
 func initDesktopLanguage() {
@@ -35,7 +34,7 @@ func initDesktopLanguage() {
 }
 
 func desktopText(zh, en string) string {
-	if desktopChinese.Load() {
+	if i18n.Chinese() {
 		return zh
 	}
 	return en
@@ -61,7 +60,7 @@ func (d *Desk) SetLanguagePreference(preference string) (string, error) {
 	case "en-US":
 		tag = "en"
 	default:
-		return "", errors.New("无效的界面语言")
+		return "", i18n.Display(i18n.New("无效的界面语言"))
 	}
 	var applied string
 	mygo.RunOnMain(func() {
@@ -72,6 +71,7 @@ func (d *Desk) SetLanguagePreference(preference string) (string, error) {
 		}
 		mygo.App.SetLocale(tag)
 		applied = mygo.App.Locale()
+		updateDesktopLanguage(applied)
 	})
 	return applied, nil
 }

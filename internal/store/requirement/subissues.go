@@ -9,6 +9,7 @@ import (
 
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title, priority, assignee string, assigneeActorID, parentRevision int64) (model.Workspace, error) {
@@ -18,10 +19,10 @@ func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title,
 		priority = "none"
 	}
 	if title == "" {
-		return model.Workspace{}, errors.New("请填写子任务标题")
+		return model.Workspace{}, i18n.New("请填写子任务标题")
 	}
 	if PriorityLabels[priority] == "" {
-		return model.Workspace{}, errors.New("请选择有效的优先级")
+		return model.Workspace{}, i18n.New("请选择有效的优先级")
 	}
 
 	tx, err := db.BeginTx(ctx, nil)
@@ -35,27 +36,27 @@ func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title,
 	err = tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0), squad_id, workflow_id, COALESCE(business_line_id,0), state, category, direction, revision FROM requirements WHERE id=?", parentID).
 		Scan(&versionID, &grandParent, &squadID, &workflowID, &businessLineID, &parentState, &category, &direction, &rev)
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Workspace{}, errors.New("父需求已不存在")
+		return model.Workspace{}, i18n.New("父需求已不存在")
 	}
 	if err != nil {
 		return model.Workspace{}, err
 	}
 	if grandParent != 0 {
-		return model.Workspace{}, errors.New("暂不支持二级子任务嵌套")
+		return model.Workspace{}, i18n.New("暂不支持二级子任务嵌套")
 	}
 	if parentState == "canceled" {
-		return model.Workspace{}, errors.New("需求已取消，不能新建子任务")
+		return model.Workspace{}, i18n.New("需求已取消，不能新建子任务")
 	}
 	if parentRevision <= 0 || rev != parentRevision {
-		return model.Workspace{}, errors.New("需求修订冲突，请刷新后核对")
+		return model.Workspace{}, i18n.New("需求修订冲突，请刷新后核对")
 	}
 	if v, err := targetVersion(ctx, tx, versionID); err != nil || v.State == "released" {
-		return model.Workspace{}, errors.New("已发布版本请先重新打开")
+		return model.Workspace{}, i18n.New("已发布版本请先重新打开")
 	}
 	if assigneeActorID > 0 {
 		var name string
 		if err := tx.QueryRowContext(ctx, "SELECT json_extract(body,'$.displayName') FROM local_actors WHERE id=? AND json_extract(body,'$.enabled')", assigneeActorID).Scan(&name); err != nil {
-			return model.Workspace{}, errors.New("成员不可用")
+			return model.Workspace{}, i18n.New("成员不可用")
 		}
 		if name != "" {
 			assignee = name
@@ -95,7 +96,7 @@ func QuickCreateSubIssue(ctx context.Context, db *sql.DB, parentID int64, title,
 
 func MoveState(ctx context.Context, db *sql.DB, id int64, state string, sortOrder, expectedRevision int64) (model.Workspace, error) {
 	if StateLabels[state] == "" {
-		return model.Workspace{}, errors.New("请选择有效的需求状态")
+		return model.Workspace{}, i18n.New("请选择有效的需求状态")
 	}
 	return applyEdit(ctx, db, id, expectedRevision, func(tx *sql.Tx, now string) (string, error) {
 		var before string

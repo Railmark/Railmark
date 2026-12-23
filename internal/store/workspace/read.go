@@ -10,6 +10,7 @@ import (
 	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/sqlite"
+	"railmark/lib/i18n"
 )
 
 const (
@@ -183,7 +184,7 @@ func Read(ctx context.Context, tx *sql.Tx) (model.Workspace, error) {
 func Directory(ctx context.Context, q sqlite.Queryer, id int64) (model.Directory, error) {
 	d, err := ScanDirectory(q.QueryRowContext(ctx, DirectorySelect+" WHERE id=?", id))
 	if errors.Is(err, sql.ErrNoRows) {
-		return model.Directory{}, errors.New("本地项目目录已不存在")
+		return model.Directory{}, i18n.New("本地项目目录已不存在")
 	}
 	return d, err
 }

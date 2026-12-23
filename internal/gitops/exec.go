@@ -13,9 +13,10 @@ import (
 
 	"railmark/internal/model"
 	"railmark/internal/platform"
+	"railmark/lib/i18n"
 )
 
-var errMissingGit = errors.New("未找到 " + gitPlatformName + "。请安装并将 git 加入 PATH，重启 Railmark 后重新检查")
+var errMissingGit = i18n.Errorf("未找到 %s。请安装并将 git 加入 PATH，重启 Railmark 后重新检查", gitPlatformName)
 
 const gitFetchTimeout = 2 * time.Minute
 
@@ -30,7 +31,7 @@ type Locker struct {
 
 func (l *Locker) Lock(path string) (func(), error) {
 	if _, busy := l.writes.LoadOrStore(path, struct{}{}); busy {
-		return nil, errors.New("此目录正在执行 Git 操作，请稍后再试")
+		return nil, i18n.New("此目录正在执行 Git 操作，请稍后再试")
 	}
 	return func() { l.writes.Delete(path) }, nil
 }
@@ -111,18 +112,18 @@ func IsRoot(registered, reported string) bool {
 	return err == nil && registered == root
 }
 
-func DirectoryIssue(ctx context.Context, path string) string {
+func directoryIssue(ctx context.Context, path string) error {
 	if _, err := model.CanonicalDirectory(path); err != nil {
-		return "项目目录无法访问"
+		return i18n.New("项目目录无法访问")
 	}
 	root, err := Run(ctx, path, "rev-parse", "--show-toplevel")
 	if errors.Is(err, errMissingGit) {
-		return err.Error()
+		return err
 	}
 	if err != nil || !IsRoot(path, Line(root)) {
-		return "该目录没有可读取的 Git 仓库"
+		return i18n.New("该目录没有可读取的 Git 仓库")
 	}
-	return ""
+	return nil
 }
 
 func BranchRefExists(ctx context.Context, path, ref string) bool {
@@ -149,11 +150,11 @@ func FetchedAt(ctx context.Context, path string) string {
 func FetchOrigin(ctx context.Context, path string) string {
 	probe, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	if DirectoryIssue(probe, path) != "" {
+	if directoryIssue(probe, path) != nil {
 		return ""
 	}
 	if _, err := Run(probe, path, "remote", "get-url", "origin"); err != nil {
-		return "没有名为 origin 的远端，显示的是本地记录"
+		return i18n.Text("没有名为 origin 的远端，显示的是本地记录")
 	}
 	ctx, cancelFetch := context.WithTimeout(ctx, gitFetchTimeout)
 	defer cancelFetch()
@@ -162,9 +163,9 @@ func FetchOrigin(ctx context.Context, path string) string {
 		return ""
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return "拉取远端超时，显示的是本地记录"
+		return i18n.Text("拉取远端超时，显示的是本地记录")
 	}
-	return "拉取远端失败，显示的是本地记录"
+	return i18n.Text("拉取远端失败，显示的是本地记录")
 }
 
 func InspectDirectory(ctx context.Context, path string) (ScannedDirectory, error) {

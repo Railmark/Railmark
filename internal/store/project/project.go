@@ -9,6 +9,7 @@ import (
 	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func PreviewDirectory(ctx context.Context, db *sql.DB, path string) (model.DirectoryPreview, error) {
@@ -50,14 +51,14 @@ func Import(ctx context.Context, db *sql.DB, path string, projectID int64, name 
 func Rename(ctx context.Context, db *sql.DB, id int64, name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("请填写项目名称")
+		return i18n.New("请填写项目名称")
 	}
 	result, err := db.ExecContext(ctx, "UPDATE projects SET name=? WHERE id=?", name, id)
 	if err != nil {
 		return err
 	}
 	if count, err := result.RowsAffected(); err != nil || count == 0 {
-		return errors.New("项目已不存在")
+		return i18n.New("项目已不存在")
 	}
 	return nil
 }

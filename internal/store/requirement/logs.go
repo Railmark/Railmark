@@ -3,11 +3,11 @@ package requirement
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"strings"
 
 	"railmark/internal/model"
 	"railmark/internal/store/sqlite"
+	"railmark/lib/i18n"
 )
 
 func Logs(ctx context.Context, db *sql.DB, id int64) ([]model.LogEntry, error) {
@@ -21,7 +21,7 @@ func Logs(ctx context.Context, db *sql.DB, id int64) ([]model.LogEntry, error) {
 func AddNote(ctx context.Context, db *sql.DB, id int64, note string) error {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return errors.New("请填写日志内容")
+		return i18n.New("请填写日志内容")
 	}
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -34,7 +34,7 @@ func AddNote(ctx context.Context, db *sql.DB, id int64, note string) error {
 		return err
 	}
 	if count, err := result.RowsAffected(); err != nil || count == 0 {
-		return errors.New("需求已不存在")
+		return i18n.New("需求已不存在")
 	}
 	if err := WriteLog(ctx, tx, id, "note", note, now); err != nil {
 		return err

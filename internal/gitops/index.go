@@ -14,10 +14,11 @@ import (
 	"unicode/utf8"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
-var external = errors.New("仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作")
-var changedIndex = errors.New("暂存区、分支或文件已变化，请刷新后重新核对")
+var external = i18n.New("仓库使用外部过滤器、LFS 或自定义工具，当前仅可查看历史和分支，请在已配置的受信任 Git 客户端操作")
+var changedIndex = i18n.New("暂存区、分支或文件已变化，请刷新后重新核对")
 
 // Only Git interprets .gitattributes. Check before status or add can execute a clean filter.
 func CheckFilters(ctx context.Context, path string) error {
@@ -66,7 +67,7 @@ func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo 
 		return e
 	}
 	if len(paths) == 0 {
-		return errors.New("请选择要操作的文件")
+		return i18n.New("请选择要操作的文件")
 	}
 	if err := CheckHooks(ctx, dir.Path, "post-index-change"); err != nil {
 		return err
@@ -91,7 +92,7 @@ func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo 
 		delete(available, name)
 		info, e := os.Lstat(filepath.Join(dir.Path, filepath.FromSlash(name)))
 		if e == nil && info.IsDir() {
-			return errors.New("目录或子模块请在外部 Git 工具中处理")
+			return i18n.New("目录或子模块请在外部 Git 工具中处理")
 		}
 		if e != nil && !errors.Is(e, os.ErrNotExist) {
 			return changedIndex
@@ -133,7 +134,7 @@ func ChangeIndex(ctx context.Context, dir model.Directory, paths []string, undo 
 		return changedIndex
 	}
 	if change().Run() != nil {
-		return errors.New("Git 未完成暂存区操作，请检查文件、索引锁与 Git 版本并刷新")
+		return i18n.New("Git 未完成暂存区操作，请检查文件、索引锁与 Git 版本并刷新")
 	}
 	return nil
 }
@@ -177,7 +178,7 @@ func previewPaths(ctx context.Context, path string, selected []string, candidate
 		}
 	}
 	candidate.Env = append(candidate.Env, env)
-	scope := errors.New("文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对")
+	scope := i18n.New("文件与目录替换或路径冲突可能影响未选择的暂存内容，请在外部 Git 客户端核对")
 	if candidate.Run() != nil {
 		return "", scope
 	}

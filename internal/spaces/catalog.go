@@ -5,14 +5,13 @@ package spaces
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/google/uuid"
 	"railmark/internal/railmark"
+	"railmark/lib/i18n"
 )
 
 type Team struct {
@@ -41,7 +40,7 @@ type Choice struct {
 	Created     string `json:"created"`
 }
 
-var mismatch = errors.New("工作区身份或名册不一致，已停止打开。请重启并核对本地资料")
+var mismatch = i18n.New("工作区身份或名册不一致，已停止打开。请重启并核对本地资料")
 
 func (s Snapshot) Key(id int64) string {
 	for _, team := range s.Teams {
@@ -68,7 +67,7 @@ func catalog(dir string) (*sql.DB, error) {
 	}
 	if err != nil {
 		db.Close()
-		return nil, fmt.Errorf("打开桌面名册失败，保留原文件后重试：%w", err)
+		return nil, i18n.Errorf("打开桌面名册失败，保留原文件后重试：%w", err)
 	}
 	return db, nil
 }
@@ -165,7 +164,7 @@ func Open(dir string, s Snapshot, id int64, key string) (*railmark.Store, error)
 	}
 	path := filepath.Join(dir, key+".sqlite3")
 	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
-		return nil, errors.New("工作区数据库丢失或路径异常，请恢复原文件")
+		return nil, i18n.New("工作区数据库丢失或路径异常，请恢复原文件")
 	}
 	return railmark.OpenRegistered(path, key, id)
 }

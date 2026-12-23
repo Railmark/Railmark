@@ -4,9 +4,10 @@ import (
 	"context"
 	"database/sql"
 	_ "embed"
-	"fmt"
 
 	_ "modernc.org/sqlite"
+
+	"railmark/lib/i18n"
 )
 
 //go:embed schema.sql
@@ -37,25 +38,25 @@ func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 		if err != nil || match != 1 {
 			db.Close()
 			if err != nil {
-				return nil, fmt.Errorf("无法校验工作区身份：%w", err)
+				return nil, i18n.Errorf("无法校验工作区身份：%w", err)
 			}
-			return nil, fmt.Errorf("数据库与工作区登记身份不符")
+			return nil, i18n.Errorf("数据库与工作区登记身份不符")
 		}
 	}
 
 	for _, pragma := range []string{"PRAGMA busy_timeout = 4000", "PRAGMA journal_mode = WAL"} {
 		if _, err := db.Exec(pragma); err != nil {
 			db.Close()
-			return nil, fmt.Errorf("初始化本地数据库：%w", err)
+			return nil, i18n.Errorf("初始化本地数据库：%w", err)
 		}
 	}
 	if err := migrateRequirementTableConstraint(db); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("迁移需求表：%w", err)
+		return nil, i18n.Errorf("迁移需求表：%w", err)
 	}
 	if err := migrateDualSyncConstraints(db); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("升级双端枚举约束：%w", err)
+		return nil, i18n.Errorf("升级双端枚举约束：%w", err)
 	}
 	if err := allowUnscheduled(db); err != nil {
 		db.Close()
@@ -63,7 +64,7 @@ func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 	}
 	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("初始化本地数据库：%w", err)
+		return nil, i18n.Errorf("初始化本地数据库：%w", err)
 	}
 
 	tx, err := db.Begin()
@@ -74,37 +75,37 @@ func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 	if _, err := tx.Exec(SchemaSQL); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("创建数据库表：%w", err)
+		return nil, i18n.Errorf("创建数据库表：%w", err)
 	}
 	if err := migrateRequirementSchema(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("升级需求表：%w", err)
+		return nil, i18n.Errorf("升级需求表：%w", err)
 	}
 	if err := migrateRequirementDualSyncColumns(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("升级需求协同字段：%w", err)
+		return nil, i18n.Errorf("升级需求协同字段：%w", err)
 	}
 	if err := migrateVersionSchema(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("升级版本表：%w", err)
+		return nil, i18n.Errorf("升级版本表：%w", err)
 	}
 	if err := migrateVersionHealth(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("升级版本健康度：%w", err)
+		return nil, i18n.Errorf("升级版本健康度：%w", err)
 	}
 	if err := migrateProjectSchema(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("升级项目表：%w", err)
+		return nil, i18n.Errorf("升级项目表：%w", err)
 	}
 	if err := migratePlanning(tx); err != nil {
 		tx.Rollback()
 		db.Close()
-		return nil, fmt.Errorf("迁移规划：%w", err)
+		return nil, i18n.Errorf("迁移规划：%w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		db.Close()

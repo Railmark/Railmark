@@ -2,6 +2,7 @@
 
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isLocalGitAvailable } from '@/lib/workspace-adapter'
@@ -23,6 +24,7 @@ export function GitSummaryDialog({ requirementId, onClose }: {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const locale = useLocale()
   const workspace = useWorkspace(state => state.data)
   const req = workspace?.requirements.find(item => item.id === requirementId)
   const { links: prLinks, open } = useGitComparisons((req?.projects ?? []).map(d => ({
@@ -41,7 +43,7 @@ export function GitSummaryDialog({ requirementId, onClose }: {
       if (active) setError(readableError(problem))
     })
     return () => { active = false }
-  }, [requirementId, attempt])
+  }, [requirementId, attempt, locale])
 
   async function copyMarkdown(): Promise<void> {
     if (!summary?.markdown) return

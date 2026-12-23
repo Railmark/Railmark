@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 func allowUnscheduled(db *sql.DB) error {
@@ -120,7 +122,7 @@ func migratePlanning(tx *sql.Tx) error {
 		return err
 	}
 	if n != 0 {
-		return fmt.Errorf("发现 %d 个外键错误", n)
+		return i18n.Errorf("发现 %d 个外键错误", n)
 	}
 	return nil
 }

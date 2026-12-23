@@ -6,9 +6,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"railmark/lib/i18n"
 )
 
-var ErrRunning = errors.New("已有 Railmark 实例正在使用本地资料")
+var ErrRunning = i18n.New("已有 Railmark 实例正在使用本地资料")
 
 type Lock struct {
 	file   *os.File
@@ -20,7 +22,7 @@ type Lock struct {
 // error. The kernel releases ownership on process exit, including crashes.
 func Acquire(dir string) (*Lock, error) {
 	if !filepath.IsAbs(dir) {
-		return nil, errors.New("本地资料目录必须为绝对路径")
+		return nil, i18n.New("本地资料目录必须为绝对路径")
 	}
 	f, err := os.OpenFile(filepath.Join(dir, "desktop.lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {

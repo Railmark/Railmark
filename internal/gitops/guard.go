@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"railmark/lib/i18n"
 )
 
 // Fingerprint mutable inputs privately. In particular, never serialize raw config
@@ -32,7 +34,7 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 	} {
 		raw, err := Run(ctx, path, args...)
 		if err != nil {
-			return "", errors.New("无法核对仓库配置、引用或改动，请刷新")
+			return "", i18n.New("无法核对仓库配置、引用或改动，请刷新")
 		}
 		fmt.Fprintf(h, "%d:%s", len(raw), raw)
 	}
@@ -46,7 +48,7 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 	}
 	changed, err := Run(ctx, path, "ls-files", "--modified", "--others", "--exclude-standard", "-z")
 	if err != nil {
-		return "", errors.New("未能核对工作区文件")
+		return "", i18n.New("未能核对工作区文件")
 	}
 	for file := range strings.SplitSeq(changed, "\x00") {
 		if file == "" {
@@ -58,7 +60,7 @@ func ReviewHash(ctx context.Context, path string) (string, error) {
 			continue
 		}
 		if err != nil {
-			return "", errors.New("工作区文件已变化，请刷新")
+			return "", i18n.New("工作区文件已变化，请刷新")
 		}
 		if info.Mode().IsRegular() {
 			digest, err := dirtyDigest(root, file)
@@ -85,20 +87,20 @@ func VerifyOrigin(ctx context.Context, path, action, branch string) error {
 	if action != "fetch" {
 		out, err := Run(ctx, path, "config", "--get", "branch."+branch+".remote")
 		if err == nil && Line(out) != "origin" {
-			return errors.New("当前上游不是已核对的 origin，请在本机确认远程配置")
+			return i18n.New("当前上游不是已核对的 origin，请在本机确认远程配置")
 		}
 	}
 	remote, err := Run(ctx, path, "remote", "get-url", "--all", "origin")
 	if err != nil || strings.Contains(Line(remote), "\n") {
-		return errors.New("请先核对唯一的 origin 地址")
+		return i18n.New("请先核对唯一的 origin 地址")
 	}
 	if action == "push" {
 		push, err := Run(ctx, path, "remote", "get-url", "--push", "--all", "origin")
 		if err != nil || push != remote {
-			return errors.New("推送地址与已核对的 origin 不同，请检查推送配置")
+			return i18n.New("推送地址与已核对的 origin 不同，请检查推送配置")
 		}
 		if value, _ := Run(ctx, path, "config", "--bool", "--get", "remote.origin.mirror"); Line(value) == "true" {
-			return errors.New("不支持镜像推送")
+			return i18n.New("不支持镜像推送")
 		}
 	}
 	return nil

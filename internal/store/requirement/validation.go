@@ -2,10 +2,10 @@ package requirement
 
 import (
 	"encoding/json"
-	"errors"
 	"strings"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 var StateLabels = map[string]string{
@@ -91,24 +91,24 @@ func NormalizeRequirement(input *model.SaveRequirementInput) error {
 	input.Labels = NormalizeLabels(input.Labels)
 
 	if input.Title == "" {
-		return errors.New("请填写需求标题")
+		return i18n.New("请填写需求标题")
 	}
 	if _, ok := CategoryLabels[input.Category]; !ok {
-		return errors.New("请选择有效的需求类型")
+		return i18n.New("请选择有效的需求类型")
 	}
 	if StateLabels[input.State] == "" {
-		return errors.New("请选择有效的需求状态")
+		return i18n.New("请选择有效的需求状态")
 	}
 	if PriorityLabels[input.Priority] == "" {
-		return errors.New("请选择有效的优先级")
+		return i18n.New("请选择有效的优先级")
 	}
 	if input.SourceURL != "" && !model.URLAllowed(input.SourceURL) {
-		return errors.New("原始链接需要是有效的 HTTP 或 HTTPS 地址")
+		return i18n.New("原始链接需要是有效的 HTTP 或 HTTPS 地址")
 	}
 	for i := range input.Projects {
 		link := &input.Projects[i]
 		if GroupLabels[link.Group] == "" || DeliveryStateLabels[link.State] == "" {
-			return errors.New("请选择有效的项目分组和进度")
+			return i18n.New("请选择有效的项目分组和进度")
 		}
 		link.Branch = model.LocalBranchName(link.Branch)
 		link.BaseBranch = strings.TrimSpace(link.BaseBranch)

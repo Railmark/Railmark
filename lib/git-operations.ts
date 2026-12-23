@@ -1,4 +1,4 @@
-import { t } from './i18n'
+import { t, textForLocale } from './i18n'
 import { expireCatalog, gitScope, confirmCloudTarget, listLocalDirectoriesForBinding } from './cloud/local-git-bridge'
 import { buildDirectoryIndex, matchesDirectory } from './cloud/git-resolution'
 import { ensureCurrent, generation } from './cloud/scope'
@@ -44,6 +44,12 @@ export async function reviewGit(target: Target, base: string, delivery?: Deliver
     generation: token,
     identity: project?.gitBinding?.match?.identity,
   }
+}
+
+export function needsForceBranchDeletion(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  const key = '该分支尚有未合并的提交，如需强制删除请再次确认'
+  return message === key || message === textForLocale('en-US', key)
 }
 
 export async function applyGit(

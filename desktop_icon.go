@@ -6,6 +6,8 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+
+	"railmark/lib/i18n"
 )
 
 //go:embed resources/icon.png
@@ -34,14 +36,14 @@ func appIconBytes(variant string) []byte {
 }
 
 func (d *Desk) AppIcon(ctx context.Context) (string, error) {
-	return d.current().AppIcon(ctx)
+	return i18n.Result(d.current().AppIcon(ctx))
 }
 
 func (d *Desk) SetAppIcon(ctx context.Context, mode string) error {
 	d.appearanceMu.Lock()
 	if err := d.current().SetAppIcon(ctx, mode); err != nil {
 		d.appearanceMu.Unlock()
-		return err
+		return i18n.Display(err)
 	}
 	d.appIconMode = mode
 	d.appearanceMu.Unlock()

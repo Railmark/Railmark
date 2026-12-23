@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+
+	"railmark/lib/i18n"
 )
 
 // The owner exclusively locks byte zero. Bytes 1..4 advertise the owner PID
@@ -87,5 +89,5 @@ func notify(f *os.File) error {
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	return fmt.Errorf("%w，无法唤起窗口。请从托盘打开，或检查其他登录会话", ErrRunning)
+	return i18n.Errorf("%w，无法唤起窗口。请从托盘打开，或检查其他登录会话", ErrRunning)
 }

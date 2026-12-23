@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
+	"railmark/lib/i18n"
 )
 
 var legacyName = regexp.MustCompile(`^railmark-team-([1-9][0-9]*)\.sqlite3$`)
@@ -57,7 +59,7 @@ func original(path string) (*sql.DB, error) {
 	err = db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('requirements','preferences')").Scan(&valid)
 	if err != nil || valid != 2 {
 		db.Close()
-		return nil, fmt.Errorf("旧库 %s 结构不完整或无法读取，请检查备份与权限", filepath.Base(path))
+		return nil, i18n.Errorf("旧库 %s 结构不完整或无法读取，请检查备份与权限", filepath.Base(path))
 	}
 	return db, nil
 }
@@ -127,7 +129,7 @@ func Recover(dir, cache string) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	if len(files) == 0 {
-		return Snapshot{}, errors.New("未发现旧工作区")
+		return Snapshot{}, i18n.New("未发现旧工作区")
 	}
 	s := Snapshot{Profile: uuid.NewString(), Next: 2, Active: 1, Teams: []Team{{ID: 1, Name: "个人研发空间", Source: "local", Role: "owner", Prefix: "RM"}}, Actors: []raw{}, Squads: []raw{}, Workflows: []raw{}, Invites: []raw{}}
 	for id, path := range files {

@@ -1,9 +1,10 @@
 package main
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
+
+	"railmark/lib/i18n"
 )
 
 // Keep WAL files on local storage even when the roaming profile is redirected.
@@ -11,7 +12,7 @@ import (
 func desktopData() (string, error) {
 	root, err := os.UserCacheDir()
 	if err != nil || !filepath.IsAbs(root) {
-		return "", errors.New("无法定位用户的 LocalAppData")
+		return "", i18n.New("无法定位用户的 LocalAppData")
 	}
 	dir := filepath.Join(root, "Railmark", "Data")
 	return dir, os.MkdirAll(dir, 0700)

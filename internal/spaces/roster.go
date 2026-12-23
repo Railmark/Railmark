@@ -2,7 +2,8 @@ package spaces
 
 import (
 	"encoding/json"
-	"errors"
+
+	"railmark/lib/i18n"
 )
 
 type raw = json.RawMessage
@@ -20,7 +21,7 @@ func entities(items []raw) (map[int64]entity, error) {
 	for _, v := range items {
 		var e entity
 		if json.Unmarshal(v, &e) != nil || e.ID < 1 || result[e.ID].ID != 0 {
-			return nil, errors.New("名册中存在重复或无效编号，请核对原始资料")
+			return nil, i18n.New("名册中存在重复或无效编号，请核对原始资料")
 		}
 		result[e.ID] = e
 	}

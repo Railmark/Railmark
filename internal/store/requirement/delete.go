@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
+	"railmark/lib/i18n"
 )
 
 // Delete 删除需求及其日志和交付记录；修订或计数和确认时不一致就拒绝，避免删掉用户没看到的记录。
@@ -23,13 +25,13 @@ func Delete(ctx context.Context, db *sql.DB, id int64, logCount, deliveryCount i
 		return err
 	}
 	if blocked {
-		return errors.New("请先处理子任务或重新打开版本")
+		return i18n.New("请先处理子任务或重新打开版本")
 	}
 	if hasHandoff {
-		return errors.New("有交接历史，请改为取消需求")
+		return i18n.New("有交接历史，请改为取消需求")
 	}
 	if hasComments {
-		return errors.New("有评论记录，请改为取消需求")
+		return i18n.New("有评论记录，请改为取消需求")
 	}
 	var logs, deliveries int
 	var rev int64
@@ -38,16 +40,16 @@ func Delete(ctx context.Context, db *sql.DB, id int64, logCount, deliveryCount i
 		(SELECT COUNT(*) FROM deliveries WHERE requirement_id=requirements.id)
 		FROM requirements WHERE id=?`, id).Scan(&rev, &logs, &deliveries)
 	if errors.Is(err, sql.ErrNoRows) {
-		return errors.New("需求已不存在")
+		return i18n.New("需求已不存在")
 	}
 	if err != nil {
 		return err
 	}
 	if expectedRevision <= 0 || rev != expectedRevision {
-		return errors.New("需求修订冲突，请刷新后核对")
+		return i18n.New("需求修订冲突，请刷新后核对")
 	}
 	if logs != logCount || deliveries != deliveryCount {
-		return errors.New("日志或交付记录数量已变化，请核对后重新确认")
+		return i18n.New("日志或交付记录数量已变化，请核对后重新确认")
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM requirements WHERE id=?", id); err != nil {
 		return err

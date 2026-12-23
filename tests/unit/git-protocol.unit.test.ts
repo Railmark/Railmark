@@ -1,11 +1,22 @@
 import { it, expect, vi } from 'vitest'
 import { Desk } from '@/lib/mygo'
 import { GitOps } from '@/lib/mygo-git'
+import { needsForceBranchDeletion } from '@/lib/git-operations'
+import { textForLocale } from '@/lib/i18n'
 import { gitBindingKey, sharedRemote } from '@/lib/cloud/git-remote'
 import { resolveCloudLocalBindings, saveChoice } from '@/lib/cloud/local-git-bridge'
 import { choiceFor } from '@/lib/cloud/git-resolution'
 import { useTeamStore } from '@/lib/cloud/team-store'
 vi.mock('@/lib/cloud/runtime',()=>({isDesktopRuntime:()=>true}))
+
+it('offers force deletion for the exact Git rejection in either desktop language', () => {
+ const key = '该分支尚有未合并的提交，如需强制删除请再次确认'
+ for (const locale of ['zh-CN', 'en-US'] as const) {
+  const message = textForLocale(locale, key)
+  expect(needsForceBranchDeletion(new Error(message))).toBe(true)
+  expect(needsForceBranchDeletion(new Error(`git: ${message}`))).toBe(false)
+ }
+})
 
 const host='gitlab.example'
 const uri='https://'+host+'/team/项目.git'

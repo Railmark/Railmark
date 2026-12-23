@@ -14,21 +14,22 @@ import (
 	"unicode/utf8"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 func ReadWorktreeFiles(ctx context.Context, d model.Directory) ([]model.GitWorktreeFile, error) {
-	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
-		return nil, errors.New(issue)
+	if issue := directoryIssue(ctx, d.Path); issue != nil {
+		return nil, issue
 	}
 	if err := CheckFilters(ctx, d.Path); err != nil {
 		return nil, err
 	}
 	out, err := Run(ctx, d.Path, "status", "--porcelain=v2", "--no-renames", "--untracked-files=all", "-z")
 	if err != nil {
-		return nil, errors.New("无法读取工作区改动列表")
+		return nil, i18n.New("无法读取工作区改动列表")
 	}
 	if !utf8.ValidString(out) {
-		return nil, errors.New("文件名编码无效，无法准确定位文件")
+		return nil, i18n.New("文件名编码无效，无法准确定位文件")
 	}
 	files := []model.GitWorktreeFile{}
 	for record := range strings.SplitSeq(out, "\x00") {
@@ -70,14 +71,14 @@ func normalizePorcelainCode(b byte) string {
 }
 
 func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath string, untracked, staged bool) (model.GitFilePatch, error) {
-	if issue := DirectoryIssue(ctx, d.Path); issue != "" {
-		return model.GitFilePatch{}, errors.New(issue)
+	if issue := directoryIssue(ctx, d.Path); issue != nil {
+		return model.GitFilePatch{}, issue
 	}
 	if err := CheckFilters(ctx, d.Path); err != nil {
 		return model.GitFilePatch{}, err
 	}
 	if !validGitPath(filePath) {
-		return model.GitFilePatch{}, errors.New("无效的文件路径")
+		return model.GitFilePatch{}, i18n.New("无效的文件路径")
 	}
 	if untracked {
 		// Prove it is still untracked under this exact spelling, even on a
@@ -85,7 +86,7 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 		args := []string{"ls-files", "--others", "--exclude-standard", "-z", "--"}
 		found, err := Run(ctx, d.Path, append(args, exactPathspec(filePath))...)
 		if err != nil || found != filePath+"\x00" {
-			return model.GitFilePatch{}, errors.New("未跟踪文件已变化，请刷新文件列表")
+			return model.GitFilePatch{}, i18n.New("未跟踪文件已变化，请刷新文件列表")
 		}
 		return readUntrackedFilePatch(d.Path, filePath)
 	}
@@ -97,13 +98,13 @@ func ReadWorktreeFilePatch(ctx context.Context, d model.Directory, filePath stri
 	args = append(args, exactPathspec(filePath))
 	patch, err := boundedGitOutput(ctx, d.Path, gitPatchLimit, args...)
 	if errors.Is(err, errGitOutputLimit) || strings.Count(patch, "\n") > 3000 {
-		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("此文件改动过大，请在本地 Git 工具中查看")}, nil
 	}
 	if err != nil {
-		return model.GitFilePatch{}, errors.New("无法读取工作区文件差异")
+		return model.GitFilePatch{}, i18n.New("无法读取工作区文件差异")
 	}
 	if patch == "" {
-		return model.GitFilePatch{}, errors.New("所选文件已没有对应差异，请刷新文件列表")
+		return model.GitFilePatch{}, i18n.New("所选文件已没有对应差异，请刷新文件列表")
 	}
 	return model.GitFilePatch{Patch: patch}, nil
 }
@@ -126,7 +127,7 @@ func validGitPath(name string) bool {
 func readUntrackedFilePatch(repoPath, relSlash string) (model.GitFilePatch, error) {
 	root, err := os.OpenRoot(repoPath)
 	if err != nil {
-		return model.GitFilePatch{}, errors.New("无法打开项目目录")
+		return model.GitFilePatch{}, i18n.New("无法打开项目目录")
 	}
 	defer root.Close()
 	current := ""
@@ -134,27 +135,27 @@ func readUntrackedFilePatch(repoPath, relSlash string) (model.GitFilePatch, erro
 		current = filepath.Join(current, part)
 		info, err := root.Lstat(current)
 		if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.IsDir() && !info.Mode().IsRegular() {
-			return model.GitFilePatch{}, errors.New("文件已变化或路径包含链接，无法安全预览")
+			return model.GitFilePatch{}, i18n.New("文件已变化或路径包含链接，无法安全预览")
 		}
 	}
 	file, err := root.Open(filepath.FromSlash(relSlash))
 	if err != nil {
-		return model.GitFilePatch{}, errors.New("本地找不到该未跟踪文件")
+		return model.GitFilePatch{}, i18n.New("本地找不到该未跟踪文件")
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil || info.IsDir() {
-		return model.GitFilePatch{Issue: "未跟踪目录暂不支持内容预览"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("未跟踪目录暂不支持内容预览")}, nil
 	}
 	data, err := io.ReadAll(io.LimitReader(file, gitPatchLimit+1))
 	if err != nil {
-		return model.GitFilePatch{}, errors.New("无法读取未跟踪文件内容")
+		return model.GitFilePatch{}, i18n.New("无法读取未跟踪文件内容")
 	}
 	if len(data) > gitPatchLimit {
-		return model.GitFilePatch{Issue: "此文件过大，请在本地 Git 工具中查看"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("此文件过大，请在本地 Git 工具中查看")}, nil
 	}
 	if bytes.IndexByte(data, 0) >= 0 {
-		return model.GitFilePatch{Issue: "二进制未跟踪文件，暂不预览内容"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("二进制未跟踪文件，暂不预览内容")}, nil
 	}
 	if len(data) == 0 {
 		return model.GitFilePatch{Patch: ""}, nil
@@ -163,7 +164,7 @@ func readUntrackedFilePatch(repoPath, relSlash string) (model.GitFilePatch, erro
 	trimmed := strings.TrimSuffix(text, "\n")
 	lines := strings.Split(trimmed, "\n")
 	if len(lines) > 3000 {
-		return model.GitFilePatch{Issue: "此文件改动过大，请在本地 Git 工具中查看"}, nil
+		return model.GitFilePatch{Issue: i18n.Text("此文件改动过大，请在本地 Git 工具中查看")}, nil
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "diff --git a/%s b/%s\nnew file mode 100644\n--- /dev/null\n+++ b/%s\n@@ -0,0 +1,%d @@\n",

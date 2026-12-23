@@ -9,11 +9,12 @@ import (
 	"time"
 
 	"railmark/internal/model"
+	"railmark/lib/i18n"
 )
 
 // Paths in the Git namespace are slash-separated, including on Windows.
 func PushDestination(ctx context.Context, path, source, raw, choice string) (string, error) {
-	invalid := errors.New("请选择 origin 上的单个有效分支")
+	invalid := i18n.New("请选择 origin 上的单个有效分支")
 	if source == "" || source == "HEAD" || strings.HasPrefix(source, "-") {
 		return "", invalid
 	}
@@ -33,7 +34,7 @@ func PushDestination(ctx context.Context, path, source, raw, choice string) (str
 			name = strings.TrimPrefix(raw, "origin/")
 		case "literal":
 		default:
-			return "", errors.New("历史目标含 origin/，请明确选择实际分支名")
+			return "", i18n.New("历史目标含 origin/，请明确选择实际分支名")
 		}
 	case strings.Contains(raw, "/"):
 		remotes, err := Run(ctx, path, "remote")
@@ -61,14 +62,14 @@ func PushDestination(ctx context.Context, path, source, raw, choice string) (str
 func CheckHooks(ctx context.Context, path string, names ...string) error {
 	out, err := Run(ctx, path, "rev-parse", "--path-format=absolute", "--git-path", "hooks")
 	if err != nil {
-		return errors.New("无法核对 Git hooks")
+		return i18n.New("无法核对 Git hooks")
 	}
 	if Line(out) == os.DevNull {
 		return nil
 	}
 	for _, name := range names {
 		if _, e := os.Lstat(filepath.Join(Line(out), name)); !errors.Is(e, os.ErrNotExist) {
-			return errors.New("检测到 " + name + " hook，请在受信任的外部 Git 客户端执行，保留团队校验")
+			return i18n.Errorf("检测到 %s hook，请在受信任的外部 Git 客户端执行，保留团队校验", name)
 		}
 	}
 	return nil
@@ -92,7 +93,7 @@ func PushReviewed(ctx context.Context, dir model.Directory, locker *Locker, bran
 		return err
 	}
 	if sign, _ := Run(ctx, dir.Path, "config", "--get", "push.gpgSign"); sign != "" && Line(sign) != "false" {
-		return errors.New("需要签名推送，请使用受信任的外部 Git 客户端")
+		return i18n.New("需要签名推送，请使用受信任的外部 Git 客户端")
 	}
 	if err = CheckHooks(ctx, dir.Path, "pre-push"); err != nil {
 		return err
@@ -102,13 +103,13 @@ func PushReviewed(ctx context.Context, dir model.Directory, locker *Locker, bran
 	}
 	state := Inspect(ctx, dir, "", false)
 	if state.Issue != "" || state.Branch != branch || head == "" || state.Head != head || !BranchRefExists(ctx, dir.Path, "refs/heads/"+branch) {
-		return errors.New("推送源已变化，请重新核对")
+		return i18n.New("推送源已变化，请重新核对")
 	}
 	if err = CheckOperationState(ctx, dir.Path, state); err != nil {
 		return err
 	}
 	if state.Untracked > 0 {
-		return errors.New("请先处理未跟踪文件")
+		return i18n.New("请先处理未跟踪文件")
 	}
 	run, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
@@ -116,7 +117,7 @@ func PushReviewed(ctx context.Context, dir model.Directory, locker *Locker, bran
 	err = Command(run, dir.Path, "-c", "push.autoSetupRemote=false", "-c", "push.followTags=false",
 		"push", "--porcelain", "--no-recurse-submodules", "--", "origin", head+":refs/heads/"+target).Run()
 	if err != nil {
-		return errors.New("推送未确认，请核对远端分支、权限和网络后再试")
+		return i18n.New("推送未确认，请核对远端分支、权限和网络后再试")
 	}
 	return nil
 }

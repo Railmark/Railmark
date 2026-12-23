@@ -3,6 +3,8 @@ package spaces
 import (
 	"database/sql"
 	"fmt"
+
+	"railmark/lib/i18n"
 )
 
 // Deleted people and squads can still be referenced in older business data.
@@ -44,7 +46,7 @@ func reserveHistory(db *sql.DB, s *Snapshot) error {
     OR (j.type='object' AND j.key GLOB '[0-9]*')`, table)
 			}
 			if err := reserve(query); err != nil {
-				return fmt.Errorf("核对历史人员与小队编号：%w", err)
+				return i18n.Errorf("核对历史人员与小队编号：%w", err)
 			}
 		}
 	}

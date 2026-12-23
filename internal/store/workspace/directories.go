@@ -9,6 +9,7 @@ import (
 	"railmark/internal/gitops"
 	"railmark/internal/model"
 	"railmark/internal/store/sqlite"
+	"railmark/lib/i18n"
 )
 
 func MatchDirectory(ctx context.Context, db sqlite.Queryer, probe gitops.ScannedDirectory) (model.Directory, error) {
@@ -35,7 +36,7 @@ func SaveDirectory(ctx context.Context, tx *sql.Tx, probe gitops.ScannedDirector
 		return model.Directory{}, err
 	}
 	if projectID != 0 && match.ProjectID != 0 && match.ProjectID != projectID {
-		return model.Directory{}, errors.New("这个目录已归属其他项目")
+		return model.Directory{}, i18n.New("这个目录已归属其他项目")
 	}
 	if match.ID != 0 {
 		return match, nil
