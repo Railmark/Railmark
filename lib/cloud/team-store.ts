@@ -18,6 +18,7 @@ import {
 import type { TeamInvite, TeamRole } from './types'
 import { buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
 import type { TeamStoreState } from './team-state'
+import { changeWorkflow } from './workflow-change'
 async function publishLocal(snap: Parameters<typeof commitLocal>[0], set: (state: Partial<TeamStoreState>) => void,
   get: () => TeamStoreState) {
   const epoch = selection
@@ -289,6 +290,8 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     await publishLocal(snap, set, get)
     return workflow
   },
+  async setDefaultWorkflow(id) { await changeWorkflow(id, 'default', publishLocal, () => selection) },
+  async deleteWorkflow(id) { await changeWorkflow(id, 'delete', publishLocal, () => selection) },
 }))
 export function isTeamAdminRole(role?: TeamRole): boolean {
   return role === 'owner' || role === 'admin'

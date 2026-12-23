@@ -27,4 +27,6 @@ export interface TeamStoreState {
   removeSquad: (squadId: number) => Promise<void>
   saveWorkflow: (workflow: TeamWorkflow) => Promise<void>
   createWorkflow: (name: string, description: string) => Promise<TeamWorkflow>
+  setDefaultWorkflow: (id: number) => Promise<void>
+  deleteWorkflow: (id: number) => Promise<void>
 }

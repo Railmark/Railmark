@@ -74,7 +74,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const teamOrganization = view === 'team-squads' || view === 'team-members'
   const teamView = teamOrganization || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
-  const { viewport, detailNavigation, showDashboard, showDirection, showVersion, showRequirement,
+  const { viewport, detailNavigation, workflowNavigation, showDashboard, showDirection, showVersion, showRequirement,
     showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, fromPool, fromProjects } =
     useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
@@ -226,7 +226,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                   data={data} error={teamError || error} actionError={actionError} view={view} activeDirection={activeDirection}
                   version={version} versionId={versionId} requirement={requirement} projects={projects} fromProjects={fromProjects}
                   newRequirementId={newRequirementId} picking={picking}
-                  detailNavigation={detailNavigation} backLabel={backLabel} onBack={back}
+                  detailNavigation={detailNavigation} workflowNavigation={workflowNavigation} backLabel={backLabel} onBack={back}
                   onReload={() => teamError ? void useTeamStore.getState().bootstrap() : reloadThen()}
                   onSettings={() => settings.openSection()}
                   onChanged={() => reloadThen()}

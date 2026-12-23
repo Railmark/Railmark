@@ -20,14 +20,12 @@ export interface LocalTeamSnapshot {
   invites: TeamInvite[]
   workflows: TeamWorkflow[]
 }
-
 export function writeLocal(snap: LocalTeamSnapshot): LocalTeamSnapshot {
   if (!desktopProfile() && typeof window !== 'undefined') {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snap))
   }
   return snap
 }
-
 function buildStarterSquad(teamId: number, actors: TeamActor[], workflows: TeamWorkflow[], id: number): TeamSquad {
   return {
     id,
@@ -39,7 +37,6 @@ function buildStarterSquad(teamId: number, actors: TeamActor[], workflows: TeamW
     actorIds: actors.map(a => a.id),
   }
 }
-
 export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
   const desktop = desktopProfile()
   if (desktop) return desktop
@@ -66,7 +63,6 @@ export function loadLocalTeamSnapshot(): LocalTeamSnapshot {
   }
   return writeLocal(initialLocalTeam())
 }
-
 export function initialLocalTeam(): LocalTeamSnapshot {
   let seq = 100
   const nextId = () => ++seq
@@ -109,7 +105,6 @@ export function selectLocalTeam(teamId?: number, snap = loadLocalTeamSnapshot())
   desktop?.setItem(selection, String(state.activeTeamId))
   return state
 }
-
 export function createLocalTeam(name: string, prefix: string): { snap: LocalTeamSnapshot, teamId: number } {
   const snap = loadLocalTeamSnapshot()
   let seq = snap.nextId
@@ -135,7 +130,6 @@ export function createLocalTeam(name: string, prefix: string): { snap: LocalTeam
   })
   return { snap: next, teamId }
 }
-
 export function addLocalMember(teamId: number, displayName: string, email: string, targetSquadIds: number[] = []): LocalTeamSnapshot {
   const snap = loadLocalTeamSnapshot()
   const actorId = Math.max(snap.nextId, ...snap.actors.map(a => a.id + 1), ...snap.squads.map(s => s.id + 1))
@@ -154,7 +148,6 @@ export function addLocalMember(teamId: number, displayName: string, email: strin
       : snap.squads,
   })
 }
-
 export function updateLocalMemberRole(actorId: number, role: 'admin' | 'member'): LocalTeamSnapshot {
   const snap = loadLocalTeamSnapshot()
   return writeLocal({
@@ -162,7 +155,6 @@ export function updateLocalMemberRole(actorId: number, role: 'admin' | 'member')
     actors: snap.actors.map(a => a.id === actorId ? { ...a, role } : a),
   })
 }
-
 export function createLocalInvite(teamId: number, token: string, role: 'admin' | 'member',
   expiresAt: string, targetActorId?: number, targetSquadIds?: number[]): { snap: LocalTeamSnapshot, invite: TeamInvite } {
   const snap = loadLocalTeamSnapshot()
@@ -273,10 +265,26 @@ export function createInviteToken(): string {
 
 export function saveLocalWorkflow(workflow: TeamWorkflow): LocalTeamSnapshot {
   const snap = loadLocalTeamSnapshot()
-  return writeLocal({
-    ...snap,
-    workflows: snap.workflows.map(w => w.id === workflow.id ? workflow : w),
-  })
+  // A new draft arrives with id 0 and is inserted on its first save.
+  if (snap.workflows.some(w => w.id === workflow.id)) {
+    return writeLocal({ ...snap, workflows: snap.workflows.map(w => w.id === workflow.id ? workflow : w) })
+  }
+  const nextId = Math.max(snap.nextId, ...snap.workflows.map(w => w.id + 1), ...snap.actors.map(a => a.id + 1))
+  return writeLocal({ ...snap, nextId: nextId + 1, workflows: [...snap.workflows, { ...workflow, id: nextId }] })
+}
+
+export function setLocalDefaultWorkflow(id: number): LocalTeamSnapshot {
+  const snap = loadLocalTeamSnapshot()
+  const target = snap.workflows.find(w => w.id === id)
+  if (!target) return snap
+  return writeLocal({ ...snap, workflows: snap.workflows.map(w => w.teamId === target.teamId ? { ...w, isDefault: w.id === id } : w) })
+}
+export function deleteLocalWorkflow(id: number): LocalTeamSnapshot {
+  const snap = loadLocalTeamSnapshot()
+  const target = snap.workflows.find(w => w.id === id)
+  if (!target || target.isDefault) return snap
+  return writeLocal({ ...snap, workflows: snap.workflows.filter(w => w.id !== id),
+    squads: snap.squads.map(s => s.defaultWorkflowId === id ? { ...s, defaultWorkflowId: undefined } : s) })
 }
 
 export function createLocalWorkflow(teamId: number, name: string, description: string): {

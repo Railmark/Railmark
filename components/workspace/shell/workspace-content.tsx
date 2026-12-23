@@ -17,7 +17,7 @@ import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
 import { TeamBotsPage } from '../team/team-bots-panel'
 import { TeamOrganization } from '../team/team-organization'
-import { TeamWorkflowPage } from '../team/team-workflow-canvas'
+import { TeamWorkflowPage, type WorkflowNavigation } from '../team/team-workflow-canvas'
 import { RequirementPool, type PoolActions } from '../pool/requirement-pool'
 import { VersionView } from '../version/version-view'
 import styles from './shell.module.scss'
@@ -39,6 +39,7 @@ interface WorkspaceContentProps {
   newRequirementId: number
   picking: boolean
   detailNavigation: RefObject<RequirementNavigation | null>
+  workflowNavigation?: RefObject<WorkflowNavigation | null>
   backLabel: string
   onBack: () => void
   onReload: () => void
@@ -64,7 +65,7 @@ interface WorkspaceContentProps {
 
 export function WorkspaceContent(props: WorkspaceContentProps) {
   const dashboardSession = useRef<DashboardSession | null>(null)
-  const workflowTarget = useRef<number>(undefined)
+  const [workflowTarget, setWorkflowTarget] = useState<number>()
   const [squadTarget, setSquadTarget] = useState<{ id?: number, visit: number }>()
   const {
     data, error, actionError, view, activeDirection, version, requirement, newRequirementId,
@@ -78,7 +79,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const pool = view === 'version' && !props.versionId
   const fullSplit = pool || view === 'team-bots'
   useEffect(() => {
-    if (view === 'team-workflow') workflowTarget.current = undefined
+    if (view !== 'team-workflow') setWorkflowTarget(undefined)
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
   }, [view, squadTarget])
   return (
@@ -189,7 +190,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     squadTarget={squadTarget}
                     onOpenBots={triggerId => onTeamDetail('team-bots', triggerId)}
                     onOpenWorkflow={(id, triggerId) => {
-                      workflowTarget.current = id
+                      setWorkflowTarget(id)
                       onTeamDetail('team-workflow', triggerId)
                     }} />
                 </Activity>
@@ -201,14 +202,14 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     onTeamSection('team-squads', id === undefined)
                   }}
                   onOpenWorkflow={(id, triggerId) => {
-                    workflowTarget.current = id
+                    setWorkflowTarget(id)
                     onTeamDetail('team-workflow', triggerId)
                   }}
                 />
               )}
               {view === 'team-workflow' && (
-                <ViewTransition transitionKey={`route:team-workflow:${workflowTarget.current ?? 0}`}>
-                  <TeamWorkflowPage initialWorkflowId={workflowTarget.current} />
+                <ViewTransition transitionKey={`route:team-workflow:${workflowTarget ?? 0}`}>
+                  <TeamWorkflowPage ref={props.workflowNavigation} initialWorkflowId={workflowTarget} />
                 </ViewTransition>
               )}
             </div>

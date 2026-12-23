@@ -2924,5 +2924,17 @@
   "{0} 台机器 · {1} 已启用": "{0} bots · {1} enabled",
   "搜索名称、模型或 Skill…": "Search name, model, or skill…",
   "搜索 Bot…": "Search bots…",
-  "编辑 Bot 名称": "Edit bot name"
+  "编辑 Bot 名称": "Edit bot name",
+  "离开后，当前画布上未保存的节点与连线修改会丢失。": "Leaving will discard unsaved node and connection changes on the canvas.",
+  "条流": "workflows",
+  "编排流列表": "Workflow list",
+  "打开编排流 {0}": "Open workflow {0}",
+  "暂无节点": "No nodes yet",
+  "已将「{0}」设为默认编排流": "“{0}” is now the default workflow",
+  "默认编排流不能删除": "The default workflow cannot be deleted",
+  "默认编排流不能删除，请先将其他编排流设为默认": "The default workflow cannot be deleted. Set another workflow as default first",
+  "已删除编排流「{0}」": "Deleted workflow “{0}”",
+  "删除编排流": "Delete workflow",
+  "删除编排流「{0}」？": "Delete workflow “{0}”?",
+  "删除后无法恢复。引用该编排流的小团队和需求会改为使用默认编排流。": "This cannot be undone. Squads and requirements that use this workflow will fall back to the default workflow."
 }
