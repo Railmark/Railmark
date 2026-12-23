@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"sync"
 
 	"github.com/egoist/mygo"
 
 	"railmark/internal/automation"
+	"railmark/lib/i18n"
 )
 
 type Automation struct {
@@ -23,7 +23,7 @@ func (d *Automation) Capabilities() automation.Capabilities {
 func directConfigPath() (string, error) {
 	dir, err := desktopData()
 	if err != nil {
-		return "", errors.New("无法读取 Railmark 数据目录")
+		return "", i18n.New("无法读取 Railmark 数据目录")
 	}
 	return filepath.Join(dir, "ai-providers.json"), nil
 }
@@ -39,17 +39,17 @@ func (d *Automation) DirectProviders() []automation.DirectProviderStatus {
 func (d *Automation) SaveDirectProvider(input automation.DirectProviderInput) ([]automation.DirectProviderStatus, error) {
 	path, err := directConfigPath()
 	if err != nil {
-		return nil, err
+		return nil, i18n.Display(err)
 	}
-	return automation.SaveDirectProvider(path, input)
+	return i18n.Result(automation.SaveDirectProvider(path, input))
 }
 
 func (d *Automation) TestDirectProvider(ctx context.Context, providerID string) (string, error) {
 	path, err := directConfigPath()
 	if err != nil {
-		return "", err
+		return "", i18n.Display(err)
 	}
-	return automation.TestDirectProvider(ctx, path, providerID)
+	return i18n.Result(automation.TestDirectProvider(ctx, path, providerID))
 }
 
 func (d *Automation) DetectBotRunners() []automation.BotRunnerInfo {
@@ -58,77 +58,84 @@ func (d *Automation) DetectBotRunners() []automation.BotRunnerInfo {
 
 func (d *Automation) GenerateBotDraft(ctx context.Context, req automation.BotAssistRequest, progress *mygo.Channel[string]) (automation.BotDraft, error) {
 	if !d.busy.TryLock() {
-		return automation.BotDraft{}, errors.New("已有 AI 任务正在运行")
+		return automation.BotDraft{}, i18n.Display(i18n.New("已有 AI 任务正在运行"))
 	}
 	defer d.busy.Unlock()
 	path, _ := directConfigPath()
-	return automation.GenerateBotDraftWithDirect(ctx, req, path, func(value string) {
+	return i18n.Result(automation.GenerateBotDraftWithDirect(ctx, req, path, func(value string) {
 		if progress != nil {
 			_ = progress.Send(value)
 		}
-	})
+	}))
 }
 
-func (d *Automation) SearchSkillsRegistry(ctx context.Context, query string, limit int) ([]automation.RegistrySkillItem, error) {
-	return automation.SearchSkillsRegistry(ctx, query, limit)
+func (d *Desk) SearchSkillsRegistry(ctx context.Context, query string, limit int) ([]automation.RegistrySkillItem, error) {
+	return i18n.Result(automation.SearchSkillsRegistry(ctx, query, limit))
 }
 
-func (d *Automation) FetchRegistrySkill(ctx context.Context, source, skillID string) (automation.RegistrySkillDetail, error) {
-	return automation.FetchRegistrySkill(ctx, source, skillID)
+func (d *Desk) FetchRegistrySkill(ctx context.Context, source, skillID string) (automation.RegistrySkillDetail, error) {
+	return i18n.Result(automation.FetchRegistrySkill(ctx, source, skillID))
 }
 
 func (d *Automation) DefaultProvider(ctx context.Context) (string, error) {
-	return d.desk.current().AutomationProvider(ctx)
+	return i18n.Result(d.desk.current().AutomationProvider(ctx))
 }
 
 func (d *Automation) SetDefaultProvider(ctx context.Context, provider string) error {
-	return d.desk.current().SetAutomationProvider(ctx, provider)
+	return i18n.Display(d.desk.current().SetAutomationProvider(ctx, provider))
 }
 
 func (d *Automation) ReadRequirementDocument(ctx context.Context, provider, source string, progress *mygo.Channel[string]) (automation.Document, error) {
 	if !automation.IsDingTalkLink(source) {
 		if !d.busy.TryLock() {
-			return automation.Document{}, errors.New("已有 CLI 任务正在运行")
+			return automation.Document{}, i18n.Display(i18n.New("已有 CLI 任务正在运行"))
 		}
 		defer d.busy.Unlock()
 	}
-	return automation.ReadDocument(ctx, provider, source, func(value string) { _ = progress.Send(value) })
+	return i18n.Result(automation.ReadDocument(ctx, provider, source, func(value string) { _ = progress.Send(value) }))
 }
 
 func (d *Automation) GenerateRequirementDraft(ctx context.Context, provider string, document automation.Document, progress *mygo.Channel[string]) (automation.Draft, error) {
 	if !d.busy.TryLock() {
-		return automation.Draft{}, errors.New("已有 AI 任务正在运行")
+		return automation.Draft{}, i18n.Display(i18n.New("已有 AI 任务正在运行"))
 	}
 	defer d.busy.Unlock()
-	if err := progress.Send("正在整理需求草稿…"); err != nil {
-		return automation.Draft{}, err
+	if err := progress.Send(i18n.Text("正在整理需求草稿…")); err != nil {
+		return automation.Draft{}, i18n.Display(err)
 	}
 	path, _ := directConfigPath()
-	return automation.GenerateDraftWithDirect(ctx, provider, path, document)
+	return i18n.Result(automation.GenerateDraftWithDirect(ctx, provider, path, document))
 }
 
 func (d *Automation) RunRequirementAutomation(ctx context.Context, requirementID, directoryID int64, group, branch, provider string,
 	progress *mygo.Channel[string]) (automation.RunResult, error) {
 	if !d.busy.TryLock() {
-		return automation.RunResult{}, errors.New("已有 CLI 任务正在运行")
+		return automation.RunResult{}, i18n.Display(i18n.New("已有 CLI 任务正在运行"))
 	}
 	defer d.busy.Unlock()
-	return d.runCode(ctx, requirementID, directoryID, group, branch, provider, func(value string) { _ = progress.Send(value) })
+	return i18n.Result(d.runCode(ctx, requirementID, directoryID, group, branch, provider, func(value string) { _ = progress.Send(value) }))
 }
 
 func (d *Automation) OpenAutomationDirectory(name string) error {
-	dir, err := desktopData()
+	resolved, err := d.resolveAutomationDirectory(name)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	base := filepath.Join(dir, "automation")
-	path := filepath.Clean(name)
-	if filepath.Dir(path) != base || path != name {
-		return errors.New("任务目录不可用")
+	return i18n.Display(mygo.Shell.OpenPath(resolved))
+}
+
+func (d *Automation) LocalWorkflowArtifacts(artifacts []string) []string {
+	out := []string{}
+	seen := make(map[string]bool, len(artifacts))
+	for _, id := range artifacts {
+		if len(out) >= 64 || seen[id] || !isSafeArtifactID(id) {
+			continue
+		}
+		seen[id] = true
+		if _, err := d.resolveAutomationDirectory(id); err != nil {
+			continue
+		}
+		out = append(out, id)
 	}
-	resolved, err := filepath.EvalSymlinks(path)
-	if err != nil || resolved != path {
-		return errors.New("任务目录不可用")
-	}
-	return mygo.Shell.OpenPath(path)
+	return out
 }

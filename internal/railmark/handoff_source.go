@@ -4,9 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"reflect"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 const liveSource = `select json_object('title',p.title,'implementation',p.implementation,'scope',p.scope,'acceptance',p.acceptance,
@@ -40,7 +41,7 @@ func validateHandoffs(ctx context.Context, tx *sql.Tx, body string) error {
 	seen := make(map[int64]bool)
 	for _, e := range delta.Events {
 		if seen[e.RequirementID] {
-			return errors.New("同一需求重复提交")
+			return i18n.New("同一需求重复提交")
 		}
 		seen[e.RequirementID] = true
 		var source, version, state string
@@ -48,7 +49,7 @@ func validateHandoffs(ctx context.Context, tx *sql.Tx, body string) error {
 			return err
 		}
 		if version == "released" || state == "canceled" {
-			return errors.New("已发布或已取消，无法修改交接")
+			return i18n.New("已发布或已取消，无法修改交接")
 		}
 		var raw string
 		var prev planningEvent
@@ -67,21 +68,21 @@ func validateHandoffs(ctx context.Context, tx *sql.Tx, body string) error {
 		valid := sameSource(source, prev.Snapshot)
 		if e.Action == "submit" {
 			if e.Status != "product" || e.Revision != prev.Revision+1 || (active && prev.Status != "returned" && valid) {
-				return errors.New("确认修订冲突")
+				return i18n.New("确认修订冲突")
 			}
 			if !sameSource(source, e.Snapshot) {
-				return errors.New("标题、拆分、交付范围或验收条件已变更")
+				return i18n.New("标题、拆分、交付范围或验收条件已变更")
 			}
 			continue
 		}
 		if !active || e.Revision != prev.Revision {
-			return errors.New("确认修订冲突")
+			return i18n.New("确认修订冲突")
 		}
 		if e.Action != "transfer" && (e.ProductActorID != prev.ProductActorID || e.EngineerID != prev.EngineerID) {
-			return errors.New("交接成员已变化，请先转交")
+			return i18n.New("交接成员已变化，请先转交")
 		}
 		if (e.Action == "transfer" || e.Action == "continue") && (e.Summary != prev.Summary || !reflect.DeepEqual(e.Questions, prev.Questions)) {
-			return errors.New("转交或接收不能改写原始问题和结论")
+			return i18n.New("转交或接收不能改写原始问题和结论")
 		}
 		if e.Action == "transfer" {
 			stage := prev.Status
@@ -93,19 +94,19 @@ func validateHandoffs(ctx context.Context, tx *sql.Tx, body string) error {
 			}
 			if e.Snapshot != prev.Snapshot || (e.Status != "transfer" && e.Status != stage) ||
 				(e.Status == "transfer" && e.ResumeStatus != "" && e.ResumeStatus != stage) {
-				return errors.New("转交不能改变签署依据或确认状态")
+				return i18n.New("转交不能改变签署依据或确认状态")
 			}
 			continue
 		}
 		if !valid || !sameSource(source, e.Snapshot) {
-			return errors.New("标题、拆分、交付范围或验收条件已变更，请研发核对并重新提交")
+			return i18n.New("标题、拆分、交付范围或验收条件已变更，请研发核对并重新提交")
 		}
 		if e.Action == "continue" && prev.Status == "confirmed" && e.Status == "continued" {
 			continue
 		}
 		next := map[string]string{"draft": "product", "return": "returned", "confirm": "confirmed"}
 		if prev.Status != "product" || e.Status == "" || next[e.Action] != e.Status {
-			return errors.New("交接状态冲突")
+			return i18n.New("交接状态冲突")
 		}
 	}
 	return nil
@@ -125,7 +126,7 @@ func validateRecipients(ctx context.Context, tx *sql.Tx, body string) error {
 		return err
 	}
 	if bad {
-		return errors.New("交接成员已失效，请先转交")
+		return i18n.New("交接成员已失效，请先转交")
 	}
 	return nil
 }
@@ -143,35 +144,35 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 		old := prior[id]
 		if old != nil || q["sources"] != nil {
 			if id == "" || seen[id] {
-				return errors.New("引用问题编号无效")
+				return i18n.New("引用问题编号无效")
 			}
 			seen[id] = true
 			if event.Action != "submit" {
 				if old == nil {
-					return errors.New("问题来源无效")
+					return i18n.New("问题来源无效")
 				}
 				for _, field := range []string{"sources", "question", "impact", "suggestion", "required", "revision", "clause"} {
 					if !reflect.DeepEqual(q[field], old[field]) {
-						return errors.New("正式交接不得改写问题或引用")
+						return i18n.New("正式交接不得改写问题或引用")
 					}
 				}
 				if event.Action == "confirm" {
 					answer, _ := q["answer"].(string)
 					if event.ActorID != event.ProductActorID || (q["required"] == true && strings.TrimSpace(answer) == "") ||
 						(answer != "" && (q["answerActorId"] != float64(event.ActorID) || q["answerState"] != "confirmed")) {
-						return errors.New("仅指定产品确认人可以签署有效结论")
+						return i18n.New("仅指定产品确认人可以签署有效结论")
 					}
 				}
 				if (event.Action == "draft" || event.Action == "return") && q["answerState"] == "confirmed" {
-					return errors.New("暂存或退回不能生成签名")
+					return i18n.New("暂存或退回不能生成签名")
 				}
 			} else if q["answerState"] == "confirmed" {
-				return errors.New("提交问题不能代签")
+				return i18n.New("提交问题不能代签")
 			}
 		}
 		for _, old := range previous.Questions {
 			if old["id"] == id && (!reflect.DeepEqual(q["sources"], old["sources"]) || (event.Action != "submit" && !reflect.DeepEqual(old["clause"], q["clause"]))) {
-				return errors.New("原评论引用不能更换或移除")
+				return i18n.New("原评论引用不能更换或移除")
 			}
 		}
 		if clause, ok := q["clause"].(string); ok && event.Action == "submit" {
@@ -186,7 +187,7 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 				}
 			}
 			if !matched {
-				return errors.New("验收引用已变化")
+				return i18n.New("验收引用已变化")
 			}
 		}
 		refs, exists := q["sources"]
@@ -196,7 +197,7 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 		sources, ok := refs.([]any)
 		impact, _ := q["impact"].(string)
 		if !ok || len(sources) == 0 || strings.TrimSpace(impact) == "" {
-			return errors.New("请核对原评论和适用范围")
+			return i18n.New("请核对原评论和适用范围")
 		}
 		if event.Action != "submit" {
 			continue
@@ -214,11 +215,11 @@ func validateCommentSources(ctx context.Context, tx *sql.Tx, event, previous pla
 			return err
 		}
 		if count != len(sources) {
-			return errors.New("评论已失效或不属于该主需求")
+			return i18n.New("评论已失效或不属于该主需求")
 		}
 	}
 	if event.Action != "submit" && len(prior) != len(seen) {
-		return errors.New("交接中缺少引用问题")
+		return i18n.New("交接中缺少引用问题")
 	}
 	return nil
 }

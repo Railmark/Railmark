@@ -2,8 +2,6 @@ package workspace
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +11,7 @@ import (
 	"railmark/internal/automation/evidence"
 	"railmark/internal/gitops"
 	"railmark/internal/platform"
+	"railmark/lib/i18n"
 )
 
 type Task struct {
@@ -20,6 +19,7 @@ type Task struct {
 	History                                                                 []evidence.Transition
 	Title, Background, Scope, Acceptance, Project, Directory, Branch, Group string
 	RequirementID                                                           int64
+	Children                                                                []evidence.ChildRequirement
 	Items                                                                   []evidence.Item
 	Check                                                                   func(context.Context) error
 	Code                                                                    evidence.Code
@@ -47,15 +47,15 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	if provider == "antigravity" && task.Workflow != nil {
 		bin = "agy"
 	} else if provider != "codex" && provider != "claude" {
-		return RunResult{}, errors.New("请选择 Codex 或 Claude Code")
+		return RunResult{}, i18n.New("请选择 Codex 或 Claude Code")
 	}
 	home, _ := os.UserHomeDir()
 	binary, err := filepath.EvalSymlinks(cli.FindCLI(bin, home))
 	if err != nil || !filepath.IsAbs(binary) || !outside(binary, task.Directory) {
-		return RunResult{}, errors.New("未找到所选 CLI，请安装后重试")
+		return RunResult{}, i18n.New("未找到所选 CLI，请安装后重试")
 	}
 	if !filepath.IsAbs(task.Directory) || len(task.Title)+len(task.Background)+len(task.Scope)+len(task.Acceptance) > cli.MaxDocument {
-		return RunResult{}, errors.New("项目路径或需求内容无效")
+		return RunResult{}, i18n.New("项目路径或需求内容无效")
 	}
 	git, err := gitops.Executable()
 	if err != nil {
@@ -63,39 +63,46 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	}
 	git, err = filepath.EvalSymlinks(git)
 	if err != nil || !outside(git, task.Directory) {
-		return RunResult{}, errors.New("请使用项目外的 Git")
+		return RunResult{}, i18n.New("请使用项目外的 Git")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 	defer cancel()
-	progress("正在准备分支副本…")
-	dir, base, err := checkout(ctx, location, task)
+	progress(i18n.Text("正在准备分支副本…"))
+	copy, base, err := checkout(ctx, location, task)
 	if err != nil {
 		if ctx.Err() != nil {
 			return RunResult{}, cli.OperationError(ctx, "准备分支副本")
 		}
 		return RunResult{}, err
 	}
+	dir := copy.root.Name()
 	keep := false
-	defer func() {
-		if !keep {
-			os.RemoveAll(dir)
+	defer func() { copy.close(keep) }()
+	originalCheck := task.Check
+	task.Check = func(c context.Context) error {
+		if err := copy.check(); err != nil {
+			return err
 		}
-	}()
+		if originalCheck != nil {
+			return originalCheck(c)
+		}
+		return c.Err()
+	}
 	state, err := os.MkdirTemp("", "railmark-code-")
 	if err != nil {
-		return RunResult{}, errors.New("无法创建 CLI 临时目录")
+		return RunResult{}, i18n.New("无法创建 CLI 临时目录")
 	}
 	defer os.RemoveAll(state)
 	edit := cli.RunAgent
 	if w := task.Workflow; w != nil {
 		if w.Previous != "" {
-			if err := w.restore(ctx, location, dir, base); err != nil {
+			if err := w.restore(ctx, location, copy.root, base); err != nil {
 				return RunResult{}, err
 			}
 		}
 		edit = func(ctx context.Context, provider, dir, state, prompt, schema string, mode cli.AgentMode) ([]byte, error) {
 			if provider == "antigravity" {
-				return editAntigravity(ctx, binary, dir, state, prompt, task)
+				return editAntigravity(ctx, binary, copy.root, state, prompt, task)
 			}
 			return cli.RunAgentModel(ctx, provider, dir, state, prompt, schema, mode, w.Model)
 		}
@@ -104,10 +111,10 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	if err != nil {
 		return RunResult{}, err
 	}
-	progress("正在核对变更文件…")
-	status, err := repositoryGit(ctx, dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+	progress(i18n.Text("正在核对变更文件…"))
+	status, err := copyGit(ctx, copy, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
 	if err != nil {
-		return RunResult{}, errors.New("无法核对工作副本的变更")
+		return RunResult{}, i18n.New("无法核对工作副本的变更")
 	}
 	if err := task.checkBase(ctx, base); err != nil {
 		return RunResult{}, err
@@ -121,7 +128,7 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	result := RunResult{Directory: directory, Branch: task.Branch, BaseCommit: base,
 		Summary: string(summary[:min(len(summary), 6000)]), Changes: changes, MoreChanges: more}
 	if task.Workflow != nil {
-		if err := task.Workflow.seal(ctx, location, &result); err != nil {
+		if err := task.Workflow.seal(ctx, location, copy, &result); err != nil {
 			return RunResult{}, err
 		}
 	}
@@ -129,55 +136,69 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	return result, nil
 }
 
-func checkout(ctx context.Context, location string, task Task) (string, string, error) {
+func checkout(ctx context.Context, location string, task Task) (*deliveryCopy, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
+	if err := preflightCopy(location, task.Workflow); err != nil {
+		return nil, "", err
+	}
 	root, err := repositoryGit(ctx, task.Directory, "rev-parse", "--show-toplevel")
 	if err != nil || !gitops.IsRoot(task.Directory, gitops.Line(root)) {
-		return "", "", errors.New("关联目录没有可用的 Git 仓库")
+		return nil, "", i18n.New("关联目录没有可用的 Git 仓库")
 	}
 	branch := task.Branch
 	if branch == "" || strings.HasPrefix(branch, "-") || strings.HasPrefix(branch, "refs/") {
-		return "", "", errors.New("请绑定有效的本地开发分支")
+		return nil, "", i18n.New("请绑定有效的本地开发分支")
 	}
 	ref := "refs/heads/" + branch
 	base, err := repositoryGit(ctx, task.Directory, "show-ref", "--verify", "--hash", "--", ref)
 	if err != nil {
-		return "", "", errors.New("本地开发分支不存在，请检查绑定")
+		return nil, "", i18n.New("本地开发分支不存在，请检查绑定")
 	}
 	base = strings.TrimSpace(base)
-	if err := os.MkdirAll(location, 0700); err != nil {
-		return "", "", errors.New("无法准备任务目录")
-	}
-	work, err := os.MkdirTemp(location, fmt.Sprintf("%s-", time.Now().Format("20060102")))
+	work, err := openCopy(location, "", true)
 	if err != nil {
-		return "", "", errors.New("无法创建分支副本")
+		return nil, "", err
 	}
 	keep := false
 	defer func() {
 		if !keep {
-			os.RemoveAll(work)
+			work.close(false)
 		}
 	}()
-	if _, err := repositoryGit(ctx, work, "clone", "--no-local", "--no-checkout", "--single-branch",
+	git := func(args ...string) (string, error) {
+		return copyGit(ctx, work, args...)
+	}
+	if _, err := git("clone", "--no-local", "--no-checkout", "--single-branch",
 		"--depth=1", "--no-tags", "--template=", "--branch", branch, "--", task.Directory, "."); err != nil {
-		return "", "", errors.New("无法复制开发分支，请检查 Git 仓库及其访问权限")
+		return nil, "", i18n.New("无法复制开发分支，请检查 Git 仓库及其访问权限")
 	}
-	snapshot, err := repositoryGit(ctx, work, "show-ref", "--verify", "--hash", "--", ref)
+	snapshot, err := git("show-ref", "--verify", "--hash", "--", ref)
 	if err != nil || strings.TrimSpace(snapshot) != base {
-		return "", "", errors.New("开发分支在准备期间已变化，请重试")
+		return nil, "", i18n.New("开发分支在准备期间已变化，请重试")
 	}
-	if _, err := repositoryGit(ctx, work, "remote", "remove", "origin"); err != nil {
-		return "", "", errors.New("无法隔离分支副本")
+	if _, err := git("remote", "remove", "origin"); err != nil {
+		return nil, "", i18n.New("无法隔离分支副本")
 	}
-	if _, err := repositoryGit(ctx, work, "checkout", "--detach", base, "--"); err != nil {
-		return "", "", errors.New("无法检出分支副本")
+	if _, err := git("checkout", "--detach", base, "--"); err != nil {
+		return nil, "", i18n.New("无法检出分支副本")
 	}
 	keep = true
 	return work, base, nil
 }
 
 func repositoryGit(ctx context.Context, path string, args ...string) (string, error) {
+	return runGit(ctx, path, nil, args...)
+}
+
+func copyGit(ctx context.Context, copy *deliveryCopy, args ...string) (string, error) {
+	if err := copy.check(); err != nil {
+		return "", err
+	}
+	return runGit(ctx, copy.root.Name(), copy.info, args...)
+}
+
+func runGit(ctx context.Context, path string, identity os.FileInfo, args ...string) (string, error) {
 	var env []string
 	for _, entry := range platform.ChildEnv() {
 		if !strings.HasPrefix(strings.ToUpper(entry), "GIT_") {
@@ -191,7 +212,11 @@ func repositoryGit(ctx context.Context, path string, args ...string) (string, er
 	if err != nil {
 		return "", err
 	}
-	out, err := cli.Command(ctx, binary, path, env, nil, append(flags, args...)...)
+	args = append(flags, args...)
+	if identity != nil {
+		binary, args = checkedGitCommand(identity, binary, args)
+	}
+	out, err := cli.Command(ctx, binary, path, env, nil, args...)
 	return string(out), err
 }
 

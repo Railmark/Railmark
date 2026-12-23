@@ -3,7 +3,6 @@ package bot
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/url"
 	"os"
@@ -12,6 +11,7 @@ import (
 	"strings"
 
 	"railmark/internal/automation/cli"
+	"railmark/lib/i18n"
 )
 
 const maxRunnerConfigBytes = 256 << 10
@@ -211,7 +211,7 @@ func readBoundedFile(path string, limit int64) ([]byte, error) {
 func extractJSONObject(raw []byte) ([]byte, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return nil, errors.New("CLI 没有返回内容")
+		return nil, i18n.New("CLI 没有返回内容")
 	}
 	if json.Valid(trimmed) && trimmed[0] == '{' {
 		return trimmed, nil
@@ -255,5 +255,5 @@ func extractJSONObject(raw []byte) ([]byte, error) {
 			}
 		}
 	}
-	return nil, errors.New("CLI 返回中未找到有效 JSON 对象")
+	return nil, i18n.New("CLI 返回中未找到有效 JSON 对象")
 }

@@ -11,6 +11,7 @@ import (
 	"railmark/internal/store/requirement"
 	"railmark/internal/store/sqlite"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 func (s *Store) CheckMergeConflict(ctx context.Context, directoryID int64, branch, baseBranch string) (GitConflictCheck, error) {
@@ -30,7 +31,7 @@ func (s *Store) BuildRequirementSummary(ctx context.Context, requirementID int64
 
 	req, err := workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", requirementID))
 	if errors.Is(err, sql.ErrNoRows) {
-		return GitDeliverySummary{}, errors.New("需求已不存在")
+		return GitDeliverySummary{}, i18n.New("需求已不存在")
 	}
 	if err != nil {
 		return GitDeliverySummary{}, err
@@ -55,38 +56,38 @@ func (s *Store) BuildRequirementSummary(ctx context.Context, requirementID int64
 	var b strings.Builder
 	title := strings.TrimSpace(req.Key + " " + req.Title)
 	fmt.Fprintf(&b, "# %s\n\n", title)
-	fmt.Fprintf(&b, "- **版本**：%s\n", ver.Name)
-	fmt.Fprintf(&b, "- **状态**：%s | **优先级**：%s", requirement.StateLabels[req.State], requirement.PriorityLabels[req.Priority])
+	i18n.Write(&b, "- **版本**：%s\n", ver.Name)
+	i18n.Write(&b, "- **状态**：%s | **优先级**：%s", i18n.Text(requirement.StateLabels[req.State]), i18n.Text(requirement.PriorityLabels[req.Priority]))
 	if req.Assignee != "" {
-		fmt.Fprintf(&b, " | **负责人**：%s", req.Assignee)
+		i18n.Write(&b, " | **负责人**：%s", req.Assignee)
 	}
 	b.WriteString("\n")
 	if len(req.Labels) > 0 {
-		fmt.Fprintf(&b, "- **标签**：%s\n", strings.Join(req.Labels, "、"))
+		i18n.Write(&b, "- **标签**：%s\n", strings.Join(req.Labels, i18n.Text("、")))
 	}
 	if req.SourceURL != "" {
-		fmt.Fprintf(&b, "- **需求链接**：%s\n", req.SourceURL)
+		i18n.Write(&b, "- **需求链接**：%s\n", req.SourceURL)
 	}
 	if req.Scope != "" {
-		fmt.Fprintf(&b, "\n## 交付范围\n%s\n", req.Scope)
+		i18n.Write(&b, "\n## 交付范围\n%s\n", req.Scope)
 	}
 	if req.Acceptance != "" {
-		fmt.Fprintf(&b, "\n## 验收条件\n%s\n", req.Acceptance)
+		i18n.Write(&b, "\n## 验收条件\n%s\n", req.Acceptance)
 	}
 	if len(children) > 0 {
-		b.WriteString("\n## 子任务\n")
+		i18n.Write(&b, "\n## 子任务\n")
 		for _, child := range children {
 			mark := " "
 			if child.State == "done" {
 				mark = "x"
 			}
-			fmt.Fprintf(&b, "- [%s] %s %s（%s）\n", mark, child.Key, child.Title, requirement.StateLabels[child.State])
+			i18n.Write(&b, "- [%s] %s %s（%s）\n", mark, child.Key, child.Title, i18n.Text(requirement.StateLabels[child.State]))
 		}
 	}
 	if len(req.Projects) > 0 {
-		b.WriteString("\n## 仓库变更\n")
+		i18n.Write(&b, "\n## 仓库变更\n")
 		for _, d := range req.Projects {
-			gitops.WriteDeliveryMarkdown(ctx, &b, requirement.GroupLabels[d.Group], d)
+			gitops.WriteDeliveryMarkdown(ctx, &b, i18n.Text(requirement.GroupLabels[d.Group]), d)
 		}
 	}
 	return GitDeliverySummary{Title: title, Markdown: strings.TrimSpace(b.String()) + "\n"}, nil

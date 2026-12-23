@@ -176,12 +176,23 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     const team = get().teams.find(t => t.id === input.teamId)
     if (team?.source === 'cloud') {
       const epoch = selection
-      await saveCloudBot(input)
-      const details = await loadCloudTeamDetails(input.teamId, team.role)
-      if (selection===epoch && get().activeTeamId === input.teamId) set(details)
-      return
+      const bot = await saveCloudBot(input)
+      try {
+        const details = await loadCloudTeamDetails(input.teamId, team.role)
+        if (selection === epoch && get().activeTeamId === input.teamId) set(details)
+      } catch {
+        // The write already succeeded. A failed refresh must not invite a second insert.
+        if (selection === epoch && get().activeTeamId === input.teamId) {
+          const actors = get().actors
+          set({ actors: actors.some(actor => actor.id === bot.id)
+            ? actors.map(actor => actor.id === bot.id ? { ...actor, ...bot } : actor) : [...actors, bot] })
+        }
+      }
+      return bot.id
     }
-    await publishLocal(saveLocalBot(input), set, get)
+    const { snap, id } = saveLocalBot(input)
+    await publishLocal(snap, set, get)
+    return id
   },
   async toggleBot(actorId, enabled) {
     const { activeTeamId, teams } = get()
@@ -224,7 +235,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     await publishLocal(snap, set, get)
     return squad.id
   },
-  async toggleSquadActor(squadId, actorId) {
+  async toggleSquadActor(squadId, actorId, add) {
     const { activeTeamId, teams, squads } = get()
     const squad = squads.find(s => s.id === squadId)
     if (!squad) return
@@ -232,12 +243,12 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     if (team?.source === 'cloud') {
       const epoch = selection
       const exists = squad.actorIds.includes(actorId)
-      await toggleCloudSquadActor(activeTeamId, squadId, actorId, !exists)
+      await toggleCloudSquadActor(activeTeamId, squadId, actorId, add ?? !exists)
       const details = await loadCloudTeamDetails(activeTeamId, team.role)
       if (selection===epoch && get().activeTeamId === activeTeamId) set(details)
       return
     }
-    await publishLocal(toggleLocalSquadActor(squadId, actorId), set, get)
+    await publishLocal(toggleLocalSquadActor(squadId, actorId, add), set, get)
   },
   async removeSquad(squadId) {
     const { activeTeamId, teams } = get()

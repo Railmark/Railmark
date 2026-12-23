@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"errors"
 	"sync"
 
 	"github.com/egoist/mygo"
 
 	"railmark/internal/railmark"
+	"railmark/lib/i18n"
 )
 
 type Desk struct {
@@ -24,7 +24,7 @@ func (d *Desk) SetAppearance(ctx context.Context, mode string) error {
 	d.appearanceMu.Lock()
 	if err := d.current().SetAppearance(ctx, mode); err != nil {
 		d.appearanceMu.Unlock()
-		return err
+		return i18n.Display(err)
 	}
 	d.appearanceMu.Unlock()
 	mygo.Theme.SetSource(mygo.ThemeSource(mode))
@@ -33,99 +33,99 @@ func (d *Desk) SetAppearance(ctx context.Context, mode string) error {
 }
 
 func (d *Desk) Workspace(ctx context.Context) (railmark.Workspace, error) {
-	return d.current().Workspace(ctx)
+	return i18n.Result(d.current().Workspace(ctx))
 }
 
 func (d *Desk) SetProjectGrouping(ctx context.Context, teamID int64, enabled bool) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.SetProjectGrouping(ctx, enabled)
+	return i18n.Display(store.SetProjectGrouping(ctx, enabled))
 }
 
 func (d *Desk) SaveVersion(ctx context.Context, teamID int64, input railmark.Version) (int64, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return 0, err
+		return 0, i18n.Display(err)
 	}
-	return store.SaveVersion(ctx, input)
+	return i18n.Result(store.SaveVersion(ctx, input))
 }
 
 func (d *Desk) PinVersion(ctx context.Context, teamID, id int64, pinned bool, expectedRevision int64) (railmark.Workspace, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return railmark.Workspace{}, err
+		return railmark.Workspace{}, i18n.Display(err)
 	}
-	return store.PinVersion(ctx, id, pinned, expectedRevision)
+	return i18n.Result(store.PinVersion(ctx, id, pinned, expectedRevision))
 }
 
 func (d *Desk) VersionSortMode(ctx context.Context) (string, error) {
-	return d.current().VersionSortMode(ctx)
+	return i18n.Result(d.current().VersionSortMode(ctx))
 }
 
 func (d *Desk) SetVersionSortMode(ctx context.Context, teamID int64, mode string) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.SetVersionSortMode(ctx, mode)
+	return i18n.Display(store.SetVersionSortMode(ctx, mode))
 }
 
 func (d *Desk) DeleteVersion(ctx context.Context, teamID, id int64, name string, requirementCount int, expectedRevision int64) (railmark.Workspace, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return railmark.Workspace{}, err
+		return railmark.Workspace{}, i18n.Display(err)
 	}
-	return store.DeleteVersion(ctx, id, name, requirementCount, expectedRevision)
+	return i18n.Result(store.DeleteVersion(ctx, id, name, requirementCount, expectedRevision))
 }
 
 func (d *Desk) SelectVersion(ctx context.Context, teamID, id int64) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.SelectVersion(ctx, id)
+	return i18n.Display(store.SelectVersion(ctx, id))
 }
 
 func (d *Desk) SaveRequirement(ctx context.Context, teamID int64, input railmark.SaveRequirementInput) (int64, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return 0, err
+		return 0, i18n.Display(err)
 	}
-	return store.SaveRequirement(ctx, input)
+	return i18n.Result(store.SaveRequirement(ctx, input))
 }
 
 func (d *Desk) UpdateRequirementState(ctx context.Context, teamID, id int64, state string, expectedRevision int64) (railmark.Workspace, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return railmark.Workspace{}, err
+		return railmark.Workspace{}, i18n.Display(err)
 	}
-	return store.UpdateRequirementState(ctx, id, state, expectedRevision)
+	return i18n.Result(store.UpdateRequirementState(ctx, id, state, expectedRevision))
 }
 
 func (d *Desk) UpdateDeliveryField(ctx context.Context, teamID, id, directoryID int64, group, field, value string, expectedRevision int64) (railmark.Workspace, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return railmark.Workspace{}, err
+		return railmark.Workspace{}, i18n.Display(err)
 	}
-	return store.UpdateDeliveryField(ctx, id, directoryID, group, field, value, expectedRevision)
+	return i18n.Result(store.UpdateDeliveryField(ctx, id, directoryID, group, field, value, expectedRevision))
 }
 
 func (d *Desk) Logs(ctx context.Context, teamID, id int64) ([]railmark.LogEntry, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return nil, err
+		return nil, i18n.Display(err)
 	}
-	return store.Logs(ctx, id)
+	return i18n.Result(store.Logs(ctx, id))
 }
 
 func (d *Desk) AddNote(ctx context.Context, teamID, id int64, note string) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.AddNote(ctx, id, note)
+	return i18n.Display(store.AddNote(ctx, id, note))
 }
 
 func (d *Desk) PickDirectory(ctx context.Context) (railmark.DirectoryPreview, error) {
@@ -133,25 +133,25 @@ func (d *Desk) PickDirectory(ctx context.Context) (railmark.DirectoryPreview, er
 		Parent: mygo.CallerWindow(ctx), Title: desktopText("选择本地项目目录", "Choose local project folder"), Directory: true,
 	})
 	if err != nil || len(paths) == 0 {
-		return railmark.DirectoryPreview{}, err
+		return railmark.DirectoryPreview{}, i18n.Display(err)
 	}
-	return d.current().PreviewDirectory(ctx, paths[0])
+	return i18n.Result(d.current().PreviewDirectory(ctx, paths[0]))
 }
 
 func (d *Desk) ImportProject(ctx context.Context, teamID int64, path string, projectID int64, name string) (railmark.Directory, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return railmark.Directory{}, err
+		return railmark.Directory{}, i18n.Display(err)
 	}
-	return store.ImportProject(ctx, path, projectID, name)
+	return i18n.Result(store.ImportProject(ctx, path, projectID, name))
 }
 
 func (d *Desk) RenameProject(ctx context.Context, teamID, id int64, name string) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.RenameProject(ctx, id, name)
+	return i18n.Display(store.RenameProject(ctx, id, name))
 }
 
 func (d *Desk) CopyText(value string) {
@@ -161,14 +161,14 @@ func (d *Desk) CopyText(value string) {
 func (d *Desk) OpenDirectory(ctx context.Context, directoryID int64) error {
 	dir, err := d.current().Directory(ctx, directoryID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return mygo.Shell.OpenPath(dir.Path)
+	return i18n.Display(mygo.Shell.OpenPath(dir.Path))
 }
 
 func (d *Desk) OpenLink(value string) error {
 	if !railmark.URLAllowed(value) {
-		return errors.New("链接不可用")
+		return i18n.Display(i18n.New("链接不可用"))
 	}
-	return mygo.Shell.OpenExternal(value)
+	return i18n.Display(mygo.Shell.OpenExternal(value))
 }

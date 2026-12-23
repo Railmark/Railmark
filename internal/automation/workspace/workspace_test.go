@@ -44,10 +44,12 @@ func TestCheckoutUsesBoundBranchAndKeepsOriginalWork(t *testing.T) {
 	git(project, "checkout", "main")
 	write(project, "uncommitted local work")
 
-	copy, commit, err := checkout(ctx, filepath.Join(canonical, "tasks"), Task{Directory: project, Branch: "feature/version-a"})
+	handle, commit, err := checkout(ctx, filepath.Join(canonical, "automation"), Task{Directory: project, Branch: "feature/version-a"})
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer handle.close(false)
+	copy := handle.root.Name()
 	body, err := os.ReadFile(filepath.Join(copy, "feature.txt"))
 	if err != nil || string(body) != "feature/version-a" || commit != wantCommit || git(copy, "remote") != "" {
 		t.Fatalf("bad checkout: %s, %s, %v", body, commit, err)

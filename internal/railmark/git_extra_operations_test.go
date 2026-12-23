@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"railmark/lib/i18n"
 )
 
 func TestGitExtraOperationsAndSummary(t *testing.T) {
@@ -106,13 +108,25 @@ func TestGitExtraOperationsAndSummary(t *testing.T) {
 	if _, err := store.QuickCreateSubIssue(ctx, reqID, "补单测", "medium", "", 0, 1); err != nil {
 		t.Fatal(err)
 	}
-	summary, err := store.BuildRequirementSummary(ctx, reqID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"RM-1 登录改造", "3.0.0", "补单测", "feat/login", "feat: add login", "app.txt"} {
-		if !strings.Contains(summary.Markdown, want) {
-			t.Fatalf("summary missing %q:\n%s", want, summary.Markdown)
+	previous := i18n.Chinese()
+	t.Cleanup(func() { i18n.SetChinese(previous) })
+	for _, tc := range []struct {
+		chinese bool
+		heading string
+		status  string
+	}{
+		{true, "## 仓库变更", "**状态**：开发中"},
+		{false, "## Repository changes", "**Status**: In progress"},
+	} {
+		i18n.SetChinese(tc.chinese)
+		summary, err := store.BuildRequirementSummary(ctx, reqID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{tc.heading, tc.status, "RM-1 登录改造", "3.0.0", "补单测", "feat/login", "feat: add login", "app.txt"} {
+			if !strings.Contains(summary.Markdown, want) {
+				t.Fatalf("summary missing %q:\n%s", want, summary.Markdown)
+			}
 		}
 	}
 }

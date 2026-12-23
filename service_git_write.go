@@ -5,17 +5,18 @@ import (
 	"errors"
 	"railmark/internal/gitops"
 	"railmark/internal/railmark"
+	"railmark/lib/i18n"
 	"strings"
 )
 
 // Every mutating MyGo call consumes a single reviewed state. The mutex also
 // covers other worktrees of the same repository (shared refs and stash).
 func (g *GitOps) ApplyGit(ctx context.Context, token string, c GitChange) (string, error) {
-	return g.write(ctx, token, c, nil, nil)
+	return i18n.Result(g.write(ctx, token, c, nil, nil))
 }
 
 func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []string, preview *CommitPreview) (string, error) {
-	s := &g.guard
+	s := g.gitGuard()
 	s.mu.Lock()
 	v, ok := s.tickets[token]
 	delete(s.tickets, token)
@@ -25,11 +26,11 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 	}
 	if c.Force && (c.Kind != "delete" || v.confirmDelete == "" || v.confirmDelete != c.Ref) {
 		s.mu.Unlock()
-		return "", errors.New("请先核对未合并分支并明确确认删除")
+		return "", i18n.New("请先核对未合并分支并明确确认删除")
 	}
 	if s.writing {
 		s.mu.Unlock()
-		return "", errors.New("已有 Git 操作进行中，请稍后刷新")
+		return "", i18n.New("已有 Git 操作进行中，请稍后刷新")
 	}
 	s.writing = true
 	s.mu.Unlock()
@@ -55,7 +56,7 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 			return "", err
 		}
 		if live.Untracked > 0 && c.Kind != "fetch" {
-			return "", errors.New("存在未跟踪文件，请先保存或暂存后再试")
+			return "", i18n.New("存在未跟踪文件，请先保存或暂存后再试")
 		}
 	}
 	if err = gitops.VerifyOrigin(ctx, path, c.Kind, v.branch); err != nil {
@@ -63,7 +64,7 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 	}
 	hash, err := gitops.ReviewHash(ctx, path)
 	if err != nil || v.hash != hash {
-		return "", errors.New("分支、引用、工作区或远程配置已变化，请重新核对")
+		return "", i18n.New("分支、引用、工作区或远程配置已变化，请重新核对")
 	}
 	s.mu.Lock()
 	valid := s.valid(v)
@@ -117,7 +118,7 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 		err = gitops.CreateBranch(ctx, dir, locker, c.Name, c.Ref)
 	case "create-at":
 		if !gitops.BranchRefExists(ctx, path, c.Ref) {
-			return "", errors.New("请重新选择起点")
+			return "", i18n.New("请重新选择起点")
 		}
 		err = gitops.CreateAndCheckoutBranch(ctx, dir, locker, c.Name, c.Ref)
 	case "create-switch":
@@ -127,7 +128,7 @@ func (g *GitOps) write(ctx context.Context, token string, c GitChange, paths []s
 	case "fetch":
 		return gitops.FetchDirectory(ctx, dir, locker).Error, nil
 	default:
-		err = errors.New("不支持的 Git 操作")
+		err = i18n.New("不支持的 Git 操作")
 	}
 	return "", err
 }

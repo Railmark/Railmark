@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { resolveLocale } from '@/lib/i18n'
 import english from '@/lib/i18n/en.json'
 import workflowEnglish from '@/lib/i18n/workflow.en.json'
+import archiveEnglish from '@/lib/i18n/workflow-archives.en.json'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -22,7 +23,7 @@ it('uses the primary system language and prioritizes the desktop over the webvie
 
 it('keeps all substitutions available in the English catalog', () => {
   const slots = (value: string) => (value.match(/\{\d+\}/g) ?? []).sort()
-  for (const [key, value] of Object.entries({ ...english, ...workflowEnglish })) {
+  for (const [key, value] of Object.entries({ ...english, ...workflowEnglish, ...archiveEnglish })) {
     expect(slots(value), key).toEqual(slots(key))
   }
 })

@@ -3,13 +3,13 @@ package bot
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+	"railmark/lib/i18n"
 )
 
 const (
@@ -61,17 +61,17 @@ func SearchSkillsRegistry(ctx context.Context, query string, limit int) ([]Regis
 	)
 	body, status, err := fetchRegistryBytes(ctx, endpoint)
 	if err != nil {
-		return nil, fmt.Errorf("搜索 skills.sh 失败：%w", err)
+		return nil, i18n.Errorf("搜索 skills.sh 失败：%w", err)
 	}
 	if status != http.StatusOK {
-		return nil, fmt.Errorf("skills.sh 返回状态 %d", status)
+		return nil, i18n.Errorf("skills.sh 返回状态 %d", status)
 	}
 
 	var payload struct {
 		Skills []RegistrySkillItem `json:"skills"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
-		return nil, fmt.Errorf("解析 skills.sh 响应失败：%w", err)
+		return nil, i18n.Errorf("解析 skills.sh 响应失败：%w", err)
 	}
 
 	seen := make(map[string]struct{}, len(payload.Skills))
@@ -109,11 +109,11 @@ func SearchSkillsRegistry(ctx context.Context, query string, limit int) ([]Regis
 func FetchRegistrySkill(ctx context.Context, source, skillID string) (RegistrySkillDetail, error) {
 	sourceParts, err := cleanRegistrySegments(source, true)
 	if err != nil {
-		return RegistrySkillDetail{}, fmt.Errorf("无效的 Skill 来源：%w", err)
+		return RegistrySkillDetail{}, i18n.Errorf("无效的 Skill 来源：%w", err)
 	}
 	skillParts, err := cleanRegistrySegments(skillID, false)
 	if err != nil {
-		return RegistrySkillDetail{}, fmt.Errorf("无效的 Skill 标识：%w", err)
+		return RegistrySkillDetail{}, i18n.Errorf("无效的 Skill 标识：%w", err)
 	}
 
 	cleanSource := strings.Join(sourceParts, "/")
@@ -129,7 +129,7 @@ func FetchRegistrySkill(ctx context.Context, source, skillID string) (RegistrySk
 		return RegistrySkillDetail{}, err
 	}
 	if strings.TrimSpace(rawMarkdown) == "" {
-		return RegistrySkillDetail{}, errors.New("未在该 Skill 包中找到 SKILL.md 说明文档")
+		return RegistrySkillDetail{}, i18n.New("未在该 Skill 包中找到 SKILL.md 说明文档")
 	}
 	if len(rawMarkdown) > maxSkillMarkdownBytes {
 		rawMarkdown = rawMarkdown[:maxSkillMarkdownBytes]
@@ -156,10 +156,10 @@ func downloadFromSkillsSh(ctx context.Context, sourceParts []string, skillID str
 	endpoint := strings.TrimRight(skillsRegistryBaseURL, "/") + "/api/download/" + strings.Join(escaped, "/")
 	body, status, err := fetchRegistryBytes(ctx, endpoint)
 	if err != nil {
-		return "", fmt.Errorf("拉取 SKILL.md 失败：%w", err)
+		return "", i18n.Errorf("拉取 SKILL.md 失败：%w", err)
 	}
 	if status != http.StatusOK {
-		return "", fmt.Errorf("skills.sh 下载接口返回状态 %d", status)
+		return "", i18n.Errorf("skills.sh 下载接口返回状态 %d", status)
 	}
 
 	var payload struct {
@@ -169,7 +169,7 @@ func downloadFromSkillsSh(ctx context.Context, sourceParts []string, skillID str
 		} `json:"files"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
-		return "", fmt.Errorf("解析 Skill 包内容失败：%w", err)
+		return "", i18n.Errorf("解析 Skill 包内容失败：%w", err)
 	}
 
 	var suffixMatch, readmeMatch, anyMarkdown string
@@ -216,15 +216,15 @@ func downloadFromGitHubRaw(ctx context.Context, owner, repo, skillID string) str
 func cleanRegistrySegments(raw string, allowMultiple bool) ([]string, error) {
 	trimmed := strings.Trim(strings.TrimSpace(raw), "/")
 	if trimmed == "" || strings.Contains(trimmed, "://") || strings.ContainsAny(trimmed, "\\ \t\r\n?#") {
-		return nil, errors.New("格式非法")
+		return nil, i18n.New("格式非法")
 	}
 	parts := strings.Split(trimmed, "/")
 	if !allowMultiple && len(parts) != 1 {
-		return nil, errors.New("仅允许单段标识")
+		return nil, i18n.New("仅允许单段标识")
 	}
 	for _, part := range parts {
 		if part == "" || part == "." || part == ".." {
-			return nil, errors.New("包含非法路径段")
+			return nil, i18n.New("包含非法路径段")
 		}
 	}
 	return parts, nil

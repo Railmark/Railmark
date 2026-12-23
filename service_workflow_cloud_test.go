@@ -13,15 +13,22 @@ func TestCloudWorkflowDraftCancelsOnSpaceSwitchAndClose(t *testing.T) {
 		t.Run(trigger, func(t *testing.T) {
 			fx := newCodeFixture(t)
 			au := &Automation{desk: fx.desk}
+			gx := &GitOps{desk: fx.desk}
+			mock := newCloudAuthMock(t, 10, fx.id, 42, "backend", "main", "RefundRetry 退款", "国内", "", "失败后允许重试", nil, nil)
+			scope := mock.scope("prof-a", 10, 1, "u1")
+			mock.bindSession(t, au, gx, scope, 10, "tok-u1", nil)
 			syncDir := t.TempDir()
 			t.Setenv("RAILMARK_DRAFT_SYNC", syncDir)
 			t.Setenv("RAILMARK_DRAFT_OUT", `{"output":"不应落盘的云端结果"}`)
 
 			req := WorkflowDraftRequest{
-				Mode:     "cloud",
-				Provider: "codex",
-				Payload:  `{"intent":"assist","role":"主持","node":"主持","instructions":"分析"}`,
+				Mode:        "cloud",
+				GitScope:    scope,
+				CloudTeamID: 10,
+				Provider:    "codex",
+				Payload:     `{"intent":"assist","role":"主持","node":"主持","instructions":"分析"}`,
 			}
+			req = mock.draft(req, fx.id)
 			done := make(chan error, 1)
 			go func() {
 				_, err := au.WorkflowDraft(t.Context(), req)
@@ -64,6 +71,10 @@ func TestCloudWorkflowDraftCancelsOnSpaceSwitchAndClose(t *testing.T) {
 func TestCloudWorkflowDraftRedactsRequirementAndDecisionsEndToEnd(t *testing.T) {
 	fx := newCodeFixture(t)
 	au := &Automation{desk: fx.desk}
+	gx := &GitOps{desk: fx.desk}
+	mock := newCloudAuthMock(t, 10, fx.id, 42, "backend", "main", "RefundRetry 退款", "国内", "", "失败后允许重试", nil, nil)
+	scope := mock.scope("prof-a", 10, 1, "u1")
+	mock.bindSession(t, au, gx, scope, 10, "tok-u1", nil)
 	t.Setenv("RAILMARK_DRAFT_OUT", `{"output":"已脱敏分析"}`)
 
 	payload := `{
@@ -80,9 +91,9 @@ func TestCloudWorkflowDraftRedactsRequirementAndDecisionsEndToEnd(t *testing.T) 
 		},
 		"decisions":[["额度","api_key=cloudDecSecret"]]
 	}`
-	reply, err := au.WorkflowDraft(t.Context(), WorkflowDraftRequest{
-		Mode: "cloud", Provider: "codex", Payload: payload,
-	})
+	reply, err := au.WorkflowDraft(t.Context(), mock.draft(WorkflowDraftRequest{
+		Mode: "cloud", GitScope: scope, CloudTeamID: 10, Provider: "codex", Payload: payload,
+	}, fx.id))
 	checked(t, err)
 	if reply.Output != "已脱敏分析" {
 		t.Fatalf("unexpected cloud reply: %+v", reply)

@@ -4,16 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"time"
+
+	"railmark/lib/i18n"
 )
 
 // Keep task data off the process command line. agy runs in an empty directory,
 // never in the checkout. Only a successful final result can become an artifact.
 func Antigravity(ctx context.Context, binary, dir, model, prompt, schema string) ([]byte, error) {
 	if model != "" && !ModelName.MatchString(model) {
-		return nil, errors.New("模型名称格式无效")
+		return nil, i18n.New("模型名称格式无效")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
@@ -40,7 +41,7 @@ func agyResult(out []byte) ([]byte, error) {
 	}
 	line := bytes.TrimSpace(out)
 	line = line[bytes.LastIndexByte(line, '\n')+1:]
-	invalid := errors.New("Antigravity 未返回有效的结构化结果，请重试当前节点")
+	invalid := i18n.New("Antigravity 未返回有效的结构化结果，请重试当前节点")
 	if json.Unmarshal(line, &envelope) != nil || envelope.Event != "result" {
 		return nil, invalid
 	}

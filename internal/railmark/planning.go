@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 const planRead = `select json_object(
@@ -62,7 +62,7 @@ func (s *Store) CommitPlanning(ctx context.Context, body string) error {
 		return err
 	}
 	if key == "" || key == "profiles" {
-		return errors.New("无效操作")
+		return i18n.New("无效操作")
 	}
 	var saved string
 	if err = tx.QueryRowContext(ctx, "select body from planning_ops where id=?", key).Scan(&saved); err == nil {
@@ -71,7 +71,7 @@ func (s *Store) CommitPlanning(ctx context.Context, body string) error {
 		return err
 	}
 	if expected != current {
-		return errors.New("修订冲突，请刷新核对")
+		return i18n.New("修订冲突，请刷新核对")
 	}
 	if err := validateHandoffs(ctx, tx, body); err != nil {
 		return err
@@ -89,7 +89,7 @@ func (s *Store) CommitPlanning(ctx context.Context, body string) error {
 		return err
 	}
 	if invalid != 0 {
-		return errors.New("人员安排越界、重叠或引用错误")
+		return i18n.New("人员安排越界、重叠或引用错误")
 	}
 	if _, err = tx.ExecContext(ctx, "update preferences set value=value+1 where key='planning_revision'"); err != nil {
 		return err

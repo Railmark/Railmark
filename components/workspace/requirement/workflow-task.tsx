@@ -2,6 +2,8 @@ import { t } from '@/lib/i18n'
 import { useEffect, useId, useRef } from 'react'
 import { catalog } from '@/lib/orchestration/catalog'
 import type { Checkpoint, Pending } from '@/lib/orchestration/checkpoint'
+import { validateDeliveryAndAcceptance } from '@/lib/orchestration/acceptance'
+import type { ArtifactProbeMap } from '@/lib/orchestration/delivery'
 import { feedbackFor } from '@/lib/orchestration/outputs'
 import { clauses, reviewFindings, type Entry, type Environment, type Expert, type Run } from '@/lib/orchestration/run'
 import { Button } from '@/components/ui/button'
@@ -47,13 +49,14 @@ export function WorkflowNotice({ error, fatal, job, failure, owner, node, busy, 
   </div>
 }
 
-export function WorkflowTask({ run, record, actors, projects, env, perform, value, pending, desktop, spaceKey, busy,
+export function WorkflowTask({ run, record, actors, projects, env, perform, value, pending, desktop, spaceKey, cloud, cloudTeamId, localArtifacts, artifactProbeError, busy,
   locked, readOnly, batch, canParallel, sequence, error, fatal, onError, onTransfer, onFreeze, onPass, onReject,
   onDraft, onBatch, onPause, owner,
 }: {
   run: Run, record: Checkpoint, actors: Environment['actors'], projects: Parameters<typeof deliveryOptions>[1],
   env: () => Environment, perform: DeliveryProps['perform'], value: Pending, pending: (patch: Partial<Pending>) => void,
-  desktop: boolean, spaceKey?: string, busy: boolean, locked: boolean, readOnly: boolean, batch: boolean, canParallel: boolean,
+  desktop: boolean, spaceKey?: string, cloud: boolean, cloudTeamId: number, localArtifacts: ArtifactProbeMap, artifactProbeError?: string,
+  busy: boolean, locked: boolean, readOnly: boolean, batch: boolean, canParallel: boolean,
   sequence: { label: string, provider: string }[], error: string, fatal: string, owner: string,
   onError: (text: string) => void, onTransfer: Parameters<typeof WorkflowControls>[0]['onTransfer'],
   onFreeze: () => void, onPass: () => void, onReject: () => void, onDraft: (expert?: Expert) => void,
@@ -74,11 +77,15 @@ export function WorkflowTask({ run, record, actors, projects, env, perform, valu
   const latest = run.log.at(-1)
   const suggestion = latest?.step.id === step.id && latest.kind === 'draft' && latest.text !== text ? latest : undefined
   const proposal = latest?.kind === 'proposal' ? latest : undefined
-  const options = deliveryOptions(run, projects, actors)
+  const options = deliveryOptions(run, projects, actors, cloud, desktop, localArtifacts, artifactProbeError)
   const blockedCheck = [...options.current.values()].some(p => p.check?.status === 'failed')
   const missingCheck = [...options.current.values()].some(p => !p.check)
-  const canDeliver = !!spaceKey && (step.slot === 'coder' && options.unfinished.length > 0 ||
-    tester && (missingCheck || blockedCheck && options.current.size === 1))
+  const hasVerifiableHere = options.verifiable.length > 0
+  const reviewIssues = review
+    ? validateDeliveryAndAcceptance(run, undefined, { stage: 'review', desktop, projects, localProbes: artifactProbeError ? undefined : localArtifacts }).issues
+    : []
+  const canDeliver = desktop && (!!spaceKey || cloud) && (step.slot === 'coder' && options.unfinished.length > 0 ||
+    tester && hasVerifiableHere && (missingCheck || blockedCheck && options.current.size === 1))
   const promoteDelivery = canDeliver && !retryDraft && (!text || tester)
   const promoteDraft = hasDraft && (retryDraft || !text && !promoteDelivery && !canParallel)
   const promoteParallel = canParallel && !retryDraft && !promoteDelivery
@@ -123,6 +130,10 @@ export function WorkflowTask({ run, record, actors, projects, env, perform, valu
     </div>}
     {blockedCheck && <p className={styles.notice} data-tone="danger">{t('有仓库验证失败。')}{tester ? t('修复后可重新执行验证。') : target ? t('请退回修改后重新验证。') : t('请核对失败记录。')}</p>}
     {!blockedCheck && review && missingCheck && <p className={styles.notice} data-tone="warning">{t('有仓库尚未完成独立验证。')}</p>}
+    {review && reviewIssues.length > 0 && <div className={styles.notice} data-tone="warning">
+      <strong>{t('当前存在验收阻断项')}</strong>
+      {reviewIssues.slice(0, 4).map((issue, idx) => <p key={issue.code + ':' + idx}>{issue.message}</p>)}
+    </div>}
     <WorkflowControls {...controls} part="inputs" />
     {step.slot === 'freeze' ? <div className={styles.actions}>
       <Button type="button" size="sm" disabled={locked} onClick={onFreeze}>{t('读取交接中的已确认版本')}</Button>
@@ -134,8 +145,9 @@ export function WorkflowTask({ run, record, actors, projects, env, perform, valu
       {proposal && <WorkflowDetails title={t('上一步自动起草')} meta={workflowStepLabel(proposal.step)}>
         <WorkflowText text={proposal.text} label={t('上一步自动起草')} bounded />
       </WorkflowDetails>}
-      {spaceKey && <WorkflowDelivery {...{ run, spaceKey, env, perform, value, actors, options, locked, onError }}
-        primary={promoteDelivery} />}
+      {(desktop && (!!spaceKey || cloud) || options.current.size > 0 || options.unbound.length > 0) &&
+        <WorkflowDelivery {...{ run, spaceKey: spaceKey ?? '', cloud, cloudTeamId, desktop, localArtifacts, artifactProbeError, projects, env, perform, value, actors, options, locked, onError }}
+          primary={promoteDelivery} />}
       <fieldset disabled={locked} className={styles.taskFields} aria-label={t('当前节点操作')}>
         {(hasDraft || canParallel || sequence.length >= 2) && <div className={styles.toolSection}>
           <div className={styles.actions}>

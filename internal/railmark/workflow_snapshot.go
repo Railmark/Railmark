@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"railmark/internal/store/workspace"
+	"railmark/lib/i18n"
 )
 
 type DeliveryRef struct {
@@ -28,7 +29,7 @@ const maxWorkflowTargets = 6
 // bound deliveries in a single SQLite read-only transaction.
 func (s *Store) WorkflowSnapshot(ctx context.Context, team int64, key string, id int64, targets []DeliveryRef) (WorkflowSnapshot, error) {
 	if len(targets) > maxWorkflowTargets {
-		return WorkflowSnapshot{}, errors.New("交付目标超过上限")
+		return WorkflowSnapshot{}, i18n.New("交付目标超过上限")
 	}
 	ordered, err := normalizeTargets(targets)
 	if err != nil {
@@ -44,7 +45,7 @@ func (s *Store) WorkflowSnapshot(ctx context.Context, team int64, key string, id
 	}
 	r, err := workspace.ScanRequirement(tx.QueryRowContext(ctx, workspace.RequirementSelect+" WHERE id=?", id))
 	if errors.Is(err, sql.ErrNoRows) {
-		return WorkflowSnapshot{}, errors.New("需求已删除")
+		return WorkflowSnapshot{}, i18n.New("需求已删除")
 	}
 	if err != nil {
 		return WorkflowSnapshot{}, err
@@ -76,10 +77,10 @@ func normalizeTargets(targets []DeliveryRef) ([]DeliveryRef, error) {
 	})
 	for i, ref := range ordered {
 		if ref.DirectoryID <= 0 || strings.TrimSpace(ref.Group) == "" {
-			return nil, errors.New("交付目标参数无效")
+			return nil, i18n.New("交付目标参数无效")
 		}
 		if i > 0 && ordered[i-1].DirectoryID == ref.DirectoryID && ordered[i-1].Group == ref.Group {
-			return nil, errors.New("交付目标重复")
+			return nil, i18n.New("交付目标重复")
 		}
 	}
 	return ordered, nil
@@ -94,13 +95,13 @@ func readWorkflowDeliveries(ctx context.Context, tx *sql.Tx, id int64, targets [
 		d, err := workspace.ScanDelivery(tx.QueryRowContext(ctx, "SELECT "+workspace.DeliveryColumns+workspace.DeliveryFrom+
 			" WHERE d.requirement_id=? AND d.directory_id=? AND d.group_name=?", id, ref.DirectoryID, ref.Group))
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("该项目目录已取消关联")
+			return nil, i18n.New("该项目目录已取消关联")
 		}
 		if err != nil {
 			return nil, err
 		}
 		if strings.TrimSpace(d.Branch) != strings.TrimSpace(ref.Branch) {
-			return nil, errors.New("请核对关联项目的开发分支后重试")
+			return nil, i18n.New("请核对关联项目的开发分支后重试")
 		}
 		out = append(out, d)
 	}
@@ -111,14 +112,14 @@ func readWorkflowDeliveries(ctx context.Context, tx *sql.Tx, id int64, targets [
 // Pre-freeze (revision == 0) is strictly limited to clarifier and spec_reviewer.
 func (w WorkflowSnapshot) CheckWorkflowDraft(snapshot string, revision int64, slot string) error {
 	if revision < 0 {
-		return errors.New("确认版本号无效")
+		return i18n.New("确认版本号无效")
 	}
 	if revision == 0 {
 		if slot != "clarifier" && slot != "spec_reviewer" {
-			return errors.New("当前节点需在人工确认需求后执行")
+			return i18n.New("当前节点需在人工确认需求后执行")
 		}
 		if w.VersionState != "open" || w.Requirement.ParentID != 0 || w.Requirement.State == "canceled" || !sameSource(w.Snapshot, snapshot) {
-			return errors.New("交付未开放或需求内容已变化，请刷新后重试")
+			return i18n.New("交付未开放或需求内容已变化，请刷新后重试")
 		}
 		return nil
 	}

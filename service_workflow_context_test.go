@@ -210,7 +210,14 @@ func TestWorkflowDraftRejectsDriftAndModeSpoofing(t *testing.T) {
 			t.Fatalf("accepted invalid mode/spaceKey: %+v", bad)
 		}
 	}
-	cloudReply, err := a.WorkflowDraft(ctx, WorkflowDraftRequest{Mode: "cloud", Provider: "codex", Payload: `{"intent":"assist","role":"主持","node":"主持","instructions":"分析"}`})
+	if _, err := a.WorkflowDraft(ctx, WorkflowDraftRequest{Mode: "cloud", Provider: "codex", Payload: `{"intent":"assist","role":"主持","node":"主持","instructions":"分析"}`}); err == nil {
+		t.Fatal("accepted unauthenticated cloud draft without scope or session")
+	}
+	gx := &GitOps{desk: f.desk}
+	mock := newCloudAuthMock(t, 10, f.id, 42, "backend", "main", "RefundRetry 退款", "国内", "", "失败后允许重试", nil, nil)
+	scope := mock.scope("prof-a", 10, 1, "u1")
+	mock.bindSession(t, a, gx, scope, 10, "tok-u1", nil)
+	cloudReply, err := a.WorkflowDraft(ctx, mock.draft(WorkflowDraftRequest{Mode: "cloud", GitScope: scope, CloudTeamID: 10, Provider: "codex", Payload: `{"intent":"assist","role":"主持","node":"主持","instructions":"分析"}`}, f.id))
 	checked(t, err)
 	if cloudReply.Output != "云端建议" {
 		t.Fatalf("cloud mode failed: %+v", cloudReply)

@@ -2,11 +2,12 @@ package main
 
 import (
 	"context"
-
 	"errors"
+	"sync"
+
 	"railmark/internal/gitops"
 	"railmark/internal/railmark"
-	"sync"
+	"railmark/lib/i18n"
 )
 
 type GitBinding struct {
@@ -47,6 +48,7 @@ type gitGuard struct {
 	cloud    bool
 	bindings map[int64]GitBinding
 	tickets  map[string]reviewed
+	watchers map[*cloudWatch]bool
 	writing  bool
 	locker   gitops.Locker
 }
@@ -54,25 +56,25 @@ type gitGuard struct {
 func (g *GitOps) LocalRepositories(ctx context.Context) ([]railmark.Repository, error) {
 	db, err := g.desk.space(1)
 	if err != nil {
-		return nil, err
+		return nil, i18n.Display(err)
 	}
-	return db.Repositories(ctx)
+	return i18n.Result(db.Repositories(ctx))
 }
 
 // A workspace switch or a changed binding revokes previously displayed actions.
 // No absolute paths or local IDs are sent to the team database.
 func (g *GitOps) ConfigureGit(scope string, space int64, cloud bool, bindings []GitBinding) error {
-	s := &g.guard
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if cloud && space != 1 {
-		return errors.New("云端仅可桥接个人本地库")
+		return i18n.Display(i18n.New("云端仅可桥接个人本地库"))
 	}
 	if scope != "" {
 		if _, err := g.desk.space(space); err != nil {
-			return err
+			return i18n.Display(err)
 		}
 	}
+	s := g.gitGuard()
+	s.mu.Lock()
+	prevScope, prevCloud := s.scope, s.cloud
 	s.scope, s.space, s.cloud = scope, space, cloud
 	s.bindings = make(map[int64]GitBinding, len(bindings))
 	for _, b := range bindings {
@@ -85,6 +87,25 @@ func (g *GitOps) ConfigureGit(scope string, space int64, cloud bool, bindings []
 			delete(s.tickets, id)
 		}
 	}
+	var cancels []context.CancelFunc
+	for w := range s.watchers {
+		if !s.matchesCloudWatch(w) {
+			cancels = append(cancels, w.cancel)
+			delete(s.watchers, w)
+		}
+	}
+	s.mu.Unlock()
+	if !cloud || scope == "" {
+		g.desk.spaces.cloudAuth.clear()
+	} else {
+		g.desk.spaces.cloudAuth.clearIfMismatch(scope)
+	}
+	if prevCloud && prevScope != "" && (!cloud || prevScope != scope) {
+		g.desk.spaces.jobs.cancelScope(prevScope)
+	}
+	for _, cancel := range cancels {
+		cancel()
+	}
 	return nil
 }
 
@@ -93,10 +114,10 @@ func (s *gitGuard) valid(v reviewed) bool {
 		(!v.cloud || v.target.Identity != "" && s.bindings[v.target.ProjectID] == v.target)
 }
 
-var staleGit = errors.New("仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板")
+var staleGit = i18n.New("仓库、工作区或绑定已变化，请重新检查项目绑定并刷新 Git 面板")
 
 func (g *GitOps) target(ctx context.Context, scope string, projectID, dirID int64, path string) (reviewed, *railmark.Store, error) {
-	s := &g.guard
+	s := g.gitGuard()
 	s.mu.Lock()
 	v := reviewed{scope: scope, space: s.space, cloud: s.cloud, path: path, target: GitBinding{ProjectID: projectID, DirectoryID: dirID}}
 	if v.cloud {
@@ -150,7 +171,7 @@ func (g *GitOps) review(ctx context.Context, scope string, projectID, dirID int6
 		return GitReview{}, staleGit
 	}
 	v.hash, v.base, v.branch, v.head, v.upstream = hash, base, snap.Branch, snap.Head, snap.Upstream
-	s := &g.guard
+	s := g.gitGuard()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.valid(v) {
@@ -168,26 +189,26 @@ func (g *GitOps) review(ctx context.Context, scope string, projectID, dirID int6
 func (g *GitOps) CheckDelivery(ctx context.Context, scope string, projectID, dirID int64, path, branch, base string) (railmark.DeliveryGit, error) {
 	_, _, err := g.target(ctx, scope, projectID, dirID, path)
 	if err != nil {
-		return railmark.DeliveryGit{}, err
+		return railmark.DeliveryGit{}, i18n.Display(err)
 	}
 	return gitops.InspectDelivery(ctx, railmark.DeliveryGit{DirectoryID: dirID}, path, branch, base), nil
 }
 
 func (g *GitOps) CheckConflict(ctx context.Context, token, branch string) (railmark.GitConflictCheck, error) {
-	s := &g.guard
+	s := g.gitGuard()
 	s.mu.Lock()
 	v, ok := s.tickets[token]
 	s.mu.Unlock()
 	if !ok {
-		return railmark.GitConflictCheck{}, staleGit
+		return railmark.GitConflictCheck{}, i18n.Display(staleGit)
 	}
 	curr, _, err := g.target(ctx, v.scope, v.target.ProjectID, v.target.DirectoryID, v.path)
 	if err != nil || curr.target != v.target || curr.profile != v.profile {
-		return railmark.GitConflictCheck{}, staleGit
+		return railmark.GitConflictCheck{}, i18n.Display(staleGit)
 	}
 	hash, e := gitops.ReviewHash(ctx, v.path)
 	if e != nil || hash != v.hash {
-		return railmark.GitConflictCheck{}, staleGit
+		return railmark.GitConflictCheck{}, i18n.Display(staleGit)
 	}
 	return gitops.CheckMergeConflict(ctx, railmark.Directory{ID: v.target.DirectoryID, Path: v.path}, branch, v.base), nil
 }

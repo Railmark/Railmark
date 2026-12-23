@@ -38,7 +38,8 @@ export function waveSize(run: Run) {
 
 // Fork from one snapshot. Each completed sibling is saved as a draft even
 // if another fails. Manual nodes never advance as a side effect of drafting.
-export async function parallelDrafts(initial: Run, env: () => Environment, call: Call, checkpoint: Save, limit = 6) {
+export async function parallelDrafts(initial: Run, env: () => Environment, call: Call, checkpoint: Save, limit = 6, signal?: AbortSignal) {
+  if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
   const count = Math.min(limit, waveSize(initial))
   const jobs = Array.from({ length: count }, (_, i) => {
     const view = { ...initial, cursor: initial.cursor + i }
@@ -48,9 +49,11 @@ export async function parallelDrafts(initial: Run, env: () => Environment, call:
   let serial = Promise.resolve()
   const results = await Promise.allSettled(jobs.map(async ({ view, req }) => {
     if (!req) return
+    if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
     let reply: WorkflowReply | undefined, error: unknown
     try { reply = await call(req.provider, req.model, req.prompt, req) } catch (e) { error = e }
     serial = serial.then(async () => {
+      if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
       const after = env()
       if (JSON.stringify(requestFor(view, after)) !== JSON.stringify(req)) throw Error('输入已变化，已丢弃过期建议')
       const updated = advance(view, after, reply ? { kind: 'draft', text: reply.output, items: reply.items } :
@@ -66,16 +69,18 @@ export async function parallelDrafts(initial: Run, env: () => Environment, call:
   return run
 }
 
-export async function runBatch(initial: Run, env: () => Environment, call: Call, checkpoint: Save, stop: () => boolean) {
+export async function runBatch(initial: Run, env: () => Environment, call: Call, checkpoint: Save, stop: () => boolean, signal?: AbortSignal) {
   let run = initial
   const expected = draftBatch(initial, env().actors)
   while (expected.length && !stop()) {
+    if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
     const count = Math.min(waveSize(run), expected.length)
     if (JSON.stringify(expected.slice(0, count)) !== JSON.stringify(draftBatch(run, env().actors).slice(0, count)))
       throw Error('成员或模型配置已变更，已暂停')
     if (run.plan.steps[run.cursor].wave) {
-      run = await parallelDrafts(run, env, call, checkpoint, count)
+      run = await parallelDrafts(run, env, call, checkpoint, count, signal)
       for (let i = 0; i < count; i++) {
+        if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
         run = advance(run, env(), { kind: 'proposal', text: staged(run)!.text, items: staged(run)?.output?.items })
         await checkpoint(run)
       }
@@ -84,9 +89,11 @@ export async function runBatch(initial: Run, env: () => Environment, call: Call,
       let reply
       try { reply = await call(req.provider, req.model, req.prompt, req) }
       catch (err) {
+        if (signal?.aborted) throw err
         await checkpoint(advance(run, env(), { kind: 'error', text: err instanceof Error ? err.message : '生成失败' }))
         throw err
       }
+      if (signal?.aborted) throw signal.reason ?? Error('任务已取消')
       const after = env()
       if (JSON.stringify(req) !== JSON.stringify(requestFor(run, after))) throw Error('输入已变化，已丢弃过期建议')
       run = advance(run, after, { kind: 'proposal', text: reply.output, items: reply.items })

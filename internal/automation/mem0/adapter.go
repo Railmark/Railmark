@@ -61,7 +61,7 @@ func (s *session) rank(ctx context.Context, j journal, ns string, req evidence.R
 	allowed := map[string]int{}
 	var keys []string
 	for i, v := range items {
-		if v.State != evidence.Valid || v.Answer == "" || v.Signer < 1 || v.EventID < 1 || v.ID == "" || v.Scope == "" {
+		if v.State != evidence.Valid || v.Answer == "" || v.Question == "" || v.RequirementID <= 0 || v.Revision <= 0 || v.Signer < 1 || v.EventID < 1 || v.ID == "" || v.Scope == "" {
 			continue
 		}
 		text := content(v)

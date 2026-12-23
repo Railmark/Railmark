@@ -2,15 +2,14 @@ package workspace
 
 import (
 	"context"
-	"errors"
 	"maps"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"railmark/internal/automation/evidence"
 	"railmark/internal/gitops"
+	"railmark/lib/i18n"
 )
 
 type RepoTarget struct {
@@ -36,7 +35,7 @@ func ProbeBranches(ctx context.Context, targets []RepoTarget) (map[string]string
 			continue
 		}
 		if strings.HasPrefix(t.Branch, "-") || strings.HasPrefix(t.Branch, "refs/") {
-			return nil, errors.New("请绑定有效的本地开发分支")
+			return nil, i18n.New("请绑定有效的本地开发分支")
 		}
 		key := targetKey(t)
 		root, err := repositoryGit(ctx, t.Directory, "rev-parse", "--show-toplevel")
@@ -69,7 +68,7 @@ func CheckBranches(ctx context.Context, targets []RepoTarget, expected map[strin
 		return err
 	}
 	if !maps.Equal(actual, expected) {
-		return errors.New("开发分支已变化，请重试")
+		return i18n.New("开发分支已变化，请重试")
 	}
 	return ctx.Err()
 }
@@ -141,16 +140,17 @@ func LocateTargets(ctx context.Context, location, binary string, targets []RepoT
 }
 
 func locateOne(ctx context.Context, location, binary string, t RepoTarget, expectedBase string, req evidence.Request, timeout time.Duration, multiRepo bool) ([]evidence.Location, evidence.Result, error) {
-	dir, base, err := checkout(ctx, location, Task{Directory: t.Directory, Branch: t.Branch})
+	copy, base, err := checkout(ctx, location, Task{Directory: t.Directory, Branch: t.Branch})
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, evidence.Result{}, ctx.Err()
 		}
 		return nil, evidence.Result{Reason: "副本不可用"}, nil
 	}
-	defer os.RemoveAll(dir)
+	defer copy.close(false)
+	dir := copy.root.Name()
 	if base != expectedBase {
-		return nil, evidence.Result{}, errors.New("开发分支在定位期间已变化，请重试")
+		return nil, evidence.Result{}, i18n.New("开发分支在定位期间已变化，请重试")
 	}
 	repoReq := req
 	repoReq.Project = t.Project

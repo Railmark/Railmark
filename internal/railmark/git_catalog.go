@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"railmark/internal/gitops"
+	"railmark/lib/i18n"
 )
 
 // Identity combines the import, physical checkout and per-worktree gitdir.
@@ -23,9 +24,9 @@ type Repository struct {
 
 func identify(ctx context.Context, repo Repository, registration string) Repository {
 	d := repo.Directory
-	repo.Issue = "目录已移动或 Git 仓库无法读取"
+	repo.Issue = i18n.Text("目录已移动或 Git 仓库无法读取")
 	if _, err := gitops.Executable(); err != nil {
-		repo.Issue = err.Error()
+		repo.Issue = i18n.ErrorText(err)
 		return repo
 	}
 	out, err := gitops.Run(ctx, d.Path, "rev-parse", "--show-toplevel", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir")
@@ -42,7 +43,7 @@ func identify(ctx context.Context, repo Repository, registration string) Reposit
 		p = filepath.Clean(p)
 		id, err := physicalID(p)
 		if err != nil {
-			repo.Issue = "无法核实仓库目录身份，请检查文件系统和访问权限"
+			repo.Issue = i18n.Text("无法核实仓库目录身份，请检查文件系统和访问权限")
 			return repo
 		}
 		fmt.Fprintf(hash, "%s\x00%s\n", p, id)

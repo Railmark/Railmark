@@ -97,6 +97,8 @@ export interface Requirement {
   engineerId?: number;
   productActorId?: number;
   plannedDate?: string;
+  plannedStartTime?: string;
+  plannedEndTime?: string;
   revision?: number;
   id: number;
   versionId: number;

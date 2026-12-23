@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n'
 import { joinLabels } from '@/lib/i18n/format'
 import { CheckCircle2, CircleAlert, CircleDashed } from 'lucide-react'
+import { inspectRoundMeta } from '@/lib/orchestration/acceptance-rules'
 import { products, type Product } from '@/lib/orchestration/delivery'
 import { inputsFor } from '@/lib/orchestration/outputs'
 import { clauses, reviewFindings, type Run } from '@/lib/orchestration/run'
@@ -15,7 +16,7 @@ export function verificationLabel(check?: Product['check']) {
     return { label: count ? t('{0} 通过', count + '/' + count) : t('独立验证通过'), tone: 'success' }
   }
   if (check.status === 'failed') return { label: t('独立验证失败'), tone: 'danger' }
-  return { label: check.status === 'manual' ? t('需人工核验') : t('结果待核对'), tone: 'warning' }
+  return { label: check.status === 'manual' ? t('仅能人工验证（未自动测试）') : t('结果待核对'), tone: 'warning' }
 }
 
 export function RepositoryReceipt({ product }: { product: Product }) {
@@ -26,9 +27,27 @@ export function RepositoryReceipt({ product }: { product: Product }) {
       <WorkflowRaw text={check.report} label={t('复制终端输出')} />
     </WorkflowDetails>
     <WorkflowDetails title={t('查看变更')}>
-      <WorkflowRaw text={check.diff} label={t('复制变更')} />
+      {check.diff ? <WorkflowRaw text={check.diff} label={t('复制变更')} /> :
+        <p className={styles.muted}>{t('云端不存储源码 Diff，请在生成副本的桌面设备查看独立副本')}</p>}
     </WorkflowDetails>
   </div>
+}
+
+export function WorkflowCompleted({ run }: { run: Run }) {
+  const last = run.log.findLast(e => e.kind === 'pass' || e.kind === 'freeze')
+  return <section className={styles.task} aria-label={t('交付结果')}>
+    <div className={styles.taskHead}>
+      <div><p className={styles.eyebrow}>{t('交付结果')}</p><h3>{last?.step.slot === 'review' ? t('人工验收已通过') : t('编排已完成')}</h3></div>
+      {last?.by && <span className={styles.owner}>{last.by}</span>}
+    </div>
+    {last?.text && <WorkflowText text={last.text} label={t('最终确认结论')} bounded />}
+    <WorkflowAcceptance run={run} />
+    {[...products(run).values()].map(p => <div key={p.result.artifact} className={styles.repo}>
+      <div className={styles.repoLine}><strong>{p.target.projectName} · {p.target.branch}</strong>
+        <span className={styles.status} data-tone={verificationLabel(p.check).tone}>{verificationLabel(p.check).label}</span></div>
+      <RepositoryReceipt product={p} />
+    </div>)}
+  </section>
 }
 
 export function WorkflowAcceptance({ run }: { run: Run }) {
@@ -43,6 +62,8 @@ export function WorkflowAcceptance({ run }: { run: Run }) {
   if (step?.slot === 'review') {
     try { handoff = inputsFor(run, step).filter(input => input.kind === 'tests') } catch { /* The task exposes missing inputs. */ }
   }
+  const meta = inspectRoundMeta(run)
+  const hasCoder = run.plan.steps.some(item => item.slot === 'coder')
   const findings = reviewFindings(run)
   const labels = new Map(run.plan.steps.map(item => [item.id, workflowStepLabel(item)]))
   const extra = handoff.flatMap(input => input.items.filter(item => !known.has(item.id))
@@ -53,7 +74,11 @@ export function WorkflowAcceptance({ run }: { run: Run }) {
       {current.length === 1 && <span className={styles.status} data-tone={verificationLabel(current[0][1].check).tone}>
         {verificationLabel(current[0][1].check).label}
       </span>}
+      {current.length === 0 && hasCoder && <span className={styles.status} data-tone="warning">{t('纯人工交付')}</span>}
     </div>
+    {step?.slot === 'review' && hasCoder && !meta.testerPass && <p className={styles.notice} data-tone="danger">
+      {meta.invalidatedArtifacts.size > 0 ? t('退回或重新交付后，旧测试回执已失效，请重新完成测试确认。') : t('缺少当前轮次的正式测试通过记录。')}
+    </p>}
     {conditions.length ? <ol className={styles.conditions}>{conditions.map(condition => {
       const actual = verified.flatMap(repo => repo.cases.filter(item => item.id === condition.id).map(item => ({ ...item, repo })))
       const issue = actual.some(item => !item.passed)

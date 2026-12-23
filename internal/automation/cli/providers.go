@@ -3,13 +3,14 @@ package cli
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 const MaxDocument = 512 << 10
@@ -96,15 +97,15 @@ func RunAgent(ctx context.Context, provider, dir, stateDir, prompt, schema strin
 
 func RunAgentModel(ctx context.Context, provider, dir, stateDir, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
 	if model != "" && !ModelName.MatchString(model) {
-		return nil, errors.New("模型名称格式无效")
+		return nil, i18n.New("模型名称格式无效")
 	}
 	if provider != "codex" && provider != "claude" {
-		return nil, errors.New("请选择 Codex 或 Claude Code")
+		return nil, i18n.New("请选择 Codex 或 Claude Code")
 	}
 	home, _ := os.UserHomeDir()
 	path := FindCLI(provider, home)
 	if path == "" {
-		return nil, errors.New("未找到所选 CLI，请安装后重试")
+		return nil, i18n.New("未找到所选 CLI，请安装后重试")
 	}
 	env := CLIEnv(home)
 	var result []byte
@@ -135,7 +136,7 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 	if mode == AgentEdit {
 		binary, err := os.Executable()
 		if err != nil {
-			return nil, errors.New("无法启动 Codex 文件工具")
+			return nil, i18n.New("无法启动 Codex 文件工具")
 		}
 		args = append(args, "-c", "mcp_servers.railmark_files={command="+strconv.Quote(binary)+
 			",args=[\"--railmark-automation-files\","+strconv.Quote(dir)+`],required=true,default_tools_approval_mode="approve"}`)
@@ -152,7 +153,7 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 	if schema != "" {
 		schemaFile := filepath.Join(stateDir, "schema.json")
 		if err := os.WriteFile(schemaFile, []byte(schema), 0600); err != nil {
-			return nil, errors.New("无法准备 Codex 输出格式")
+			return nil, i18n.New("无法准备 Codex 输出格式")
 		}
 		args = append(args, "--output-schema", schemaFile)
 	}
@@ -173,7 +174,7 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 	}
 	inline, err := json.Marshal(ClaudeSettings{Model: settings.Model})
 	if err != nil {
-		return nil, errors.New("无法准备 Claude Code 模型配置")
+		return nil, i18n.New("无法准备 Claude Code 模型配置")
 	}
 	tools := ""
 	if mode == AgentEdit {
@@ -194,7 +195,7 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 	}
 	out, err := Command(ctx, path, dir, env, strings.NewReader(prompt), args...)
 	if err != nil {
-		return nil, errors.New("Claude Code 执行失败，请检查 CLI 登录、模型配置和版本")
+		return nil, i18n.New("Claude Code 执行失败，请检查 CLI 登录、模型配置和版本")
 	}
 	var result struct {
 		Type       string          `json:"type"`
@@ -204,7 +205,7 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 		Result     string          `json:"result"`
 	}
 	if json.Unmarshal(out, &result) != nil || result.Type != "result" || result.Subtype != "success" || result.IsError {
-		return nil, errors.New("Claude Code 没有成功返回结果，请检查登录和模型配置")
+		return nil, i18n.New("Claude Code 没有成功返回结果，请检查登录和模型配置")
 	}
 	if schema != "" {
 		return result.Structured, nil
@@ -215,12 +216,12 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 func ReadModelFile(path string) ([]byte, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return nil, errors.New("Codex 没有返回结果")
+		return nil, i18n.New("Codex 没有返回结果")
 	}
 	defer file.Close()
 	data, err := io.ReadAll(io.LimitReader(file, MaxOutput+1))
 	if err != nil || len(data) > MaxOutput {
-		return nil, errors.New("无法读取 Codex 结果或结果过大")
+		return nil, i18n.New("无法读取 Codex 结果或结果过大")
 	}
 	return data, nil
 }

@@ -20,6 +20,7 @@ export interface Policy {
 
 export interface Context {
   teamId: number
+  cloud?: boolean
   actors: TeamActor[]
   squads: TeamSquad[]
   workflows: TeamWorkflow[]
@@ -121,9 +122,10 @@ export function resolvePlan(ctx: Context, business: Policy = {}, override: Polic
     throw Error('编码后需要独立测试节点')
   if (coder >= 0 && steps.slice(0, tester).some(s => s.slot === 'review')) throw Error('最终验收必须在独立测试之后')
   if (coder >= 0 && steps.filter(s => s.slot === 'coder').length > 1) throw Error('请在同一研发节点按仓库分工')
-  const targets = coder < 0 ? [] : (req.projects ?? []).map(targetOf)
+  const cloud = ctx.cloud ?? (req.projects?.some(p => (p.projectId ?? 0) > 0 && p.directoryId === 0) ?? false)
+  const targets = coder < 0 ? [] : (req.projects ?? []).map(d => targetOf(d, cloud))
   for (const target of targets) {
-    const id = deliveryId(target)
+    const id = deliveryId(target, cloud)
     const actorId = override.targetActors?.[id] ?? business.targetActors?.[id]
     if (!actorId) continue
     const step = steps[coder]
@@ -135,7 +137,7 @@ export function resolvePlan(ctx: Context, business: Policy = {}, override: Polic
     throw Error('多目标交付请指定唯一的共享契约节点')
   if (targets.length > 1 && !steps.slice(0, coder).some(s => s.slot === 'contract'))
     throw Error('多目标交付需要在编码前追加接口契约检查')
-  return { ...plan, targets, pool, explicitReturns: true }
+  return { ...plan, cloud, targets, pool, explicitReturns: true }
 }
 
 export type Plan = ReturnType<typeof resolvePlan>

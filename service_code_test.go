@@ -39,7 +39,7 @@ func TestMain(m *testing.M) {
 		os.Exit(2)
 	}
 	if syncDir := os.Getenv("RAILMARK_DRAFT_SYNC"); syncDir != "" {
-		_ = os.WriteFile(filepath.Join(syncDir, "ready"), []byte("1"), 0600)
+		_ = os.WriteFile(filepath.Join(syncDir, "ready"), []byte(fmt.Sprint(os.Getpid())), 0600)
 		for range 400 {
 			if _, err := os.Stat(filepath.Join(syncDir, "release")); err == nil {
 				break
@@ -63,11 +63,15 @@ func TestMain(m *testing.M) {
 				os.Exit(5)
 			}
 		}
-		if os.Getenv("RAILMARK_EDIT") == "1" && os.WriteFile("edit.ts", []byte("export const n = 1"), 0600) != nil {
-			os.Exit(4)
+		if value := os.Getenv("RAILMARK_EDIT"); value == "1" || value == "2" {
+			if os.WriteFile("edit.ts", []byte("export const n = "+value), 0600) != nil {
+				os.Exit(4)
+			}
 		}
 		if draftOut != "" {
 			fmt.Printf(`{"type":"result","subtype":"success","structured_output":%s}`+"\n", draftOut)
+		} else if os.Getenv("RAILMARK_DEVICE") != "" {
+			fmt.Println(`{"type":"result","subtype":"success","result":"LocalOnlyEditorSummary"}`)
 		} else {
 			fmt.Println(`{"type":"result","subtype":"success","result":"完成"}`)
 		}

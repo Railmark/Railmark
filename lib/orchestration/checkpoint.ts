@@ -1,7 +1,10 @@
+import { sha256Hex } from './hash'
 import type { Policy } from './plan'
+import type { ContentOrigin } from './content-origin'
 import type { Run } from './run'
 
 export interface Pending {
+  origin?: ContentOrigin
   contracts?: Record<string, string>
   approvedBy?: number
   text: string
@@ -21,10 +24,15 @@ export const emptyPending: Pending = { text: '', evidence: {}, resolutions: {} }
 export function readCheckpoint(storage: Pick<Storage, 'getItem'>, key: string): Checkpoint {
   const raw = storage.getItem(key)
   if (!raw) return { policy: {} }
-  const data = JSON.parse(raw) as Checkpoint
+  const data = JSON.parse(raw) as Checkpoint & { schemaVersion?: unknown }
+  if (data?.schemaVersion !== undefined && data.schemaVersion !== 1)
+    throw Error('不支持的编排记录版本，已保留原始记录')
   if (!data?.policy || typeof data.policy !== 'object' || (data.previous && !Array.isArray(data.previous)))
     throw Error('编排记录不完整，已保留原始记录')
   for (const run of [...(data.previous ?? []), ...(data.run ? [data.run] : [])]) {
+    const withHash = run as Run & { snapshotHash?: unknown }
+    if (typeof withHash.snapshotHash === 'string' && withHash.snapshotHash && sha256Hex(run.snapshot) !== withHash.snapshotHash)
+      throw Error('无法恢复编排快照，已保留原始记录')
     const source = JSON.parse(run.snapshot)
     if (!Array.isArray(run.plan?.steps) || !Array.isArray(run.log) || !Number.isInteger(run.cursor) ||
       run.cursor < 0 || run.cursor > run.plan.steps.length || typeof source?.acceptance !== 'string' ||

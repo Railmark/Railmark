@@ -3,11 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log"
 
 	"github.com/egoist/mygo"
 	"railmark/internal/spaces"
+	"railmark/lib/i18n"
 )
 
 func (d *Desk) Profiles() (string, error) {
@@ -19,10 +19,10 @@ func (d *Desk) Profiles() (string, error) {
 		if s.profile.Profile == "" && spaces.HasDamage(s.dir) {
 			return `{"damaged":true,"choices":[]}`, nil
 		}
-		return "", err
+		return "", i18n.Display(err)
 	}
 	data, err := json.Marshal(map[string]any{"choices": choices, "legacy": legacy, "running": s.profile.Profile})
-	return string(data), err
+	return string(data), i18n.Display(err)
 }
 
 // One profile per desktop process. A page reload can only reattach to that
@@ -51,12 +51,12 @@ func (d *Desk) StartProfile(action, input string) (string, error) {
 	if err == nil {
 		d.applySavedAppIcon(iconMode)
 	}
-	return data, err
+	return data, i18n.Display(err)
 }
 func (s *localSpaces) start(action, input string) (string, error) {
 	if s.profile.Profile != "" {
 		if action != "open" || input != s.profile.Profile {
-			return "", errors.New("请完全退出 Railmark，再选择其他本地资料")
+			return "", i18n.New("请完全退出 Railmark，再选择其他本地资料")
 		}
 		return s.encode()
 	}
@@ -74,7 +74,7 @@ func (s *localSpaces) start(action, input string) (string, error) {
 			p, err = spaces.Create(s.dir, p)
 		}
 	default:
-		return "", errors.New("未知的本地资料操作")
+		return "", i18n.New("未知的本地资料操作")
 	}
 	if err != nil {
 		return "", err
@@ -92,15 +92,15 @@ func (d *Desk) SaveProfile(snapshot string) (string, error) {
 	defer s.mu.Unlock()
 	var next spaces.Snapshot
 	if err := json.Unmarshal([]byte(snapshot), &next); err != nil {
-		return "", err
+		return "", i18n.Display(err)
 	}
 	updated, err := spaces.Save(s.dir, s.profile, next)
 	if err != nil {
-		return "", err
+		return "", i18n.Display(err)
 	}
 	s.stopCode()
 	s.profile = updated
-	return s.encode()
+	return i18n.Result(s.encode())
 }
 func (s *localSpaces) encode() (string, error) {
 	data, err := json.Marshal(s.profile)
@@ -112,7 +112,7 @@ func (d *Desk) PreserveDamagedCatalog() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.profile.Profile != "" || s.dir == "" {
-		return errors.New("请完全退出后重新检查本地资料")
+		return i18n.Display(i18n.New("请完全退出后重新检查本地资料"))
 	}
-	return spaces.PreserveDamaged(s.dir)
+	return i18n.Display(spaces.PreserveDamaged(s.dir))
 }

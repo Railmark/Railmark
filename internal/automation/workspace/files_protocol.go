@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -28,11 +29,12 @@ type fileRequest struct {
 }
 
 func ServeFiles(dir string, in io.Reader, out io.Writer) error {
-	root, err := os.OpenRoot(dir)
+	copy, err := openCopy(filepath.Dir(dir), filepath.Base(dir), false)
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer copy.close(true)
+	root := copy.root
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 65536), 4*maxSource)
 	encoder := json.NewEncoder(out)

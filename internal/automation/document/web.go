@@ -3,7 +3,6 @@ package document
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -11,18 +10,17 @@ import (
 	"time"
 
 	"railmark/internal/automation/cli"
+	"railmark/lib/i18n"
 )
 
 const webDocumentSchema = `{"type":"object","additionalProperties":false,"required":["ok","title","markdown","reason"],"properties":{"ok":{"type":"boolean"},"title":{"type":"string"},"markdown":{"type":"string"},"reason":{"type":"string"}}}`
-
-const pasteHint = "。可以复制页面正文，改用「粘贴正文」"
 
 var providerLabels = map[string]string{"codex": "Codex", "claude": "Claude Code"}
 
 func webURL(value string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(value))
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" || u.User != nil {
-		return nil, errors.New("请输入以 http:// 或 https:// 开头的完整链接")
+		return nil, i18n.New("请输入以 http:// 或 https:// 开头的完整链接")
 	}
 	return u, nil
 }
@@ -42,12 +40,12 @@ func webDocumentPrompt(source string) string {
 func readWebDocument(ctx context.Context, provider string, u *url.URL) (Document, error) {
 	state, err := os.MkdirTemp("", "railmark-link-")
 	if err != nil {
-		return Document{}, errors.New("无法创建临时工作目录")
+		return Document{}, i18n.New("无法创建临时工作目录")
 	}
 	defer os.RemoveAll(state)
 	workspace := filepath.Join(state, "workspace")
 	if err := os.Mkdir(workspace, 0700); err != nil {
-		return Document{}, errors.New("无法创建临时工作目录")
+		return Document{}, i18n.New("无法创建临时工作目录")
 	}
 	source := u.String()
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
@@ -72,20 +70,20 @@ func decodeWebDocument(out []byte, source string) (Document, error) {
 		Reason   string `json:"reason"`
 	}
 	if json.Unmarshal(out, &result) != nil {
-		return Document{}, errors.New("没有返回有效的页面内容")
+		return Document{}, i18n.New("没有返回有效的页面内容")
 	}
 	if !result.OK || strings.TrimSpace(result.Markdown) == "" {
 		reason := strings.TrimSpace(result.Reason)
 		if reason == "" || len(reason) > 500 {
-			reason = "页面可能需要登录，或 CLI 没有可用的浏览器、网页读取工具"
+			return Document{}, i18n.Errorf("没读到页面正文：%s", i18n.Label("页面可能需要登录，或 CLI 没有可用的浏览器、网页读取工具"))
 		}
-		return Document{}, errors.New("没读到页面正文：" + strings.TrimRight(reason, "。."))
+		return Document{}, i18n.Errorf("没读到页面正文：%s", strings.TrimRight(reason, "。."))
 	}
 	if isErrorPage(result.Title, result.Markdown) {
-		return Document{}, errors.New(errorPageMessage("cli"))
+		return Document{}, i18n.New(errorPageMessage("cli"))
 	}
 	if len(result.Markdown) > cli.MaxDocument || len(result.Title) > 4096 {
-		return Document{}, errors.New("页面正文超过 512 KB，请粘贴本次需求相关的部分")
+		return Document{}, i18n.New("页面正文超过 512 KB，请粘贴本次需求相关的部分")
 	}
 	return Document{Title: result.Title, Markdown: result.Markdown, SourceURL: source}, nil
 }

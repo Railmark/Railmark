@@ -5,13 +5,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"railmark/lib/i18n"
 )
 
 type Config struct {
@@ -56,7 +57,7 @@ func (a Adapter) open() *session {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-var failed = errors.New("记忆服务请求失败")
+var failed = i18n.New("记忆服务请求失败")
 
 func (s *session) request(ctx context.Context, method, path string, body any) ([]remote, error) {
 	if s.Check(ctx) != nil {

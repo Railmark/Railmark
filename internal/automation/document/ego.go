@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"railmark/internal/automation/cli"
+	"railmark/lib/i18n"
 )
 
 const egoTimeout = 60 * time.Second
@@ -185,7 +186,7 @@ func decodeEgoResult(data []byte, u *url.URL) (Document, error) {
 		return Document{}, &egoError{egoEmpty, "Ego Lite 打开了页面，但等了 30 秒仍没读到正文"}
 	}
 	if len(text) > cli.MaxDocument || len(result.Title) > 4096 {
-		return Document{}, errors.New("页面正文超过 512 KB，请粘贴本次需求相关的部分")
+		return Document{}, i18n.New("页面正文超过 512 KB，请粘贴本次需求相关的部分")
 	}
 	return Document{Title: result.Title, Markdown: text, SourceURL: u.String(), Via: "ego"}, nil
 }

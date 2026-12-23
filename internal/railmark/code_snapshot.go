@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"reflect"
 	"strings"
 
 	"railmark/internal/automation/evidence"
 	"railmark/internal/store/requirement"
+	"railmark/lib/i18n"
 )
 
 type CodeSnapshot struct {
@@ -63,7 +63,7 @@ func (s *Store) CodeSnapshot(ctx context.Context, team int64, key string, id, di
 func verifyDesktopSpace(ctx context.Context, tx *sql.Tx, team int64, key string) error {
 	var match int
 	if tx.QueryRowContext(ctx, "select count(*) from desktop_space where space_key=? and team_id=?", key, team).Scan(&match) != nil || match != 1 {
-		return errors.New("本地空间身份无法核对")
+		return i18n.New("本地空间身份无法核对")
 	}
 	return nil
 }
@@ -78,7 +78,7 @@ func readSnapshotBase(ctx context.Context, tx *sql.Tx, r Requirement, id int64) 
 		return CodeSnapshot{}, err
 	}
 	if r.State == "canceled" || state == "canceled" {
-		return CodeSnapshot{}, errors.New("需求已取消")
+		return CodeSnapshot{}, i18n.New("需求已取消")
 	}
 	items, err := readItems(ctx, tx, root, id, source)
 	if err != nil {
@@ -281,17 +281,17 @@ func transitions(ctx context.Context, tx *sql.Tx, root int64) ([]evidence.Transi
 func (c CodeSnapshot) CheckWorkflow(snapshot string, revision int64) error {
 	if (c.HandoffStatus != "confirmed" && c.HandoffStatus != "continued") || revision < 1 || c.VersionState != "open" || c.Requirement.ParentID != 0 || !sameSource(c.Snapshot, snapshot) ||
 		len(c.History) == 0 || c.History[0].Round != revision || len(c.Items) == 0 {
-		return errors.New("交付未开放或签署版本已变化，请重新确认")
+		return i18n.New("交付未开放或签署版本已变化，请重新确认")
 	}
 	valid := false
 	for _, item := range c.Items {
 		if item.Round != revision || (item.State != evidence.Valid && item.Required) {
-			return errors.New("存在无法核实的必答项，请重新确认")
+			return i18n.New("存在无法核实的必答项，请重新确认")
 		}
 		valid = valid || item.State == evidence.Valid
 	}
 	if !valid {
-		return errors.New("缺少可核实的签署结论")
+		return i18n.New("缺少可核实的签署结论")
 	}
 	return nil
 }

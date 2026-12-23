@@ -86,7 +86,7 @@ export function PolicyEditor({ ctx, value, inherited, onChange }: {
         {s.slot === 'coder' && inherited && !!ctx.requirement.projects?.length && <div className={styles.targets}>
           <p className={shared.muted}>{t('仓库分配')}</p>
           {ctx.requirement.projects.map(d => {
-          const key = deliveryId(d)
+          const key = deliveryId(d, Boolean(ctx.cloud))
           return <label key={key} className={shared.field}><span>{d.projectName} / {d.group}</span><select value={value.targetActors?.[key] ?? 0}
             onChange={e => patch({ targetActors: { ...value.targetActors, [key]: Number(e.target.value) } })}>
             <option value={0}>{t('跟随研发节点')}</option>

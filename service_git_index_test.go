@@ -213,15 +213,15 @@ func TestG4SigningAndLock(t *testing.T) {
 	f.write("file", "one")
 	f.stage(false, "file")
 	v := f.review()
-	f.g.guard.mu.Lock()
-	f.g.guard.writing = true
-	f.g.guard.mu.Unlock()
+	f.g.gitGuard().mu.Lock()
+	f.g.gitGuard().writing = true
+	f.g.gitGuard().mu.Unlock()
 	if _, err := f.g.PrepareCommit(t.Context(), v.Token); err == nil {
 		t.Fatal("concurrent write")
 	}
-	f.g.guard.mu.Lock()
-	f.g.guard.writing = false
-	f.g.guard.mu.Unlock()
+	f.g.gitGuard().mu.Lock()
+	f.g.gitGuard().writing = false
+	f.g.gitGuard().mu.Unlock()
 	f.git("config", "commit.gpgSign", "")
 	if _, err := f.g.PrepareCommit(t.Context(), f.review().Token); err == nil {
 		t.Fatal("unknown signing setting accepted")

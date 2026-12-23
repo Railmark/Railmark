@@ -142,7 +142,7 @@ export async function createCloudTeam(name: string, prefix: string, ownerName: s
   return Number(data)
 }
 
-export async function saveCloudBot(input: SaveBotInput): Promise<void> {
+export async function saveCloudBot(input: SaveBotInput): Promise<TeamActor> {
   const payload = {
     team_id: input.teamId,
     kind: 'bot',
@@ -155,13 +155,17 @@ export async function saveCloudBot(input: SaveBotInput): Promise<void> {
     enabled: input.enabled,
   }
   const sb = getSupabase()
-  if (input.id) {
+  let id = input.id
+  if (id) {
     const { error } = await sb.from('team_actors').update(payload).eq('id', input.id)
     if (error) throw error
   } else {
-    const { error } = await sb.from('team_actors').insert(payload)
+    const { data, error } = await sb.from('team_actors').insert(payload).select('id').single()
     if (error) throw error
+    id = Number(data.id)
   }
+  return { ...input, id, kind: 'bot', displayName: payload.display_name, botPrompt: payload.bot_prompt,
+    botConfig: normalizeBotConfig(payload.bot_config) }
 }
 
 export async function saveCloudWorkflow(wf: TeamWorkflow): Promise<TeamWorkflow> {

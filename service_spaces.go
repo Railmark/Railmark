@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"sync"
 
 	"railmark/internal/railmark"
 	"railmark/internal/spaces"
+	"railmark/lib/i18n"
 )
 
 type localSpaces struct {
@@ -17,12 +17,16 @@ type localSpaces struct {
 	active     int64
 	profile    spaces.Snapshot
 	cancelCode map[*context.CancelFunc]bool
+	git        gitGuard
+	cloudAuth  cloudSessionState
+	jobs       jobRegistry
 }
 
 func (s *localSpaces) close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stopCode()
+	s.cloudAuth.clear()
 	for _, db := range s.stores {
 		if err := db.Close(); err != nil {
 			log.Printf("关闭本地数据库：%v", err)
@@ -44,11 +48,11 @@ func (d *Desk) SelectSpace(id int64, key string) error {
 	s := &d.spaces
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.selectLocked(id, key)
+	return i18n.Display(s.selectLocked(id, key))
 }
 func (s *localSpaces) selectLocked(id int64, key string) error {
 	if key == "" || s.profile.Key(id) != key {
-		return errors.New("工作区身份不匹配，已阻止切换")
+		return i18n.New("工作区身份不匹配，已阻止切换")
 	}
 	if s.stores == nil {
 		s.stores = map[int64]*railmark.Store{}
@@ -72,7 +76,7 @@ func (d *Desk) space(id int64) (*railmark.Store, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if id != s.active || s.stores[id] == nil {
-		return nil, errors.New("本地空间已切换")
+		return nil, i18n.New("本地空间已切换")
 	}
 	return s.stores[id], nil
 }
@@ -82,26 +86,26 @@ func (d *Desk) ReadPlanning(ctx context.Context, teamID int64, key string) (stri
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.active != teamID || key == "" || s.profile.Key(teamID) != key || s.stores[teamID] == nil {
-		return "", errors.New("本地空间已切换")
+		return "", i18n.Display(i18n.New("本地空间已切换"))
 	}
 	roster, err := s.profile.Roster(teamID)
 	if err != nil {
-		return "", err
+		return "", i18n.Display(err)
 	}
-	return s.stores[teamID].ReadPlanning(ctx, roster)
+	return i18n.Result(s.stores[teamID].ReadPlanning(ctx, roster))
 }
 func (d *Desk) CommitPlanning(ctx context.Context, teamID int64, body string) error {
 	store, err := d.space(teamID)
 	if err != nil {
-		return err
+		return i18n.Display(err)
 	}
-	return store.CommitPlanning(ctx, body)
+	return i18n.Display(store.CommitPlanning(ctx, body))
 }
 
 func (d *Desk) Discussion(ctx context.Context, teamID, requirementID int64, message string) (string, error) {
 	store, err := d.space(teamID)
 	if err != nil {
-		return "", err
+		return "", i18n.Display(err)
 	}
-	return store.Discussion(ctx, requirementID, message)
+	return i18n.Result(store.Discussion(ctx, requirementID, message))
 }

@@ -57,7 +57,8 @@ type DeliverySummary struct {
 }
 
 type Request struct {
-	History                                                      []Transition       `json:"-"`
+	SignedRevision                                               int64        `json:"-"`
+	History                                                      []Transition `json:"-"`
 	RequirementID                                                int64
 	Title, Background, Scope, Acceptance, Project, Branch, Group string
 	Implementation                                               string             `json:",omitempty"`
@@ -99,15 +100,22 @@ func size(v any) int { b, _ := json.Marshal(v); return len(b) }
 // Assemble applies the shared 32 KiB whole-item budget across both coder and read-only workflow nodes.
 // Never split a decision or silently truncate the qualifiers in acceptance criteria.
 func Assemble(req Request, items []Item, rank []int, code []Location, multiRepo bool) (Packet, bool) {
-	background := sanitizeText(req.Background)
+	background := SanitizeCloudText(req.Background)
 	req.Background = ""
-	req.Scope = sanitizeText(req.Scope)
-	req.Implementation = sanitizeText(req.Implementation)
+	req.Title = SanitizeCloudText(req.Title)
+	req.Scope = SanitizeCloudText(req.Scope)
+	req.Acceptance = sanitizeAcceptance(req.Acceptance)
+	req.Implementation = SanitizeCloudText(req.Implementation)
+	req.Project = SanitizeCloudText(req.Project)
+	req.Group = SanitizeCloudText(req.Group)
+	req.Branch = SanitizeCloudText(req.Branch)
 	if len(req.Children) > 0 {
 		children := make([]ChildRequirement, len(req.Children))
 		for i, c := range req.Children {
-			c.Scope = sanitizeText(c.Scope)
-			c.Implementation = sanitizeText(c.Implementation)
+			c.Title = SanitizeCloudText(c.Title)
+			c.Scope = SanitizeCloudText(c.Scope)
+			c.Acceptance = sanitizeAcceptance(c.Acceptance)
+			c.Implementation = SanitizeCloudText(c.Implementation)
 			children[i] = c
 		}
 		req.Children = children
@@ -130,6 +138,10 @@ func Assemble(req Request, items []Item, rank []int, code []Location, multiRepo 
 			}
 			seen[i] = true
 			v := items[i]
+			v.Question = SanitizeCloudText(v.Question)
+			v.Scope = SanitizeCloudText(v.Scope)
+			v.Answer = SanitizeCloudText(v.Answer)
+			v.Source = SanitizeCloudText(v.Source)
 			n := size(v) + 1
 			if n > remaining {
 				p.Omitted++
@@ -147,7 +159,19 @@ func Assemble(req Request, items []Item, rank []int, code []Location, multiRepo 
 		}
 	}
 	diffRepos := map[string]bool{}
+	seenLocations := make(map[Location]bool)
 	for _, v := range code {
+		if v.File != "" && !isSafeRelativeFile(v.File) {
+			continue
+		}
+		v.Project = SanitizeCloudText(v.Project)
+		v.Symbol = SanitizeCloudText(v.Symbol)
+		v.LineText = SanitizeCloudText(v.LineText)
+		v.Calls = SanitizeCloudText(v.Calls)
+		if seenLocations[v] {
+			continue
+		}
+		seenLocations[v] = true
 		n := size(v) + 1
 		if n > remaining {
 			p.Omitted++
@@ -157,6 +181,7 @@ func Assemble(req Request, items []Item, rank []int, code []Location, multiRepo 
 		p.Code = append(p.Code, v)
 		allowDiff := (!multiRepo && len(p.Differences) == 0) || (multiRepo && !diffRepos[v.Project])
 		if d := difference(p.Decisions, v); d != "" && allowDiff {
+			d = SanitizeCloudText(d)
 			if cost := size(d) + 3; cost <= remaining {
 				remaining -= cost
 				p.Differences = append(p.Differences, d)

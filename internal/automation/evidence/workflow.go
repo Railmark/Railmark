@@ -2,15 +2,15 @@ package evidence
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"reflect"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 const (
 	NodeBudget      = 48 << 10
-	MaxWorkflowJSON = 96 << 10
 	MaxPayloadJSON  = 128 << 10
 	redactedText    = "内容含疑似凭据，已隐藏"
 	trimmedDiffText = "变更超过当前节点预算，请在独立副本中复核"
@@ -18,7 +18,7 @@ const (
 
 type WorkflowClause struct {
 	ID   string `json:"id"`
-	Text string `json:"text"`
+	Text string `json:"text,omitempty"`
 }
 
 type WorkflowInputItem struct {
@@ -92,7 +92,7 @@ func ParseLiveSnapshot(snapshot string) (string, []ChildRequirement, []WorkflowC
 		Children       []ChildRequirement `json:"children"`
 	}
 	if json.Unmarshal([]byte(snapshot), &src) != nil {
-		return "", nil, nil, errors.New("需求快照格式无效")
+		return "", nil, nil, i18n.New("需求快照格式无效")
 	}
 	clauses := appendClauses(nil, "", src.Acceptance)
 	for _, child := range src.Children {
@@ -118,11 +118,11 @@ func appendClauses(out []WorkflowClause, prefix, acceptance string) []WorkflowCl
 // desktop workflow nodes using the shared 32 KiB evidence core + 48 KiB node budget.
 func BuildWorkflowEnvelope(req Request, snapshot string, items []Item, rank []int, code []Location, multiRepo bool, rawPayload, slot string) (string, error) {
 	if len(rawPayload) == 0 || len(rawPayload) > MaxPayloadJSON || !json.Valid([]byte(rawPayload)) {
-		return "", errors.New("编排节点输入无效或超过 128 KiB")
+		return "", i18n.New("编排节点输入无效或超过 128 KiB")
 	}
 	var payload WorkflowNodePayload
 	if json.Unmarshal([]byte(rawPayload), &payload) != nil {
-		return "", errors.New("编排节点输入解析失败")
+		return "", i18n.New("编排节点输入解析失败")
 	}
 	impl, children, verifiedClauses, err := ParseLiveSnapshot(snapshot)
 	if err != nil {
@@ -135,35 +135,15 @@ func BuildWorkflowEnvelope(req Request, snapshot string, items []Item, rank []in
 	}
 	packet, overflow := Assemble(req, items, rank, code, multiRepo)
 	if overflow || size(packet) > Budget {
-		return "", errors.New("当前范围或验收条件超过上下文限制，无法完整传入")
+		return "", i18n.New("当前范围或验收条件超过上下文限制，无法完整传入")
 	}
-	env := WorkflowEnvelope{
-		Intent: payload.Intent, RequiredOutputs: payload.RequiredOutputs, Clauses: verifiedClauses,
-		Role: payload.Role, Node: payload.Node, Instructions: payload.Instructions, OutputFormat: payload.OutputFormat,
-		Evidence: packet,
-	}
-	skeleton := WorkflowEnvelope{
-		Intent: env.Intent, RequiredOutputs: env.RequiredOutputs, Clauses: env.Clauses,
-		Role: env.Role, Node: env.Node, Instructions: env.Instructions, OutputFormat: env.OutputFormat,
-	}
-	remaining := NodeBudget - size(skeleton) - 32
-	if remaining < 0 {
-		return "", errors.New("节点指令或验收条款超过上下文限制，无法完整传入")
-	}
-	if err := appendNodeContext(&env, payload, remaining); err != nil {
-		return "", err
-	}
-	out, err := json.Marshal(env)
-	if err != nil || len(out) > MaxWorkflowJSON {
-		return "", errors.New("编排上下文超过安全上限，无法完整传入")
-	}
-	return string(out), nil
+	return nodeEnvelope(payload, packet, workflowLimit(payload.Intent))
 }
 
 func validateNodeClauses(payload WorkflowNodePayload, verified []WorkflowClause, slot string) error {
 	if payload.Intent == "verify_clauses" {
 		if len(verified) == 0 || !reflect.DeepEqual(payload.Clauses, verified) {
-			return errors.New("验收条款与当前需求快照不一致，请刷新后重试")
+			return i18n.New("验收条款与当前需求快照不一致，请刷新后重试")
 		}
 	}
 	if payload.Intent == "produce" && slot == "architect" && len(verified) > 0 {
@@ -172,7 +152,7 @@ func validateNodeClauses(payload WorkflowNodePayload, verified []WorkflowClause,
 			ids[i] = c.ID
 		}
 		if !reflect.DeepEqual(payload.RequiredOutputs, ids) {
-			return errors.New("架构输出条款与当前需求快照不一致，请刷新后重试")
+			return i18n.New("架构输出条款与当前需求快照不一致，请刷新后重试")
 		}
 	}
 	return nil
@@ -220,7 +200,7 @@ func appendNodeContext(env *WorkflowEnvelope, payload WorkflowNodePayload, remai
 			continue
 		}
 		if payload.Intent == "verify_clauses" {
-			return fmt.Errorf("交付验证证据（%s）超过节点上下文预算，无法完整审核，请精简变更摘要后重试", d.Project)
+			return i18n.Errorf("交付验证证据（%s）超过节点上下文预算，无法完整审核，请精简变更摘要后重试", d.Project)
 		}
 		env.Omitted++
 	}
@@ -230,7 +210,7 @@ func appendNodeContext(env *WorkflowEnvelope, payload WorkflowNodePayload, remai
 			remaining -= cost
 			continue
 		}
-		return fmt.Errorf("核心上游产物（%s）超过节点上下文预算，无法完整传入，请精简后重试", in.Kind)
+		return i18n.Errorf("核心上游产物（%s）超过节点上下文预算，无法完整传入，请精简后重试", in.Kind)
 	}
 	if fb := sanitizeText(strings.TrimSpace(payload.Feedback)); fb != "" {
 		if cost := size(fb) + 16; cost <= remaining {

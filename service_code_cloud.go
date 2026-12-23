@@ -1,0 +1,249 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/google/uuid"
+
+	"railmark/internal/automation"
+	"railmark/internal/automation/evidence"
+	"railmark/internal/automation/mem0"
+	"railmark/internal/automation/workspace"
+	"railmark/internal/railmark"
+	"railmark/lib/i18n"
+)
+
+type cloudSnapshotDoc struct {
+	Title          string `json:"title"`
+	Scope          string `json:"scope"`
+	Implementation string `json:"implementation"`
+	Acceptance     string `json:"acceptance"`
+}
+
+func (req WorkflowTarget) cloudTargetID(repo railmark.Repository, authoritativeSnap string) string {
+	raw, _ := json.Marshal([]any{
+		"cloud",
+		req.CloudTeamID,
+		req.ProjectID,
+		req.RequirementID,
+		req.DirectoryID,
+		req.Group,
+		req.Branch,
+		req.Revision,
+		fmt.Sprintf("%x", sha256.Sum256([]byte(authoritativeSnap))),
+		repo.Directory.Path,
+		repo.Identity,
+	})
+	return fmt.Sprintf("%x", sha256.Sum256(raw))
+}
+
+func cloudMem0Space(gitScope string, cloudTeamID int64) string {
+	stable := gitScope
+	var parts []any
+	if json.Unmarshal([]byte(gitScope), &parts) == nil && len(parts) >= 2 {
+		if raw, err := json.Marshal(parts[:2]); err == nil {
+			stable = string(raw)
+		}
+	}
+	key := fmt.Sprintf("railmark-cloud-mem0:v1:%d:%s", cloudTeamID, stable)
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(key)).String()
+}
+
+func sanitizeCloudError(err error) error {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	if evidence.Sensitive(msg) {
+		return i18n.New("云端执行失败（详情含疑似凭据，已隐藏）")
+	}
+	cleaned := evidence.ScrubHostPaths(msg)
+	if cleaned != msg {
+		return errors.New(cleaned)
+	}
+	return err
+}
+
+func sanitizeCloudSummary(summary string) string {
+	if evidence.Sensitive(summary) {
+		return "执行摘要含疑似凭据，已隐藏，请在独立副本中复核"
+	}
+	return evidence.ScrubHostPaths(summary)
+}
+
+func sanitizeCloudReport(report string) string {
+	if evidence.Sensitive(report) {
+		return "验证报告含疑似凭据，已隐藏，请在独立副本中复核"
+	}
+	return evidence.ScrubHostPaths(report)
+}
+
+func sanitizeCloudVerification(result workspace.Verification) workspace.Verification {
+	// Never return raw source diffs or sensitive/local-path reports across the cloud boundary.
+	result.Diff = ""
+	result.Report = sanitizeCloudReport(result.Report)
+	return result
+}
+
+func (a *Automation) editCloudWorkflow(ctx context.Context, req WorkflowTarget, progress *mygo.Channel[string]) (automation.RunResult, error) {
+	result, err := withCloudCodeTask(ctx, a, req, "edit", func(ctx context.Context, location string, task automation.Task) (automation.RunResult, error) {
+		return automation.RunCode(ctx, req.Provider, location, task, func(s string) {
+			if progress != nil {
+				_ = progress.Send(evidence.SanitizeCloudText(s))
+			}
+		})
+	})
+	if err != nil {
+		return automation.RunResult{}, sanitizeCloudError(err)
+	}
+	// Never return machine-local absolute paths or unredacted summaries across the cloud boundary.
+	result.Directory = ""
+	result.Summary = sanitizeCloudSummary(result.Summary)
+	return result, nil
+}
+
+func (a *Automation) verifyCloudWorkflow(ctx context.Context, req WorkflowTarget, test bool) (workspace.Verification, error) {
+	action := "verify"
+	if !test {
+		action = "recheck"
+	}
+	result, err := withCloudCodeTask(ctx, a, req, action, func(ctx context.Context, location string, task automation.Task) (workspace.Verification, error) {
+		return workspace.Verify(ctx, location, task, test)
+	})
+	if err != nil {
+		return workspace.Verification{}, sanitizeCloudError(err)
+	}
+	return sanitizeCloudVerification(result), nil
+}
+
+func withCloudCodeTask[T any](
+	ctx context.Context,
+	a *Automation,
+	req WorkflowTarget,
+	action string,
+	run func(context.Context, string, automation.Task) (T, error),
+) (T, error) {
+	var zero T
+	if req.SpaceKey != "" {
+		return zero, i18n.New("云端编排模式不能携带本地空间标识")
+	}
+	if a.desk == nil || req.GitScope == "" || req.CloudTeamID <= 0 || req.ProjectID <= 0 || req.DirectoryID <= 0 || req.RequirementID <= 0 {
+		return zero, i18n.New("云端交付目标或仓库绑定参数无效")
+	}
+	if req.Revision <= 0 {
+		return zero, i18n.New("请先在需求交接中由产品确认当前版本")
+	}
+	branch := strings.TrimSpace(req.Branch)
+	group := strings.TrimSpace(req.Group)
+	if group == "" || branch == "" || strings.HasPrefix(branch, "-") || strings.HasPrefix(branch, "refs/") {
+		return zero, i18n.New("请核对云端交付分组与开发分支")
+	}
+	authReq := cloudAuthRequest{
+		GitScope: req.GitScope, CloudTeamID: req.CloudTeamID,
+		RequirementID: req.RequirementID, Revision: req.Revision,
+		ProjectID: req.ProjectID, Group: group, Branch: branch,
+		RunID: req.RunID, StepID: req.StepID, Epoch: req.Epoch, Round: req.Round, LeaseID: req.LeaseID, LeaseToken: req.LeaseToken,
+		Action: action, Snapshot: req.Snapshot,
+	}
+	authRes, err := a.authorizeCloud(ctx, authReq)
+	if err != nil {
+		return zero, err
+	}
+	sanitizedContext := ""
+	if action == "edit" {
+		sanitizedContext, err = evidence.SanitizeCloudContext(req.Context)
+		if err != nil {
+			return zero, err
+		}
+	}
+	verified, err := a.desk.verifyCloudBinding(ctx, req.GitScope, req.ProjectID, req.DirectoryID)
+	if err != nil {
+		return zero, err
+	}
+	ctx, stopSpace := registerSpaceCancel(ctx, &a.desk.spaces)
+	defer stopSpace()
+	ctx, stopCloud, err := a.desk.spaces.git.registerCloudCancel(ctx, req.GitScope, verified.binding)
+	if err != nil {
+		return zero, err
+	}
+	defer stopCloud()
+
+	refresh := func(c context.Context) (cloudAuthResult, error) {
+		c, stop := context.WithTimeout(c, 8*time.Second)
+		defer stop()
+		now, err := a.desk.verifyCloudBinding(c, req.GitScope, req.ProjectID, req.DirectoryID)
+		if err != nil || now.binding != verified.binding || now.repo.Directory.Path != verified.repo.Directory.Path || now.repo.Identity != verified.repo.Identity {
+			return cloudAuthResult{}, staleGit
+		}
+		return a.authorizeCloud(c, authReq)
+	}
+	ctx, stopGrant := watchCloudGrant(ctx, authRes, refresh)
+	defer stopGrant()
+	guard := func(c context.Context) error {
+		fresh, err := refresh(c)
+		if err != nil || !sameGrant(authRes, fresh) {
+			if err != nil {
+				return err
+			}
+			return i18n.New("云端签署或需求内容已变更，已拒绝旧结果")
+		}
+		return c.Err()
+	}
+	if err := guard(ctx); err != nil {
+		return zero, err
+	}
+
+	projectName := authRes.Authority.Delivery.ProjectName
+	if projectName == "" {
+		projectName = verified.repo.ProjectName
+	}
+	req.Branch, req.Group = branch, group
+	snap := authRes.Source
+	task := automation.Task{
+		Title:         snap.Title,
+		Scope:         snap.Scope,
+		Acceptance:    snap.Acceptance,
+		Children:      snap.Children,
+		Items:         append([]evidence.Item(nil), authRes.Items...),
+		Project:       projectName,
+		Directory:     verified.repo.Directory.Path,
+		Branch:        branch,
+		Group:         group,
+		RequirementID: req.RequirementID,
+		Check:         guard,
+		Workflow: &workspace.WorkOrder{
+			SignedRevision: req.Revision,
+			Shared:         true,
+			Implementation: snap.Implementation,
+			Target:         req.cloudTargetID(verified.repo, snap.marshal()),
+			Previous:       req.Artifact,
+			Model:          req.Model,
+			Context:        sanitizedContext,
+		},
+	}
+	// Isolate cloud Mem0 namespace per cloud team & stable gitScope; never query local SQLite for retired cloud IDs.
+	loadCodeSettings(verified.dir).configure(&task, mem0.Adapter{
+		Team:    req.CloudTeamID,
+		Space:   cloudMem0Space(req.GitScope, req.CloudTeamID),
+		Profile: verified.profile,
+		Dir:     verified.dir,
+		Retired: nil,
+	})
+
+	out, err := run(ctx, filepath.Join(verified.dir, "automation"), task)
+	if err != nil {
+		return zero, err
+	}
+	if err := guard(ctx); err != nil {
+		return zero, err
+	}
+	return out, nil
+}

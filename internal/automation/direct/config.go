@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 type ProviderSpec struct {
@@ -85,11 +87,11 @@ func ReadConfig(configPath string) (ConfigFile, error) {
 		return ConfigFile{Providers: map[string]StoredProvider{}}, nil
 	}
 	if err != nil {
-		return ConfigFile{}, errors.New("无法读取直连 AI 配置")
+		return ConfigFile{}, i18n.New("无法读取直连 AI 配置")
 	}
 	var cfg ConfigFile
 	if len(strings.TrimSpace(string(raw))) > 0 && json.Unmarshal(raw, &cfg) != nil {
-		return ConfigFile{}, errors.New("直连 AI 配置文件格式无效")
+		return ConfigFile{}, i18n.New("直连 AI 配置文件格式无效")
 	}
 	if cfg.Providers == nil {
 		cfg.Providers = map[string]StoredProvider{}
@@ -99,35 +101,35 @@ func ReadConfig(configPath string) (ConfigFile, error) {
 
 func WriteConfig(configPath string, cfg ConfigFile) error {
 	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
-		return errors.New("无法创建直连 AI 配置目录")
+		return i18n.New("无法创建直连 AI 配置目录")
 	}
 	raw, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
-		return errors.New("无法序列化直连 AI 配置")
+		return i18n.New("无法序列化直连 AI 配置")
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(configPath), "ai-providers-*.tmp")
 	if err != nil {
-		return errors.New("无法写入直连 AI 配置")
+		return i18n.New("无法写入直连 AI 配置")
 	}
 	tmpPath := tmp.Name()
 	cleanup := func() { _ = os.Remove(tmpPath) }
 	if err := protectConfig(tmp); err != nil {
 		_ = tmp.Close()
 		cleanup()
-		return errors.New("无法设置配置文件权限")
+		return i18n.New("无法设置配置文件权限")
 	}
 	if _, err := tmp.Write(append(raw, '\n')); err != nil {
 		_ = tmp.Close()
 		cleanup()
-		return errors.New("无法写入直连 AI 配置")
+		return i18n.New("无法写入直连 AI 配置")
 	}
 	if err := tmp.Close(); err != nil {
 		cleanup()
-		return errors.New("无法保存直连 AI 配置")
+		return i18n.New("无法保存直连 AI 配置")
 	}
 	if err := os.Rename(tmpPath, configPath); err != nil {
 		cleanup()
-		return errors.New("无法更新直连 AI 配置")
+		return i18n.New("无法更新直连 AI 配置")
 	}
 	return nil
 }
@@ -151,7 +153,7 @@ func LoadStatuses(configPath string) []DirectProviderStatus {
 		}
 		statuses = append(statuses, DirectProviderStatus{
 			ID:         spec.ID,
-			Label:      spec.Label,
+			Label:      i18n.Text(spec.Label),
 			Protocol:   spec.Protocol,
 			Configured: key != "" && (spec.ID != "custom" || baseURL != ""),
 			FromEnv:    fromEnv,
@@ -167,15 +169,15 @@ func LoadStatuses(configPath string) []DirectProviderStatus {
 func SaveProvider(configPath string, input DirectProviderInput) ([]DirectProviderStatus, error) {
 	spec, ok := SpecByID(input.ID)
 	if !ok {
-		return nil, errors.New("不支持的直连模型提供商")
+		return nil, i18n.New("不支持的直连模型提供商")
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(input.BaseURL), "/")
 	if baseURL != "" && !strings.HasPrefix(baseURL, "http://") && !strings.HasPrefix(baseURL, "https://") {
-		return nil, errors.New("Base URL 必须以 http:// 或 https:// 开头")
+		return nil, i18n.New("Base URL 必须以 http:// 或 https:// 开头")
 	}
 	model := strings.TrimSpace(input.Model)
 	if model != "" && !modelPattern.MatchString(model) {
-		return nil, errors.New("默认模型名称格式无效")
+		return nil, i18n.New("默认模型名称格式无效")
 	}
 	cfg, err := ReadConfig(configPath)
 	if err != nil {
@@ -216,19 +218,19 @@ func ResolveProvider(configPath, id, modelOverride string) (ResolvedProvider, er
 	}
 	spec, ok := SpecByID(targetID)
 	if !ok {
-		return ResolvedProvider{}, errors.New("未配置可用的直连模型提供商")
+		return ResolvedProvider{}, i18n.New("未配置可用的直连模型提供商")
 	}
 	stored := cfg.Providers[spec.ID]
 	key, _ := effectiveKey(spec, stored)
 	if key == "" {
-		return ResolvedProvider{}, errors.New("请先在 AI 设置中填写该直连提供商的 API Key")
+		return ResolvedProvider{}, i18n.New("请先在 AI 设置中填写该直连提供商的 API Key")
 	}
 	baseURL := strings.TrimRight(strings.TrimSpace(stored.BaseURL), "/")
 	if baseURL == "" {
 		baseURL = spec.DefaultBaseURL
 	}
 	if spec.ID == "custom" && baseURL == "" {
-		return ResolvedProvider{}, errors.New("自定义兼容网关需要填写 Base URL")
+		return ResolvedProvider{}, i18n.New("自定义兼容网关需要填写 Base URL")
 	}
 	model := strings.TrimSpace(modelOverride)
 	if model == "" {

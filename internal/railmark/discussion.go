@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"railmark/lib/i18n"
 )
 
 type commentInput struct {
@@ -47,7 +49,7 @@ func (s *Store) Discussion(ctx context.Context, id int64, message string) (strin
 		}
 		input.Body = strings.TrimSpace(input.Body)
 		if input.Body == "" || utf8.RuneCountInString(input.Body) > 8000 || len(input.ID) != 36 {
-			return "", errors.New("评论内容或编号无效")
+			return "", i18n.New("评论内容或编号无效")
 		}
 		if err = appendComment(ctx, tx, id, input, frozen); err != nil {
 			return "", err
@@ -68,7 +70,7 @@ func appendComment(ctx context.Context, tx *sql.Tx, id int64, input commentInput
 	if err == nil {
 		var saved localComment
 		if json.Unmarshal([]byte(raw), &saved) != nil || saved.Body != input.Body || saved.ReplyTo != input.ReplyTo || !slices.Equal(saved.Mentions, input.Mentions) {
-			return errors.New("该评论编号已使用")
+			return i18n.New("该评论编号已使用")
 		}
 		return nil
 	}
@@ -76,12 +78,12 @@ func appendComment(ctx context.Context, tx *sql.Tx, id int64, input commentInput
 		return err
 	}
 	if frozen {
-		return errors.New("讨论已冻结")
+		return i18n.New("讨论已冻结")
 	}
 	root := input.ID
 	if input.ReplyTo != "" {
 		if err = tx.QueryRowContext(ctx, "select coalesce(body->>'rootId',id) from requirement_comments where requirement_id=? and id=?", id, input.ReplyTo).Scan(&root); err != nil {
-			return errors.New("原评论不属于此需求")
+			return i18n.New("原评论不属于此需求")
 		}
 	}
 	for _, member := range input.Mentions {
@@ -90,7 +92,7 @@ func appendComment(ctx context.Context, tx *sql.Tx, id int64, input commentInput
 			return err
 		}
 		if !valid {
-			return errors.New("成员已失效，请重新选择")
+			return i18n.New("成员已失效，请重新选择")
 		}
 	}
 	row := localComment{RootID: root, commentInput: input, RequirementID: id, AuthorName: "本地记录", CreatedAt: time.Now().UTC().Format(time.RFC3339Nano)}

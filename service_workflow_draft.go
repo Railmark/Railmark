@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"reflect"
 
@@ -64,13 +63,14 @@ func (a *Automation) runLocalWorkflowDraft(ctx context.Context, req WorkflowDraf
 
 	r := first.Requirement
 	evReq := evidence.Request{
-		History:       first.History,
-		RequirementID: r.ID,
-		Title:         r.Title,
-		Background:    r.Background,
-		Scope:         r.Scope,
-		Acceptance:    r.Acceptance,
-		Deliveries:    summaries,
+		SignedRevision: req.Revision,
+		History:        first.History,
+		RequirementID:  r.ID,
+		Title:          r.Title,
+		Background:     r.Background,
+		Scope:          r.Scope,
+		Acceptance:     r.Acceptance,
+		Deliveries:     summaries,
 	}
 	if len(first.Deliveries) == 1 {
 		d := first.Deliveries[0]
@@ -119,26 +119,6 @@ func (a *Automation) runLocalWorkflowDraft(ctx context.Context, req WorkflowDraf
 		return bot.WorkflowReply{}, err
 	}
 	return reply, nil
-}
-
-func (a *Automation) runCloudWorkflowDraft(ctx context.Context, req WorkflowDraftRequest) (bot.WorkflowReply, error) {
-	if req.SpaceKey != "" {
-		return bot.WorkflowReply{}, errors.New("云端编排模式不能携带本地空间标识")
-	}
-	if a.desk != nil {
-		var cleanup func()
-		ctx, cleanup = registerSpaceCancel(ctx, &a.desk.spaces)
-		defer cleanup()
-	}
-	envelope, err := evidence.BuildCloudWorkflowEnvelope(req.Payload)
-	if err != nil {
-		return bot.WorkflowReply{}, err
-	}
-	path, err := directConfigPath()
-	if err != nil && req.Provider == "grok" {
-		return bot.WorkflowReply{}, err
-	}
-	return bot.WorkflowDraft(ctx, path, req.Provider, req.Model, envelope)
 }
 
 func workflowRepoTargets(deliveries []railmark.Delivery) ([]workspace.RepoTarget, []evidence.DeliverySummary) {

@@ -19,11 +19,11 @@ export interface TeamStoreState {
   updateMemberRole: (actorId: number, role: 'admin' | 'member') => Promise<void>
   createInvite: (role: 'admin' | 'member', targetActorId?: number, targetSquadIds?: number[]) => Promise<TeamInvite>
   acceptInviteToken: (token: string, displayName?: string) => Promise<number>
-  saveBot: (input: SaveBotInput) => Promise<void>
+  saveBot: (input: SaveBotInput) => Promise<number>
   toggleBot: (actorId: number, enabled: boolean) => Promise<void>
   removeActor: (actorId: number) => Promise<void>
   saveSquad: (input: SaveSquadInput) => Promise<number>
-  toggleSquadActor: (squadId: number, actorId: number) => Promise<void>
+  toggleSquadActor: (squadId: number, actorId: number, add?: boolean) => Promise<void>
   removeSquad: (squadId: number) => Promise<void>
   saveWorkflow: (workflow: TeamWorkflow) => Promise<void>
   createWorkflow: (name: string, description: string) => Promise<TeamWorkflow>

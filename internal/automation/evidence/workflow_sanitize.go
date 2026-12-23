@@ -2,8 +2,9 @@ package evidence
 
 import (
 	"encoding/json"
-	"errors"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 const (
@@ -33,10 +34,7 @@ func orderInputs(inputs []WorkflowInput) []int {
 }
 
 func sanitizeText(s string) string {
-	if Sensitive(s) {
-		return redactedText
-	}
-	return s
+	return SanitizeCloudText(s)
 }
 
 func sanitizeInput(in WorkflowInput) WorkflowInput {
@@ -62,8 +60,8 @@ func sanitizeDelivery(d WorkflowDeliveryEvidence) WorkflowDeliveryEvidence {
 	var obj map[string]any
 	if json.Unmarshal(d.Verification, &obj) == nil && obj != nil {
 		for _, field := range []string{"diff", "report"} {
-			if v, ok := obj[field].(string); ok && Sensitive(v) {
-				obj[field] = redactedText
+			if v, ok := obj[field].(string); ok {
+				obj[field] = sanitizeText(v)
 			}
 		}
 		if b, err := json.Marshal(obj); err == nil {
@@ -72,8 +70,8 @@ func sanitizeDelivery(d WorkflowDeliveryEvidence) WorkflowDeliveryEvidence {
 		return out
 	}
 	var s string
-	if json.Unmarshal(d.Verification, &s) == nil && Sensitive(s) {
-		if b, err := json.Marshal(redactedText); err == nil {
+	if json.Unmarshal(d.Verification, &s) == nil {
+		if b, err := json.Marshal(sanitizeText(s)); err == nil {
 			out.Verification = b
 		}
 	}
@@ -128,24 +126,68 @@ var cloudSkipKeys = map[string]bool{"id": true, "kind": true, "producer": true}
 // BuildCloudWorkflowEnvelope enforces JSON validity, size cap, and secret redaction
 // for desktop cloud spaces that have no local SQLite snapshot.
 func BuildCloudWorkflowEnvelope(rawPayload string) (string, error) {
-	if len(rawPayload) == 0 || len(rawPayload) > 128<<10 || !json.Valid([]byte(rawPayload)) {
-		return "", errors.New("编排输入无效或超过 128 KiB")
+	return BuildCloudWorkflowEnvelopeWithEvidence(rawPayload, nil)
+}
+
+func isSafeRelativeFile(file string) bool {
+	if file == "" || strings.HasPrefix(file, "/") || strings.Contains(file, "\\") || strings.Contains(file, ":") {
+		return false
+	}
+	for part := range strings.SplitSeq(file, "/") {
+		if part == "." || part == ".." || part == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// A verified packet is the sole source of signed facts, code and requirements.
+func BuildCloudWorkflowEnvelopeWithEvidence(raw string, packet *Packet) (string, error) {
+	if len(raw) == 0 || len(raw) > MaxPayloadJSON {
+		return "", i18n.New("编排输入超过安全上限")
+	}
+	var payload WorkflowNodePayload
+	if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+		return "", i18n.New("编排输入无效")
+	}
+	if packet == nil {
+		var client struct{ Requirement *Request }
+		if json.Unmarshal([]byte(raw), &client) != nil {
+			return "", i18n.New("需求输入无效")
+		}
+		var r Request
+		if client.Requirement != nil {
+			r = *client.Requirement
+		}
+		p, overflow := Assemble(r, nil, nil, nil, false)
+		if overflow {
+			return "", i18n.New("需求超过证据预算")
+		}
+		packet = &p
+	}
+	return nodeEnvelope(payload, *packet, workflowLimit(payload.Intent))
+}
+
+// SanitizeCloudContext validates and redacts cloud coder context JSON before execution.
+func SanitizeCloudContext(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if len(trimmed) == 0 || len(trimmed) > 64<<10 || !json.Valid([]byte(trimmed)) {
+		return "", i18n.New("编排资料无效或超过 64 KiB")
 	}
 	var doc map[string]any
-	if json.Unmarshal([]byte(rawPayload), &doc) != nil || doc == nil {
-		return "", errors.New("编排输入无效")
+	if json.Unmarshal([]byte(trimmed), &doc) != nil || doc == nil {
+		return "", i18n.New("编排资料无效或超过 64 KiB")
 	}
-	if reqVal, ok := doc["requirement"]; ok {
-		doc["requirement"] = redactRequirement(reqVal)
-	}
-	for _, key := range []string{"decisions", "inputs", "feedback", "advice", "deliveries"} {
-		if v, ok := doc[key]; ok {
-			doc[key] = redactValue(v, cloudSkipKeys)
+	for k, v := range doc {
+		if k == "requirement" {
+			doc[k] = redactRequirement(v)
+		} else {
+			doc[k] = redactValue(v, cloudSkipKeys)
 		}
 	}
 	b, err := json.Marshal(doc)
-	if err != nil || len(b) > 128<<10 {
-		return "", errors.New("编排输入超过 128 KiB")
+	if err != nil || len(b) > 64<<10 {
+		return "", i18n.New("编排资料无效或超过 64 KiB")
 	}
 	return string(b), nil
 }

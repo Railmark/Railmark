@@ -143,14 +143,16 @@ func TestBuildCloudWorkflowEnvelopeRedactsSecrets(t *testing.T) {
 	if doc.Intent != "verify_clauses" || len(doc.RequiredOutputs) != 2 || doc.RequiredOutputs[1] != "8-AC1" {
 		t.Fatalf("protocol fields corrupted: %+v", doc)
 	}
-	if len(doc.Clauses) != 2 || doc.Clauses[0].ID != "AC1" || doc.Clauses[1].ID != "8-AC1" {
+	if len(doc.Clauses) != 3 || doc.Clauses[0].ID != "AC1" || doc.Clauses[1].ID != "AC2" || doc.Clauses[2].ID != "8-AC1" {
 		t.Fatalf("clauses corrupted: %+v", doc.Clauses)
 	}
-	if doc.Requirement.Title != redactedText || len(doc.Requirement.Children) != 1 || doc.Requirement.Children[0].ID != 8 || doc.Requirement.Children[0].Implementation != redactedText {
-		t.Fatalf("requirement redaction mismatch: %+v", doc.Requirement)
+	var env WorkflowEnvelope
+	if err := json.Unmarshal([]byte(raw), &env); err != nil {
+		t.Fatal(err)
 	}
-	if len(doc.Decisions) != 1 || doc.Decisions[0][1] != redactedText {
-		t.Fatalf("decisions redaction mismatch: %+v", doc.Decisions)
+	current := env.Evidence.Current
+	if current.Title != redactedText || len(current.Children) != 1 || current.Children[0].ID != 8 || current.Children[0].Implementation != redactedText || doc.Requirement.Title != "" || len(doc.Decisions) != 0 {
+		t.Fatal("unsigned client input duplicated, unredacted or treated as authority")
 	}
 }
 
@@ -184,7 +186,7 @@ func TestBuildWorkflowEnvelopeOrdersInputsAndSanitizesLocalRequirement(t *testin
 	if len(env.Clauses) != 3 || env.Clauses[0].ID != "AC1" || env.Clauses[1].ID != "AC2" || env.Clauses[2].ID != "8-AC1" {
 		t.Fatalf("clauses altered: %+v", env.Clauses)
 	}
-	wantKinds := []string{"contract", "changes", "tests", "decision", "architecture", "risk"}
+	wantKinds := []string{"contract", "changes", "tests", "architecture", "risk"}
 	if len(env.Inputs) != len(wantKinds) {
 		t.Fatalf("input count mismatch: %+v", env.Inputs)
 	}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -12,15 +11,18 @@ import (
 	"railmark/internal/automation/mem0"
 	"railmark/internal/automation/workspace"
 	"railmark/internal/railmark"
+	"railmark/lib/i18n"
 )
 
-var changed = errors.New("本地空间、需求或交付已变化，请刷新后重试")
+var changed = i18n.New("本地空间、需求或交付已变化，请刷新后重试")
 
 func (s *localSpaces) stopCode() {
 	for cancel := range s.cancelCode {
 		(*cancel)()
 		delete(s.cancelCode, cancel)
 	}
+	s.jobs.cancelAll()
+	s.cloudAuth.clear()
 }
 
 func (a *Automation) runCode(ctx context.Context, id, directory int64, group, branch, provider string, progress func(string)) (automation.RunResult, error) {
@@ -116,7 +118,12 @@ func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64
 		if err := first.CheckWorkflow(req.Snapshot, req.Revision); err != nil {
 			return zero, err
 		}
-		task.Workflow = &workspace.WorkOrder{Implementation: r.Implementation, Target: req.targetID(first), Previous: req.Artifact, Model: req.Model, Context: strings.TrimSpace(req.Context)}
+		implementation, children, _, err := evidence.ParseLiveSnapshot(first.Snapshot)
+		if err != nil {
+			return zero, err
+		}
+		task.Children = children
+		task.Workflow = &workspace.WorkOrder{SignedRevision: req.Revision, Implementation: implementation, Target: req.targetID(first), Previous: req.Artifact, Model: req.Model, Context: strings.TrimSpace(req.Context)}
 	}
 	return run(ctx, filepath.Join(dir, "automation"), task)
 }

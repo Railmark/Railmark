@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Run, Environment } from '@/lib/orchestration/run'
 import { transfer } from '@/lib/orchestration/transfer'
 import { candidates } from '@/lib/orchestration/registry'
-import { deliveryId } from '@/lib/orchestration/delivery'
+import { deliveryId, isCloudRun } from '@/lib/orchestration/delivery'
 import { contractOf, inputsFor } from '@/lib/orchestration/outputs'
 import type { Pending } from '@/lib/orchestration/checkpoint'
 import { WorkflowDetails, WorkflowEditor, WorkflowText } from './workflow-parts'
@@ -48,7 +48,7 @@ export function WorkflowControls({ run, actors, env, value, pending, onTransfer,
         <WorkflowText text={contractOf(run) ?? t('待确认')} label={t('共享契约')} bounded />
       </WorkflowDetails>
       {run.plan.targets.map(d => {
-        const key = deliveryId(d)
+        const key = deliveryId(d, isCloudRun(run))
         const actor = pool.find(a => a.id === (step.targetActors?.[key] ?? step.actorId))
         return <div key={key} className={styles.repo}>
           <strong>{d.projectName} / {d.group}</strong><p className={styles.muted}>{actor?.displayName ?? t('内置 Bot')}</p>

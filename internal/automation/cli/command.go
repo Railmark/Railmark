@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"railmark/internal/platform"
+	"railmark/lib/i18n"
 )
 
 const MaxOutput = 4 << 20
@@ -37,11 +38,18 @@ func WithEnv(env []string, key, value string) []string {
 	return append(env, key+"="+value)
 }
 
-func OperationError(ctx context.Context, action string) error {
-	if errors.Is(ctx.Err(), context.Canceled) {
-		return errors.New("已取消" + action)
+func OperationError(ctx context.Context, action string, args ...any) error {
+	if len(args) > 0 {
+		return operationError(ctx, i18n.Errorf(action, args...))
 	}
-	return errors.New(action + "超时，请重试")
+	return operationError(ctx, i18n.Label(action))
+}
+
+func operationError(ctx context.Context, action any) error {
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return i18n.Errorf("已取消%s", action)
+	}
+	return i18n.Errorf("%s超时，请重试", action)
 }
 
 type boundedOutput struct {
@@ -98,7 +106,7 @@ func run(ctx context.Context, path, dir string, env []string, stdin io.Reader, s
 		return out.Bytes(), err
 	}
 	if out.truncated {
-		return nil, errors.New("CLI 输出超过大小限制")
+		return nil, i18n.New("CLI 输出超过大小限制")
 	}
 	return out.Bytes(), nil
 }

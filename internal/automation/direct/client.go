@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -14,6 +12,8 @@ import (
 	"github.com/openai/openai-go"
 	ooption "github.com/openai/openai-go/option"
 	"google.golang.org/genai"
+
+	"railmark/lib/i18n"
 )
 
 func CompleteJSON(ctx context.Context, resolved ResolvedProvider, systemPrompt, userPrompt, schemaJSON string) ([]byte, error) {
@@ -53,9 +53,9 @@ func TestConnection(ctx context.Context, configPath, providerID string) (string,
 	}
 	var payload map[string]any
 	if json.Unmarshal(out, &payload) != nil {
-		return "", errors.New("接口连通但返回非预期 JSON")
+		return "", i18n.New("接口连通但返回非预期 JSON")
 	}
-	return fmt.Sprintf("%s（%s）连通正常 · %dms", resolved.Label, resolved.Model, time.Since(start).Milliseconds()), nil
+	return i18n.Text("%s（%s）连通正常 · %dms", i18n.Text(resolved.Label), resolved.Model, time.Since(start).Milliseconds()), nil
 }
 
 func callOpenAI(ctx context.Context, resolved ResolvedProvider, systemPrompt, userPrompt string) (string, error) {
@@ -72,10 +72,10 @@ func callOpenAI(ctx context.Context, resolved ResolvedProvider, systemPrompt, us
 		},
 	})
 	if err != nil {
-		return "", fmt.Errorf("%s 调用失败：%w", resolved.Label, err)
+		return "", i18n.Errorf("%s 调用失败：%w", i18n.Label(resolved.Label), err)
 	}
 	if len(resp.Choices) == 0 || strings.TrimSpace(resp.Choices[0].Message.Content) == "" {
-		return "", fmt.Errorf("%s 没有返回内容", resolved.Label)
+		return "", i18n.Errorf("%s 没有返回内容", i18n.Label(resolved.Label))
 	}
 	return resp.Choices[0].Message.Content, nil
 }
@@ -93,7 +93,7 @@ func callAnthropic(ctx context.Context, resolved ResolvedProvider, systemPrompt,
 		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(userPrompt))},
 	})
 	if err != nil {
-		return "", fmt.Errorf("Claude API 调用失败：%w", err)
+		return "", i18n.Errorf("Claude API 调用失败：%w", err)
 	}
 	var out strings.Builder
 	for _, block := range msg.Content {
@@ -102,7 +102,7 @@ func callAnthropic(ctx context.Context, resolved ResolvedProvider, systemPrompt,
 		}
 	}
 	if strings.TrimSpace(out.String()) == "" {
-		return "", errors.New("Claude API 没有返回文本内容")
+		return "", i18n.New("Claude API 没有返回文本内容")
 	}
 	return out.String(), nil
 }
@@ -117,7 +117,7 @@ func callGemini(ctx context.Context, resolved ResolvedProvider, systemPrompt, us
 	}
 	client, err := genai.NewClient(ctx, cfg)
 	if err != nil {
-		return "", fmt.Errorf("Gemini 客户端初始化失败：%w", err)
+		return "", i18n.Errorf("Gemini 客户端初始化失败：%w", err)
 	}
 	genCfg := &genai.GenerateContentConfig{
 		SystemInstruction: genai.NewContentFromText(systemPrompt, genai.RoleUser),
@@ -125,11 +125,11 @@ func callGemini(ctx context.Context, resolved ResolvedProvider, systemPrompt, us
 	}
 	resp, err := client.Models.GenerateContent(ctx, resolved.Model, genai.Text(userPrompt), genCfg)
 	if err != nil {
-		return "", fmt.Errorf("Gemini API 调用失败：%w", err)
+		return "", i18n.Errorf("Gemini API 调用失败：%w", err)
 	}
 	text := resp.Text()
 	if strings.TrimSpace(text) == "" {
-		return "", errors.New("Gemini API 没有返回内容")
+		return "", i18n.New("Gemini API 没有返回内容")
 	}
 	return text, nil
 }
@@ -137,7 +137,7 @@ func callGemini(ctx context.Context, resolved ResolvedProvider, systemPrompt, us
 func ExtractJSONObject(raw []byte) ([]byte, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return nil, errors.New("模型没有返回内容")
+		return nil, i18n.New("模型没有返回内容")
 	}
 	if json.Valid(trimmed) && trimmed[0] == '{' {
 		return trimmed, nil
@@ -178,5 +178,5 @@ func ExtractJSONObject(raw []byte) ([]byte, error) {
 			}
 		}
 	}
-	return nil, errors.New("返回内容中未找到有效 JSON 对象")
+	return nil, i18n.New("返回内容中未找到有效 JSON 对象")
 }

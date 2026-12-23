@@ -172,7 +172,7 @@ export function createLocalInvite(teamId: number, token: string, role: 'admin' |
   return { snap: next, invite }
 }
 
-export function saveLocalBot(input: SaveBotInput): LocalTeamSnapshot {
+export function saveLocalBot(input: SaveBotInput) {
   const snap = loadLocalTeamSnapshot()
   const cleanName = input.displayName.trim()
   const prompt = input.botPrompt.trim() || BOT_ROLE_PRESETS[input.botRole].defaultPrompt
@@ -181,7 +181,7 @@ export function saveLocalBot(input: SaveBotInput): LocalTeamSnapshot {
   const actors = input.id
     ? snap.actors.map(a => a.id === input.id ? { ...a, ...payload, id: input.id } : a)
     : [...snap.actors, { ...payload, id: snap.nextId, kind: 'bot' as const }]
-  return writeLocal({ ...snap, nextId: input.id ? snap.nextId : snap.nextId + 1, actors })
+  return { snap: writeLocal({ ...snap, nextId: input.id ? snap.nextId : snap.nextId + 1, actors }), id: input.id ?? snap.nextId }
 }
 
 export function toggleLocalBot(actorId: number, enabled: boolean): LocalTeamSnapshot {
@@ -231,14 +231,16 @@ export function saveLocalSquad(input: SaveSquadInput): { snap: LocalTeamSnapshot
   return { snap: next, squad }
 }
 
-export function toggleLocalSquadActor(squadId: number, actorId: number): LocalTeamSnapshot {
+export function toggleLocalSquadActor(squadId: number, actorId: number, add?: boolean): LocalTeamSnapshot {
   const snap = loadLocalTeamSnapshot()
   return writeLocal({
     ...snap,
     squads: snap.squads.map(s => {
       if (s.id !== squadId) return s
       const exists = s.actorIds.includes(actorId)
-      return { ...s, actorIds: exists ? s.actorIds.filter(id => id !== actorId) : [...s.actorIds, actorId] }
+      const next = add ?? !exists
+      if (next === exists) return s
+      return { ...s, actorIds: next ? [...s.actorIds, actorId] : s.actorIds.filter(id => id !== actorId) }
     }),
   })
 }

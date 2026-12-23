@@ -6,6 +6,8 @@ import { catalog, isSlot } from './catalog'
 import { products, type Target } from './delivery'
 import { feedbackFor, inputsFor, requiredOutputs, type Output } from './outputs'
 import type { Step } from './plan'
+import { runBinding } from './execution-lease'
+import type { JobControl } from './queue'
 import type { Environment, Expert, Run } from './run'
 
 export interface DraftClause {
@@ -34,6 +36,7 @@ export interface DraftNodePayload {
 }
 
 export interface DraftMeta {
+  binding?: { runId?: string, stepId: string, round: number, epoch: number }
   requirementId: number
   revision: number
   snapshot: string
@@ -106,6 +109,7 @@ export function buildDraftRequest(
   return {
     provider, model, prompt,
     draft: {
+      ...(env.cloud ? { binding: runBinding(run, step) } : {}),
       requirementId: run.plan.requirementId,
       revision: run.revision ?? 0,
       snapshot: run.snapshot,
@@ -117,15 +121,37 @@ export function buildDraftRequest(
   }
 }
 
-export function toWireDraftRequest(req: DraftRequest, spaceKey?: string, cloud = false): WorkflowDraftRequest {
+export interface CloudDraftBinding {
+  gitScope: string
+  cloudTeamId: number
+  targets?: WorkflowDeliveryRef[]
+}
+
+export function toWireDraftRequest(
+  req: DraftRequest,
+  spaceKey?: string,
+  cloud = false,
+  cloudBinding?: CloudDraftBinding,
+  control?: JobControl,
+): WorkflowDraftRequest {
+  const effectiveJobId = control?.jobId
   if (cloud) {
+    const hasScope = Boolean(cloudBinding?.gitScope && cloudBinding.cloudTeamId > 0)
+    const attachTargets = Boolean(hasScope && req.draft.revision > 0 && cloudBinding!.targets?.length)
     return {
       mode: 'cloud',
       spaceKey: '',
+      ...(hasScope ? {
+        gitScope: cloudBinding!.gitScope,
+        cloudTeamId: cloudBinding!.cloudTeamId,
+      } : {}),
+      ...(effectiveJobId ? { jobId: effectiveJobId } : {}),
+      ...req.draft.binding,
+      ...control?.credentials?.(cloudBinding!.cloudTeamId, 'req:' + req.draft.requirementId),
       requirementId: req.draft.requirementId,
       revision: req.draft.revision,
       snapshot: req.draft.snapshot,
-      targets: [],
+      targets: attachTargets ? cloudBinding!.targets! : [],
       slot: req.draft.slot,
       expert: req.draft.expert ?? '',
       provider: req.provider,
@@ -137,6 +163,7 @@ export function toWireDraftRequest(req: DraftRequest, spaceKey?: string, cloud =
   return {
     mode: 'local',
     spaceKey,
+    ...(effectiveJobId ? { jobId: effectiveJobId } : {}),
     requirementId: req.draft.requirementId,
     revision: req.draft.revision,
     snapshot: req.draft.snapshot,

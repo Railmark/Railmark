@@ -1,10 +1,11 @@
 package railmark
 
 import (
-	"errors"
 	"fmt"
 	"golang.org/x/sys/windows"
 	"os"
+
+	"railmark/lib/i18n"
 )
 
 // FILE_ID_INFO contains a 64-bit volume serial and a 128-bit file ID.
@@ -20,7 +21,7 @@ func physicalID(path string) (string, error) {
 		return "", err
 	}
 	if [16]byte(info[8:]) == [16]byte{} {
-		return "", errors.New("目录缺少文件标识")
+		return "", i18n.New("目录缺少文件标识")
 	}
 	return fmt.Sprintf("%x:%x", info[:8], info[8:]), nil
 }

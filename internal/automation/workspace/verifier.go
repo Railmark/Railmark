@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -32,14 +33,22 @@ const profile = `(version 1)
 (allow signal (target self))`
 
 func verifyPackages(ctx context.Context, dir string, files []fileDelta) (string, string) {
-	if runtime.GOOS != "darwin" {
-		return "manual", "当前平台无可用隔离测试器，请人工验证"
-	}
+	return verifyPackagesLog(ctx, dir, files, nil)
+}
+func verifyPackagesLog(ctx context.Context, dir string, files []fileDelta, localLog func([]byte)) (string, string) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return "manual", "无法打开验证副本"
 	}
 	defer root.Close()
+	return verifyRootPackages(ctx, root, files, localLog)
+}
+
+func verifyRootPackages(ctx context.Context, root *os.Root, files []fileDelta, localLog func([]byte)) (string, string) {
+	if runtime.GOOS != "darwin" {
+		return "manual", "当前平台无可用隔离测试器，请人工验证"
+	}
+	dir := root.Name()
 	packages := []string{}
 	for _, f := range files {
 		if (strings.HasSuffix(f.Path, "_test.go") || nodeTest.MatchString(f.Path)) && f.Status != "??" && f.Status != "A" {
@@ -59,7 +68,7 @@ func verifyPackages(ctx context.Context, dir string, files []fileDelta) (string,
 		nodeOnly = nodeOnly && nodeSource.MatchString(f.Path)
 	}
 	if nodeOnly {
-		return verifyNode(ctx, root, dir, packages)
+		return verifyNode(ctx, root, dir, packages, localLog)
 	}
 	if !goOnly {
 		return "manual", "混合语言或不支持的文件类型，请人工验证"
@@ -86,7 +95,7 @@ func verifyPackages(ctx context.Context, dir string, files []fileDelta) (string,
 		if os.MkdirAll(dest, 0700) != nil {
 			return "manual", "无法创建测试包"
 		}
-		names, err := os.ReadDir(filepath.Join(dir, pkg))
+		names, err := fs.ReadDir(root.FS(), filepath.ToSlash(pkg))
 		if err != nil {
 			return "manual", "无法列出测试文件"
 		}
@@ -108,7 +117,15 @@ func verifyPackages(ctx context.Context, dir string, files []fileDelta) (string,
 			filepath.Join(goroot, "bin", "go"), "test", "-json", "-count=1", "-timeout=20s", "-vet=off", ".")
 
 		status, report := testReport(out, err)
-		results = append(results, pkg+" · "+report)
+		if localLog != nil {
+			if status != "passed" {
+				localLog(out)
+			}
+			report = sharedGoReport(out, status)
+			results = append(results, fmt.Sprintf("包 %d · %s", index+1, report))
+		} else {
+			results = append(results, pkg+" · "+report)
+		}
 		if status != "passed" {
 			return status, strings.Join(results, "\n")
 		}

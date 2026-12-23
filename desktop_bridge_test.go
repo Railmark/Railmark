@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"net/http"
 	"net/http/httptest"
@@ -40,7 +41,19 @@ func TestDesktopProfileFlow(t *testing.T) {
 	defer d.spaces.close()
 	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "tests/browser/desktop-bridge.mjs", server.URL)
+	runBridgeScript(t, ctx, d, "tests/browser/desktop-bridge.mjs", server.URL)
+}
+
+func TestWorkflowSQLiteQueue(t *testing.T) {
+	f := newCodeFixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	runBridgeScript(t, ctx, f.desk, "tests/browser/workflow-sqlite-queue.mjs", f.order().SpaceKey, fmt.Sprint(f.id))
+}
+
+func runBridgeScript(t *testing.T, ctx context.Context, d *Desk, args ...string) {
+	t.Helper()
+	cmd := exec.CommandContext(ctx, "node", args...)
 	cmd.Stderr = os.Stderr
 	in, err := cmd.StdinPipe()
 	if err != nil {
@@ -112,6 +125,8 @@ func invokeTest(ctx context.Context, d *Desk, method string, args []json.RawMess
 		return "system", nil
 	case "GitOps.ConfigureGit":
 		return nil, nil
+	case "Automation.WorkflowRecord":
+		return (&Automation{desk: d}).WorkflowRecord(ctx, str(0), str(1), id(2), str(3), str(4))
 	case "Automation.Capabilities":
 		return map[string]any{"providers": []any{}}, nil
 	}

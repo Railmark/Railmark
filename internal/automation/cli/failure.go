@@ -2,14 +2,15 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"strings"
+
+	"railmark/lib/i18n"
 )
 
 // Classify locally. Provider logs can contain prompts, tokens and signed URLs.
 func ProviderFailure(ctx context.Context, name string, stderr []byte) error {
 	if ctx.Err() != nil {
-		return OperationError(ctx, name+" 调用")
+		return operationError(ctx, i18n.Errorf("%s 调用", name))
 	}
 	log := strings.ToLower(string(stderr))
 	has := func(parts ...string) bool {
@@ -37,5 +38,5 @@ func ProviderFailure(ctx context.Context, name string, stderr []byte) error {
 	default:
 		reason = "执行失败，未取得有效结果，请检查 CLI 配置后重试"
 	}
-	return errors.New(name + " " + reason)
+	return i18n.Errorf("%s %s", name, i18n.Label(reason))
 }

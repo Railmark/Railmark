@@ -63,6 +63,24 @@ export interface ProjectLink {
   pushTarget: string;
 }
 
+export interface RegistrySkillDetail {
+  source: string;
+  skillId: string;
+  name: string;
+  summary: string;
+  instructions: string;
+  rawMarkdown: string;
+  url: string;
+}
+
+export interface RegistrySkillItem {
+  id: string;
+  source: string;
+  skillId: string;
+  name: string;
+  installs: number;
+}
+
 export interface Requirement {
   businessLineId?: number;
   assigneeActorId?: number;
@@ -172,6 +190,9 @@ export const Desk = {
   discussion(teamID: number, requirementID: number, message: string): Promise<string> {
     return call("Desk.Discussion", teamID, requirementID, message);
   },
+  fetchRegistrySkill(source: string, skillID: string): Promise<RegistrySkillDetail> {
+    return call("Desk.FetchRegistrySkill", source, skillID);
+  },
   importProject(teamID: number, path: string, projectID: number, name: string): Promise<Directory> {
     return call("Desk.ImportProject", teamID, path, projectID, name);
   },
@@ -213,6 +234,9 @@ export const Desk = {
   },
   saveVersion(teamID: number, input: Version): Promise<number> {
     return call("Desk.SaveVersion", teamID, input);
+  },
+  searchSkillsRegistry(query: string, limit: number): Promise<RegistrySkillItem[]> {
+    return call("Desk.SearchSkillsRegistry", query, limit);
   },
   selectSpace(id: number, key: string): Promise<void> {
     return call("Desk.SelectSpace", id, key);

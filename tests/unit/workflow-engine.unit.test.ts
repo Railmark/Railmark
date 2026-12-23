@@ -137,7 +137,7 @@ describe('工作流依赖', () => {
     r = advance(r, env, pass('拆分'))
     expect(() => advance(r, env, pass('ok'))).toThrow('字段')
     r = advance(r, env, pass('page:number'))
-    const [a, b] = projects.map(deliveryId)
+    const [a, b] = projects.map(d => deliveryId(d))
     const split = resolvePlan({ ...ctx, requirement: { ...ctx.requirement, projects } }, { workflow: 'signed', targetActors: { [a]: 2, [b]: 5 } })
     const splitRun = { ...r, plan: split }
     expect(() => requestFor(assignedRun(splitRun, projects[0]), env)).toThrow('人工')

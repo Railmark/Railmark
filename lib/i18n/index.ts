@@ -2,8 +2,9 @@ import { createInstance } from 'i18next'
 import baseEnglish from './en.json'
 import singular from './en-plurals.json'
 import workflowEnglish from './workflow.en.json'
+import archiveEnglish from './workflow-archives.en.json'
 
-const english = { ...baseEnglish, ...workflowEnglish }
+const english = { ...baseEnglish, ...workflowEnglish, ...archiveEnglish }
 
 export type AppLocale = 'zh-CN' | 'en-US'
 export type LanguagePreference = 'system' | AppLocale

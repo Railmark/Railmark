@@ -3,8 +3,6 @@ package bot
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +11,7 @@ import (
 
 	"railmark/internal/automation/cli"
 	"railmark/internal/automation/direct"
+	"railmark/lib/i18n"
 )
 
 type BotAssistRequest struct {
@@ -51,11 +50,11 @@ func GenerateBotDraft(ctx context.Context, req BotAssistRequest, report func(str
 func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, directConfigPath string, report func(string)) (BotDraft, error) {
 	goal := strings.TrimSpace(req.Goal)
 	if goal == "" || len(goal) > 4000 {
-		return BotDraft{}, errors.New("请输入有效的 Bot 目标描述（最多 4000 字节）")
+		return BotDraft{}, i18n.New("请输入有效的 Bot 目标描述（最多 4000 字节）")
 	}
 	modelOverride := strings.TrimSpace(req.ModelOverride)
 	if modelOverride != "" && !cli.ModelName.MatchString(modelOverride) {
-		return BotDraft{}, errors.New("模型名称格式无效")
+		return BotDraft{}, i18n.New("模型名称格式无效")
 	}
 	provider := strings.TrimSpace(req.Provider)
 	prompt := buildBotAssistPrompt(req, goal)
@@ -63,7 +62,7 @@ func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, direc
 		return generateBotDraftDirect(ctx, directConfigPath, provider, modelOverride, prompt, req, report)
 	}
 	if !slices.Contains(assistProviders, provider) {
-		return BotDraft{}, errors.New("所选执行引擎暂不支持本地 AI 辅助生成")
+		return BotDraft{}, i18n.New("所选执行引擎暂不支持本地 AI 辅助生成")
 	}
 	home, _ := os.UserHomeDir()
 	binName := provider
@@ -72,19 +71,19 @@ func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, direc
 	}
 	cliPath := cli.FindCLI(binName, home)
 	if cliPath == "" {
-		return BotDraft{}, errors.New("未找到所选 CLI，请安装后重试")
+		return BotDraft{}, i18n.New("未找到所选 CLI，请安装后重试")
 	}
 	state, err := os.MkdirTemp("", "railmark-bot-assist-")
 	if err != nil {
-		return BotDraft{}, errors.New("无法创建临时工作目录")
+		return BotDraft{}, i18n.New("无法创建临时工作目录")
 	}
 	defer os.RemoveAll(state)
 	workspace := filepath.Join(state, "workspace")
 	if err := os.Mkdir(workspace, 0700); err != nil {
-		return BotDraft{}, errors.New("无法创建临时工作目录")
+		return BotDraft{}, i18n.New("无法创建临时工作目录")
 	}
 	if report != nil {
-		report(fmt.Sprintf("正在调用本机 %s 生成 Bot 配置…", provider))
+		report(i18n.Text("正在调用本机 %s 生成 Bot 配置…", provider))
 	}
 	runCtx, cancel := context.WithTimeout(ctx, botAssistDuration)
 	defer cancel()
@@ -118,11 +117,11 @@ func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, direc
 	}
 	jsonBytes, err := extractJSONObject(out)
 	if err != nil {
-		return BotDraft{}, errors.New("CLI 没有返回有效的 Bot 配置 JSON")
+		return BotDraft{}, i18n.New("CLI 没有返回有效的 Bot 配置 JSON")
 	}
 	var draft BotDraft
 	if json.Unmarshal(jsonBytes, &draft) != nil {
-		return BotDraft{}, errors.New("CLI 返回的 Bot 配置解析失败")
+		return BotDraft{}, i18n.New("CLI 返回的 Bot 配置解析失败")
 	}
 	return sanitizeBotDraft(draft, req)
 }
@@ -133,7 +132,7 @@ func generateBotDraftDirect(ctx context.Context, configPath, provider, modelOver
 		return BotDraft{}, err
 	}
 	if report != nil {
-		report(fmt.Sprintf("正在直连 %s（%s）生成 Bot 配置…", resolved.Label, resolved.Model))
+		report(i18n.Text("正在直连 %s（%s）生成 Bot 配置…", i18n.Text(resolved.Label), resolved.Model))
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
@@ -143,7 +142,7 @@ func generateBotDraftDirect(ctx context.Context, configPath, provider, modelOver
 	}
 	var draft BotDraft
 	if json.Unmarshal(out, &draft) != nil {
-		return BotDraft{}, errors.New("直连模型返回的 Bot 配置解析失败")
+		return BotDraft{}, i18n.New("直连模型返回的 Bot 配置解析失败")
 	}
 	if req.Provider = resolved.ID; resolved.ID == "openai" {
 		req.Provider = "codex"
@@ -189,14 +188,14 @@ func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, hom
 	}
 	inline, err := json.Marshal(cli.ClaudeSettings{Model: model})
 	if err != nil {
-		return nil, errors.New("无法准备 Claude Code 模型配置")
+		return nil, i18n.New("无法准备 Claude Code 模型配置")
 	}
 	args := []string{"--print", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
 		"--permission-prompts", "none", "--permission-mode", "acceptEdits", "--settings", string(inline),
 		"--tools", "", "--max-turns", "4", "--output-format", "json", "--json-schema", schema}
 	out, err := cli.Command(ctx, path, dir, env, strings.NewReader(prompt), args...)
 	if err != nil {
-		return nil, errors.New("Claude Code 生成失败，请检查 CLI 登录与模型配置")
+		return nil, i18n.New("Claude Code 生成失败，请检查 CLI 登录与模型配置")
 	}
 	var result struct {
 		Type       string          `json:"type"`
@@ -206,7 +205,7 @@ func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, hom
 		Result     string          `json:"result"`
 	}
 	if json.Unmarshal(out, &result) != nil || result.Type != "result" || result.Subtype != "success" || result.IsError {
-		return nil, errors.New("Claude Code 没有成功返回结果")
+		return nil, i18n.New("Claude Code 没有成功返回结果")
 	}
 	if len(bytesTrimSpace(result.Structured)) > 0 {
 		return result.Structured, nil
@@ -220,7 +219,7 @@ func sanitizeBotDraft(draft BotDraft, req BotAssistRequest) (BotDraft, error) {
 	draft.BotPrompt = strings.TrimSpace(draft.BotPrompt)
 	draft.Rationale = strings.TrimSpace(draft.Rationale)
 	if draft.DisplayName == "" || draft.BotPrompt == "" {
-		return BotDraft{}, errors.New("CLI 返回的 Bot 名称或规则为空")
+		return BotDraft{}, i18n.New("CLI 返回的 Bot 名称或规则为空")
 	}
 	if !slices.Contains(validBotRoles, draft.BotRole) {
 		draft.BotRole = "custom"

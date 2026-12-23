@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,7 +30,7 @@ const nodeProfile = `(version 1)
 (allow process-exec (literal (param "NODE")))
 (allow signal (target self))`
 
-func verifyNode(ctx context.Context, root *os.Root, dir string, packages []string) (string, string) {
+func verifyNode(ctx context.Context, root *os.Root, dir string, packages []string, localLog func([]byte)) (string, string) {
 	home, _ := os.UserHomeDir()
 	binary, err := filepath.EvalSymlinks(cli.FindCLI("node", home))
 	if err != nil || !filepath.IsAbs(binary) || !outside(binary, dir) {
@@ -39,8 +40,12 @@ func verifyNode(ctx context.Context, root *os.Root, dir string, packages []strin
 	defer cancel()
 	var reports []string
 	for _, pkg := range packages {
-		status, report := verifyNodeDir(ctx, root, dir, pkg, binary)
-		reports = append(reports, pkg+" · "+report)
+		status, report := verifyNodeDir(ctx, root, pkg, binary, localLog)
+		if localLog != nil {
+			reports = append(reports, report)
+		} else {
+			reports = append(reports, pkg+" · "+report)
+		}
 		if status != "passed" {
 			return status, strings.Join(reports, "\n")
 		}
@@ -48,7 +53,7 @@ func verifyNode(ctx context.Context, root *os.Root, dir string, packages []strin
 	return "passed", "隔离 node --test\n" + strings.Join(reports, "\n")
 }
 
-func verifyNodeDir(ctx context.Context, root *os.Root, dir, pkg, binary string) (string, string) {
+func verifyNodeDir(ctx context.Context, root *os.Root, pkg, binary string, localLog func([]byte)) (string, string) {
 	temp, err := os.MkdirTemp("", "railmark-node-")
 	if err != nil {
 		return "manual", "无法创建验证目录"
@@ -58,7 +63,7 @@ func verifyNodeDir(ctx context.Context, root *os.Root, dir, pkg, binary string) 
 	if err != nil {
 		return "manual", "无法解析验证目录"
 	}
-	entries, err := os.ReadDir(filepath.Join(dir, pkg))
+	entries, err := fs.ReadDir(root.FS(), filepath.ToSlash(pkg))
 	if err != nil {
 		return "manual", "无法读取测试目录"
 	}
@@ -84,8 +89,20 @@ func verifyNodeDir(ctx context.Context, root *os.Root, dir, pkg, binary string) 
 	env := []string{"HOME=" + work, "TMPDIR=" + work, "PATH=" + filepath.Dir(binary)}
 	args := []string{"-D", "NODE=" + binary, "-D", "WORK=" + work, "-p", nodeProfile, binary, "--test", "--test-reporter=tap"}
 	out, err := cli.Command(ctx, "/usr/bin/sandbox-exec", work, env, nil, append(args, tests...)...)
+	if localLog != nil && (err != nil || !passedTests.Match(out)) {
+		localLog(out)
+	}
 	if len(out) == 0 || strings.Contains(string(out), "ERR_MODULE_NOT_FOUND") || strings.Contains(string(out), "MODULE_NOT_FOUND") {
 		return "manual", "隔离环境缺少 Node.js 运行支持或模块依赖"
+	}
+	if localLog != nil {
+		if err != nil {
+			return "failed", "NODE_TEST_FAILED · Node 行为测试失败，请在本机检查断言及运行错误"
+		}
+		if !passedTests.Match(out) {
+			return "manual", "NODE_NO_TEST · 未执行有效测试，请补充实测证据"
+		}
+		return "passed", "NODE_TEST_PASSED · Node 行为测试通过"
 	}
 	var lines []string
 	for line := range strings.SplitSeq(string(out), "\n") {

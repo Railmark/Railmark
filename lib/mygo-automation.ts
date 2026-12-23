@@ -4,6 +4,13 @@ import { call, event, type Channel } from "mygo-runtime";
 
 // ---- Types ----
 
+/** ArtifactProbe describes the verified local state of a workflow delivery copy. */
+export interface ArtifactProbe {
+  artifact: string;
+  state: string;
+  reason?: string;
+}
+
 export interface BotAssistRequest {
   provider: string;
   modelOverride: string;
@@ -43,6 +50,19 @@ export interface Capabilities {
 export interface Change {
   path: string;
   status: string;
+}
+
+/**
+ * CloudSessionRequest delivers the in-memory short-lived Supabase session token
+ * from the authenticated desktop renderer. Tokens are never persisted to disk
+ * or forwarded to CLI, TokenSave, or Mem0.
+ */
+export interface CloudSessionRequest {
+  gitScope: string;
+  cloudTeamId: number;
+  endpoint: string;
+  publishableKey: string;
+  accessToken: string;
 }
 
 export interface DirectProviderInput {
@@ -98,24 +118,6 @@ export interface Provider {
   customGateway: boolean;
 }
 
-export interface RegistrySkillDetail {
-  source: string;
-  skillId: string;
-  name: string;
-  summary: string;
-  instructions: string;
-  rawMarkdown: string;
-  url: string;
-}
-
-export interface RegistrySkillItem {
-  id: string;
-  source: string;
-  skillId: string;
-  name: string;
-  installs: number;
-}
-
 export interface RunResult {
   artifact: string;
   digest: string;
@@ -137,6 +139,7 @@ export interface Verification {
 }
 
 export interface WorkflowDeliveryRef {
+  projectId?: number;
   directoryId: number;
   group: string;
   branch: string;
@@ -145,6 +148,15 @@ export interface WorkflowDeliveryRef {
 export interface WorkflowDraftRequest {
   mode: string;
   spaceKey: string;
+  gitScope?: string;
+  cloudTeamId?: number;
+  jobId?: string;
+  runId?: string;
+  stepId?: string;
+  epoch?: number;
+  round?: number;
+  leaseId?: string;
+  leaseToken?: string;
   requirementId: number;
   revision: number;
   snapshot: string;
@@ -169,13 +181,26 @@ export interface WorkflowReply {
 }
 
 export interface WorkflowTarget {
+  mode?: string;
   spaceKey: string;
+  gitScope?: string;
+  cloudTeamId?: number;
+  jobId?: string;
+  runId?: string;
+  stepId?: string;
+  epoch?: number;
+  round?: number;
+  leaseId?: string;
+  leaseToken?: string;
+  projectId?: number;
+  projectName?: string;
   requirementId: number;
   directoryId: number;
   group: string;
   branch: string;
   revision: number;
   snapshot: string;
+  snapshotHash?: string;
   artifact: string;
   provider: string;
   model: string;
@@ -185,8 +210,23 @@ export interface WorkflowTarget {
 // ---- Services ----
 
 export const Automation = {
+  /**
+   * CancelWorkflowJob cancels all in-flight operations (draft, edit, verify, TokenSave,
+   * and concurrent multi-repo branches) bound to the exact (scope, jobID) pair.
+   */
+  cancelWorkflowJob(scope: string, jobID: string): Promise<void> {
+    return call("Automation.CancelWorkflowJob", scope, jobID);
+  },
   capabilities(): Promise<Capabilities> {
     return call("Automation.Capabilities");
+  },
+  /**
+   * ConfigureCloudSession binds an in-memory Supabase user session to the active
+   * cloud gitScope. Passing an empty accessToken or gitScope clears the session and
+   * cancels all active cloud tasks bound to the previous scope.
+   */
+  configureCloudSession(req: CloudSessionRequest): Promise<void> {
+    return call("Automation.ConfigureCloudSession", req);
   },
   defaultProvider(): Promise<string> {
     return call("Automation.DefaultProvider");
@@ -200,14 +240,22 @@ export const Automation = {
   editWorkflow(req: WorkflowTarget, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.EditWorkflow", req, progress);
   },
-  fetchRegistrySkill(source: string, skillID: string): Promise<RegistrySkillDetail> {
-    return call("Automation.FetchRegistrySkill", source, skillID);
-  },
   generateBotDraft(req: BotAssistRequest, progress: Channel<string>): Promise<BotDraft> {
     return call("Automation.GenerateBotDraft", req, progress);
   },
   generateRequirementDraft(provider: string, document: Document, progress: Channel<string>): Promise<Draft> {
     return call("Automation.GenerateRequirementDraft", provider, document, progress);
+  },
+  /**
+   * LocalWorkflowArtifactStatuses probes each artifact ID inside the trusted
+   * automation root and returns structured states distinguishing missing, present,
+   * invalid, and unavailable copies.
+   */
+  localWorkflowArtifactStatuses(artifacts: string[]): Promise<ArtifactProbe[]> {
+    return call("Automation.LocalWorkflowArtifactStatuses", artifacts);
+  },
+  localWorkflowArtifacts(artifacts: string[]): Promise<string[]> {
+    return call("Automation.LocalWorkflowArtifacts", artifacts);
   },
   openAutomationDirectory(name: string): Promise<void> {
     return call("Automation.OpenAutomationDirectory", name);
@@ -220,9 +268,6 @@ export const Automation = {
   },
   saveDirectProvider(input: DirectProviderInput): Promise<DirectProviderStatus[]> {
     return call("Automation.SaveDirectProvider", input);
-  },
-  searchSkillsRegistry(query: string, limit: number): Promise<RegistrySkillItem[]> {
-    return call("Automation.SearchSkillsRegistry", query, limit);
   },
   setDefaultProvider(provider: string): Promise<void> {
     return call("Automation.SetDefaultProvider", provider);
