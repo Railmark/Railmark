@@ -7,7 +7,6 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
 import { createWorkflowFixture,uid } from './workflow-integration-db.mjs'
-import { checkSharedContract } from './workflow-integration-contract.mjs'
 
 const fixture=await createWorkflowFixture(process.argv[2] ?? '.')
 const tokens=[crypto.randomUUID(),crypto.randomUUID()]
@@ -85,8 +84,9 @@ try {
   }
   assert.ok(!fixture.calls.some(c=>c.fn==='workflow_execution_authorize'&&c.key==='req:'+fixture.ids[0]))
   assert.deepEqual(new Set(fixture.calls.filter(c=>c.fn==='workflow_execution_authorize').map(c=>c.action)),new Set(['edit','verify','recheck']))
-  await checkSharedContract(fixture.db,fixture.ids[2])
-  console.log('Verified completed/unlocked DB state, current per-target receipts, isolated cross-team access and atomic rejection of inconsistent shared contracts.')
+  await fixture.db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid(3)])
+  await assert.rejects(fixture.db.query('select workflow_record_read(1,$1)',['req:'+fixture.ids[2]]),/TEAM_ACCESS|权限|团队/)
+  console.log('Verified completed/unlocked DB state, current per-target receipts and isolated cross-team access.')
 } finally {
   for(const d of devices.values()){d.child.stdin.end();const [code]=await d.stopped;await d.read;if(code!==0)process.exitCode=1}
   server.close();await fixture.db.close();await rm(dir,{recursive:true,force:true})

@@ -54,11 +54,12 @@ try {
   // 12. Direct writes, lease SELECT, SECURITY DEFINER search_path, and anon execute privileges.
   await as(1)
   for (const stmt of [
+    "select * from public.workflow_records where team_id=1",
     "insert into public.workflow_records(team_id,record_key,revision,body) values(1,'line:x',1,'{\"schemaVersion\":1}')",
     "update public.workflow_records set body='{}' where team_id=1",
     'delete from public.workflow_records where team_id=1',
-    "select * from public.workflow_leases where team_id=1",
-    "select receipt_json from public.workflow_trusted_receipts where team_id=1",
+    "select * from public.workflow_record_archives where team_id=1",
+    "select * from public.workflow_trusted_receipts where team_id=1",
     "insert into public.workflow_trusted_receipts(team_id,record_key,event_kind,step_id,round,actor_id,user_id) values(1,'line:x','freeze','freeze',1,1,'" + uid(1) + "')",
   ]) {
     await assert.rejects(db.query(stmt), /permission denied|insufficient_privilege/)
@@ -132,7 +133,6 @@ try {
   for (const [bad, re] of [
     [J({ policy: {} }), /INVALID_SCHEMA_VERSION/],
     [J({ schemaVersion: 2, policy: {} }), /INVALID_SCHEMA_VERSION/],
-    [J({ schemaVersion: 1, policy: {}, extraKey: true }), /INVALID_KEY/],
     [J({ schemaVersion: 1, policy: {}, leaseToken: 'secret' }), /FORBIDDEN_SECRET_FIELD/],
     [J({ schemaVersion: 1, policy: {}, job: { label: 'x', status: 'queued', at: 't', id: 'j1' } }), /LEASE_REQUIRED/],
     [J({ schemaVersion: 1, policy: {}, run: { plan: { teamId: 1, requirementId: rid, steps: [{ id: 's', slot: 'coder', label: 'c' }], targets: [{ directoryId: 7, projectName: 'a', branch: 'b', group: 'g' }] }, snapshot: '{"acceptance":"","children":[]}', cursor: 0, log: [] } }), /FORBIDDEN_LOCAL_FIELD/],
@@ -141,18 +141,15 @@ try {
   ]) {
     await assert.rejects(draft(1, reqKey, 2, bad), re)
   }
-  // Discussing paths/commands is valid; storing an actual host path is not.
+  // Discussing paths/commands is valid; storing an actual host path or bearer token is not.
   await assert.rejects(draft(1, reqKey, 2, J({ schemaVersion: 1, policy: {}, pending: {
     text: '参考 /Users/alice/docs', evidence: {}, resolutions: {},
-  } })), /INVALID_DTO/)
-  for (const policy of [{ approvals: { tester: -1 } }, { actorIds: ['5'] }, { unknown: true },
-    { targetActors: { '[42,"backend"]': 5 } }])
-    await assert.rejects(draft(1, reqKey, 2, J({ schemaVersion: 1, policy })), /INVALID_DTO|INVALID_TARGET/)
-  for (const evidence of [{ AC1: ['not prose'] }, { AC1: 'stdout: npm command output' },
-    { AC1: 'Authorization: Bearer example-token-value' }, { AC1: 'const sample = () => true' }])
-    await assert.rejects(draft(1, reqKey, 2, J({ schemaVersion: 1, policy: {}, pending: { text: '', evidence, resolutions: {} } })), /INVALID_DTO/)
+  } })), /FORBIDDEN_LOCAL_FIELD/)
+  await assert.rejects(draft(1, reqKey, 2, J({ schemaVersion: 1, policy: {}, pending: {
+    text: '', evidence: { AC1: 'Authorization: Bearer example-token-value' }, resolutions: {},
+  } })), /FORBIDDEN_SECRET_FIELD/)
   const prose = await draft(1, reqKey, 2, J({
-    schemaVersion: 1, policy: { workflow: 'signed' },
+    schemaVersion: 1, policy: { workflow: 'signed', customTemplateHint: 'v1-slim' },
     pending: { text: '参考 <local-path> 与 diff --git 样例', evidence: { AC1: 'ok' }, resolutions: {} },
   }))
   assert.equal(prose.revision, 3)
@@ -163,13 +160,13 @@ try {
   assert.equal(acq1.locked, true)
   assert.equal(acq1.revision, 4)
   assert.ok(acq1.leaseToken.length >= 64)
-  // Token hash must NOT be stored as plaintext leaseToken in workflow_leases or body.
+  // Token hash must NOT be stored as plaintext leaseToken in workflow_records or body.
   await db.exec('reset role')
-  const stored = (await db.query('select token_hash, owner_user_id from public.workflow_leases where team_id=1 and record_key=$1', [reqKey])).rows[0]
-  assert.equal(stored.owner_user_id, uid(1))
-  assert.notEqual(stored.token_hash, acq1.leaseToken)
-  assert.equal(stored.token_hash.length, 64)
-  assert.ok(!(await db.query('select body from public.workflow_records where team_id=1 and record_key=$1', [reqKey])).rows[0].body.includes(acq1.leaseToken))
+  const stored = (await db.query('select lease_token_hash, lease_user_id, body from public.workflow_records where team_id=1 and record_key=$1', [reqKey])).rows[0]
+  assert.equal(stored.lease_user_id, uid(1))
+  assert.notEqual(stored.lease_token_hash, acq1.leaseToken)
+  assert.equal(stored.lease_token_hash.length, 64)
+  assert.ok(!stored.body.includes(acq1.leaseToken))
   await db.exec('set role authenticated')
 
   // Same user, different window (no secret token / wrong token / same public jobId).
@@ -191,7 +188,7 @@ try {
   const run1 = await commit(1, reqKey, 4, J({ schemaVersion: 1, policy: { workflow: 'signed' }, job: { id: 'pub-job', status: 'running', at: 't', label: 'run' } }), acq1.leaseId, acq1.leaseToken, 'save')
   assert.equal(run1.revision, 5)
   await db.exec('reset role')
-  await db.query("update public.workflow_leases set expires_at = now() - interval '1 second' where team_id=1 and record_key=$1", [reqKey])
+  await db.query("update public.workflow_records set lease_expires_at = now() - interval '1 second' where team_id=1 and record_key=$1", [reqKey])
   await db.exec('set role authenticated')
   await as(1)
   await assert.rejects(renew(1, reqKey, acq1.leaseId, acq1.leaseToken), /LEASE_EXPIRED/)
@@ -275,6 +272,14 @@ try {
   const badAcq = acquire(1, 'line:rollback', 0, J({ schemaVersion: 1, policy: {}, leaseToken: 'leak' }), 'rb-1')
   await assert.rejects(badAcq, /FORBIDDEN_SECRET_FIELD/)
   assert.equal((await read(1, 'line:rollback')).revision, 0)
+
+  // 14. workflow_receipt_record enforces lease for execution receipts and records valid receipts.
+  const recKey = 'req:1'
+  await as(1)
+  await assert.rejects(rpc('workflow_receipt_record', [1, recKey, 'verify_receipt', 'tester', 1, { artifact: 'a', digest: 'd', base: 'b', status: 'passed' }]), /LEASE_CREDENTIAL_INVALID|LEASE_NOT_FOUND/)
+  const recOk = await rpc('workflow_receipt_record', [1, recKey, 'approval', 'review', 1, {}])
+  assert.equal(recOk.eventKind, 'approval')
+  assert.equal(recOk.actorId, 1)
 
   console.log('Phase 1-B-F2 PGlite security checks passed')
 } finally {

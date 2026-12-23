@@ -20,7 +20,7 @@ export function PoolPlanner({ data, ids, single, children, header, paneToggle, o
   const batch = single === undefined
   const { field, value, dates, setDates, busy, error, options, target, details, roots, missing, changed,
     outsideCount, stale, original, blocked, source, changeValue, changeField, refresh, submit } = useBatchPlan({
-    data, ids, initialVersionId: batch ? -1 : single || data.versions.find(v => v.state === 'open')?.id,
+    data, ids, autoSyncWhenClean: true, initialVersionId: batch ? -1 : single || data.versions.find(v => v.state === 'open')?.id,
     onClose: (gap, command) => onSaved(adjustment(data, command,
       batch ? t('已保存批量调整') : (data.requirements.find(r => r.id === ids[0])?.key || t('需求')) + t(' 的版本安排已更新'), gap)),
   })

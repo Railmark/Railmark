@@ -165,14 +165,25 @@ func newCloudAuthClient() *http.Client {
 	}
 }
 
-func cloudGetJSON(ctx context.Context, client *http.Client, sess cloudSessionState, path string, out any) (time.Time, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sess.endpoint+path, nil)
+func cloudDoJSON(ctx context.Context, client *http.Client, sess cloudSessionState, method, path string, payload any, out any) (time.Time, error) {
+	var bodyReader io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return time.Time{}, i18n.New("无法构建云端授权请求")
+		}
+		bodyReader = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, sess.endpoint+path, bodyReader)
 	if err != nil {
 		return time.Time{}, i18n.New("无法构建云端授权请求")
 	}
 	req.Header.Set("apikey", sess.publishableKey)
 	req.Header.Set("Authorization", "Bearer "+sess.accessToken)
 	req.Header.Set("Accept", "application/json")
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -198,40 +209,10 @@ func cloudGetJSON(ctx context.Context, client *http.Client, sess cloudSessionSta
 	return serverNow, nil
 }
 
+func cloudGetJSON(ctx context.Context, client *http.Client, sess cloudSessionState, path string, out any) (time.Time, error) {
+	return cloudDoJSON(ctx, client, sess, http.MethodGet, path, nil, out)
+}
+
 func cloudPostJSON(ctx context.Context, client *http.Client, sess cloudSessionState, path string, payload any, out any) (time.Time, error) {
-	encoded, err := json.Marshal(payload)
-	if err != nil {
-		return time.Time{}, i18n.New("无法构建云端授权请求")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, sess.endpoint+path, bytes.NewReader(encoded))
-	if err != nil {
-		return time.Time{}, i18n.New("无法构建云端授权请求")
-	}
-	req.Header.Set("apikey", sess.publishableKey)
-	req.Header.Set("Authorization", "Bearer "+sess.accessToken)
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	resp, err := client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return time.Time{}, ctx.Err()
-		}
-		return time.Time{}, i18n.New("无法连接云端授权服务")
-	}
-	defer resp.Body.Close()
-	serverNow := time.Now()
-	if d, err := http.ParseTime(resp.Header.Get("Date")); err == nil {
-		serverNow = d
-	}
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return serverNow, i18n.New("云端登录状态失效或无团队权限")
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return serverNow, i18n.Errorf("云端授权核验失败（%d）", resp.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20+1))
-	if err != nil || len(body) > 1<<20 || json.Unmarshal(body, out) != nil {
-		return serverNow, i18n.New("云端授权响应无效")
-	}
-	return serverNow, nil
+	return cloudDoJSON(ctx, client, sess, http.MethodPost, path, payload, out)
 }

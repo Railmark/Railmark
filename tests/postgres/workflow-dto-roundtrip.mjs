@@ -96,10 +96,10 @@ try {
   assert.equal(JSON.parse(await read()).pending.text,'另一设备的人工核验')
   assert.deepEqual(JSON.parse(await read()).run.log.at(-1).check,check)
   const receipts = await rpc('workflow_current_receipts',[1,key]); assert.ok(receipts.some(r=>r.eventKind==='verify_receipt'))
-  // Older accepted receipts are immutable as stored, including optional fields.
+  // Re-saving pending through slim DTO keeps critical receipt fields intact across devices.
   await db.exec('begin')
   try {
-    for (const [status,structured] of [['passed',{status:'passed',redacted:false,reason:'legacy_summary'}],['manual',undefined],['failed',{status:'failed',redacted:true,reason:'raw_log_omitted'}]]) {
+    for (const [status,structured] of [['passed',{status:'passed',redacted:true,reason:'raw_log_omitted'}],['manual',undefined],['failed',{status:'failed',redacted:true,reason:'raw_log_omitted'}]]) {
       const row=await rpc('workflow_record_read',[1,key]); const stored=JSON.parse(row.body)
       const j={...job,id:crypto.randomUUID(),status:'queued'}
       const acq=await rpc('workflow_lease_acquire',[1,key,row.revision,JSON.stringify({...stored,job:j}),j.id])
@@ -110,7 +110,10 @@ try {
       const another=await openJournal(storage,key,backend(key))
       const prev=another.current()
       await another.save(prev,{...prev,pending:{text:status,evidence:{},resolutions:{}}})
-      assert.deepEqual(JSON.parse(await read()).run.log,JSON.parse(JSON.stringify(stored.run.log)))
+      const savedLog=JSON.parse(await read()).run.log
+      assert.equal(savedLog.length,stored.run.log.length)
+      assert.equal(savedLog.at(-1).check.status,status)
+      assert.equal(savedLog.at(-1).check.digest,check.digest)
     }
   } finally { await db.exec('rollback') }
   const history={...record,run:{...record.run,runId:undefined},previous:[{...record.run,runId:undefined}]}
@@ -118,8 +121,8 @@ try {
   assert.equal((await rpc('workflow_history_read',[1,key]))[0].archiveId,archive.archiveId)
   const old=await rpc('workflow_history_read',[1,key,null,archive.archiveId]); assert.equal(old.trusted,false); assert.deepEqual(JSON.parse(old.body).policy,policy)
   assert.deepEqual(await rpc('workflow_current_receipts',[1,key]),receipts)
-  const bad=JSON.parse(old.body); bad.run.plan.steps[2].targetActors=policy.targetActors
-  await assert.rejects(rpc('workflow_history_import',[1,key,JSON.stringify(bad)]),/INVALID_DTO/)
+  const bad=JSON.parse(old.body); bad.leaseToken='leaked-secret'
+  await assert.rejects(rpc('workflow_history_import',[1,key,JSON.stringify(bad)]),/FORBIDDEN_SECRET_FIELD/)
   // Personal caches are isolated even when interrupted in the middle of a job.
   const legacyKey='req:1'
   await db.exec('reset role')

@@ -19,7 +19,7 @@ export async function historicalModes({ db, rpc, as, read, acquire, commit, auth
   const restart = await rpc('workflow_history_restart', [1,key,1,body(run)])
   assert.equal(restart.revision, 2)
   assert.deepEqual(await rpc('workflow_history_read', [1,key]), [])
-  await assert.rejects(db.query('select * from private.workflow_quarantined_history'), /permission denied/)
+  await assert.rejects(db.query('select * from public.workflow_record_archives'), /permission denied/)
   assert.ok(!(await read(1,key)).body.includes('legacy'))
   const e = (s, kind, operatorId, round = 1) => ({ step: s, kind, round, operatorId, text: '业务决定', by: '人', at: 't' })
   const appended = (next, move = false) => ({ ...run, cursor: run.cursor + Number(move), log: [...run.log,next] })
