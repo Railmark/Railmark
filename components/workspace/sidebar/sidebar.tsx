@@ -2,7 +2,10 @@
 
 import { t } from '@/lib/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ListTodo, LayoutDashboard, Plus, Search } from 'lucide-react'
+import { LayoutDashboard, ListTodo, Plus, Search, UserCheck } from 'lucide-react'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
+import { handoffTasks } from '@/lib/planning/handoff-tasks'
 import { useSidebarLayout } from '@/lib/appearance-options'
 import type { Requirement, Version } from '@/lib/mygo'
 import type { TeamView, View } from '@/lib/types'
@@ -19,6 +22,7 @@ import {
 import { useSidebar } from '@/components/ui/sidebar-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DeleteVersionDialog } from '../version/delete-version-dialog'
+import { findCurrentUserActor } from '../team/squad-actor-picker'
 import { TeamSwitcher } from '../team/team-switcher'
 import { SidebarDirections } from './sidebar-directions'
 import { ActivityHeatmap, useSidebarActivity, VersionProgress, WorkspaceIdentity } from './sidebar-insights'
@@ -38,6 +42,7 @@ interface SidebarProps {
   view?: View
   selectedProjectId?: number
   onDashboard: () => void
+  onMyWork?: () => void
   onDirection: (direction: string) => void
   onNewDirection: () => void
   onVersion: (id: number) => void
@@ -51,7 +56,7 @@ interface SidebarProps {
 
 export function Sidebar({
   loading = false, versions, requirements = [], versionId, activeDirection = '', view, selectedProjectId,
-  onDashboard, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
+  onDashboard, onMyWork, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
   onProject, onSearch, onTeamSection,
 }: SidebarProps) {
   const layout = useSidebarLayout()
@@ -77,6 +82,16 @@ export function Sidebar({
   const projectsActive = view === 'projects' || view === 'project'
   const current = projectsActive ? selectedProjectId ?? (view === 'project' ? projectId : 0) : 0
   const openVersions = versionsInState(versions, 'open', sortMode)
+  const data = useWorkspace(state => state.data)
+  const { user, teams, activeTeamId, actors } = useTeamStore()
+  const cloud = teams.find(team => team.id === activeTeamId)?.source === 'cloud'
+  const myActor = findCurrentUserActor(actors, cloud ? user?.id : 'local-owner')
+    ?? (!cloud ? actors.find(a => a.kind === 'human' && a.enabled) : undefined)
+  const myOpenReqs = myActor ? requirements.filter(r => !r.parentId && r.state !== 'done' && r.state !== 'canceled'
+    && (r.assigneeActorId === myActor.id || (!r.assigneeActorId && r.assignee === myActor.displayName))).length : 0
+  const myPendingHandoffs = myActor && data?.planning
+    ? handoffTasks(data, eligibleRecipients(actors)).filter(task => !task.frozen && task.ownerId === myActor.id).length : 0
+  const myWorkCount = myOpenReqs + myPendingHandoffs
   const pending = requirements.filter(item => !item.parentId && item.state !== 'done' && item.state !== 'canceled').length
   const activity = useSidebarActivity(layout === 'pulse', requirements)
   const context = activeVersion ? 'versions' : view === 'direction' ? 'directions' : 'projects'
@@ -137,6 +152,13 @@ export function Sidebar({
                   aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
                   <LayoutDashboard /><span>{t('版本工作台')}</span>
                   <span className={styles.counter} title={t('进行中版本')}>{openVersions.length}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton isActive={view === 'my-work'} aria-label={t('我的工作')}
+                  aria-current={view === 'my-work' ? 'page' : undefined} onClick={() => onMyWork && navigate(onMyWork)}>
+                  <UserCheck /><span>{t('我的工作')}</span>
+                  <span className={styles.counter} title={t('待处理工作')}>{myWorkCount}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

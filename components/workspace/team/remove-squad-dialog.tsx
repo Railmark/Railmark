@@ -8,6 +8,7 @@ import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { BotCharacterAvatar } from './bot-character-avatar'
 
 export function RemoveSquadDialog({
   squad,
@@ -85,9 +86,17 @@ export function RemoveSquadDialog({
                 </div>
               ))}
               {bots.map(bot => (
-                <div key={`bt-${bot.id}`} className="flex items-baseline justify-between gap-2 px-3 py-2">
-                  <span className="min-w-0 wrap-anywhere text-foreground">Bot · {bot.displayName}</span>
-                  <span className="shrink-0 text-[11px] text-muted">{t('解除编组')}</span>
+                <div key={`bt-${bot.id}`} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <span className="flex min-w-0 items-center gap-2 text-foreground">
+                    <BotCharacterAvatar
+                      avatar={bot.botConfig?.avatar}
+                      seed={{ id: bot.id, name: bot.displayName, role: bot.botRole, slotKey: bot.botConfig?.slotKey }}
+                      size={20}
+                      disabled={!bot.enabled}
+                    />
+                    <span className="truncate">Bot · {bot.displayName}</span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap text-[11px] text-muted">{t('解除编组')}</span>
                 </div>
               ))}
             </ScrollShadow>

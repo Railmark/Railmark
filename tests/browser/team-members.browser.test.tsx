@@ -113,6 +113,9 @@ describe('TeamMembersPage (browser)', () => {
 
     const squadFilter = page.getByRole('button', { name: /全部小团队/ })
     await expect.element(squadFilter).toBeVisible()
+    const filterValue = squadFilter.element().querySelector('.select__value')!
+    const filterInd = squadFilter.element().querySelector('.select__indicator')!
+    expect(filterValue.getBoundingClientRect().right).toBeLessThanOrEqual(filterInd.getBoundingClientRect().left + 1)
     await squadFilter.click()
     await page.getByRole('option', { name: 'PAY · 支付研发组' }).click()
     await expect.element(page.getByText('没有匹配的成员')).toBeVisible()
@@ -125,6 +128,12 @@ describe('TeamMembersPage (browser)', () => {
     member.element().focus()
     await userEvent.keyboard('{Enter}')
     await expect.element(page.getByRole('heading', { name: /我（本地管理员）/ })).toHaveFocus()
+    // O2 companion inspector keeps the member ledger visible side-by-side and shows KPI tiles
+    await expect.element(page.getByRole('textbox', { name: '搜索成员' })).toBeVisible()
+    const inspector = page.getByRole('complementary', { name: '伴随检视' })
+    await expect.element(inspector).toBeVisible()
+    await expect.element(inspector.getByText('当前负荷')).toBeVisible()
+    await expect.element(page.getByLabelText(/当前总负荷 \d+%/)).toBeVisible()
     await page.getByRole('button', { name: '成员目录' }).click()
     await expect.element(member).toHaveFocus()
 

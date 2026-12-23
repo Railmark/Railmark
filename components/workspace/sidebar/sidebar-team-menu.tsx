@@ -15,7 +15,7 @@ import { useSidebar } from '@/components/ui/sidebar-provider'
 import { Tooltip, TooltipContent } from '@/components/ui/tooltip'
 import styles from './sidebar.module.scss'
 
-type TeamMenuView = Exclude<TeamView, 'team-members'>
+type TeamMenuView = Exclude<TeamView, 'team-members' | 'team-staffing'>
 
 const TEAM_SECTIONS: { view: TeamMenuView, label: string, icon: typeof Users }[] = [
   { view: 'team-squads', get label() { return t('团队与成员') }, icon: Users },
@@ -24,7 +24,7 @@ const TEAM_SECTIONS: { view: TeamMenuView, label: string, icon: typeof Users }[]
 ]
 
 function isTeamView(view?: View): view is TeamView {
-  return view === 'team-squads' || view === 'team-members' || view === 'team-bots' || view === 'team-workflow'
+  return view === 'team-squads' || view === 'team-members' || view === 'team-staffing' || view === 'team-bots' || view === 'team-workflow'
 }
 
 export function SidebarTeamMenu({ view, onSelect }: {
@@ -34,7 +34,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
   const { isMobile, state: sidebarState } = useSidebar()
   const collapsible = useSidebarCollapsible()
   const { actors, workflows } = useTeamStore()
-  const menuView = view === 'team-members' ? 'team-squads' : view
+  const menuView = view === 'team-members' || view === 'team-staffing' ? 'team-squads' : view
   const activeTeamView = isTeamView(view)
   const [expanded, setExpanded] = useState(activeTeamView)
 

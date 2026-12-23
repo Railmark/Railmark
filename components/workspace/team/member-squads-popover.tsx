@@ -91,7 +91,7 @@ export function MemberSquadsPopover({
           variant="ghost"
           disabled={disabled}
           aria-label={t('调整 {0} 所属小团队', member.displayName)}
-          className="h-8 border border-dashed border-[var(--border)] px-2 text-xs text-muted hover:border-[var(--border-hover)] hover:bg-[var(--surface-row-hover)] hover:text-foreground @min-[48rem]:h-6.5"
+          className="h-7 shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--border)] px-2.5 text-xs text-muted hover:border-[var(--border-hover)] hover:bg-[var(--surface-row-hover)] hover:text-foreground @min-[48rem]:h-6.5"
         >
           <Plus aria-hidden="true" className="size-3" />
           {hasSquads ? t('编入') : t('编入小团队')}
@@ -102,7 +102,7 @@ export function MemberSquadsPopover({
         align="start"
         sideOffset={6}
         collisionPadding={8}
-        className={cn(styles.popoverMotion, 'w-72 overflow-hidden p-0')}
+        className={cn(styles.popoverMotion, 'w-72 overflow-hidden rounded-[var(--rm-radius-xl)] p-0')}
       >
         <div className="space-y-2 px-3 pt-2.5 pb-2">
           <div className="flex items-center justify-between gap-2">

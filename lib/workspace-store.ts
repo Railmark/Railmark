@@ -47,6 +47,7 @@ interface WorkspaceState {
   removeProject: (id: number) => Promise<void>
   removeDirectory: (id: number) => Promise<void>
   openDashboard: () => void
+  openMyWork: () => void
   openDirection: (direction: string) => void
   openVersion: (id: number, newRequirementId?: number) => void
   openRequirement: (id: number, versionId: number) => void
@@ -246,6 +247,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     })
   },
   openDashboard() { set({ view: 'dashboard', git: undefined }) },
+  openMyWork() { set({ view: 'my-work', git: undefined }) },
   openDirection(direction) { set({ view: 'direction', activeDirection: direction, git: undefined }) },
   openVersion(id, newRequirementId = 0) {
     set({ versionId: id, view: 'version', newRequirementId, git: undefined })

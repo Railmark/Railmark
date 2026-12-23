@@ -32,7 +32,7 @@
 }
 
 .stage { display: flow-root; position: relative; min-width: 0; }
-.stage:is([data-page=pool], [data-page=team-bots]) {
+.stage:is([data-page=pool], [data-page=team-bots], [data-page=team-squads], [data-page=team-members], [data-page=team-staffing], [data-page=my-work]) {
   display: flex;
   flex-direction: column;
   flex: 1;

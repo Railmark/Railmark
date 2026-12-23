@@ -184,7 +184,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
         </div>
       ) : (
         <div className="min-h-0 flex-1">
-          <ListDetailSplit pane={pane} flush mobileDetail={mobileDetail} list={
+          <ListDetailSplit pane={pane} flush seamless mobileDetail={mobileDetail} list={
             <BotDirectory
               pane={pane} allBots={bots} visibleBots={visibleBots} workflows={workflows} activeBotId={activeBot?.id}
               dirtyBotIds={studio.dirtyBotIds} draftsById={studio.draftsById} runnerSnapshot={runnerSnapshot}

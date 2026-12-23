@@ -116,13 +116,13 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
         <p className="text-xs font-medium text-foreground">{t('默认编入小团队')}</p>
         <span className="text-[11px] text-muted">{t('选填')}</span>
       </div>
-      <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface-secondary/40 p-2.5">
+      <div className="flex flex-wrap gap-2 rounded-[var(--rm-radius-xl)] border border-border bg-surface-secondary/40 p-2.5">
         {squads.map(sq => (
           <Checkbox key={sq.id} isSelected={squadIds.includes(sq.id)} onChange={() => toggleSquad(sq.id)}>
-            <Checkbox.Content className="gap-1.5 rounded-lg px-1.5 py-0.5 hover:bg-default/50">
+            <Checkbox.Content className="gap-1.5 rounded-full px-2 py-0.5 hover:bg-default/50">
               <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-              <Chip size="sm" variant="secondary"><Chip.Label className="font-mono text-[11px] font-medium">{sq.issuePrefix}</Chip.Label></Chip>
-              <span className="text-xs">{sq.name}</span>
+              <Chip size="sm" variant="secondary" className="rounded-full"><Chip.Label className="font-mono text-[11px] font-medium">{sq.issuePrefix}</Chip.Label></Chip>
+              <span className="whitespace-nowrap text-xs">{sq.name}</span>
             </Checkbox.Content>
           </Checkbox>
         ))}
@@ -140,8 +140,8 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
       </Field>
       {squadSelector}
       <DialogFooter className="px-0 pt-1">
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('取消')}</Button>
-        <Button type="submit" disabled={busy || !name.trim()}>
+        <Button type="button" variant="outline" className="rounded-full" disabled={busy} onClick={onClose}>{t('取消')}</Button>
+        <Button type="submit" className="rounded-full" disabled={busy || !name.trim()}>
           {busy ? <Spinner /> : <Plus aria-hidden="true" />}{t('添加占位成员')}
         </Button>
       </DialogFooter>
@@ -179,13 +179,13 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
               </Field>
               {squadSelector}
               {issued && (
-                <Card variant="secondary" className="gap-2 border border-border p-3 shadow-none">
+                <Card variant="secondary" className="gap-2 rounded-[var(--rm-radius-xl)] border border-border p-3 shadow-none">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium">{t('邀请链接已就绪')}</span>
-                      <Chip size="sm" variant="soft" color="accent"><Chip.Label>{ROLE_LABELS[issued.role]}</Chip.Label></Chip>
+                      <span className="whitespace-nowrap text-xs font-medium">{t('邀请链接已就绪')}</span>
+                      <Chip size="sm" variant="soft" color="accent" className="rounded-full"><Chip.Label>{ROLE_LABELS[issued.role]}</Chip.Label></Chip>
                     </div>
-                    <Button type="button" size="xs" variant="secondary" className="min-w-22" onClick={() => void copyIssued(issued.token)}>
+                    <Button type="button" size="xs" variant="secondary" className="min-w-22 shrink-0 whitespace-nowrap rounded-full" onClick={() => void copyIssued(issued.token)}>
                       {copied ? <Check aria-hidden="true" className="size-3" /> : <Copy aria-hidden="true" className="size-3" />}
                       {copied ? t('已复制') : t('复制链接')}
                     </Button>
@@ -195,8 +195,8 @@ export function InviteMemberDialog({ open, restoreFocus, onClose }: {
                 </Card>
               )}
               <DialogFooter className="px-0 pt-1">
-                <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t('关闭')}</Button>
-                <Button type="button" disabled={busy} onClick={() => void generateInvite()}>
+                <Button type="button" variant="outline" className="rounded-full" disabled={busy} onClick={onClose}>{t('关闭')}</Button>
+                <Button type="button" className="rounded-full" disabled={busy} onClick={() => void generateInvite()}>
                   {busy ? <Spinner /> : <Link2 aria-hidden="true" />}
                   {issued ? t('重新生成链接') : t('生成并复制邀请链接')}
                 </Button>

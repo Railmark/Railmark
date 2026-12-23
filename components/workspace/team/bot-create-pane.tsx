@@ -11,7 +11,7 @@ import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollViewport } from '@/components/ui/scroll-area'
-import { ListPaneToggle, type ListPane } from '../shared/list-detail-split'
+import type { ListPane } from '../shared/list-detail-split'
 import { BotAvatarPopover } from './bot-avatar-popover'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotContextRail } from './bot-context-rail'
@@ -71,7 +71,7 @@ export function BotCreatePane({
   }
 
   return (
-    <div className={styles.detailPane} data-overlay-open={avatarOpen || engineCfgOpen || undefined} aria-busy={saving}
+    <div className={styles.detailPane} data-pane-collapsed={pane.collapsed ? 'true' : undefined} data-overlay-open={avatarOpen || engineCfgOpen || undefined} aria-busy={saving}
       onKeyDown={event => {
         if (!event.defaultPrevented && (event.metaKey || event.ctrlKey) && event.key === 'Enter'
           && canSubmit && !draftAction && !avatarOpen && !engineCfgOpen && !skillsOpen) {
@@ -84,7 +84,6 @@ export function BotCreatePane({
           {!pane.desktop ? (
             <button type="button" className={styles.mobileBackBtn} onClick={onMobileBack}>← {t('目录')}</button>
           ) : null}
-          {pane.collapsed ? <ListPaneToggle pane={pane} /> : null}
           <button
             ref={avatarTriggerRef}
             type="button"
@@ -93,7 +92,7 @@ export function BotCreatePane({
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}
           >
-            <BotCharacterAvatar avatar={draft.avatar} seed={{ name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={33} />
+            <BotCharacterAvatar avatar={draft.avatar} seed={{ name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={30} />
           </button>
           <BotIdentity
             alwaysEditable
@@ -109,7 +108,7 @@ export function BotCreatePane({
         <span className="hidden text-[11.5px] text-muted md:inline">{t('可切到左侧其他 Bot 对照配置，草稿在此页保留')}</span>
       </div>
 
-      <ScrollViewport className={styles.createSheet}>
+      <ScrollViewport size={0} className={styles.createSheet}>
         <div className={styles.blueprintBar}>
           <span className="text-[11.5px] text-muted">{t('快速模板：')}</span>
           {QUICK_BLUEPRINTS.map(bp => (
@@ -148,7 +147,7 @@ export function BotCreatePane({
           </div>
 
           <div className={styles.studioGrid}>
-            <ScrollViewport className={styles.promptCol}>
+            <ScrollViewport size={0} className={styles.promptCol}>
               <BotEditorWell
                 mode="create" isAdmin prompt={draft.prompt} botEngine={draft.botEngine}
                 modelBadge={modelBadge} triggerMode={draft.triggerMode} engineCfgOpen={engineCfgOpen}

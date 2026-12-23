@@ -9,7 +9,7 @@ import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { ScrollViewport } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ListPaneToggle, type ListPane } from '../shared/list-detail-split'
+import type { ListPane } from '../shared/list-detail-split'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotEngineIcon } from './bot-engine-avatar'
 import type { BotStudioDraft } from './use-bot-studio-state'
@@ -142,11 +142,9 @@ export function BotDirectory({
             </SelectContent>
           </Select>
         </div>
-
-        <ListPaneToggle pane={pane} />
       </div>
 
-      <ScrollViewport className={styles.dirScroll}>
+      <ScrollViewport size={0} className={styles.dirScroll}>
         {hasPausedCreateDraft ? (
           <button
             type="button"
@@ -159,7 +157,7 @@ export function BotDirectory({
                 avatar={createDraft.avatar}
                 seed={{ name: createDraft.name, role: createDraft.botRole, slotKey: createDraft.slotKey }}
                 mode="static"
-                size={30}
+                size={28}
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -234,7 +232,7 @@ export function BotDirectory({
                           avatar={effAvatar}
                           seed={{ id: bot.id, name: effName, role: draft?.botRole ?? bot.botRole, slotKey: bot.botConfig?.slotKey }}
                           mode="static"
-                          size={30}
+                          size={28}
                           disabled={!bot.enabled}
                         />
                       </div>
