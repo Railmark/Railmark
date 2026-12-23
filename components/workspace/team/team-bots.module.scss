@@ -149,24 +149,6 @@
   padding: 0.375rem 0.625rem;
 }
 
-.skillRow {
-  transition: background-color var(--dur-micro) var(--ease-workspace);
-
-  &:hover {
-    background: var(--surface-card-hover);
-  }
-
-  &[data-selected='true'] {
-    background: color-mix(in oklab, var(--accent) 7%, var(--surface));
-  }
-
-  &:not([data-selected='true']) :global([data-slot='checkbox-control']) {
-    border-width: 1.5px;
-    border-color: color-mix(in oklab, var(--muted) 72%, var(--border));
-    background: var(--surface-lane);
-  }
-}
-
 .workflowTrigger {
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -206,8 +188,7 @@
   .avatarInner,
   .botTitle,
   .cardDangerAction,
-  .guardChip,
-  .skillRow {
+  .guardChip {
     transition-duration: var(--dur-reduced);
   }
 

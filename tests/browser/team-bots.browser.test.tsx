@@ -1,220 +1,213 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { BotStepper } from '@/components/workspace/team/bot-stepper'
 import { TeamBotsPage } from '@/components/workspace/team/team-bots-panel'
+import { setSkillRegistryAdapterForTest } from '@/lib/bot-skills-client'
 import { useTeamStore } from '@/lib/cloud/team-store'
 
-describe('TeamBotsPage (browser)', () => {
+describe('F2 Bot Studio (browser)', () => {
+  const { toggleSquadActor, toggleBot } = useTeamStore.getState()
   beforeEach(async () => {
+    await page.viewport(1280, 900)
     window.localStorage.clear()
     useTeamStore.setState({ initialized: false })
     await useTeamStore.getState().bootstrap()
   })
 
-  it('keeps every stage label visible at 320px even when only one stage is available', async () => {
-    await page.viewport(320, 700)
-    const select = vi.fn()
-    await render(<div className="p-6"><BotStepper step={0} totalSkills={128} canJump={false} onSelect={select} /></div>)
-
-    const stages = page.getByRole('navigation', { name: '配置步骤' })
-    await expect.element(stages.getByRole('button', { name: '执行规则' })).toBeDisabled()
-    const labels = ['身份与引擎', '挂载 Skills', '执行规则']
-    for (const name of labels) {
-      const text = stages.getByText(name, { exact: name !== '挂载 Skills' }).element()
-      const range = document.createRange()
-      range.selectNodeContents(text)
-      const box = text.closest('button')!.getBoundingClientRect()
-      for (const line of range.getClientRects()) {
-        expect(line.width).toBeGreaterThan(1)
-        expect(line.left).toBeGreaterThanOrEqual(box.left - 1)
-        expect(line.right).toBeLessThanOrEqual(box.right + 1)
-      }
-    }
-    expect(select).not.toHaveBeenCalled()
+  afterEach(() => {
+    setSkillRegistryAdapterForTest(undefined)
+    useTeamStore.setState({ toggleSquadActor, toggleBot })
   })
 
-  it('filters bots by role tabs, toggles HeroUI Switch, and jumps to workflow', async () => {
+  it('groups the directory without toolbar tabs and filters it by search and runner', async () => {
     const onOpenWorkflow = vi.fn()
     await render(
-      <div className="p-6">
+      <div className="h-[820px] w-full">
         <TeamBotsPage onOpenWorkflow={onOpenWorkflow} />
       </div>,
     )
 
-    await expect.element(page.getByText('3 个可用 · 0 个停用')).toBeVisible()
+    await expect.element(page.getByRole('tablist', { name: '按角色筛选 Bot' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('textbox', { name: 'Bot 名称' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: '编辑 Bot 名称' })).toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: /阶段角色/ })).not.toBeInTheDocument()
 
-    const coderSwitch = page.getByRole('switch', { name: '切换 编码 Bot 启用状态' })
-    await expect.element(coderSwitch).toBeChecked()
-    const switchLabel = coderSwitch.element().closest('[data-slot="switch-content"]')
-    if (!switchLabel) throw new Error('Expected HeroUI Switch.Content label wrapper')
-    await page.elementLocator(switchLabel).click()
-    await expect.element(coderSwitch).not.toBeChecked()
-    await expect.element(page.getByText('2 个可用 · 1 个停用')).toBeVisible()
+    const toggleBtn = page.getByRole('button', { name: '已启用', exact: true })
+    await toggleBtn.click()
+    await expect.element(page.getByRole('button', { name: '已停用', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '已停用', exact: true }).click()
+    await expect.element(page.getByRole('button', { name: '已启用', exact: true })).toBeVisible()
 
-    await page.getByRole('tab', { name: /自定义/ }).click()
-    await expect.element(page.getByText('当前筛选下没有匹配的 Bot')).toBeVisible()
+    const searchInput = page.getByRole('searchbox', { name: '搜索 Bot' })
+    await expect.element(searchInput).toBeVisible()
+    await searchInput.fill('编码')
+    await expect.element(page.getByRole('button', { name: /编码 Bot/ })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(page.getByRole('button', { name: /需求分析 Bot/ })).toBeVisible()
+
+    const filterBtn = page.getByRole('button', { name: /按执行引擎筛选/ })
+    const filterValueEl = filterBtn.element().querySelector('.select__value')!
+    const filterIndEl = filterBtn.element().querySelector('.select__indicator')!
+    expect(filterValueEl.getBoundingClientRect().right).toBeLessThanOrEqual(filterIndEl.getBoundingClientRect().left + 1)
+    await filterBtn.click()
+    await page.getByRole('option', { name: /OpenCode/ }).click()
+    await expect.element(page.getByRole('button', { name: /需求分析 Bot/ })).not.toBeInTheDocument()
     await page.getByRole('button', { name: '查看全部 Bot' }).click()
-    await expect.element(page.getByText('需求分析 Bot').first()).toBeVisible()
 
-    await page.getByRole('button', { name: /被 1 条编排流引用/ }).first().click()
+    await page.getByRole('button', { name: /标准研发三段流/ }).first().click()
     expect(onOpenWorkflow).toHaveBeenCalledTimes(1)
   })
 
-  it('edits decoupled role label, runner, model select, and preserves custom prompt across steps', async () => {
+  it('preserves unsaved per-bot drafts across selection switches and saves cleanly', async () => {
     await render(
-      <div className="p-6">
+      <div className="h-[820px] w-full">
         <TeamBotsPage onOpenWorkflow={vi.fn()} />
       </div>,
     )
 
-    await page.getByRole('button', { name: '编辑' }).first().click()
-    await expect.element(page.getByLabelText(/生效范围：.*1 条编排流/)).toBeVisible()
+    await page.getByRole('button', { name: '编辑 Bot 名称' }).click()
+    const nameInput = page.getByRole('textbox', { name: 'Bot 名称' })
+    await nameInput.fill('需求分析 Bot (草稿)')
+    await userEvent.keyboard('{Enter}')
+    await expect.element(page.getByRole('textbox', { name: 'Bot 名称' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: /^保存修改/ })).toBeVisible()
 
-    await page.getByLabelText('职责标签').fill('前沿架构师')
-    await page.getByLabelText('执行引擎').click()
-    await page.getByRole('option', { name: /OpenCode/ }).click()
-    await page.getByRole('button', { name: /模型/ }).click()
-    await page.getByRole('option', { name: /GPT-5\.4/ }).click()
-    await expect.element(page.getByRole('button', { name: /模型/ })).toHaveTextContent('GPT-5.4')
-    await page.getByRole('button', { name: /模型/ }).click()
-    await page.getByRole('option', { name: /DeepSeek R1/ }).click()
-    await expect.element(page.getByRole('button', { name: /模型/ })).toHaveTextContent('DeepSeek R1')
-    await page.getByRole('tab', { name: '极高', exact: true }).click()
-    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('button', { name: /编码 Bot/ }).click()
+    await expect.element(page.getByText('编码 Bot', { exact: true }).first()).toBeVisible()
 
-    await page.getByRole('button', { name: /执行规则/ }).click()
-    const promptInput = page.getByLabelText('执行规则（Prompt）')
-    await promptInput.fill('保留我自定义的审查规则')
-
-    await page.getByRole('button', { name: /身份与引擎/ }).click()
-    await page.getByLabelText('阶段分类').click()
-    await page.getByRole('option', { name: '编码实现' }).click()
-
-    await page.getByRole('button', { name: /执行规则/ }).click()
-    await expect.element(promptInput).toHaveValue('保留我自定义的审查规则')
-    await page.getByRole('button', { name: '保存 Bot' }).click()
-
-    await expect.element(page.getByText('前沿架构师')).toBeVisible()
-    await expect.element(page.getByText('OpenCode').first()).toBeVisible()
-    await expect.element(page.getByText('deepseek/deepseek-reasoner')).toBeVisible()
-    await expect.element(page.getByText('极高思考')).toBeVisible()
-    await expect.element(page.getByText('保留我自定义的审查规则')).toBeVisible()
-
-    await page.getByRole('button', { name: '编辑' }).first().click()
-    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).toHaveAttribute('aria-selected', 'true')
-    await page.getByRole('button', { name: '关闭', exact: true }).click()
-  })
-
-  it('supports AI assist, custom model fallback, stepped MIT/custom skills, creation, and Escape restore', async () => {
-    await render(
-      <div className="p-6">
-        <TeamBotsPage onOpenWorkflow={vi.fn()} />
-      </div>,
-    )
-
-    const createButton = page.getByRole('button', { name: '新建 Bot' })
-    await createButton.click()
-    await expect.element(page.getByRole('dialog', { name: '新建 Bot 机器' })).toBeVisible()
-    await expect.element(page.getByRole('button', { name: /1.*身份与引擎/ })).toHaveAttribute('aria-current', 'step')
-
-    await page.getByRole('button', { name: 'AI 生成' }).click()
-    await page.getByRole('button', { name: '生成配置' }).click()
-    await expect.element(page.getByRole('alert')).toHaveTextContent('请先描述希望这个 Bot 承担什么职责')
-
-    await page.getByLabelText('描述想要的 Bot').fill('帮我建一个负责 React 前端页面与动效精修的 Bot')
-    await page.getByRole('button', { name: '生成配置' }).click()
-
-    await expect.element(page.getByLabelText('职责标签')).toHaveValue('前端 UI / 动效精修')
-    await expect.element(page.getByRole('button', { name: /挂载 Skills.*\(1\)/ })).toBeVisible()
-    await expect.element(page.getByRole('button', { name: '看 Skills' })).toBeVisible()
-
-    await page.getByRole('button', { name: '撤销填充' }).click()
-    await expect.element(page.getByRole('button', { name: /挂载 Skills.*\(2\)/ })).toBeVisible()
-
-    await page.getByRole('button', { name: 'AI 生成' }).click()
-    await page.getByRole('button', { name: '生成配置' }).click()
-    await page.getByRole('tab', { name: '极高', exact: true }).click()
-    await page.getByRole('button', { name: /执行引擎/ }).click()
-    await page.getByRole('option', { name: /xAI Grok API/ }).click()
-    await expect.element(page.getByRole('tab', { name: '极高', exact: true })).not.toBeInTheDocument()
-    await expect.element(page.getByRole('tab', { name: '高', exact: true })).toHaveAttribute('aria-selected', 'true')
-
-    await page.getByRole('button', { name: /执行引擎/ }).click()
-    await page.getByRole('option', { name: /Claude Code/ }).click()
-    await page.getByRole('button', { name: /模型/ }).click()
-    await page.getByRole('option', { name: /自定义模型 ID/ }).click()
-    const customModelInput = page.getByRole('textbox', { name: '自定义模型 ID' })
-    await customModelInput.fill('temp-custom')
-    await customModelInput.fill('')
-    await expect.element(customModelInput).toBeVisible()
-    await customModelInput.fill('deepseek-v3-custom')
-
-    await page.getByRole('button', { name: '下一步' }).click()
-    await expect.element(page.getByRole('button', { name: /挂载 Skills/ })).toHaveAttribute('aria-current', 'step')
-
-    await page.getByText('TDD 红绿重构').click()
-    await page.getByRole('button', { name: '新增自定义' }).click()
-    await page.getByLabelText(/Skill 名称/).fill('API 契约守卫')
-    await page.getByLabelText(/Skill 指令正文/).fill('严禁破坏现有对外接口契约。')
-    await page.getByRole('button', { name: '添加 Skill' }).click()
-    await expect.element(page.getByRole('button', { name: /挂载 Skills.*\(3\)/ })).toBeVisible()
-
-    await page.getByRole('button', { name: '下一步' }).click()
-    await expect.element(page.getByRole('button', { name: /执行规则/ })).toHaveAttribute('aria-current', 'step')
-
-    const summaryGuardChip = page.getByRole('button', { name: '禁止越权 & 输出清单' })
-    await expect.element(summaryGuardChip).toHaveAttribute('aria-pressed', 'false')
-    await summaryGuardChip.click()
-    await expect.element(summaryGuardChip).toHaveAttribute('aria-pressed', 'true')
-    const promptInput = page.getByLabelText('执行规则（Prompt）')
-    expect((promptInput.element() as HTMLTextAreaElement).value).toContain('输出改动文件清单')
-    await summaryGuardChip.click()
-    await expect.element(summaryGuardChip).toHaveAttribute('aria-pressed', 'false')
-    await summaryGuardChip.click()
-    await expect.element(summaryGuardChip).toHaveAttribute('aria-pressed', 'true')
-
-    await page.getByRole('button', { name: /已生效完整指令预览/ }).click()
-    await expect.element(page.getByRole('heading', { name: '挂载 Skills' })).toBeVisible()
-    expect(document.querySelector('.scroll-shadow--vertical')).not.toBeNull()
-    await page.getByRole('button', { name: '原文' }).click()
-    await expect.element(page.getByText(/# 挂载 Skills/)).toBeVisible()
-
-    await page.getByRole('button', { name: '创建 Bot' }).click()
-    await expect.element(page.getByText('4 个可用 · 0 个停用')).toBeVisible()
-    await expect.element(page.getByText('Oil UI').first()).toBeVisible()
-    await expect.element(page.getByText('deepseek-v3-custom')).toBeVisible()
-    await expect.element(page.getByText('高思考')).toBeVisible()
-    await expect.element(page.getByRole('switch', { name: '切换 前端 UI 精修 Bot 启用状态' })).toBeChecked()
-
-    await createButton.click()
-    await expect.element(page.getByRole('dialog', { name: '新建 Bot 机器' })).toBeVisible()
+    await page.getByRole('button', { name: /需求分析 Bot \(草稿\)/ }).click()
+    await page.getByRole('button', { name: '编辑 Bot 名称' }).click()
+    await expect.element(nameInput).toHaveValue('需求分析 Bot (草稿)')
     await userEvent.keyboard('{Escape}')
-    await expect.element(page.getByRole('dialog', { name: '新建 Bot 机器' })).not.toBeInTheDocument()
-    await expect.element(createButton).toHaveFocus()
+    await expect.element(page.getByRole('button', { name: '编辑 Bot 名称' })).toHaveFocus()
+
+    await page.getByRole('button', { name: '恢复原值', exact: true }).click()
+    await expect.element(page.getByRole('button', { name: /^保存修改/ })).not.toBeInTheDocument()
+
+    const prompt = page.getByRole('textbox', { name: 'Bot 执行规则 Prompt' })
+    await prompt.fill('严格按 AC 编号核对源码行号证据。')
+    await page.getByRole('button', { name: /^保存修改/ }).click()
+    await expect.element(page.getByRole('button', { name: /^保存修改/ })).not.toBeInTheDocument()
+    await expect.element(prompt).toHaveValue('严格按 AC 编号核对源码行号证据。')
   })
 
-  it('requires secondary confirmation dialog with workflow impact before removing a bot', async () => {
+  it('supports F2 bottom Composer Pod engine popover, guardrails, composed preview, and AI polish', async () => {
     await render(
-      <div className="p-6">
+      <div className="h-[820px] w-full">
         <TeamBotsPage onOpenWorkflow={vi.fn()} />
       </div>,
     )
 
-    const removeTrigger = page.getByRole('button', { name: '移除 需求分析 Bot' })
-    await removeTrigger.click()
-    const confirmDialog = page.getByRole('alertdialog', { name: '移除 Bot「需求分析 Bot」？' })
-    await expect.element(confirmDialog).toBeVisible()
-    await expect.element(confirmDialog.getByText(/标准研发三段流/)).toBeVisible()
+    const engineBtn = page.getByRole('button', { name: '配置执行器与模型' })
+    const autoTriggerBtn = page.getByRole('button', { name: '自动唤醒', exact: true })
+    expect(Math.abs(engineBtn.element().getBoundingClientRect().top - autoTriggerBtn.element().getBoundingClientRect().top)).toBeLessThan(12)
+    const footEl = page.getByRole('group', { name: '执行器与唤醒配置' }).element()
+    const wellEl = footEl.parentElement!
+    expect(Math.abs(footEl.getBoundingClientRect().left - wellEl.getBoundingClientRect().left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(footEl.getBoundingClientRect().right - wellEl.getBoundingClientRect().right)).toBeLessThanOrEqual(1)
+    await engineBtn.click()
+    const cfgDialog = page.getByRole('dialog', { name: '配置执行器与模型' })
+    await expect.element(cfgDialog).toBeVisible()
+    expect(cfgDialog.element().closest('.popover')).not.toBeNull()
+    const copyBtn = page.getByRole('button', { name: '复制指令', exact: true })
+    expect(copyBtn.element().textContent?.trim()).toBe('')
+    const doneBtn = cfgDialog.getByRole('button', { name: '完成配置', exact: true })
+    const doneRect = doneBtn.element().getBoundingClientRect()
+    const footRect = doneBtn.element().parentElement!.getBoundingClientRect()
+    expect(footRect.right - doneRect.right).toBeLessThanOrEqual(24)
+    expect(doneRect.left).toBeGreaterThan(footRect.left + footRect.width / 2)
+    await cfgDialog.getByRole('button', { name: 'Claude Code', exact: true }).click()
+    const effort = cfgDialog.getByRole('slider', { name: '思考等级' })
+    await expect.element(effort).toHaveAttribute('aria-valuetext', '默认')
+    const rangeInput = effort.element() as HTMLInputElement
+    rangeInput.focus()
+    await userEvent.keyboard('{End}')
+    await expect.element(effort).toHaveAttribute('aria-valuetext', '极高')
+    await cfgDialog.getByRole('textbox', { name: '自定义模型 ID' }).fill('claude-haiku-4-5')
+    await expect.element(effort).toHaveAttribute('aria-valuetext', '高')
+    await expect.element(effort).toHaveAttribute('max', '4')
+    await doneBtn.click()
+    await expect.element(cfgDialog).not.toBeInTheDocument()
+    await expect.element(engineBtn).toHaveFocus()
+    await expect.element(engineBtn.getByText(/高思考/)).toBeVisible()
 
-    await confirmDialog.getByRole('button', { name: '取消' }).click()
-    await expect.element(confirmDialog).not.toBeInTheDocument()
-    await expect.element(removeTrigger).toHaveFocus()
-    await expect.element(page.getByText('3 个可用 · 0 个停用')).toBeVisible()
+    await page.getByRole('button', { name: '自动唤醒', exact: true }).click()
+    await expect.element(page.getByRole('button', { name: '自动唤醒', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-    await removeTrigger.click()
-    await page.getByRole('alertdialog', { name: '移除 Bot「需求分析 Bot」？' }).getByRole('button', { name: '确认移除' }).click()
-    await expect.element(page.getByText('2 个可用 · 0 个停用')).toBeVisible()
-    await expect.element(page.getByText('需求分析 Bot')).not.toBeInTheDocument()
+    await page.getByRole('tab', { name: /生效合成预览/ }).click()
+    await expect.element(page.getByLabelText('生效合成预览指令')).toBeVisible()
+    await page.getByRole('tab', { name: /规则编辑/ }).click()
+
+    await page.getByRole('button', { name: /AI 润色规则/ }).click()
+    await expect.element(page.getByLabelText('AI 润色建议')).toBeVisible()
+    await page.getByRole('button', { name: /应用润色结果/ }).click()
+    await expect.element(page.getByLabelText('AI 润色建议')).not.toBeInTheDocument()
+  })
+
+  it('opens borderless Avatar Studio popover, validates Custom JSON, and restores focus on Escape', async () => {
+    await render(
+      <div className="h-[820px] w-full">
+        <TeamBotsPage onOpenWorkflow={vi.fn()} />
+      </div>,
+    )
+
+    const avatarTrigger = page.getByRole('button', { name: '定制 Bot 3D 形象' })
+    await avatarTrigger.click()
+    const dialog = page.getByRole('dialog', { name: /定制 .* 形象/ })
+    await expect.element(dialog).toBeVisible()
+
+    await dialog.getByRole('option', { name: '护栏盾' }).click()
+    await dialog.getByRole('button', { name: '自定义 Avatar JSON' }).click()
+    const jsonInput = dialog.getByRole('textbox', { name: '编辑自定义 Avatar JSON' })
+    await jsonInput.fill('{bad json')
+    await expect.element(dialog.getByText(/✓ Schema 合法/)).not.toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    await expect.element(dialog).not.toBeInTheDocument()
+    await expect.element(avatarTrigger).toHaveFocus()
+  })
+
+  it('resumes drafts, retries assignment without another insert, and keeps failed disables actionable', async () => {
+    const assign = vi.fn(toggleSquadActor).mockRejectedValueOnce(new Error('加入失败'))
+    const enable = vi.fn(toggleBot).mockRejectedValueOnce(new Error('停用失败'))
+    useTeamStore.setState({ toggleSquadActor: assign, toggleBot: enable })
+    await render(
+      <div className="h-[820px] w-full">
+        <TeamBotsPage onOpenWorkflow={vi.fn()} />
+      </div>,
+    )
+
+    await page.getByRole('button', { name: '新建 Bot' }).click()
+    await expect.element(page.getByRole('button', { name: /阶段角色/ })).toBeVisible()
+    await page.getByRole('textbox', { name: '新建 Bot 名称' }).fill('临时审计 Bot')
+    await page.getByRole('button', { name: '放弃草稿', exact: true }).click()
+    await page.getByRole('alertdialog', { name: '放弃这份新建草稿？' }).getByRole('button', { name: '继续编辑' }).click()
+    await expect.element(page.getByRole('textbox', { name: '新建 Bot 名称' })).toHaveValue('临时审计 Bot')
+    await page.getByRole('button', { name: /编码 Bot/ }).click()
+    await expect.element(page.getByRole('button', { name: /新建草稿 · 临时审计 Bot/ })).toBeVisible()
+
+    await page.getByRole('button', { name: /新建草稿 · 临时审计 Bot/ }).click()
+    await expect.element(page.getByRole('textbox', { name: '新建 Bot 名称' })).toHaveValue('临时审计 Bot')
+    await page.getByRole('button', { name: /CORE.*核心交付小队/ }).click()
+    await page.getByRole('button', { name: '创建并启用 Bot' }).click()
+    await expect.element(page.getByText('临时审计 Bot', { exact: true }).first()).toBeVisible()
+    await page.getByRole('button', { name: '重试加入' }).click()
+    await expect.element(page.getByRole('button', { name: '重试加入' })).not.toBeInTheDocument()
+    const created = useTeamStore.getState().actors.filter(actor => actor.displayName === '临时审计 Bot')
+    expect(created).toHaveLength(1)
+    expect(assign).toHaveBeenCalledTimes(2)
+    expect(assign.mock.calls[0]).toEqual(assign.mock.calls[1])
+
+    await page.getByRole('button', { name: '移除 Bot' }).click()
+    const removeDialog = page.getByRole('alertdialog', { name: /移除 Bot「临时审计 Bot」/ })
+    await expect.element(removeDialog).toBeVisible()
+    await removeDialog.getByRole('button', { name: '改为停用（保留绑定）' }).click()
+    await expect.element(removeDialog.getByText('停用失败')).toBeVisible()
+    await removeDialog.getByRole('button', { name: '改为停用（保留绑定）' }).click()
+    await expect.element(page.getByRole('button', { name: '已停用', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '移除 Bot' }).click()
+    await page.getByRole('alertdialog', { name: /移除 Bot「临时审计 Bot」/ }).getByRole('button', { name: '确认永久移除' }).click()
+    await expect.element(page.getByRole('button', { name: /临时审计 Bot/ })).not.toBeInTheDocument()
   })
 })

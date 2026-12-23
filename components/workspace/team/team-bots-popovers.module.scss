@@ -1,0 +1,162 @@
+@use '../../../styles/mixins' as tokens;
+
+.popoverTheme {
+  --bot-card: var(--pop-card);
+  --bot-chrome-thumb: var(--accent-soft);
+  --pop-well: light-dark(#f1f4f9, #07090e);
+  --pop-card: light-dark(#f2f4f8, #151923);
+  --pop-card-hover: light-dark(#e8ecf4, #1b202d);
+  --pop-stage-glow: light-dark(rgba(76, 88, 230, 0.14), rgba(124, 140, 255, 0.22));
+  --pop-swatch-ring: light-dark(#181d2a, #ffffff);
+}
+
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(-3px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes pop-out { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.97) translateY(-2px); } }
+@keyframes pop-in-top { from { opacity: 0; transform: scale(0.96) translateY(3px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes pop-out-top { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.97) translateY(2px); } }
+@keyframes pop-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+.anchoredPopover {
+  max-inline-size: calc(100vw - 20px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--rm-radius-xl);
+  transform-origin: var(--trigger-anchor-point, center top);
+  &[data-entering='true'] { animation: pop-in 180ms var(--ease-workspace) both; }
+  &[data-exiting='true'] { animation: pop-out 120ms var(--ease-exit) both; }
+  &[data-placement='top'][data-entering='true'] { animation: pop-in-top 180ms var(--ease-workspace) both; }
+  &[data-placement='top'][data-exiting='true'] { animation: pop-out-top 120ms var(--ease-exit) both; }
+}
+.anchoredDialog { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.popoverScroll { min-height: 0; max-height: min(70dvh, 580px); overscroll-behavior: contain; }
+.runtimePopoverBody { padding: 14px 16px; display: flex; flex-direction: column; gap: 11px; }
+
+.popoverHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.popoverFoot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  padding-top: 8px; border-top: 1px solid var(--border-subtle);
+  &:has(> :nth-child(2)) { justify-content: space-between; }
+}
+
+/* Engine & Model Config Popover — opens UPWARD above bottom F2 composer pod */
+.engineCfgPopover { width: 424px; }
+.cfgSectionLabel {
+  font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.engineGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.engineOption {
+  width: 100%; text-align: left; padding: 8px 10px; border: 0;
+  border-radius: var(--rm-radius-xl); background: var(--pop-card); color: var(--foreground);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--pop-card-hover); }
+  &[aria-selected='true'] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+.fieldPill {
+  width: 100%; height: 30px; border-radius: 9999px; border: 1px solid var(--border-subtle);
+  background: var(--pop-well); padding: 0 12px; font-size: 11.5px; color: var(--foreground);
+  &:focus-visible { @include tokens.field-focus; }
+}
+.copyCodeRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; border-radius: 9999px; background: var(--pop-well);
+  font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+}
+
+/* Avatar 3D Studio Popover (zero square box around silhouettes) */
+.avatarPopover {
+  width: 556px;
+}
+.avatarLayout {
+  padding: 15px 16px;
+  display: grid; grid-template-columns: minmax(0, 168px) minmax(0, 1fr); gap: 16px;
+
+  .popoverFoot { justify-content: flex-end; }
+}
+.avatarStageBox {
+  background: radial-gradient(circle at 50% 42%, var(--pop-stage-glow), var(--pop-well) 74%);
+  border: 0; border-radius: var(--rm-radius-xl); padding: 12px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.previewHead { width: 100%; display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 11px; }
+.avatarPreview { min-height: 120px; flex: 1; display: grid; place-items: center; }
+.shapeGrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.shapeCell {
+  height: 42px; border-radius: 9999px; border: 1.5px solid transparent; background: transparent;
+  display: grid; place-items: center; cursor: pointer;
+  transition: border-color 130ms var(--ease-workspace), background 130ms var(--ease-workspace), transform 120ms var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); transform: scale(1.05); }
+  &[aria-selected='true'] { border-color: color-mix(in oklab, var(--accent) 48%, transparent); background: var(--accent-soft); }
+  &:focus-visible { @include tokens.focus-ring; }
+}
+.swatchRow { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.swatch {
+  width: 22px; height: 22px; border-radius: 9999px; border: 2px solid transparent; cursor: pointer;
+  transition: transform 120ms var(--ease-workspace);
+  &[aria-pressed='true'] { border-color: var(--pop-swatch-ring); transform: scale(1.12); }
+  &:focus-visible { @include tokens.focus-ring; }
+}
+.jsonBox {
+  background: var(--pop-well); border: 0; border-radius: var(--rm-radius-xl);
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
+  textarea {
+    width: 100%; height: 64px; resize: none; border: 0; outline: none;
+    background: transparent; font-family: var(--font-mono); font-size: 11px; color: var(--foreground); line-height: 1.5;
+  }
+}
+.jsonStatus {
+  font-size: 11px; color: var(--success-soft-foreground); white-space: nowrap;
+  &[data-ok='false'] { color: var(--danger-soft-foreground); }
+}
+
+/* Squad Multi-Select & Runner Health Popovers */
+.squadPopover { width: 316px; }
+.squadRow {
+  width: 100%; text-align: left; padding: 8px 10px; border: 0;
+  border-radius: var(--rm-radius-xl); background: var(--pop-card); color: var(--foreground);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--pop-card-hover); }
+  &[aria-checked='true'] {
+    background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 42%, transparent);
+    .squadCheck { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }
+  }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+.squadCheck {
+  width: 18px; height: 18px; border-radius: 9999px;
+  border: 1.5px solid var(--border-hover); display: grid; place-items: center; font-size: 11px; flex-shrink: 0;
+}
+.runnerPopover { width: 408px; }
+.runnerRow {
+  padding: 9px 11px; border-radius: var(--rm-radius-xl);
+  background: var(--pop-card); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.deleteAvatarHalo {
+  width: 48px; height: 48px; border-radius: 9999px; display: grid; place-items: center; flex-shrink: 0;
+  background: radial-gradient(circle at 50% 50%, var(--danger-soft), transparent 72%);
+}
+
+@media (max-width: 864px) {
+  .fieldPill, .jsonBox textarea { font-size: 16px; }
+}
+@media (max-width: 36rem) {
+  .avatarLayout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .avatarControls { display: contents; }
+  .avatarLayout .popoverHead { order: -2; }
+  .avatarStageBox { order: -1; }
+  .avatarPreview { min-height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anchoredPopover {
+    transform: none !important;
+    &[data-entering='true'], &[data-placement='top'][data-entering='true'] { animation: pop-fade-in var(--dur-reduced) ease-out both; }
+    &[data-exiting='true'], &[data-placement='top'][data-exiting='true'] { animation: pop-fade-out var(--dur-reduced) ease-in both; }
+  }
+  .shapeCell:hover, .swatch[aria-pressed='true'] { transform: none; scale: none; }
+}

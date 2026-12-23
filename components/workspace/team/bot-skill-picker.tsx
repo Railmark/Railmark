@@ -1,62 +1,58 @@
 'use client'
 
-import { t } from '@/lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
-import { ScrollShadow } from '@heroui/react/scroll-shadow'
-import { ChevronDown, ChevronUp, FileUp, Globe, Plus, Search, Trash2, X } from 'lucide-react'
-import { useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
+import { Dropdown } from '@heroui/react/dropdown'
+import { Check, ChevronDown, FileUp, Globe, Plus, Unlink2 } from 'lucide-react'
+import { useId, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react'
+import { Button } from '@/components/ui/button'
+import { MarkdownView } from '@/components/ui/markdown-view'
+import { renderScrollViewport } from '@/components/ui/scroll-area'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BUILTIN_BOT_SKILLS, parseSkillMarkdown } from '@/lib/cloud/bot-skills-catalog'
 import type { BotCustomSkill, BotRole } from '@/lib/cloud/types'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { MarkdownView } from '@/components/ui/markdown-view'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { t } from '@/lib/i18n'
+import { readableError } from '@/lib/utils'
 import { BotCustomSkillSection } from './bot-custom-skills'
 import { BotSkillRegistry } from './bot-skill-registry'
-import styles from './team-bots.module.scss'
+import { SkillPreviewButton, SkillRowText, SkillSearch } from './bot-skill-rows'
+import styles from './bot-skills.module.scss'
 
 type SkillSourceTab = 'local' | 'registry'
 
-export function BotSkillPicker({
-  botRole,
-  builtinSkillIds,
-  customSkills,
-  onToggleBuiltin,
-  onAddCustom,
-  onRemoveCustom,
-}: {
+export function BotSkillPicker({ botRole, builtinSkillIds, customSkills, onToggleBuiltin, onAddCustom, onRemoveCustom,
+  closeAction, searchRef }: {
   botRole: BotRole
   builtinSkillIds: string[]
   customSkills: BotCustomSkill[]
   onToggleBuiltin: (id: string) => void
   onAddCustom: (skill: BotCustomSkill) => void
   onRemoveCustom: (id: string) => void
+  closeAction?: ReactNode
+  searchRef?: RefObject<HTMLInputElement | null>
 }) {
   const [sourceTab, setSourceTab] = useState<SkillSourceTab>('local')
   const [localQuery, setLocalQuery] = useState('')
-  const [registryInitialQuery, setRegistryInitialQuery] = useState('')
+  const [registrySearch, setRegistrySearch] = useState<{ query: string }>()
   const [expandedId, setExpandedId] = useState<string>()
   const [composerOpen, setComposerOpen] = useState(false)
   const [importError, setImportError] = useState('')
+  const previewId = useId()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const addTriggerRef = useRef<HTMLButtonElement>(null)
+  const composerNameRef = useRef<HTMLInputElement>(null)
+  const focusComposerAfterAdd = useRef(false)
+  const localSearchRef = useRef<HTMLInputElement>(null)
+  const marketSearchRef = useRef<HTMLInputElement>(null)
+  const registryTabRef = useRef<HTMLDivElement>(null)
+  const localSearch = searchRef ?? localSearchRef
 
-  const totalCount = builtinSkillIds.length + customSkills.length
-  const overRecommended = totalCount > 3
+  const totalCount = BUILTIN_BOT_SKILLS.filter(skill => builtinSkillIds.includes(skill.id)).length + customSkills.length
   const keyword = localQuery.trim().toLowerCase()
-
-  const visibleBuiltins = BUILTIN_BOT_SKILLS.filter(skill => {
-    if (!keyword) return true
-    return [skill.name, skill.shortName, skill.repo, skill.summary, skill.instructions]
-      .join(' ').toLowerCase().includes(keyword)
-  })
-
-  const visibleCustom = customSkills.filter(skill => {
-    if (!keyword) return true
-    return [skill.name, skill.repo ?? '', skill.skillId ?? '', skill.summary, skill.instructions]
-      .join(' ').toLowerCase().includes(keyword)
-  })
+  const matches = (fields: (string | undefined)[]) => fields.join(' ').toLowerCase().includes(keyword)
+  const visibleBuiltins = BUILTIN_BOT_SKILLS.filter(skill =>
+    matches([skill.name, skill.shortName, skill.repo, skill.summary, skill.instructions]))
+  const visibleCustom = customSkills.filter(skill =>
+    matches([skill.name, skill.repo, skill.skillId, skill.summary, skill.instructions]))
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0]
@@ -66,223 +62,165 @@ export function BotSkillPicker({
       setImportError(t('Skill 文件过大（上限 128 KB）'))
       return
     }
-    const text = await file.text()
-    const parsed = parseSkillMarkdown(text, file.name)
-    if (!parsed.instructions.trim()) {
-      setImportError(t('所选 Markdown 文件内容为空'))
-      return
+    try {
+      const parsed = parseSkillMarkdown(await file.text(), file.name)
+      if (!parsed.instructions.trim()) {
+        setImportError(t('所选 Markdown 文件内容为空'))
+        return
+      }
+      addLocalSkill({ id: `md-${Date.now().toString(36)}`, ...parsed, source: 'markdown' })
+    } catch (problem) {
+      setImportError(readableError(problem))
     }
-    onAddCustom({
-      id: `md-${Date.now().toString(36)}`,
-      ...parsed,
-      source: 'markdown',
-    })
-    setSourceTab('local')
+  }
+
+  function addLocalSkill(skill: BotCustomSkill): void {
+    onAddCustom(skill)
+    setLocalQuery('')
     setImportError('')
   }
 
-  function jumpToRegistry(q = ''): void {
-    setRegistryInitialQuery(q)
-    setSourceTab('registry')
+  function closeComposer(): void {
+    setComposerOpen(false)
+    addTriggerRef.current?.focus()
+  }
+
+  function previewButton(id: string, name: string) {
+    const expanded = id === expandedId
+    return <SkillPreviewButton expanded={expanded} controls={expanded ? `${previewId}-${id}` : undefined}
+      label={t('{0} {1} 指令', expanded ? t('收起') : t('查看'), name)}
+      onClick={() => setExpandedId(expanded ? undefined : id)} />
+  }
+
+  function instructions(id: string, origin: string, content: string) {
+    if (expandedId !== id) return null
+    return (
+      <div id={`${previewId}-${id}`} className={styles.details}>
+        <div className={styles.origin}>{origin}</div>
+        <MarkdownView content={content} compact />
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs value={sourceTab} onValueChange={v => setSourceTab(v as SkillSourceTab)}>
-          <TabsList aria-label={t('Skill 来源切换')}>
-            <TabsTrigger value="local">{t('本地 / 已挂载 (')}{totalCount})</TabsTrigger>
-            <TabsTrigger value="registry">
-              <Globe aria-hidden="true" className="size-3.5" />{t('skills.sh 市场')}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        <div className="flex items-center gap-1.5">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".md,.txt,text/markdown"
-            className="sr-only"
-            onChange={e => void handleFileChange(e)}
-          />
-          <Button type="button" size="xs" variant="ghost" onClick={() => fileInputRef.current?.click()}>
-            <FileUp aria-hidden="true" className="size-3" />{t('导入 .md')}
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant={composerOpen ? 'secondary' : 'outline'}
-            onClick={() => {
-              setSourceTab('local')
-              setComposerOpen(prev => !prev)
-              setImportError('')
-            }}
-          >
-            <Plus aria-hidden="true" className="size-3" />{t('新增自定义')}
-          </Button>
-        </div>
+    <div className={styles.picker} data-rail={Boolean(closeAction) || undefined} data-market={sourceTab === 'registry' || undefined}>
+      <div className={styles.heading} data-rail={Boolean(closeAction) || undefined}>
+        {closeAction ? <h2>{t('挂载 Skills')}</h2> : null}
+        <span className={styles.count} data-warning={totalCount > 3 || undefined} role="status">
+          {totalCount > 3 ? t('已选 {0} · 建议最多 3 项', totalCount) : t('已选 {0}', totalCount)}
+        </span>
+        {closeAction}
       </div>
-
-      {sourceTab === 'local' ? (
-        <div className="space-y-2.5">
-          <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-            <InputGroup variant="secondary" className="w-full min-w-0 sm:flex-1">
-              <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
-              <InputGroupInput
-                aria-label={t('筛选本地 Skills')}
-                placeholder={t('筛选内置、导入或已挂载 Skill…')}
-                value={localQuery}
-                onChange={e => setLocalQuery(e.target.value)}
-              />
-              {localQuery.trim().length > 0 && (
-                <InputGroupAddon align="inline-end">
-                  <button
-                    type="button"
-                    aria-label={t('清空本地 Skill 搜索')}
-                    className="inline-flex size-5 items-center justify-center rounded-full text-muted hover:text-foreground"
-                    onClick={() => setLocalQuery('')}
-                  >
-                    <X aria-hidden="true" className="size-3.5" />
-                  </button>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-
-            <span className={cn('shrink-0 self-end text-xs sm:self-auto', overRecommended ? 'font-medium text-warning' : 'text-muted')}>
-              {overRecommended ? t('已选 {0}（建议 <= 3）', totalCount) : t('已选 {0} · 建议 1–3', totalCount)}
-            </span>
+      <Tabs value={sourceTab} onValueChange={value => setSourceTab(value as SkillSourceTab)}
+        variant="secondary" className={styles.sources}>
+        <TabsList aria-label={t('Skill 来源切换')} className={`w-full ${styles.sourceTabs}`}>
+          <TabsTrigger value="local">{t('本地 Skills')}</TabsTrigger>
+          <TabsTrigger ref={registryTabRef} value="registry">{t('skills.sh 市场')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="local" shouldForceMount className={styles.sourcePanel}>
+          <div className={styles.localTools}>
+            <SkillSearch inputRef={localSearch} label={t('筛选本地 Skills')} placeholder={t('筛选本地 Skills')}
+              value={localQuery} clearLabel={t('清空本地 Skill 搜索')} onChange={setLocalQuery} onClear={() => setLocalQuery('')} />
+            <input ref={fileInputRef} type="file" accept=".md,.txt,text/markdown"
+              hidden onChange={event => void handleFileChange(event)} />
+            <Dropdown onOpenChange={open => {
+              if (open) focusComposerAfterAdd.current = false
+            }}>
+              <Button ref={addTriggerRef} type="button" size="xs" variant="secondary" className={styles.addButton}>
+                <Plus aria-hidden="true" className={styles.addIcon} />{t('添加')}
+                <ChevronDown aria-hidden="true" className={styles.addChevron} />
+              </Button>
+              <Dropdown.Popover placement="bottom end" restoreFocus={({ defaultTarget }) =>
+                (focusComposerAfterAdd.current ? composerNameRef.current : null) ?? defaultTarget}>
+                <Dropdown.Menu aria-label={t('添加 Skill')} render={renderScrollViewport}>
+                  <Dropdown.Item id="import" textValue={t('导入 .md')} onAction={() => fileInputRef.current?.click()}>
+                    <FileUp aria-hidden="true" className="size-3.5" />{t('导入 .md')}
+                  </Dropdown.Item>
+                  <Dropdown.Item id="create" textValue={t('新增自定义')} isDisabled={composerOpen}
+                    onAction={() => {
+                      focusComposerAfterAdd.current = true
+                      setComposerOpen(true)
+                      setImportError('')
+                    }}>
+                    <Plus aria-hidden="true" className="size-3.5" />{t('新增自定义')}
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
           </div>
 
-          <BotCustomSkillSection
-            composerOpen={composerOpen}
-            error={importError}
-            onCloseComposer={() => setComposerOpen(false)}
-            onAddCustom={onAddCustom}
-          />
+          <BotCustomSkillSection composerOpen={composerOpen} error={importError} nameRef={composerNameRef}
+            onCloseComposer={closeComposer} onAddCustom={addLocalSkill} />
 
           {visibleCustom.length + visibleBuiltins.length === 0 ? (
-            <div className="space-y-2 rounded-xl border border-border/70 bg-[var(--surface-lane)] px-3 py-4 text-center text-xs">
-              <p className="text-muted">{t('本地没有匹配「')}<span className="text-foreground">{localQuery.trim()}</span>{t('」的 Skill')}</p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button type="button" size="xs" variant="ghost" onClick={() => setLocalQuery('')}>{t('清空搜索')}</Button>
-                <Button type="button" size="xs" variant="secondary" onClick={() => jumpToRegistry(localQuery.trim())}>
-                  <Globe aria-hidden="true" className="size-3" />{t('去 skills.sh 搜索「{0}」', localQuery.trim())}
+            <div className={styles.empty}>
+              <p>{t('本地没有匹配「')}<span>{localQuery.trim()}</span>{t('」的 Skill')}</p>
+              <div className={styles.emptyActions}>
+                <Button type="button" size="xs" variant="ghost" onClick={() => {
+                  setLocalQuery('')
+                  localSearch.current?.focus()
+                }}>{t('清空搜索')}</Button>
+                <Button type="button" size="xs" variant="secondary" onClick={() => {
+                  setRegistrySearch({ query: localQuery.trim() })
+                  setSourceTab('registry')
+                  requestAnimationFrame(() => (marketSearchRef.current ?? registryTabRef.current)?.focus())
+                }}>
+                  <Globe aria-hidden="true" />{t('搜索 skills.sh')}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border/70 bg-surface">
-              <ScrollShadow size={32} orientation="vertical" className="max-h-72 overscroll-contain divide-y divide-border/50">
-                {visibleCustom.map(skill => {
-                  const rowId = `custom:${skill.id}`
-                  const expanded = expandedId === rowId
-                  const originLabel = skill.source === 'registry'
-                    ? `skills.sh · ${skill.repo ?? 'community'}`
-                    : skill.source === 'markdown' ? 'SKILL.md' : t('自定义')
-                  return (
-                    <div key={skill.id} data-selected="true" className={cn(styles.skillRow, 'px-3 py-2.5')}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="text-xs font-medium text-foreground">{skill.name}</span>
-                            <span className="text-[11px] font-medium text-foreground/70">· {originLabel}</span>
-                          </div>
-                          {skill.summary ? <p className="line-clamp-1 text-xs text-muted">{skill.summary}</p> : null}
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            aria-label={t('{0} {1} 指令', expanded ? t('收起') : t('查看'), skill.name)}
-                            className="px-1.5 text-muted hover:text-foreground"
-                            onClick={() => setExpandedId(expanded ? undefined : rowId)}
-                          >
-                            {expanded ? <ChevronUp aria-hidden="true" className="size-3.5" /> : <ChevronDown aria-hidden="true" className="size-3.5" />}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            aria-label={t('移除 Skill {0}', skill.name)}
-                            className="text-muted hover:text-danger"
-                            onClick={() => onRemoveCustom(skill.id)}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
-                        </div>
+            <ul className={styles.results}>
+              {visibleCustom.map(skill => {
+                const id = `custom:${skill.id}`
+                const origin = skill.source === 'registry' ? `skills.sh · ${skill.repo ?? 'community'}`
+                  : skill.source === 'markdown' ? 'SKILL.md' : t('自定义')
+                return (
+                  <li key={id} className={styles.row} data-selected="true">
+                    <div className={styles.rowMain}>
+                      <div className={styles.attached}>
+                        <span className={styles.mountedMark} title={t('已挂载')}><Check aria-hidden="true" /></span>
+                        <SkillRowText name={skill.name}>{skill.summary || origin}</SkillRowText>
                       </div>
-
-                      {expanded ? (
-                        <div className="mt-2 overflow-hidden rounded-lg border border-border/50 bg-[var(--surface-lane)]">
-                          <ScrollShadow size={24} orientation="vertical" className="max-h-48 overscroll-contain p-2.5">
-                            <MarkdownView content={skill.instructions} compact />
-                          </ScrollShadow>
-                        </div>
-                      ) : null}
+                      <Button type="button" size="icon-xs" variant="ghost" className={styles.remove}
+                      title={t('移除 Skill {0}', skill.name)} onClick={() => {
+                          onRemoveCustom(skill.id)
+                          localSearch.current?.focus()
+                        }}>
+                        <Unlink2 aria-hidden="true" />
+                      </Button>
+                    {previewButton(id, skill.name)}
                     </div>
-                  )
-                })}
-
-                {visibleBuiltins.map(skill => {
-                  const selected = builtinSkillIds.includes(skill.id)
-                  const recommended = skill.recommendedRoles.includes(botRole)
-                  const expanded = expandedId === skill.id
-                  return (
-                    <div key={skill.id} data-selected={selected ? 'true' : undefined} className={cn(styles.skillRow, 'px-3 py-2.5')}>
-                      <div className="flex items-start justify-between gap-2">
-                        <Checkbox isSelected={selected} onChange={() => onToggleBuiltin(skill.id)} className="min-w-0 flex-1">
-                          <Checkbox.Content className="w-full items-start gap-2.5">
-                            <Checkbox.Control className="mt-0.5 shrink-0 rounded-[4px] before:rounded-[4px]">
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                            <span className="min-w-0 flex-1 space-y-0.5">
-                              <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                <span className="text-xs font-medium text-foreground">{skill.name}</span>
-                                {recommended ? <span className="text-[11px] font-medium text-foreground/70">{t('· 推荐')}</span> : null}
-                                <span className="truncate font-mono text-[11px] text-muted">{skill.repo}</span>
-                              </span>
-                              <span className="block text-xs leading-snug text-muted">{skill.summary}</span>
-                            </span>
-                          </Checkbox.Content>
-                        </Checkbox>
-
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          aria-label={t('{0} {1} 指令', expanded ? t('收起') : t('查看'), skill.name)}
-                          className="shrink-0 px-1.5 text-muted hover:text-foreground"
-                          onClick={() => setExpandedId(expanded ? undefined : skill.id)}
-                        >
-                          {expanded ? <ChevronUp aria-hidden="true" className="size-3.5" /> : <ChevronDown aria-hidden="true" className="size-3.5" />}
-                        </Button>
-                      </div>
-
-                      {expanded ? (
-                        <div className="mt-2 ms-6 overflow-hidden rounded-lg border border-border/50 bg-[var(--surface-lane)]">
-                          <ScrollShadow size={24} orientation="vertical" className="max-h-48 overscroll-contain p-2.5">
-                            <MarkdownView content={skill.instructions} compact />
-                          </ScrollShadow>
-                        </div>
-                      ) : null}
-                    </div>
-                  )
-                })}
-              </ScrollShadow>
-            </div>
+                    {instructions(id, origin, skill.instructions)}
+                  </li>
+                )
+              })}
+              {visibleBuiltins.map(skill => (
+                <li key={skill.id} className={styles.row} data-selected={builtinSkillIds.includes(skill.id) || undefined}>
+                  <div className={styles.rowMain}>
+                    <Checkbox aria-label={skill.name} isSelected={builtinSkillIds.includes(skill.id)}
+                      onChange={() => onToggleBuiltin(skill.id)} className={styles.checkbox}>
+                      <Checkbox.Content className={styles.checkboxContent}>
+                        <Checkbox.Control className={styles.checkControl}><Checkbox.Indicator /></Checkbox.Control>
+                        <SkillRowText name={skill.name} badge={skill.recommendedRoles.includes(botRole) ? t('推荐') : undefined}>
+                          {skill.summary}
+                        </SkillRowText>
+                      </Checkbox.Content>
+                    </Checkbox>
+                    {previewButton(skill.id, skill.name)}
+                  </div>
+                  {instructions(skill.id, skill.repo, skill.instructions)}
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-      ) : (
-        <BotSkillRegistry
-          initialQuery={registryInitialQuery}
-          mountedSkills={customSkills}
-          onMountSkill={onAddCustom}
-          onUnmountSkill={onRemoveCustom}
-        />
-      )}
+        </TabsContent>
+
+        <TabsContent value="registry" shouldForceMount className={styles.sourcePanel}>
+          <BotSkillRegistry inputRef={marketSearchRef} searchRequest={registrySearch} active={sourceTab === 'registry'}
+            mountedSkills={customSkills} onMountSkill={onAddCustom} onUnmountSkill={onRemoveCustom} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

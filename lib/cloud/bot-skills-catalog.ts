@@ -1,7 +1,37 @@
 import { isSlot } from '../orchestration/catalog'
 import { t } from '../i18n'
 import { VALID_REASONING_EFFORTS } from './bot-model-options'
-import type { BotConfig, BotCustomSkill, BotReasoningEffort, BotRole } from './types'
+import type { BotAvatarConfig, BotAvatarCustomDef, BotAvatarMaterial, BotAvatarMood, BotAvatarState, BotConfig, BotCustomSkill, BotReasoningEffort, BotRole } from './types'
+
+const AVATAR_MATS = new Set<BotAvatarMaterial>(['flat', 'glass', 'fluffy'])
+const AVATAR_MOODS = new Set<BotAvatarMood>(['neutral', 'happy'])
+const AVATAR_STATES = new Set<BotAvatarState>(['idle', 'thinking', 'working', 'waiting', 'blocked', 'done'])
+
+function normalizeAvatarConfig(raw: unknown): BotAvatarConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const s = raw as Record<string, unknown>
+  const out: BotAvatarConfig = {}
+  if (typeof s.shape === 'string' && s.shape.trim()) out.shape = s.shape.trim()
+  if (typeof s.color === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s.color.trim())) out.color = s.color.trim()
+  if (typeof s.material === 'string' && AVATAR_MATS.has(s.material as BotAvatarMaterial)) out.material = s.material as BotAvatarMaterial
+  if (typeof s.mood === 'string' && AVATAR_MOODS.has(s.mood as BotAvatarMood)) out.mood = s.mood as BotAvatarMood
+  if (typeof s.state === 'string' && AVATAR_STATES.has(s.state as BotAvatarState)) out.state = s.state as BotAvatarState
+  const d = s.customDef && typeof s.customDef === 'object' ? (s.customDef as Record<string, unknown>) : undefined
+  const b = d?.body as Record<string, unknown> | undefined
+  const e = d?.eyes as Record<string, unknown> | undefined
+  if (d?.version === 1 && typeof d.id === 'string' && d.id.trim() && b && typeof b.path === 'string' && b.path.trim()
+    && e && typeof e.x === 'number' && typeof e.y === 'number' && typeof e.spacing === 'number') {
+    const cleanDef: BotAvatarCustomDef = {
+      version: 1,
+      id: d.id.trim(),
+      ...(typeof d.name === 'string' && d.name.trim() ? { name: d.name.trim() } : {}),
+      body: { path: b.path.trim() },
+      eyes: { x: e.x, y: e.y, spacing: e.spacing, ...(typeof e.scale === 'number' && Number.isFinite(e.scale) ? { scale: e.scale } : {}) },
+    }
+    out.customDef = cleanDef
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
 
 export interface BuiltinBotSkill {
   id: string
@@ -177,6 +207,8 @@ export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
   if (customCommand) result.customCommand = customCommand
   if (builtinSkillIds.length > 0) result.builtinSkillIds = builtinSkillIds
   if (customSkills.length > 0) result.customSkills = customSkills
+  const avatar = normalizeAvatarConfig(src.avatar)
+  if (avatar) result.avatar = avatar
   return Object.keys(result).length > 0 ? result : undefined
 }
 

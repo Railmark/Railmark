@@ -1,0 +1,58 @@
+@use '../../../styles/mixins' as tokens;
+
+.identity { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.identity[data-standalone='true'] :is(.nameField, .titleText) { max-width: min(100%, 20rem); }
+
+.titleText {
+  min-width: 0; max-width: 16rem; padding: 2px 4px;
+  font-size: 13.5px; font-weight: 600; color: var(--foreground);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.editTrigger {
+  width: 24px; height: 24px; border-radius: 9999px; border: 0; background: transparent;
+  color: var(--muted); display: inline-grid; place-items: center; flex-shrink: 0; cursor: pointer;
+  transition: opacity var(--dur-micro) var(--ease-workspace), background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  &:focus-visible { @include tokens.focus-ring; opacity: 1; }
+}
+@media (hover: hover) {
+  .editTrigger { opacity: 0; }
+  .identity:hover .editTrigger, .identity:focus-within .editTrigger { opacity: 1; }
+}
+@media (hover: none) { .editTrigger { opacity: 0.65; } }
+
+.nameField {
+  position: relative;
+  min-width: 0;
+  max-width: 16rem;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--foreground);
+
+  > :is(span, input) { padding: 2px 7px; border: 1px solid transparent; }
+  > span { display: block; visibility: hidden; overflow: hidden; white-space: pre; }
+  > input {
+    position: absolute; inset: 0; width: 100%; min-width: 0;
+    font: inherit; color: inherit; border-radius: 9999px;
+    background: transparent; text-overflow: ellipsis;
+    &:not([readonly]):hover { background: var(--surface-row-hover); border-color: var(--border-hover); }
+    &:focus { @include tokens.field-focus; background: var(--bot-well); text-overflow: clip; }
+  }
+}
+
+.roleSelect { min-width: 0; flex-shrink: 0; max-width: 100%; }
+.roleSelect .roleTrigger {
+  min-height: 26px; height: 26px; width: auto; max-width: min(100%, 9rem);
+  padding: 0 8px !important; gap: 4px; border-radius: 9999px; font-size: 11.5px;
+  :global(.select__value) { font-size: 11.5px; font-weight: 500; line-height: 1; }
+  :global(.select__indicator) { position: static; inset: auto; margin: 0; width: 12px; height: 12px; flex-shrink: 0; > svg { width: 12px; height: 12px; } }
+}
+
+@container bot-detail (max-width: 37rem) {
+  .identity { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .identity[data-standalone='true'] { flex-direction: row; align-items: center; gap: 4px; }
+  .nameField { max-width: min(100%, 12rem); font-size: 16px; }
+  .titleText { max-width: min(100%, 12rem); font-size: 14px; }
+  .identity[data-standalone='true'] :is(.nameField, .titleText) { max-width: min(100%, 14rem); }
+  .roleSelect .roleTrigger { min-height: 22px; height: 22px; }
+}

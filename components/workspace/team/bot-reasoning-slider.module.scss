@@ -1,0 +1,73 @@
+@use '../../../styles/mixins' as tokens;
+
+.control {
+  --effort-thumb: 24px;
+  --effort-thumb-half: calc(var(--effort-thumb) / 2);
+  --effort-rail: 32px;
+  background: var(--surface-lane);
+  border-radius: var(--rm-radius-xl);
+  padding: 8px 10px;
+}
+.heading {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  color: var(--muted); font-size: 11.5px;
+  output { color: var(--foreground); font-size: 13px; font-weight: 600; }
+}
+.rail { position: relative; height: var(--effort-rail); }
+.track {
+  position: absolute; inset: 5px 0; overflow: hidden; pointer-events: none;
+  background: var(--default); border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.fill {
+  position: absolute; inset-block: 0; inset-inline-start: 0;
+  width: calc(var(--effort-thumb-half) + (100% - var(--effort-thumb)) * var(--effort-position));
+  background: color-mix(in oklab, var(--accent) 68%, var(--accent-soft));
+  &[data-empty='true'] { width: 0; }
+}
+.dots {
+  position: absolute; inset-block: 0; inset-inline: calc(var(--effort-thumb-half) - 2px);
+  display: flex; align-items: center; justify-content: space-between;
+  > span {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: color-mix(in oklab, var(--foreground) 44%, transparent);
+  }
+}
+.slider {
+  appearance: none; display: block; position: relative; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; outline: none; background: transparent;
+  cursor: grab; touch-action: pan-y;
+  &:active { cursor: grabbing; }
+
+  &::-webkit-slider-runnable-track { height: var(--effort-rail); background: transparent; }
+  &::-moz-range-track { height: var(--effort-rail); background: transparent; }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: calc((var(--effort-rail) - var(--effort-thumb)) / 2);
+    width: var(--effort-thumb); height: var(--effort-thumb);
+    background: var(--accent-foreground); border: 1px solid var(--border-hover); border-radius: 50%;
+    box-shadow: var(--surface-shadow);
+  }
+  &::-moz-range-thumb {
+    box-sizing: border-box; width: var(--effort-thumb); height: var(--effort-thumb);
+    background: var(--accent-foreground); border: 1px solid var(--border-hover); border-radius: 50%;
+    box-shadow: var(--surface-shadow);
+  }
+  &:focus-visible::-webkit-slider-thumb { @include tokens.focus-ring; }
+  &:focus-visible::-moz-range-thumb { @include tokens.focus-ring; }
+}
+.marks {
+  position: relative; min-height: 14px; margin-inline: var(--effort-thumb-half); font-size: 10px; color: var(--muted);
+  > span {
+    position: absolute;
+    inset-inline-start: calc(var(--effort-position) * 100%);
+    translate: -50% 0;
+    white-space: nowrap;
+    &:dir(rtl) { translate: 50% 0; }
+    &:first-child { inset-inline-start: calc(-1 * var(--effort-thumb-half)); translate: none; }
+    &:last-child { inset-inline: auto calc(-1 * var(--effort-thumb-half)); translate: none; }
+    &[data-current='true'] { color: var(--foreground); font-weight: 600; }
+  }
+}
+.hint { margin: 4px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }

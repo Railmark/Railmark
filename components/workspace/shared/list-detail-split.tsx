@@ -14,6 +14,7 @@ const dimensions = {
   pool: { breakpoint: 864, min: 272, max: 560, defaultMax: 450, ratio: 0.31, detailMin: 480 },
   squads: { breakpoint: 672, min: 208, max: 440, defaultMax: 300, ratio: 0.25, detailMin: 400 },
   projects: { breakpoint: 848, min: 242, max: 500, defaultMax: 360, ratio: 0.25, detailMin: 455 },
+  bots: { breakpoint: 864, min: 256, max: 420, defaultMax: 304, ratio: 0.25, detailMin: 480 },
 }
 
 interface Preference { width?: number, collapsed?: boolean }

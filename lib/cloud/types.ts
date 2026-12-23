@@ -18,6 +18,27 @@ export interface BotCustomSkill {
   skillId?: string
 }
 
+export type BotAvatarMaterial = 'flat' | 'glass' | 'fluffy'
+export type BotAvatarMood = 'neutral' | 'happy'
+export type BotAvatarState = 'idle' | 'thinking' | 'working' | 'waiting' | 'blocked' | 'done'
+
+export interface BotAvatarCustomDef {
+  version: 1
+  id: string
+  name?: string
+  body: { path: string }
+  eyes: { x: number; y: number; spacing: number; scale?: number }
+}
+
+export interface BotAvatarConfig {
+  shape?: string
+  color?: string
+  material?: BotAvatarMaterial
+  mood?: BotAvatarMood
+  state?: BotAvatarState
+  customDef?: BotAvatarCustomDef
+}
+
 export interface BotConfig {
   slotKey?: import('../orchestration/catalog').Slot
   roleLabel?: string
@@ -26,6 +47,7 @@ export interface BotConfig {
   customCommand?: string
   builtinSkillIds?: string[]
   customSkills?: BotCustomSkill[]
+  avatar?: BotAvatarConfig
 }
 
 export interface CloudUser {

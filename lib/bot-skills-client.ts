@@ -3,7 +3,7 @@
 import { t } from './i18n'
 import { isDesktopRuntime } from './cloud/runtime'
 import type { BotCustomSkill } from './cloud/types'
-import { Automation, type RegistrySkillDetail, type RegistrySkillItem } from './mygo-automation'
+import { Desk, type RegistrySkillDetail, type RegistrySkillItem } from './mygo'
 
 export interface SkillRegistryAdapter {
   search: (query: string, limit: number) => Promise<RegistrySkillItem[]>
@@ -27,7 +27,7 @@ export async function searchSkillsRegistryClient(query: string, limit = 12): Pro
   if (!isDesktopRuntime()) {
     throw new Error(t('在线检索 skills.sh 需在 Railmark 桌面端中运行'))
   }
-  return Automation.searchSkillsRegistry(q, limit)
+  return Desk.searchSkillsRegistry(q, limit)
 }
 
 export async function fetchRegistrySkillClient(source: string, skillId: string): Promise<RegistrySkillDetail> {
@@ -35,7 +35,7 @@ export async function fetchRegistrySkillClient(source: string, skillId: string):
   if (!isDesktopRuntime()) {
     throw new Error(t('拉取 skills.sh Skill 需在 Railmark 桌面端中运行'))
   }
-  return Automation.fetchRegistrySkill(source, skillId)
+  return Desk.fetchRegistrySkill(source, skillId)
 }
 
 export function toMountedRegistrySkill(item: RegistrySkillItem, detail: RegistrySkillDetail): BotCustomSkill {

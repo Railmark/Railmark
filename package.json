@@ -8,9 +8,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "go tool mygo dev",
+    "dev": "node scripts/desktop-build.mjs dev",
     "dev:web": "next dev --hostname 127.0.0.1 --port 3419",
-    "build": "go tool mygo build -platform darwin/arm64",
+    "build": "node scripts/desktop-build.mjs build -platform darwin/arm64",
     "build:mac": "npm run build",
     "build:windows": "node scripts/windows/build.mjs",
     "package:windows": "npm run audit:windows-git && npm run build:windows && node scripts/windows/package.mjs",
@@ -52,6 +52,7 @@
     "motion": "^14.14.0",
     "mygo-runtime": "0.9.1",
     "next": "16.4.6",
+    "open-bot-avatar": "^0.5.2",
     "react": "19.3.1",
     "react-aria": "3.54.0",
     "react-aria-components": "1.23.0",

@@ -192,7 +192,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
           <WorkspaceMotionProvider>
           <WorkspaceHeaderProvider>
-          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || projectArea || teamOrganization) && !settingsOpen}>
+          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || projectArea || teamOrganization) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={settingsOpen ? t('工作区设置') : breadcrumb}
@@ -218,8 +218,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: inPool ? 'h-full overflow-hidden' : 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': inPool ? '0px' : view === 'dashboard' || view === 'version' || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                className: inPool || view === 'team-bots' ? 'h-full overflow-hidden' : 'h-auto [scrollbar-gutter:stable]',
+                style: { '--scroll-shadow-size': inPool || view === 'team-bots' ? '0px' : view === 'dashboard' || view === 'version' || projectArea || teamOrganization ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}

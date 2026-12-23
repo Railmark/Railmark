@@ -1,275 +1,251 @@
 'use client'
 
-import { t } from '@/lib/i18n'
-import { Bot, Plus, Search, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Plus, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { detectBotRunnersClient, type BotRunnerSnapshot } from '@/lib/bot-assist-client'
 import { BOT_REASONING_META, formatReasoningEffortBadge } from '@/lib/cloud/bot-model-options'
-import { getBotRoleDisplay, getBotSkillNames } from '@/lib/cloud/bot-templates'
+import { BOT_BLUEPRINTS, getBotRoleDisplay, getBotSkillNames } from '@/lib/cloud/bot-templates'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
-import type { BotRole, TeamActor } from '@/lib/cloud/types'
+import type { BotEngine, TeamActor } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
+import { t } from '@/lib/i18n'
 import { readableError } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { EmptyPanel } from '../shared/empty-panel'
-import { BotCard } from './bot-card'
-import { BotEditorDialog } from './bot-editor-dialog'
+import { Button } from '@/components/ui/button'
+import { ListDetailSplit, useListPane } from '../shared/list-detail-split'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import { BotCharacterAvatar } from './bot-character-avatar'
+import { BotCreatePane } from './bot-create-pane'
+import { BotDirectory } from './bot-directory'
+import { BotRunnerHealthPopover } from './bot-runtime-popovers'
+import { BotStudioPane } from './bot-studio-pane'
 import { RemoveBotDialog } from './remove-bot-dialog'
-import styles from './team-bots.module.scss'
-import { useInitialCardAnimation } from './use-initial-card-animation'
+import { blueprintToDraft, draftToBotConfig, useBotStudioState } from './use-bot-studio-state'
+import styles from './team-bots-studio.module.scss'
 
-type RoleFilter = 'all' | BotRole
-
-const ROLE_FILTERS: { value: RoleFilter, label: string, prefix?: string, suffix?: string }[] = [
-  { value: 'all', get label() { return t('全部') } },
-  { value: 'planner', get label() { return t('分析') }, get prefix() { return t('需求') } },
-  { value: 'coder', get label() { return t('编码') }, get suffix() { return t('实现') } },
-  { value: 'verifier', get label() { return t('验收') }, get prefix() { return t('测试') } },
-  { value: 'custom', get label() { return t('自定义') } },
-]
+const STARTER_BLUEPRINT_IDS = ['planner', 'coder', 'verifier', 'frontend-ui'] as const
 
 export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
-  onOpenWorkflow: () => void
+  onOpenWorkflow: (id: number, triggerId: string) => void
   onOpenSquads?: (id?: number) => void
 }) {
-  const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor } = useTeamStore()
-  const activeTeam = teams.find(t => t.id === activeTeamId)
+  const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor, toggleSquadActor } = useTeamStore()
+  const activeTeam = teams.find(team => team.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
-  const bots = actors.filter(a => a.kind === 'bot')
-  const enabledCount = bots.filter(b => b.enabled).length
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
+  const bots = useMemo(() => actors.filter(a => a.kind === 'bot'), [actors])
+  const hasWorkspaceHeader = useHasWorkspaceHeader()
+
+  const [engineFilter, setEngineFilter] = useState<'all' | BotEngine>('all')
   const [query, setQuery] = useState('')
-  const [removingId, setRemovingId] = useState<number>()
-  const [togglingId, setTogglingId] = useState<number>()
-  const [removingTarget, setRemovingTarget] = useState<TeamActor>()
-  const [editing, setEditing] = useState<{ open: boolean, bot?: TeamActor }>({ open: false })
-  const animateCards = useInitialCardAnimation()
+  const [selectedBotId, setSelectedBotId] = useState<number>()
+  const [mobileDetail, setMobileDetail] = useState(false)
+  const [runnersOpen, setRunnersOpen] = useState(false)
   const [runnerSnapshot, setRunnerSnapshot] = useState<BotRunnerSnapshot>({ runtime: 'web', runners: [] })
   const [refreshingRunners, setRefreshingRunners] = useState(false)
-  const [error, setError] = useState('')
-  const triggerRef = useRef<HTMLElement | null>(null)
+  const [togglingId, setTogglingId] = useState<number>()
+  const [busySquadId, setBusySquadId] = useState<number>()
+  const [initializingMatrix, setInitializingMatrix] = useState(false)
+  const [removingTarget, setRemovingTarget] = useState<TeamActor>()
+  const runnerTriggerRef = useRef<HTMLElement | null>(null)
   const removeTriggerRef = useRef<HTMLElement | null>(null)
 
   const refreshRunners = useCallback(async () => {
     setRefreshingRunners(true)
-    try {
-      setRunnerSnapshot(await detectBotRunnersClient())
-    } finally {
-      setRefreshingRunners(false)
-    }
+    try { setRunnerSnapshot(await detectBotRunnersClient()) } finally { setRefreshingRunners(false) }
   }, [])
-
-  useEffect(() => {
-    void refreshRunners()
-  }, [refreshRunners])
+  useEffect(() => { void refreshRunners() }, [refreshRunners])
 
   const keyword = query.trim().toLowerCase()
-  const visibleBots = bots.filter(bot => {
-    if (roleFilter !== 'all' && (bot.botRole ?? 'custom') !== roleFilter) return false
+  const visibleBots = useMemo(() => bots.filter(bot => {
+    if (engineFilter !== 'all' && (bot.botEngine ?? 'codex') !== engineFilter) return false
     if (!keyword) return true
     const roleInfo = bot.botRole ? BOT_ROLE_PRESETS[bot.botRole] : BOT_ROLE_PRESETS.custom
-    const roleDisplay = getBotRoleDisplay(bot)
-    const engineLabel = bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : 'Codex CLI'
-    const skillText = getBotSkillNames(bot.botConfig).join(' ')
-    const haystack = [
-      bot.displayName,
-      engineLabel,
-      roleInfo.label,
-      roleDisplay,
-      bot.botConfig?.modelOverride ?? '',
+    return [
+      bot.displayName, bot.botEngine ? BOT_ENGINE_LABELS[bot.botEngine] : 'Codex CLI',
+      roleInfo.label, getBotRoleDisplay(bot), bot.botConfig?.modelOverride ?? '',
       formatReasoningEffortBadge(bot.botConfig?.reasoningEffort),
       bot.botConfig?.reasoningEffort ? BOT_REASONING_META[bot.botConfig.reasoningEffort].label : '',
-      bot.botConfig?.customCommand ?? '',
-      skillText,
-      bot.botPrompt ?? '',
-    ].join(' ').toLowerCase()
-    return haystack.includes(keyword)
+      bot.botConfig?.customCommand ?? '', getBotSkillNames(bot.botConfig).join(' '), bot.botPrompt ?? '',
+    ].join(' ').toLowerCase().includes(keyword)
+  }), [bots, engineFilter, keyword])
+
+  const activeBot = visibleBots.find(bot => bot.id === selectedBotId) ?? visibleBots[0]
+  const studio = useBotStudioState({
+    teamId: activeTeamId, bots, activeBot, isAdmin, runnerSnapshot, saveBot, toggleSquadActor,
+    onSelectBot: id => { setQuery(''); setEngineFilter('all'); setSelectedBotId(id); setMobileDetail(true) },
   })
-
-  function openEditor(trigger: HTMLElement | null, bot?: TeamActor): void {
-    triggerRef.current = trigger
-    setEditing({ open: true, bot })
-  }
-
-  function restoreFocus(): void {
-    if (triggerRef.current?.isConnected) {
-      triggerRef.current.focus({ preventScroll: true })
-    } else {
-      document.getElementById('team-bots-title')?.focus({ preventScroll: true })
-    }
-  }
-
-  function openRemoveDialog(trigger: HTMLElement | null, targetBot: TeamActor): void {
-    removeTriggerRef.current = trigger
-    setRemovingTarget(targetBot)
-  }
-
-  function restoreRemoveFocus(): void {
-    if (removeTriggerRef.current?.isConnected) {
-      removeTriggerRef.current.focus({ preventScroll: true })
-    } else {
-      document.getElementById('team-bots-title')?.focus({ preventScroll: true })
-    }
-  }
+  const pane = useListPane('bots', Boolean(activeBot || studio.composingCreate))
+  const pendingSquads = activeBot ? studio.pendingSquads[activeBot.id]?.length ?? 0 : 0
 
   async function handleToggleBot(botId: number, enabled: boolean): Promise<void> {
     if (togglingId === botId) return
-    setTogglingId(botId)
-    setError('')
-    try {
-      await toggleBot(botId, enabled)
-    } catch (problem) {
-      setError(readableError(problem))
-    } finally {
-      setTogglingId(undefined)
-    }
+    setTogglingId(botId); studio.setError('')
+    try { await toggleBot(botId, enabled) } catch (p) { studio.setError(readableError(p)) } finally { setTogglingId(undefined) }
   }
 
-  async function handleRemoveBot(botId: number): Promise<void> {
-    if (removingId !== undefined) return
-    setRemovingId(botId)
-    setError('')
-    try {
-      await removeActor(botId)
-    } catch (problem) {
-      setError(readableError(problem))
-      throw problem
-    } finally {
-      setRemovingId(undefined)
-    }
+  async function handleToggleSquad(botId: number, squadId: number): Promise<void> {
+    if (busySquadId === squadId) return
+    setBusySquadId(squadId); studio.setError('')
+    try { await toggleSquadActor(squadId, botId) } catch (p) { studio.setError(readableError(p)) } finally { setBusySquadId(undefined) }
   }
+
+  async function handleInitMatrix(): Promise<void> {
+    if (!isAdmin || initializingMatrix) return
+    setInitializingMatrix(true); studio.setError('')
+    try {
+      for (const bpId of STARTER_BLUEPRINT_IDS) {
+        const bp = BOT_BLUEPRINTS.find(item => item.id === bpId)
+        if (!bp) continue
+        const draft = blueprintToDraft(bp)
+        await saveBot({
+          teamId: activeTeamId, displayName: draft.name, botRole: draft.botRole,
+          botEngine: draft.botEngine, botPrompt: draft.prompt, botConfig: draftToBotConfig(draft),
+          triggerMode: 'manual', enabled: true,
+        })
+      }
+      studio.flashNotice(t('已初始化标准研发 4 角色矩阵'))
+    } catch (p) { studio.setError(readableError(p)) } finally { setInitializingMatrix(false) }
+  }
+
+  const readyRunners = runnerSnapshot.runners.filter(r => r.available).length
+  const totalRunners = runnerSnapshot.runners.length || 4
+
+  const headerActions = (
+    <div className="flex items-center gap-2">
+      <button type="button" className={styles.runnerPill} aria-haspopup="dialog" aria-expanded={runnersOpen} data-active={runnersOpen ? 'true' : undefined} aria-label={t('本机执行引擎诊断')}
+        onClick={e => { runnerTriggerRef.current = e.currentTarget; setRunnersOpen(prev => !prev) }}>
+        <span className="size-1.5 rounded-full" style={{ background: readyRunners > 0 ? 'var(--success)' : 'var(--muted)' }} />
+        <span className="tabular-nums">
+          {runnerSnapshot.runtime === 'desktop' ? t('本机引擎 {0}/{1} 就绪', readyRunners, totalRunners) : t('本机引擎')}
+        </span>
+      </button>
+      {isAdmin ? (
+        studio.composingCreate ? (
+          <button type="button" className={styles.pillBtn} data-active="true" disabled={studio.saving}
+            onClick={studio.pauseCreate}>← {t('收起并保留草稿')}</button>
+        ) : (
+          <button type="button" className={styles.primaryPill} onClick={() => { studio.startCreate(); setMobileDetail(true) }}>
+            <Plus className="size-3.5" aria-hidden="true" /><span>{studio.hasPausedCreateDraft ? t('继续新建') : t('新建 Bot')}</span>
+          </button>
+        )
+      ) : null}
+    </div>
+  )
 
   return (
-    <section aria-labelledby="team-bots-title" className="@container rm-enter space-y-3">
-      <h1 id="team-bots-title" className="sr-only">{t('Bot 机器')}</h1>
-      <div className={styles.toolbarBand}>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Tabs value={roleFilter} onValueChange={v => setRoleFilter(v as RoleFilter)} className="w-full @min-[48rem]:w-auto">
-            <TabsList aria-label={t('按角色筛选 Bot')} className="w-full flex-nowrap @min-[48rem]:w-fit">
-              {ROLE_FILTERS.map(item => {
-                const count = item.value === 'all'
-                  ? bots.length
-                  : bots.filter(b => (b.botRole ?? 'custom') === item.value).length
-                return (
-                  <TabsTrigger
-                    key={item.value}
-                    value={item.value}
-                    className="flex-1 justify-center px-1.5 text-xs whitespace-nowrap @min-[48rem]:flex-initial @min-[48rem]:px-2.5"
-                  >
-                    <span>
-                      {item.prefix ? <span className="hidden @min-[36rem]:inline">{item.prefix}</span> : null}
-                      {item.label}
-                      {item.suffix ? <span className="hidden @min-[36rem]:inline">{item.suffix}</span> : null}
-                      {' '}({count})
-                    </span>
-                  </TabsTrigger>
-                )
-              })}
-            </TabsList>
-          </Tabs>
-          <span className="text-xs text-muted tabular-nums">
-            {t('{0} 个可用 · {1} 个停用', enabledCount, bots.length - enabledCount)}
-          </span>
-        </div>
+    <section aria-labelledby="team-bots-title" className={styles.studioRoot}
+      data-workspace-dirty={studio.hasAnyDirty || studio.createDirty ? 'true' : undefined}>
+      <h1 id="team-bots-title" tabIndex={-1} className="sr-only">{t('Bot 机器')}</h1>
 
-        <div className="flex items-center gap-2">
-          <InputGroup variant="secondary" className="w-full min-w-0 @min-[48rem]:w-56">
-            <InputGroupAddon><Search aria-hidden="true" className="size-3.5" /></InputGroupAddon>
-            <InputGroupInput
-              aria-label={t('搜索 Bot')}
-              placeholder={t('按名称、引擎、模型或 Skill 筛选…')}
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-            />
-            {query.trim().length > 0 && (
-              <InputGroupAddon align="inline-end">
-                <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清空 Bot 搜索')} onClick={() => setQuery('')}>
-                  <X aria-hidden="true" className="size-3.5" />
-                </Button>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-          {isAdmin && (
-            <Button type="button" size="sm" className="shrink-0" onClick={event => openEditor(event.currentTarget)}>
-              <Plus aria-hidden="true" />{t('新建 Bot')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {!isAdmin && (
-        <p className="text-xs text-muted">{t('仅管理员可配置 Bot（全员均可在需求中指派）')}</p>
-      )}
-
-      <ErrorLine message={error} />
-
-      {!visibleBots.length ? (
-        <EmptyPanel
-          variant="inline"
-          surface="outline"
-          icon={<Bot className="size-4" />}
-          title={bots.length ? t('当前筛选下没有匹配的 Bot') : t('还没有配置 Bot 机器')}
-          body={bots.length ? t('调整角色筛选或搜索词，或新建一个对应角色的 Bot。') : t('点击右上角「新建 Bot」添加分析、编码或验收机器。')}
-          action={bots.length ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              onClick={() => {
-                setRoleFilter('all')
-                setQuery('')
-              }}
-            >
-              {t('查看全部 Bot')}
-            </Button>
-          ) : undefined}
-        />
+      {hasWorkspaceHeader ? (
+        <WorkspaceHeaderSlot actions={headerActions} />
       ) : (
-        <div className="grid grid-cols-1 content-start gap-3.5 @min-[40rem]:grid-cols-[repeat(auto-fill,minmax(20.5rem,1fr))]">
-          {visibleBots.map((bot, index) => (
-            <BotCard
-              key={bot.id}
-              bot={bot}
-              index={index}
-              animate={animateCards}
-              botSquads={squads.filter(s => s.actorIds.includes(bot.id))}
-              botWorkflows={workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === bot.id))}
-              isAdmin={isAdmin}
-              toggling={togglingId === bot.id}
-              removing={removingId === bot.id}
-              onToggle={(id, enabled) => void handleToggleBot(id, enabled)}
-              onEdit={(trigger, targetBot) => openEditor(trigger, targetBot)}
-              onRemove={(trigger, targetBot) => openRemoveDialog(trigger, targetBot)}
-              onOpenWorkflow={onOpenWorkflow}
-              onOpenSquads={onOpenSquads}
+        <header className={styles.standaloneHeader}>
+          {headerActions}
+        </header>
+      )}
+
+      {studio.error ? <div className="px-4 pt-2"><ErrorLine message={studio.error} /></div> : null}
+      {!studio.composingCreate && activeBot && pendingSquads > 0 ? (
+        <ErrorLine className="m-2" message={t('Bot 已创建，仍有 {0} 个小团队未加入。', pendingSquads)}
+          action={<Button type="button" size="xs" variant="outline" isPending={studio.saving}
+            onClick={() => void studio.retrySquads(activeBot.id)}>{t('重试加入')}</Button>} />
+      ) : null}
+      {studio.notice ? (
+        <div role="status" aria-live="polite"
+          className="pointer-events-none absolute bottom-20 left-1/2 z-40 w-max max-w-[90%] -translate-x-1/2 rounded-full border border-border/70 bg-surface px-3.5 py-1.5 text-center text-xs font-medium text-foreground shadow-lg">
+          {studio.notice}
+        </div>
+      ) : null}
+
+      {bots.length === 0 && !studio.composingCreate ? (
+        <div className={styles.emptyStage}>
+          <div className={styles.emptyAvatars}>
+            <BotCharacterAvatar avatar={{ shape: 'chat', color: '#7c8cff', material: 'flat', mood: 'happy' }} mode="live" size={56} />
+            <BotCharacterAvatar avatar={{ shape: 'controller', color: '#34d399', material: 'flat' }} mode="live" size={64} />
+            <BotCharacterAvatar avatar={{ shape: 'lightbulb', color: '#fb7185', material: 'fluffy', mood: 'happy' }} mode="live" size={64} />
+            <BotCharacterAvatar avatar={{ shape: 'shield', color: '#2dd4bf', material: 'flat' }} mode="live" size={56} />
+          </div>
+          <h2 className="text-base font-semibold">{t('还没有配置 Bot 机器')}</h2>
+          <p className="max-w-md text-xs leading-relaxed text-muted">
+            {t('每台 Bot 绑定本机 CLI 执行器、专属 3D 形象与执行红线，供小团队与编排流节点直接指派调度。')}
+          </p>
+          {isAdmin ? (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" disabled={initializingMatrix} className={styles.primaryPill} style={{ height: 32, padding: '0 16px' }} onClick={() => void handleInitMatrix()}>
+                <Sparkles className="size-3.5" aria-hidden="true" /><span>{t('初始化标准研发 Bot 矩阵')}</span>
+              </button>
+              <button type="button" className={styles.pillBtn} style={{ height: 32, padding: '0 14px' }}
+                onClick={() => { studio.startCreate(studio.hasPausedCreateDraft ? undefined : 'custom'); setMobileDetail(true) }}>
+                {studio.hasPausedCreateDraft ? t('继续新建') : t('空白新建')}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1">
+          <ListDetailSplit pane={pane} flush mobileDetail={mobileDetail} list={
+            <BotDirectory
+              pane={pane} allBots={bots} visibleBots={visibleBots} workflows={workflows} activeBotId={activeBot?.id}
+              dirtyBotIds={studio.dirtyBotIds} draftsById={studio.draftsById} runnerSnapshot={runnerSnapshot}
+              query={query} engineFilter={engineFilter} composingCreate={studio.composingCreate}
+              hasPausedCreateDraft={studio.hasPausedCreateDraft} createDraft={studio.createDraft}
+              onChangeQuery={setQuery} onChangeEngineFilter={setEngineFilter}
+              onSelectBot={id => { if (studio.composingCreate) studio.pauseCreate(); setSelectedBotId(id); setMobileDetail(true) }}
+              onResumeDraft={() => { studio.startCreate(); setMobileDetail(true) }}
+              onResetFilters={() => { setEngineFilter('all'); setQuery('') }}
             />
-          ))}
+          }>
+            {studio.composingCreate ? (
+              <BotCreatePane
+                pane={pane} draft={studio.createDraft} activeBlueprintId={studio.activeBlueprintId}
+                initialSquadIds={studio.initialSquadIds} allSquads={squads} runnerSnapshot={runnerSnapshot}
+                aiGoal={studio.aiGoal} aiBusy={studio.aiBusy} canUndoAi={studio.canUndoAi} saving={studio.saving} dirty={studio.createDirty}
+                onMobileBack={() => setMobileDetail(false)} onChangeDraft={studio.setCreateDraft}
+                onApplyBlueprint={studio.applyBlueprint} onChangeAiGoal={studio.setAiGoal}
+                onRunAiDraft={() => void studio.runAiDraft()} onUndoAiDraft={studio.undoAiDraft}
+                onToggleInitialSquad={sqId => studio.setInitialSquadIds(prev => (prev.includes(sqId) ? prev.filter(x => x !== sqId) : [...prev, sqId]))}
+                onDiscard={studio.discardCreate} onSubmit={() => void studio.submitCreate()}
+              />
+            ) : activeBot ? (
+              <BotStudioPane
+                pane={pane} bot={activeBot} draft={studio.getDraftFor(activeBot)} isAdmin={isAdmin}
+                isDirty={studio.dirtyBotIds.has(activeBot.id)} dirtyCount={studio.dirtyBotIds.size}
+                saving={studio.saving} toggling={togglingId === activeBot.id} runnerSnapshot={runnerSnapshot}
+                squads={squads} botSquads={squads.filter(s => s.actorIds.includes(activeBot.id))}
+                botWorkflows={workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === activeBot.id))}
+                busySquadId={busySquadId} polishState={studio.polishState}
+                onMobileBack={() => setMobileDetail(false)} onPatchDraft={patch => studio.patchBotDraft(activeBot, patch)}
+                onSaveActive={() => void studio.saveBotDraft(activeBot)} onSaveAll={() => void studio.saveAllDrafts()}
+                onDiscardActive={() => studio.discardBotDraft(activeBot.id)} onDiscardAll={studio.discardAllDrafts}
+                onToggleEnabled={() => void handleToggleBot(activeBot.id, !activeBot.enabled)}
+                onDuplicate={() => void studio.duplicateBot(activeBot)}
+                onOpenRemove={trigger => { removeTriggerRef.current = trigger; setRemovingTarget(activeBot) }}
+                onRunAiPolish={() => void studio.runAiPolish(activeBot)} onApplyPolish={() => studio.applyPolish(activeBot)}
+                onDismissPolish={studio.dismissPolish} onToggleSquad={sqId => void handleToggleSquad(activeBot.id, sqId)}
+                onNavigateSquad={onOpenSquads} onOpenWorkflow={onOpenWorkflow}
+              />
+            ) : null}
+          </ListDetailSplit>
         </div>
       )}
 
-      <BotEditorDialog
-        open={editing.open}
-        teamId={activeTeamId}
-        bot={editing.bot}
-        usedSquads={editing.bot ? squads.filter(s => s.actorIds.includes(editing.bot!.id)) : []}
-        usedWorkflows={editing.bot ? workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === editing.bot!.id)) : []}
-        runnerSnapshot={runnerSnapshot}
-        refreshingRunners={refreshingRunners}
-        onRefreshRunners={() => void refreshRunners()}
-        onSave={saveBot}
-        restoreFocus={restoreFocus}
-        onClose={() => setEditing({ open: false })}
+      <BotRunnerHealthPopover
+        open={runnersOpen} anchor={runnerTriggerRef} runnerSnapshot={runnerSnapshot} refreshing={refreshingRunners}
+        onRefresh={() => void refreshRunners()} onClose={() => setRunnersOpen(false)}
       />
 
       <RemoveBotDialog
         bot={removingTarget}
         usedSquads={removingTarget ? squads.filter(s => s.actorIds.includes(removingTarget.id)) : []}
         usedWorkflows={removingTarget ? workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === removingTarget.id)) : []}
-        onConfirm={handleRemoveBot}
-        restoreFocus={restoreRemoveFocus}
+        onConfirm={async id => { await removeActor(id) }}
+        onDisableInstead={id => toggleBot(id, false)}
+        restoreFocus={() => {
+          const target = removeTriggerRef.current
+          if (target?.isConnected) target.focus({ preventScroll: true })
+          else document.getElementById('team-bots-title')?.focus({ preventScroll: true })
+        }}
         onClose={() => setRemovingTarget(undefined)}
       />
     </section>

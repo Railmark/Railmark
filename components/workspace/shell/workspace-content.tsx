@@ -76,16 +76,17 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const projectsOpen = view === 'projects' || view === 'project'
   const organizing = view === 'team-squads' || view === 'team-members'
   const pool = view === 'version' && !props.versionId
+  const fullSplit = pool || view === 'team-bots'
   useEffect(() => {
     if (view === 'team-workflow') workflowTarget.current = undefined
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
   }, [view, squadTarget])
   return (
-    <div className={pool ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
+    <div className={fullSplit ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
       : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen || organizing) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && !data && <WorkspaceErrorState message={error} onReload={onReload} onSettings={onSettings} />}
       {error && data && (
-        <div className={pool ? 'px-4 pt-3' : 'mb-3'}>
+        <div className={fullSplit ? 'px-4 pt-3' : 'mb-3'}>
           <ErrorLine
             message={error}
             action={<Button type="button" size="xs" variant="outline" onClick={onReload}>{t('重试读取')}</Button>}
@@ -93,7 +94,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
         </div>
       )}
       {actionError && (
-        <div className={pool ? 'px-4 pt-3' : 'mb-3'}>
+        <div className={fullSplit ? 'px-4 pt-3' : 'mb-3'}>
           <ErrorLine message={actionError} />
         </div>
       )}
@@ -117,7 +118,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
             </ViewTransition>
           )}
           {data && view !== 'dashboard' && (
-            <div className={pool ? 'h-full min-h-0 min-w-0 text-sm' : 'text-sm'}>
+            <div className={fullSplit ? 'h-full min-h-0 min-w-0 text-sm' : 'text-sm'}>
               {view === 'direction' && (
                 <ViewTransition transitionKey={`route:direction:${activeDirection}`}>
                   <DirectionView
@@ -194,15 +195,16 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 </Activity>
               )}
               {view === 'team-bots' && (
-                <ViewTransition transitionKey="route:team-bots">
-                  <TeamBotsPage
-                    onOpenSquads={id => {
-                      if (id !== undefined) setSquadTarget(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }))
-                      onTeamSection('team-squads', id === undefined)
-                    }}
-                    onOpenWorkflow={() => onTeamSection('team-workflow')}
-                  />
-                </ViewTransition>
+                <TeamBotsPage
+                  onOpenSquads={id => {
+                    if (id !== undefined) setSquadTarget(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }))
+                    onTeamSection('team-squads', id === undefined)
+                  }}
+                  onOpenWorkflow={(id, triggerId) => {
+                    workflowTarget.current = id
+                    onTeamDetail('team-workflow', triggerId)
+                  }}
+                />
               )}
               {view === 'team-workflow' && (
                 <ViewTransition transitionKey={`route:team-workflow:${workflowTarget.current ?? 0}`}>
