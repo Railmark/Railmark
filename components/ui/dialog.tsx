@@ -5,7 +5,7 @@ import { Modal } from '@heroui/react/modal'
 import { X } from 'lucide-react'
 import { Children, createContext, isValidElement, useContext } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { interactOutsideGuard, useOverlayLifecycle } from './overlay-lifecycle'
+import { interactOutsideGuard, useControlledOverlayMount, useOverlayLifecycle } from './overlay-lifecycle'
 import type { OverlayEvents } from './overlay-lifecycle'
 import { renderScrollViewport } from './scroll-area'
 
@@ -26,7 +26,10 @@ export function DialogContent({ children, className, showCloseButton = true, onO
     role?: 'dialog' | 'alertdialog', showCloseButton?: boolean,
   } & Pick<ComponentProps<typeof Modal.Container>, 'size' | 'scroll'>) {
   const standalone = useContext(StandaloneDialogCtx)
+  const { mounted, finishExit } = useControlledOverlayMount(standalone?.open)
+  if (!mounted) return null
   return <Modal.Backdrop shouldCloseOnInteractOutside={interactOutsideGuard(onInteractOutside)}
+    onAnimationEnd={finishExit} onTransitionEnd={finishExit}
     {...(standalone ? { isOpen: standalone.open, defaultOpen: standalone.defaultOpen, onOpenChange: standalone.onOpenChange } : {})}>
     <Modal.Container size={size} scroll={scroll}>
       <DialogSurface className={className} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus} {...props}>

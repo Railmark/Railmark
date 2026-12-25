@@ -9,14 +9,16 @@ import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { BotEngine, TeamActor } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
+import { usePageArchetype } from '@/lib/page-archetype'
 import { readableError } from '@/lib/utils'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Button } from '@/components/ui/button'
-import { ListDetailSplit, useListPane } from '../shared/list-detail-split'
+import { ListDetailSplit, SeamlessPaneToggle, useListPane } from '../shared/list-detail-split'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotCreatePane } from './bot-create-pane'
 import { BotDirectory } from './bot-directory'
+import { BotIslandView } from './bot-island-view'
 import { BotRunnerHealthPopover } from './bot-runtime-popovers'
 import { BotStudioPane } from './bot-studio-pane'
 import { RemoveBotDialog } from './remove-bot-dialog'
@@ -29,6 +31,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   onOpenWorkflow: (id: number, triggerId: string) => void
   onOpenSquads?: (id?: number) => void
 }) {
+  const archetype = usePageArchetype('bots')
   const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor, toggleSquadActor } = useTeamStore()
   const activeTeam = teams.find(team => team.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
@@ -153,7 +156,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
       ) : null}
       {studio.notice ? (
         <div role="status" aria-live="polite"
-          className="pointer-events-none absolute bottom-20 left-1/2 z-40 w-max max-w-[90%] -translate-x-1/2 rounded-full border border-border/70 bg-surface px-3.5 py-1.5 text-center text-xs font-medium text-foreground shadow-lg">
+          className="pointer-events-none absolute right-4 top-3 z-40 w-max max-w-[90%] rounded-full border border-border/70 bg-surface px-3.5 py-1.5 text-center text-xs font-medium text-foreground shadow-lg">
           {studio.notice}
         </div>
       ) : null}
@@ -181,6 +184,31 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
               </button>
             </div>
           ) : null}
+        </div>
+      ) : archetype === 'island' && !studio.composingCreate ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <BotIslandView
+            bots={visibleBots} activeBot={activeBot} draft={activeBot ? studio.getDraftFor(activeBot) : undefined} isAdmin={isAdmin}
+            isDirty={activeBot ? studio.dirtyBotIds.has(activeBot.id) : false} dirtyBotIds={studio.dirtyBotIds}
+            saving={studio.saving} togglingId={togglingId} runnerSnapshot={runnerSnapshot}
+            squads={squads} workflows={workflows} query={query} engineFilter={engineFilter}
+            busySquadId={busySquadId} polishState={studio.polishState}
+            onQueryChange={setQuery} onEngineFilterChange={setEngineFilter}
+            onResetFilters={() => { setEngineFilter('all'); setQuery('') }}
+            onSelectBot={id => { setSelectedBotId(id); setMobileDetail(true) }}
+            onPatchDraft={patch => activeBot && studio.patchBotDraft(activeBot, patch)}
+            onSaveActive={() => activeBot && void studio.saveBotDraft(activeBot)}
+            onSaveAll={() => void studio.saveAllDrafts()}
+            onDiscardActive={() => activeBot && studio.discardBotDraft(activeBot.id)}
+            onDiscardAll={studio.discardAllDrafts}
+            onToggleEnabled={() => activeBot && void handleToggleBot(activeBot.id, !activeBot.enabled)}
+            onDuplicate={() => activeBot && void studio.duplicateBot(activeBot)}
+            onOpenRemove={trigger => { if (activeBot) { removeTriggerRef.current = trigger; setRemovingTarget(activeBot) } }}
+            onToggleSquad={sqId => activeBot && void handleToggleSquad(activeBot.id, sqId)}
+            onRunAiPolish={() => activeBot && void studio.runAiPolish(activeBot)}
+            onApplyPolish={() => activeBot && studio.applyPolish(activeBot)}
+            onDismissPolish={studio.dismissPolish}
+          />
         </div>
       ) : (
         <div className="min-h-0 flex-1">
@@ -225,6 +253,10 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
                 onDismissPolish={studio.dismissPolish} onToggleSquad={sqId => void handleToggleSquad(activeBot.id, sqId)}
                 onNavigateSquad={onOpenSquads} onOpenWorkflow={onOpenWorkflow}
               />
+            ) : pane.collapsed ? (
+              <div className={styles.detailPane} data-pane-collapsed="true">
+                <div className={styles.paneHead}><SeamlessPaneToggle pane={pane} /></div>
+              </div>
             ) : null}
           </ListDetailSplit>
         </div>
@@ -239,7 +271,10 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
         bot={removingTarget}
         usedSquads={removingTarget ? squads.filter(s => s.actorIds.includes(removingTarget.id)) : []}
         usedWorkflows={removingTarget ? workflows.filter(wf => wf.nodes.some(n => n.data.botActorId === removingTarget.id)) : []}
-        onConfirm={async id => { await removeActor(id) }}
+        onConfirm={async id => {
+          await removeActor(id)
+          if (selectedBotId === id) setSelectedBotId(visibleBots.find(b => b.id !== id)?.id)
+        }}
         onDisableInstead={id => toggleBot(id, false)}
         restoreFocus={() => {
           const target = removeTriggerRef.current

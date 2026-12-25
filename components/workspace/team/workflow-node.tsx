@@ -1,59 +1,109 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { Avatar } from '@heroui/react/avatar'
-import { Chip } from '@heroui/react/chip'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import { Play, ShieldCheck } from 'lucide-react'
-import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
+import { createContext, useContext } from 'react'
+import { getBotSkillNames } from '@/lib/cloud/bot-templates'
+import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { requirementStateLabel } from '@/lib/constants'
-import type { WorkflowNode } from '@/lib/cloud/types'
+import type { TeamActor, WorkflowNode } from '@/lib/cloud/types'
 import { cn } from '@/lib/utils'
-import { BotEngineAvatar } from './bot-engine-avatar'
+import { BotCharacterAvatar } from './bot-character-avatar'
 import styles from './workflow-canvas.module.scss'
 
-export function WorkflowStageNode({ data, selected }: NodeProps<WorkflowNode>) {
+export interface WorkflowNodeContextValue {
+  orderById: Map<string, number>
+  botById: Map<number, TeamActor>
+}
+
+export const WorkflowNodeContext = createContext<WorkflowNodeContextValue>({
+  orderById: new Map(),
+  botById: new Map(),
+})
+
+export function WorkflowStageNode({ id, data, selected }: NodeProps<WorkflowNode>) {
+  const { orderById, botById } = useContext(WorkflowNodeContext)
   const isTrigger = data.kind === 'trigger'
   const isReview = data.kind === 'review'
   const isBot = data.kind === 'bot'
-  const Icon = isTrigger ? Play : ShieldCheck
+  const stageNum = orderById.get(id) ?? 1
+  const bot = data.botActorId !== undefined ? botById.get(data.botActorId) : undefined
+  const firstSkill = bot ? getBotSkillNames(bot.botConfig)[0] : undefined
+  const engineLabel = data.botEngine ? BOT_ENGINE_LABELS[data.botEngine] : undefined
+  const rawSubtitle = data.subtitle?.trim() ?? ''
+  const promptFirstLine = bot?.botPrompt?.trim().split(/\r?\n/)[0]?.trim() ?? ''
+  const displaySubtitle = rawSubtitle
+    ? (promptFirstLine.length > rawSubtitle.length && promptFirstLine.startsWith(rawSubtitle)
+      ? promptFirstLine
+      : rawSubtitle.replace(/[，、：]+$/, '…'))
+    : ''
+  const roleLabel = isTrigger
+    ? t('触发入口')
+    : isReview
+      ? t('人工验收')
+      : data.botRole
+        ? BOT_ROLE_PRESETS[data.botRole].label
+        : t('Bot 阶段')
 
   return (
     <div className={cn(styles.nodeCard, selected && styles.nodeSelected)}>
       {!isTrigger && <Handle type="target" position={Position.Left} className={styles.handle} />}
       {!isTrigger && <Handle id="loop-target" type="target" position={Position.Bottom} className={styles.loopHandle} />}
-      <div className="flex w-full items-start gap-2.5">
+
+      <span className={styles.nodeIndex} aria-hidden="true">
+        #{String(stageNum).padStart(2, '0')}
+      </span>
+
+      <div className={styles.nodeHeader}>
         {isBot ? (
-          <BotEngineAvatar engine={data.botEngine} />
+          <BotCharacterAvatar
+            avatar={bot?.botConfig?.avatar}
+            seed={{ id: bot?.id, name: bot?.displayName ?? data.title, role: data.botRole ?? bot?.botRole, slotKey: bot?.botConfig?.slotKey }}
+            mode="static"
+            size={32}
+            disabled={bot ? !bot.enabled : false}
+          />
+        ) : isTrigger ? (
+          <span className={styles.triggerBadge} aria-hidden="true">
+            <Play className="size-3.5 fill-current" />
+          </span>
         ) : (
-          <Avatar size="sm" variant="soft" color={isReview ? 'success' : 'default'}>
-            <Avatar.Fallback><Icon aria-hidden="true" className="size-3.5" /></Avatar.Fallback>
-          </Avatar>
+          <span className={styles.reviewBadge} aria-hidden="true">
+            <ShieldCheck className="size-4" />
+          </span>
         )}
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="truncate text-xs font-semibold">{data.title}</p>
-          {data.subtitle && <p className="line-clamp-2 overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-muted" title={data.subtitle}>{data.subtitle}</p>}
-          {(data.botEngine || data.onPassState || data.triggerState) && (
-            <div className="flex flex-nowrap items-center gap-1 overflow-hidden pt-0.5">
-              {data.botEngine && (
-                <Chip size="sm" variant="secondary" className="min-w-0">
-                  <Chip.Label className="truncate font-mono text-[10px]">{BOT_ENGINE_LABELS[data.botEngine]}</Chip.Label>
-                </Chip>
-              )}
-              {data.triggerState && (
-                <Chip size="sm" variant="secondary" className="shrink-0">
-                  <Chip.Label className="text-[10px] font-medium">{t('入口 ·')} {requirementStateLabel(data.triggerState)}</Chip.Label>
-                </Chip>
-              )}
-              {data.onPassState && (
-                <Chip size="sm" variant="soft" color="accent" className="shrink-0">
-                  <Chip.Label className="text-[10px] font-medium">{t('通过 →')} {requirementStateLabel(data.onPassState)}</Chip.Label>
-                </Chip>
-              )}
-            </div>
-          )}
+
+        <div className={styles.nodeTitleBlock}>
+          <p className={styles.nodeTitle}>{data.title}</p>
+          <p className={styles.nodeRole}>{roleLabel}</p>
         </div>
       </div>
+
+      {displaySubtitle && (
+        <p className={styles.nodeDesc} title={displaySubtitle}>{displaySubtitle}</p>
+      )}
+
+      {(engineLabel || data.onPassState || data.triggerState) && (
+        <div className={styles.nodePills}>
+          {engineLabel && (
+            <span className={styles.nodeMetaPill}>
+              <span className="truncate font-mono">{engineLabel}{firstSkill ? ` · ✦ ${firstSkill}` : ''}</span>
+            </span>
+          )}
+          {data.triggerState && (
+            <span className={styles.nodeFlowPill}>
+              {t('入口 ·')} {requirementStateLabel(data.triggerState)}
+            </span>
+          )}
+          {data.onPassState && (
+            <span className={cn(styles.nodeFlowPill, isReview && styles.nodeReviewPill)}>
+              {t('通过 →')} {requirementStateLabel(data.onPassState)}
+            </span>
+          )}
+        </div>
+      )}
+
       {!isReview && <Handle type="source" position={Position.Right} className={styles.handle} />}
       {!isTrigger && <Handle id="loop-source" type="source" position={Position.Bottom} className={styles.loopHandle} />}
     </div>

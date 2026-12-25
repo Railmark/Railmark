@@ -13,6 +13,12 @@
   --surface-lane: #ebedf2;
   --surface-row-hover: rgb(63 78 135 / 7%);
   --surface-card-hover: #f4f5f7;
+  --table-tray-bg: #ebedf2;
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  --table-cell-divider: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  --table-row-hover: #f4f5f7;
+  --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  --table-row-selected-hover: color-mix(in oklab, var(--accent) 14%, var(--surface));
   --overlay: #ffffff;
   --workbench-panel: var(--surface);
   --workbench-card-edge: var(--border-subtle);

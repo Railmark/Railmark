@@ -87,7 +87,7 @@ export function Sidebar({
   const cloud = teams.find(team => team.id === activeTeamId)?.source === 'cloud'
   const myActor = findCurrentUserActor(actors, cloud ? user?.id : 'local-owner')
     ?? (!cloud ? actors.find(a => a.kind === 'human' && a.enabled) : undefined)
-  const myOpenReqs = myActor ? requirements.filter(r => !r.parentId && r.state !== 'done' && r.state !== 'canceled'
+  const myOpenReqs = myActor ? requirements.filter(r => r.state !== 'done' && r.state !== 'canceled'
     && (r.assigneeActorId === myActor.id || (!r.assigneeActorId && r.assignee === myActor.displayName))).length : 0
   const myPendingHandoffs = myActor && data?.planning
     ? handoffTasks(data, eligibleRecipients(actors)).filter(task => !task.frozen && task.ownerId === myActor.id).length : 0

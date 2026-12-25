@@ -118,7 +118,7 @@ function HistoryRows({ panel, directoryId, group, worktree, head, base, baseHash
     }}>
       <ResizablePanelGroup orientation="vertical" defaultLayout={hasDetail ? layout : undefined}
         onLayoutChanged={(layout, { isUserInteraction }) => { if (isUserInteraction && hasDetail) setLayout(layout) }}>
-        <ResizablePanel id="project-git-log" defaultSize="63%" minSize="20%" style={{ overflow: 'hidden' }}>
+        <ResizablePanel id="project-git-log" defaultSize={hasDetail ? (!worktree && (group.commits?.length ?? 0) <= 4 ? '32%' : '38%') : '100%'} minSize="18%" style={{ overflow: 'hidden' }}>
           <GitScrollArea viewportProps={{ ref: historyViewport, tabIndex: -1, size: 6 }} className="h-full">
             {worktree ?
               <GitWorktreeFileList directoryId={directoryId} refreshKey={refreshKey} selectedPath={file?.path} onSelect={select} /> :
@@ -130,7 +130,7 @@ function HistoryRows({ panel, directoryId, group, worktree, head, base, baseHash
           <GitRowHandle label={t('调整差异预览高度')} />
           <ResizablePanel id="project-git-preview" minSize="9rem" style={{ overflow: 'hidden' }}>
             <div ref={details} role="region" aria-label={file ? t('工作区文件差异') : t('选中提交的详情')} tabIndex={-1}
-              className="h-full min-h-0 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring">
+              className={styles.diffWell}>
               {file ? <GitWorktreeDiffPane key={file.path} file={file} directoryId={directoryId} refreshKey={refreshKey} onClose={close} /> :
                 commit && <GitCommitDetails key={commit.fullHash} commit={commit} directoryId={directoryId} branchLabel={branchLabel}
                   onClose={close} onCopyHash={panel.copyBranch} filesLayout={filesLayout} onFilesLayoutChange={setFilesLayout} />}

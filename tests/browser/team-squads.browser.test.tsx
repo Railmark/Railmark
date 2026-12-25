@@ -159,7 +159,7 @@ describe('TeamSquadsPage (browser)', () => {
     await expect.element(page.getByRole('button', { name: '新建第一个小团队' })).not.toBeInTheDocument()
   })
 
-  it('keeps the search and selected squad when switching layouts', async () => {
+  it('filters squads via directory search without legacy per-page layout dropdown', async () => {
     const state = useTeamStore.getState()
     const current = state.squads[0]
     useTeamStore.setState({ squads: [...state.squads, {
@@ -170,31 +170,14 @@ describe('TeamSquadsPage (browser)', () => {
     const search = page.getByRole('searchbox', { name: '搜索小团队' })
     await search.fill('PAY')
     await expect.element(page.getByRole('heading', { name: /支付小队/ })).toBeVisible()
-    const layout = page.getByRole('button', { name: /小团队布局/ })
-    await layout.click()
-    await page.getByRole('option', { name: '分组折叠' }).click()
-    await expect.element(search).toHaveValue('PAY')
-    const group = page.getByRole('button', { name: /支付小队 PAY/ })
-    await expect.element(group).toHaveAttribute('aria-expanded', 'true')
-    await expect.element(page.getByText('暂未编入 Bot')).toBeVisible()
-    await group.click()
-    await expect.element(group).toHaveAttribute('aria-expanded', 'false')
-    await expect.element(page.getByText('暂未编入 Bot')).not.toBeInTheDocument()
-    await layout.click()
-    await page.getByRole('option', { name: '团队目录' }).click()
-    await page.getByRole('navigation', { name: '小团队目录' }).getByRole('button', { name: /支付小队 PAY/ }).click()
-    await layout.click()
-    await page.getByRole('option', { name: '分组折叠' }).click()
-    await expect.element(group).toHaveAttribute('aria-expanded', 'true')
+    await expect.element(page.getByRole('button', { name: /小团队布局/ })).not.toBeInTheDocument()
     await search.fill('no such squad')
     await expect.element(page.getByText('没有匹配的小团队')).toBeVisible()
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect.element(search).toHaveFocus()
-    expect(localStorage.getItem('railmark.squad-layout.v1')).toBe('groups')
   })
 
-  it('renders dual-mode workflow stage & side spine with 48px Bot cards and bidirectional highlight', async () => {
-    window.localStorage.removeItem('railmark.squad-stage-mode.v1')
+  it('renders seamless 3-column workflow side rail with 48px Bot cards and bidirectional highlight', async () => {
     await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} />)
 
     const stage = page.getByRole('complementary')
@@ -210,21 +193,6 @@ describe('TeamSquadsPage (browser)', () => {
     // Bidirectional highlight: clicking Bot card highlights bound workflow node(s)
     await botBtn.click()
     await expect.element(botBtn).toHaveAttribute('data-highlighted', 'true')
-
-    // Switch between 顶置舞台 and 侧边联动
-    const modeGroup = page.getByRole('group', { name: '切换编排视图' })
-    const sideBtn = modeGroup.getByRole('button', { name: '侧边联动' })
-    const topBtn = modeGroup.getByRole('button', { name: '顶置舞台' })
-    await expect.element(topBtn).toHaveAttribute('aria-pressed', 'true')
-    await sideBtn.click()
-    await expect.element(sideBtn).toHaveAttribute('aria-pressed', 'true')
-    await expect.element(page.getByRole('complementary').getByText('编排画布')).toBeVisible()
-    expect(Math.round(botBtn.element().getBoundingClientRect().height)).toBe(48)
-
-    const layoutBtn = page.getByRole('button', { name: /小团队布局/ }).element()
-    const val = layoutBtn.querySelector('.select__value')?.getBoundingClientRect()
-    const ind = layoutBtn.querySelector('.select__indicator')?.getBoundingClientRect()
-    expect(val && ind).toBeTruthy()
-    expect(val!.right).toBeLessThanOrEqual(ind!.left + 1)
+    await expect.element(page.getByRole('group', { name: '切换编排视图' })).not.toBeInTheDocument()
   })
 })

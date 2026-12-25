@@ -1,7 +1,7 @@
 import { appLocale, t } from '@/lib/i18n'
 import { Avatar } from '@heroui/react/avatar'
 import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
-import { Box, Pin, Plus } from 'lucide-react'
+import { Box, ChevronDown, Pin, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { normalizeDirectionName, UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -58,29 +58,37 @@ export function useSidebarActivity(active: boolean, requirements: Requirement[])
 export function ActivityHeatmap({ activity }: { activity: NonNullable<ReturnType<typeof useSidebarActivity>> }) {
   const { days, hours, total } = activity
   const [hover, setHover] = useState<number>()
+  const [open, setOpen] = useState(true)
   const peak = Math.max(...hours, 1)
   const active = hover ?? hours.lastIndexOf(peak)
   const hourLabel = (i: number) => t('{0} {1} 时 · {2} 条', days[Math.floor(i / 24)], i % 24, hours[i])
   const label = t('{0}至{1}，按本地时间统计 {2} 条主需求的最后更新时间', days[0], days[6], total)
   return (
     <section aria-label={label} className={styles.card}>
-      <div className={styles.caption}>
-        <span className="size-1.5 rounded-full bg-accent-soft-foreground" />
-        {t('需求最后更新')}<small>{t('近 7 天')}</small>
-      </div>
-      <div className={styles.score}><strong>{total}</strong><small>{t('条主需求')}</small></div>
-      <div className={styles.heat} role="img" aria-label={label} onPointerLeave={() => setHover(undefined)}>
-        {hours.map((value, index) => (
-          <span key={index} onPointerEnter={() => setHover(index)}
-            style={value ? { background: `color-mix(in oklab, var(--accent-soft-foreground) ${28 + 72 * value / peak}%, var(--border))` } : undefined} />
-        ))}
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[11px] text-muted" aria-hidden="true">
-        {['00', '06', '12', '18', '23'].map(hour => <span key={hour}>{hour}</span>)}
-      </div>
-      <div className="flex justify-between text-[11px] text-muted">
-        {active >= 0 ? <><span>{hover == null ? t('最集中时段') : t('所选时段')}</span><span>{hourLabel(active)}</span></> : t('近七天暂无更新')}
-      </div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)}
+        className={`${styles.caption} w-full cursor-pointer text-start focus-visible:outline-2 focus-visible:outline-focus`}>
+        <span className="size-1.5 shrink-0 rounded-full bg-accent-soft-foreground" />
+        <span>{t('需求最后更新')}</span>
+        <small>{t('近 7 天')}</small>
+        <ChevronDown aria-hidden="true" className={`size-3 shrink-0 text-muted transition-transform ${open ? '' : '-rotate-90'}`} />
+      </button>
+      {open && (
+        <>
+          <div className={styles.score}><strong>{total}</strong><small>{t('条主需求')}</small></div>
+          <div className={styles.heat} role="img" aria-label={label} onPointerLeave={() => setHover(undefined)}>
+            {hours.map((value, index) => (
+              <span key={index} onPointerEnter={() => setHover(index)}
+                style={value ? { background: `color-mix(in oklab, var(--accent-soft-foreground) ${28 + 72 * value / peak}%, var(--border))` } : undefined} />
+            ))}
+          </div>
+          <div className="flex justify-between font-mono text-[10.5px] leading-none text-muted" aria-hidden="true">
+            {['00', '06', '12', '18', '23'].map(hour => <span key={hour}>{hour}</span>)}
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+            {active >= 0 ? <><span className="shrink-0">{hover == null ? t('最集中时段') : t('所选时段')}</span><span className="truncate text-end tabular-nums">{hourLabel(active)}</span></> : t('近七天暂无更新')}
+          </div>
+        </>
+      )}
     </section>
   )
 }

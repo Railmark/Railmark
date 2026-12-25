@@ -1,0 +1,236 @@
+@use '../../../styles/mixins';
+
+.section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.headingRow { display: flex; flex-direction: column; gap: 2px; }
+.heading { font-size: var(--text-sm); font-weight: 600; color: var(--foreground); }
+.subtitle { font-size: 0.75rem; color: var(--muted); line-height: 1.45; }
+.radioGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--workspace-gap); }
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--rm-radius-xl);
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--surface-card-hover); border-color: var(--border-hover); }
+  &[aria-checked='true'] {
+    background: var(--accent-soft);
+    border-color: var(--focus);
+    &:hover { background: var(--accent-soft-hover); }
+  }
+  &:focus-visible { @include mixins.focus-ring(false); }
+}
+
+.wireframe {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  height: 76px;
+  padding: 7px;
+  border-radius: var(--rm-radius-md);
+  background: var(--background);
+  overflow: hidden;
+}
+
+.wfDir {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 24%;
+  padding: 5px 4px;
+  border-radius: 6px;
+  i {
+    display: block; height: 4px; border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+    &:first-child { width: 82%; background: var(--accent); opacity: 0.8; }
+    &:nth-child(2) { width: 66%; }
+    &:nth-child(3) { width: 76%; }
+  }
+}
+
+.wfHandle {
+  align-self: center;
+  width: 2.5px;
+  height: 18px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 24%, transparent);
+  flex-shrink: 0;
+}
+
+.wfCanvas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 8px;
+  background: var(--surface);
+  i {
+    display: block; height: 4px; border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 14%, transparent);
+    &:first-child { width: 44%; height: 5px; margin-bottom: 2px; background: color-mix(in oklab, var(--foreground) 28%, transparent); }
+    &:nth-child(2) { width: 78%; }
+    &:nth-child(3) { width: 58%; }
+  }
+}
+
+.wfCompanion {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 27%;
+  padding: 6px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  i {
+    display: block; height: 4px; border-radius: 9999px;
+    background: color-mix(in oklab, var(--accent) 42%, transparent);
+    &:last-child { width: 62%; }
+  }
+}
+
+.wfTray, .wfInspectorTray {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+}
+.wfTray { flex: 1; min-width: 0; }
+.wfInspectorTray { width: 31%; }
+
+.wfTrayHead {
+  display: flex;
+  gap: 4px;
+  padding: 2px 4px;
+  i { display: block; height: 3px; width: 26%; border-radius: 9999px; background: color-mix(in oklab, var(--muted) 42%, transparent); }
+}
+
+.wfTrayBody {
+  display: flex; flex-direction: column; justify-content: space-between;
+  flex: 1; padding: 4px; gap: 3px; border-radius: 8px; background: var(--surface);
+}
+.wfRow {
+  height: 11px; border-radius: 5px; background: var(--table-row-hover);
+  &[data-active='true'] { background: var(--table-row-selected); }
+}
+
+.wfInspectorInner {
+  display: flex; flex-direction: column; gap: 5px;
+  flex: 1; padding: 6px; border-radius: 8px; background: var(--surface);
+  i {
+    display: block; height: 4px; border-radius: 9999px;
+    background: color-mix(in oklab, var(--accent) 40%, transparent);
+    &:first-child { width: 64%; background: var(--accent); opacity: 0.72; }
+    &:nth-child(2) { width: 88%; background: color-mix(in oklab, var(--foreground) 16%, transparent); }
+    &:nth-child(3) { width: 72%; background: color-mix(in oklab, var(--foreground) 12%, transparent); }
+  }
+}
+
+.cardTitleRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cardTitle { font-size: 0.8125rem; font-weight: 600; color: var(--foreground); }
+.cardDesc { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+.checkBadge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; flex-shrink: 0; border-radius: 9999px;
+  background: var(--accent); color: var(--accent-foreground);
+}
+
+.overrideBox {
+  border-radius: var(--rm-radius-xl);
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  overflow: hidden;
+}
+.overrideHeader { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; }
+.overrideMeta { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.disclosureBtn {
+  display: flex; align-items: center; flex: 1; gap: 6px; min-width: 0;
+  padding: 6px 8px;
+  border: 0; border-radius: 9999px; background: transparent;
+  text-align: start;
+  color: var(--foreground); font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); }
+  &:focus-visible { @include mixins.focus-ring(false); }
+}
+.chevron {
+  color: var(--muted);
+  transition: transform var(--dur-micro) var(--ease-workspace);
+  &[data-open='true'] { transform: rotate(180deg); }
+}
+
+.countChip {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px;
+  font-size: 0.6875rem; font-weight: 550; font-variant-numeric: tabular-nums;
+  background: var(--accent-soft); color: var(--accent-soft-foreground);
+}
+.resetBtn {
+  padding: 3px 9px; border: 0; border-radius: 9999px; background: transparent;
+  color: var(--muted); font-size: 0.6875rem; font-weight: 550; cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  &:focus-visible { @include mixins.focus-ring(false); }
+}
+
+.collapseOuter {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows var(--dur-panel) var(--ease-workspace), opacity var(--dur-micro) var(--ease-workspace);
+  &[data-open='true'] { grid-template-rows: 1fr; opacity: 1; }
+}
+.collapseInner { overflow: hidden; min-height: 0; }
+
+.overrideList {
+  display: flex; flex-direction: column; gap: 2px;
+  margin: 0 4px 4px; padding: 4px; border-radius: 14px; background: var(--surface);
+}
+.overrideRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 8px; border-radius: 10px;
+  transition: background-color var(--dur-press) var(--ease-workspace);
+  &:hover { background: var(--table-row-hover); }
+}
+.modMeta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.modName { font-size: 0.75rem; font-weight: 560; color: var(--foreground); }
+.modDesc { font-size: 0.6875rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.segTrack {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 2px; gap: 2px; border-radius: 9999px;
+  background: var(--background); border: 1px solid var(--table-tray-border);
+}
+.segBtn {
+  padding: 3px 9px; border: 0; border-radius: 9999px; background: transparent;
+  color: var(--muted); font-size: 0.6875rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+  &:hover { color: var(--foreground); }
+  &[aria-checked='true'] {
+    background: var(--segment); color: var(--segment-foreground);
+    font-weight: 580; box-shadow: var(--surface-shadow);
+  }
+  &:focus-visible { @include mixins.focus-ring(false); }
+}
+
+@container (width < 29rem) {
+  .radioGrid { grid-template-columns: 1fr; }
+  .overrideRow { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .disclosureBtn, .resetBtn, .overrideRow, .segBtn {
+    transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out;
+  }
+  .chevron, .collapseOuter { transition: opacity var(--dur-reduced) ease-out; }
+}

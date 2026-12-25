@@ -2,7 +2,7 @@
 
 .boardGrid {
   display: grid;
-  --lane-min: 13.5rem;
+  --lane-min: 14.5rem;
   align-items: stretch;
   gap: 0.625rem;
   padding-inline-end: 0.25rem;
@@ -18,7 +18,7 @@
 }
 
 .boardGrid:has(> :nth-child(5)) {
-  --lane-min: 12.25rem;
+  --lane-min: 14.5rem;
 }
 
 .lane {

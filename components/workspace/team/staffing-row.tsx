@@ -70,8 +70,8 @@ export function StaffingRow({ row, editable, data, onEdit, personal, versionScop
 
         <div className={styles.roleCell}>
           {assignments.length ? assignments.map(a => (
-            <span key={a.id} className="truncate">{a.role || t('职责待定')}</span>
-          )) : <span className="text-muted">—</span>}
+            <span key={a.id} className="truncate">{a.role || (personal ? '' : t('职责待定'))}</span>
+          )) : (!personal ? <span className="text-muted">—</span> : null)}
         </div>
 
         <div className={styles.scheduleCell}>
@@ -88,7 +88,7 @@ export function StaffingRow({ row, editable, data, onEdit, personal, versionScop
                 aria-label={canEdit ? t('编辑 {0} {1} {2}', fullLabel, version?.name ?? '', describeAssignment(a)) : describeAssignment(a)}
                 onClick={() => canEdit && onEdit(a)}
               >
-                <span className="font-mono text-[11.5px] tabular-nums">{a.percent ? shortPeriod(a.startDate, a.endDate) : t('待排时间')}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-[11.5px] tabular-nums">{a.percent ? shortPeriod(a.startDate, a.endDate) : t('待排时间')}</span>
                 {a.percent > 0 && (
                   <>
                     <span className={styles.loadTrack} aria-hidden="true">
@@ -131,18 +131,25 @@ export function StaffingRow({ row, editable, data, onEdit, personal, versionScop
               <span>{work.length - children} {t('主项 ·')} {children} {t('子项')}</span>
               {!!actorId && (show ? <ChevronDown aria-hidden="true" className="size-3" /> : <ChevronRight aria-hidden="true" className="size-3" />)}
             </Button>
-          ) : <span className="text-muted">—</span>}
+          ) : (!personal ? <span className="text-muted">—</span> : null)}
         </div>
 
         <div className={styles.actionCell}>
-          {canEdit && (
+          {canEdit && (personal ? (
+            <Button type="button" size="xs" variant="outline"
+              className="h-7 shrink-0 whitespace-nowrap rounded-full px-2.5 text-xs"
+              onClick={() => onEdit({ ...pendingAssignment(versionId, actorId), ...scheduledDates(version) })}>
+              <Plus aria-hidden="true" className="size-3.5" />
+              <span>{t('新增排期')}</span>
+            </Button>
+          ) : (
             <Button type="button" size="icon-xs" variant="ghost"
               aria-label={assignments.length ? t('加一段') : t('补排')}
               title={assignments.length ? t('加一段') : t('补排')}
               onClick={() => onEdit({ ...pendingAssignment(versionId, actorId), ...scheduledDates(version) })}>
               <Plus aria-hidden="true" className="size-3.5" />
             </Button>
-          )}
+          ))}
         </div>
       </div>
 

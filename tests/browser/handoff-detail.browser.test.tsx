@@ -160,7 +160,8 @@ it('keeps the latest step in view when many rounds reflow to a narrow viewport',
   const track = page.getByRole('list', { name: '交接时间线' })
   const inView = () => {
     const step = button('查看第 12 版').element().getBoundingClientRect()
-    const box = track.element().getBoundingClientRect()
+    const viewport = track.element().parentElement!
+    const box = viewport.getBoundingClientRect()
     return step.right <= box.right + 1 && step.left >= box.left - 1
   }
   await expect.poll(inView, { timeout: 1200 }).toBe(true)

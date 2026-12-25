@@ -26,11 +26,12 @@ export function needsAttention({ version }: Pick<Row, 'version'>) {
 }
 
 export function summarize(version: Version, items: Requirement[]) {
-  const done = items.filter(item => item.state === 'done').length
-  const pending = items.filter(item => item.state !== 'done' && item.state !== 'canceled')
+  const active = items.filter(item => item.state !== 'canceled')
+  const done = active.filter(item => item.state === 'done').length
+  const pending = active.filter(item => item.state !== 'done')
     .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority) || a.sortOrder - b.sortOrder || a.id - b.id)
   const projects = new Map(items.flatMap(item => item.projects.map(p => [p.projectId, p.projectName] as const)))
-  return { version, items, done, total: items.length, pending, projects, directions: [...new Set(items.map(directionOf))] }
+  return { version, items, done, total: active.length, pending, projects, directions: [...new Set(items.map(directionOf))] }
 }
 
 export function boardData(data: Workspace, direction: string, status: HealthFilter) {

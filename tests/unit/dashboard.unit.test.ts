@@ -81,7 +81,7 @@ describe('dashboard scope', () => {
   it('counts main requirements only, excludes the pool, and never flags released versions', () => {
     const board = boardData(data, '', 'all')
     expect(board.counts).toEqual({ all: 3, open: 2, released: 1, attention: 1 })
-    expect(board.rows.map(r => r.total)).toEqual([5, 0, 1])
+    expect(board.rows.map(r => r.total)).toEqual([4, 0, 1])
     expect(board.groups.get(UNASSIGNED_DIRECTION)?.[0].total).toBe(1)
     expect(boardData(data, '', 'released').risks).toEqual([])
   })
@@ -90,7 +90,7 @@ describe('dashboard scope', () => {
     const board = boardData(data, '核心交易', 'attention')
     expect(board.counts).toEqual({ all: 2, open: 1, released: 1, attention: 1 })
     expect(board.rows).toHaveLength(1)
-    expect(board.risks[0]).toMatchObject({ total: 4, done: 1 })
+    expect(board.risks[0]).toMatchObject({ total: 3, done: 1 })
     expect(board.risks[0].pending.map(r => r.id)).toEqual([22, 21])
     expect(boardData(data, UNASSIGNED_DIRECTION, 'released').rows).toEqual([])
   })

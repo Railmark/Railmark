@@ -11,7 +11,7 @@ import { ErrorLine } from '@/components/ui/form-parts'
 
 function footprint(logs: number, deliveries: number): string {
   const parts = [logs > 0 && t('{0} 条日志', logs), deliveries > 0 && t('{0} 个项目交付记录', deliveries)].filter(Boolean)
-  return parts.length ? t('将一并删除该需求的{0}。', parts.join(t('和 '))) : t('该需求没有日志和交付记录。')
+  return parts.length ? t('将一并删除该需求的 {0}。', parts.join(t('和 '))) : t('该需求没有日志和交付记录。')
 }
 
 export function DeleteRequirementDialog({ requirement, onClose, restoreFocus }: {

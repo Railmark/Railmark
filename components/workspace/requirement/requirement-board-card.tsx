@@ -77,7 +77,7 @@ export function RequirementBoardCard({
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <IssueKeyBadge issueKey={requirement.key} className="shrink-0" />
           {versionName && (
-            <span title={versionName} className="min-w-0 max-w-56 truncate rounded border border-border/70 bg-default/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted">
+            <span title={versionName} className="min-w-0 max-w-56 truncate rounded-full border border-border/70 bg-default/40 px-2 py-0.5 font-mono text-[11px] leading-none text-muted">
               {versionName}
             </span>
           )}
@@ -106,20 +106,21 @@ export function RequirementBoardCard({
         </div>
       )}
       {firstDelivery && gitBadge && (
-        <div className="flex min-w-0 items-center justify-between gap-1.5 pt-0.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-            <Chip size="sm" variant="secondary" className="min-w-0 shrink gap-1 overflow-hidden" title={branchText}>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 pt-0.5">
+          <div className="flex min-w-0 max-w-full flex-1 basis-36 items-center gap-1 overflow-hidden">
+            <Chip size="sm" variant="secondary" className="min-w-0 max-w-full shrink gap-1 overflow-hidden rounded-full" title={branchText}>
               <FolderGit2 aria-hidden="true" className="size-3 shrink-0 text-muted" />
-              <Chip.Label className="truncate font-mono text-[10.5px]">{compactBranchText}</Chip.Label>
+              <Chip.Label className="truncate font-mono text-[11px]">{compactBranchText}</Chip.Label>
             </Chip>
             {requirement.projects.length > 1 && (
-              <span className="shrink-0 rounded bg-default/70 px-1 py-0.5 font-mono text-[10px] leading-none text-muted">
+              <span title={requirement.projects.map(p => p.projectName).join('、')}
+                className="shrink-0 rounded-full bg-default/70 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted">
                 +{requirement.projects.length - 1}
               </span>
             )}
           </div>
-          <Chip size="sm" variant="soft" color={gitBadge.color} className="shrink-0">
-            <Chip.Label className="text-[10.5px]">{gitBadge.label}</Chip.Label>
+          <Chip size="sm" variant="soft" color={gitBadge.color} className="ms-auto shrink-0 rounded-full">
+            <Chip.Label className="text-[11px]">{gitBadge.label}</Chip.Label>
           </Chip>
         </div>
       )}

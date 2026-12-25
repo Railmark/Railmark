@@ -52,7 +52,7 @@ function HistoryEvent({ event }: { event: Handoff }) {
             {handoffActor(event)} {t('· 第 {0} 版', event.revision)}
           </span>
         </summary>
-        {open && <div className="mt-2 space-y-2 rounded-lg bg-surface-secondary p-3 text-xs">
+        {open && <div className="mt-2 space-y-2 rounded-2xl bg-surface-secondary p-3 text-xs">
           <p>{t('产品 #')}{event.productActorId || t('待转交')} {t('· 研发 #')}{event.engineerId || t('待转交')}{event.local && t(' · 本地记录')}</p>
           <HandoffContext event={event} />
           <HandoffQuestions archived questions={event.questions} />

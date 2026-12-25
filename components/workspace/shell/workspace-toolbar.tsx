@@ -3,7 +3,7 @@
 import { t } from '@/lib/i18n'
 import { usePlatform } from '@/lib/platform'
 import { ChevronRight, Search, Settings } from 'lucide-react'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -74,12 +74,12 @@ export function WorkspaceToolbar({
             {details && <Breadcrumbs.Item id="detail"><span className={styles.breadcrumbLabel}>{t('需求详情')}</span></Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
-        <WorkspaceHeaderTabsTarget />
+        {!settingsOpen && <WorkspaceHeaderTabsTarget />}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <WorkspaceHeaderActionsTarget />
-        <Button type="button" variant="outline" size="xs" disabled={!loaded} onClick={onSearch}
-          aria-label={searchLabel} title={searchLabel}
+        {!settingsOpen && <WorkspaceHeaderActionsTarget />}
+        <Button type="button" variant="ghost" size="xs" disabled={!loaded} onClick={onSearch}
+          aria-label={searchLabel}
           className={`${styles.searchTrigger} font-normal`}>
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="hidden truncate text-xs sm:inline">{t('搜索')}</span>
@@ -102,13 +102,21 @@ function SettingsLink({ id, href, label, open, onToggle, children }: {
   onToggle: () => void
   children: ReactNode
 }) {
+  const [hovered, setHovered] = useState(false)
+  useEffect(() => { setHovered(false) }, [open])
   return (
-    <Tooltip>
+    <Tooltip isOpen={hovered && !open} onOpenChange={next => { if (!next) setHovered(false) }}>
       <TooltipTrigger asChild>
         <a id={id} href={href} aria-label={label} aria-current={open ? 'page' : undefined}
-          className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })} onClick={event => {
+          className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(true) }}
+          onPointerLeave={() => setHovered(false)}
+          onPointerDown={() => setHovered(false)}
+          onBlur={() => setHovered(false)}
+          onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
+            setHovered(false)
             onToggle()
           }}>{children}</a>
       </TooltipTrigger>

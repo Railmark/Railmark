@@ -8,7 +8,7 @@ import type { TeamActor } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { HandoffInbox } from '../requirement/handoff-inbox'
 import { MemberProfile } from './member-work'
 import { actorInitials } from './squad-actor-picker'
@@ -16,10 +16,11 @@ import { isOpenTask, memberLabel } from './staffing-data'
 import { StaffingPanel } from './staffing-panel'
 import styles from './team-members.module.scss'
 
-export function MemberWorkInspector({ actor, headingRef, onClose }: {
+export function MemberWorkInspector({ actor, headingRef, onClose, embedded = false }: {
   actor: TeamActor
   headingRef: Ref<HTMLHeadingElement>
   onClose: () => void
+  embedded?: boolean
 }) {
   const { activeTeamId, teams, squads } = useTeamStore()
   const data = useWorkspace(s => s.data)
@@ -49,7 +50,7 @@ export function MemberWorkInspector({ actor, headingRef, onClose }: {
   const subtitle = [...actor.jobs ?? [], ...teamNames].join(' · ')
 
   return (
-    <aside aria-label={t('伴随检视')} className={styles.inspectorPane}>
+    <aside aria-label={t('伴随检视')} className={styles.inspectorPane} data-embedded={embedded ? 'true' : undefined}>
       <header className={styles.inspectorHead}>
         <Avatar size="sm" variant="soft" color={actor.userId ? 'accent' : 'default'} className="size-7 shrink-0">
           <Avatar.Fallback>{actorInitials(actor.displayName)}</Avatar.Fallback>
@@ -70,7 +71,7 @@ export function MemberWorkInspector({ actor, headingRef, onClose }: {
         </Button>
       </header>
 
-      <ScrollViewport className={styles.inspectorBody}>
+      <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.inspectorBody }}>
         {subtitle && <p title={subtitle} className="truncate text-xs text-muted">{subtitle}</p>}
         <div className={styles.kpiGrid}>
           <div className={styles.kpiTile}>
@@ -92,7 +93,7 @@ export function MemberWorkInspector({ actor, headingRef, onClose }: {
           <h3 className="text-xs font-semibold text-muted">{t('版本投入与待办')}</h3>
           <StaffingPanel actorId={actor.id} />
         </div>
-      </ScrollViewport>
+      </ScrollArea>
     </aside>
   )
 }

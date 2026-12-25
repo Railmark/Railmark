@@ -82,23 +82,33 @@
   border-radius: 0.25rem !important;
 }
 
-// ScrollArea uses a position:absolute floating overlay scrollbar (0px layout impact across all engines).
-// Standalone scroll containers keep standard thin styling without forcing global ::-webkit-scrollbar
-// tracks that hijack macOS zero-width overlay scrollbars into layout-shifting classic bars.
+// ScrollArea uses a position:absolute floating overlay scrollbar (0px layout impact).
+// Non-ScrollArea scroll containers get ultra-slim 4px WebKit/Blink capsules; Firefox uses thin fallback.
 .dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
 .dropdown__popover > .scroll-shadow { max-block-size: inherit; }
 
+:where(*) {
+  &::-webkit-scrollbar { width: 4px; height: 4px; background: transparent; }
+  &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner { background: transparent; }
+  &::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  &::-webkit-scrollbar-thumb { border-radius: 9999px; background-color: var(--scrollbar-thumb); }
+  &::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+  &::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-thumb-active); }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
 [data-slot='scroll-area'] > [data-slot='scroll-area-viewport'] {
-  scrollbar-width: none;
+  scrollbar-width: none !important;
   scrollbar-color: auto;
   scrollbar-gutter: auto;
   --scroll-shadow-scrollbar-size: 0px;
-
-  &::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
+  &::-webkit-scrollbar { display: none; width: 0; height: 0; }
 }
 
 [data-slot='scroll-area-scrollbar'] {
@@ -109,86 +119,66 @@
   user-select: none;
   touch-action: none;
   opacity: 0;
-  transition: opacity var(--dur-micro) var(--ease-workspace);
+  transition: opacity var(--dur-micro) var(--ease-workspace), padding var(--dur-micro) var(--ease-workspace);
 
-  &[data-orientation='vertical'] {
-    inset-block: 4px;
-    inset-inline-end: 1px;
-    width: 6px;
-    padding-inline: 1px;
-    flex-direction: column;
-  }
+  &[data-orientation='vertical'] { inset-block: 3px; inset-inline-end: 1px; width: 6px; padding-inline: 1.5px; flex-direction: column; }
+  &[data-orientation='horizontal'] { inset-inline: 3px; inset-block-end: 1px; height: 6px; padding-block: 1.5px; flex-direction: row; }
+}
 
-  &[data-orientation='horizontal'] {
-    inset-inline: 4px;
-    inset-block-end: 1px;
-    height: 6px;
-    padding-block: 1px;
-    flex-direction: row;
-  }
+[data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'] {
+  &[data-orientation='vertical'] { width: 5px; padding-inline: 1.25px; }
+  &[data-orientation='horizontal'] { height: 5px; padding-block: 1.25px; }
+}
+
+@media (hover: hover) {
+  [data-slot='scroll-area-scrollbar'][data-orientation='vertical']:hover,
+  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 1px; }
+  [data-slot='scroll-area-scrollbar'][data-orientation='horizontal']:hover,
+  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 1px; }
+  [data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical']:hover,
+  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 0.75px; }
+  [data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal']:hover,
+  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 0.75px; }
 }
 
 [data-slot='scroll-area-thumb'] {
   position: relative;
   border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--muted) 38%, transparent);
+  background-color: var(--scrollbar-thumb);
   pointer-events: none;
   cursor: default;
   will-change: transform;
   transition: background-color var(--dur-micro) var(--ease-workspace);
 
-  [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] > & {
-    width: 100%;
-    min-height: 24px;
-  }
+  [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] > & { width: 100%; min-height: 20px; }
+  [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] > & { height: 100%; min-width: 20px; }
 
-  [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] > & {
-    height: 100%;
-    min-width: 24px;
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: color-mix(in oklab, var(--muted) 62%, transparent);
-    }
-  }
-
-  &[data-active='true'],
-  &:active {
-    background-color: color-mix(in oklab, var(--muted) 78%, transparent);
-  }
+  @media (hover: hover) { &:hover { background-color: var(--scrollbar-thumb-hover); } }
+  &[data-active='true'], &:active { background-color: var(--scrollbar-thumb-active); }
 }
 
-[data-slot='scroll-area-scrollbar'][data-overflow='true'] > [data-slot='scroll-area-thumb'] {
-  pointer-events: auto;
-}
+[data-slot='scroll-area-scrollbar'][data-overflow='true'] > [data-slot='scroll-area-thumb'] { pointer-events: auto; }
 
 [data-slot='scroll-area']:is(
-  [data-scrolling='true'],
-  [data-dragging='true'],
-  [data-scrollbar-visibility='always'],
+  [data-scrolling='true'], [data-dragging='true'], [data-scrollbar-visibility='always'],
   :has(> [data-slot='scroll-area-viewport']:focus-visible)
-) > [data-slot='scroll-area-scrollbar'][data-overflow='true'] {
-  opacity: 1;
-}
+) > [data-slot='scroll-area-scrollbar'][data-overflow='true'] { opacity: 1; }
 
 @media (hover: hover) {
-  [data-slot='scroll-area']:not([data-scrollbar-type='scroll']):hover > [data-slot='scroll-area-scrollbar'][data-overflow='true'] {
-    opacity: 1;
-  }
+  [data-slot='scroll-area']:not([data-scrollbar-type='scroll']):hover > [data-slot='scroll-area-scrollbar'][data-overflow='true'] { opacity: 1; }
 }
 
-@media (forced-colors: none) {
-  :root,
-  [data-theme] {
-    --scrollbar-thumb: color-mix(in oklab, var(--muted) 34%, transparent);
-    --scrollbar-track: transparent;
+@media (prefers-contrast: more) {
+  :root, [data-theme] {
+    --scrollbar-thumb: color-mix(in oklab, var(--foreground) 68%, transparent);
+    --scrollbar-thumb-hover: var(--foreground);
+    --scrollbar-thumb-active: var(--foreground);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='scroll-area-scrollbar'],
-  [data-slot='scroll-area-thumb'] {
+  [data-slot='scroll-area-scrollbar'], [data-slot='scroll-area-thumb'] {
+    transition-property: opacity, background-color;
     transition-duration: var(--dur-reduced);
     transition-timing-function: ease-out;
   }

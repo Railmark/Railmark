@@ -133,7 +133,7 @@ function RiskCard({ row, today, locate, preview }: Pick<Props, 'today' | 'locate
     <div className={styles.details}>
       <div className={styles.columns}>
         <IssueSummary row={row} preview={preview} risk />
-        <span>{t('经办人')}</span><span>{t('状态')}</span>
+        <span>{t('状态')}</span><span>{t('经办人')}</span>
       </div>
       <ScrollArea className={styles.tickets} viewportProps={{
         ...{ 'data-risk-list': '' }, className: styles.ticketViewport, size: 4,
@@ -141,7 +141,8 @@ function RiskCard({ row, today, locate, preview }: Pick<Props, 'today' | 'locate
         {pending.map(item => <button type="button" key={item.id} id={`dashboard-risk-${item.id}`}
           className={styles.ticket} onClick={() => preview({ versionId, issueId: item.id })}>
           <span><span className="font-mono text-muted">{item.key}</span><span className="truncate" title={item.title}>{item.title}</span></span>
-          <span className="truncate" title={item.assignee}>{item.assignee || t('未指派')}</span><IssueState item={item} />
+          <IssueState item={item} />
+          <span className="truncate" title={item.assignee || t('未指派')}>{item.assignee || t('未指派')}</span>
         </button>)}
         {!pending.length && <p className="py-2 text-muted">{t('当前范围没有未完成需求，风险标记来自版本。')}</p>}
       </ScrollArea>
@@ -169,7 +170,7 @@ export function DashboardRisks({ risks, today, open, toggle, locate, preview, si
       <h2>{t('需关注的版本')}</h2><span className="font-mono text-muted">{risks.length}</span>
       {!open && <div className={styles.brief}>{risks.slice(0, 2).map(({ version }) =>
         <button type="button" key={version.id} onClick={() => locate(version.id)} aria-label={t('定位 {0}', version.name)}>
-          <Health version={version} /><span className="truncate">{version.name}</span>
+          <Health version={version} /><span className="truncate" title={version.name}>{version.name}</span>
         </button>)}</div>}
       <span className="flex-1" />
       {open && pages > 1 && <div className="flex items-center">

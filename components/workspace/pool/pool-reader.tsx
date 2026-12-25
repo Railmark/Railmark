@@ -11,6 +11,7 @@ import { directionOf } from '../dashboard/dashboard-data'
 import { Direction, IssueState, Person } from '../dashboard/dashboard-parts'
 import { DeliveryGroups } from '../delivery/delivery-groups'
 import { RequirementListDate } from '../requirement/requirement-list-date'
+import { ActorPicker } from '../shared/actor-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityLabel, PriorityPicker } from '../shared/priority-picker'
 import { StateLabel } from '../shared/status'
@@ -63,9 +64,16 @@ export function PoolReader({ data, rows, item, childrenItems, source, paneToggle
     <div className={styles.propsBar}>
       {readOnly ? <span className={styles.propChip}><StateLabel state={item.state} plain /></span>
         : <RequirementStatusPicker requirement={item} plain className={styles.propAction} />}
-      <span className={cn(styles.propChip, styles.propPerson)}>
-        <Person name={item.assignee} />
-      </span>
+      {readOnly ? (
+        <span className={cn(styles.propChip, styles.propPerson)}>
+          <Person name={item.assignee} />
+        </span>
+      ) : (
+        <span className={styles.propActorWrap}>
+          <ActorPicker actorId={item.assigneeActorId} value={item.assignee ?? ''} squadId={item.squadId ?? 0}
+            onChange={(assignee, assigneeActorId) => void store.saveRequirementEdit(item.id, { assignee, assigneeActorId, revision: item.revision })} />
+        </span>
+      )}
       {readOnly ? <span className={styles.propChip}><PriorityLabel priority={item.priority} /></span>
         : <PriorityPicker requirement={item} className={styles.propAction} />}
       {readOnly ? (
@@ -124,6 +132,6 @@ export function PoolReader({ data, rows, item, childrenItems, source, paneToggle
       {body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p>
     </ScrollArea>
   </section>
-  return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header}
+  return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header} companion
     onCancel={() => { if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId} onSaved={onSaved}>{body}</PoolPlanner>
 }

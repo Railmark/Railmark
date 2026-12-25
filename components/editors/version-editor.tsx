@@ -33,11 +33,12 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
   const owner = availableOwner(draft.ownerId)
   const invalid = !!version?.ownerId && !availableOwner(version.ownerId)
   const [error, setError] = useState('')
+  const [fieldError, setFieldError] = useState<{ name?: string, date?: string }>({})
   const [busy, setBusy] = useState(false)
   const [base] = useState(useWorkspace.getState().data)
   const [adjust, setAdjust] = useState('')
   const affected = base && version && (draft.startDate !== version.startDate || draft.releaseDate !== version.releaseDate)
-    ? impact(base,draft) : undefined
+    ? impact(base, draft) : undefined
   const dates = draft.startDate + '/' + draft.releaseDate
   const needsAdjust = !!affected && !!(affected.assignments.length || affected.issues.length)
   const [release, setRelease] = useState<(confirmed: boolean) => void>()
@@ -45,8 +46,21 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    const trimmedName = draft.name.trim()
+    const nextFieldError: { name?: string, date?: string } = {}
+    if (!trimmedName) nextFieldError.name = t('请填写版本名称')
+    if (draft.startDate && draft.releaseDate && draft.releaseDate < draft.startDate) {
+      nextFieldError.date = t('发布日期不能早于开始日期')
+    }
+    if (nextFieldError.name || nextFieldError.date) {
+      setFieldError(nextFieldError)
+      setError('')
+      document.getElementById(nextFieldError.name ? 'version-name' : 'version-release')?.focus()
+      return
+    }
     setBusy(true)
     setError('')
+    setFieldError({})
     try {
       if (version?.state === 'open' && draft.state === 'released') {
         const confirmed = await new Promise<boolean>(resolve => setRelease(() => resolve))
@@ -54,14 +68,19 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
         if (!confirmed) return
       }
       if (needsAdjust && adjust !== dates) throw new Error(t('请核对越界的需求和人员安排'))
-      if (draft.id) {
-        await WorkspaceAdapter.plan({kind:'version',version:opening ? { ...draft, ownerId: owner?.id ?? 0 } : draft,adjust:adjust === dates},base?.planning?.revision ?? 0)
-        return () => onSaved(draft.id)
+      const payload = { ...draft, name: trimmedName }
+      if (payload.id) {
+        await WorkspaceAdapter.plan({
+          kind: 'version',
+          version: opening ? { ...payload, ownerId: owner?.id ?? 0 } : payload,
+          adjust: adjust === dates,
+        }, base?.planning?.revision ?? 0)
+        return () => onSaved(payload.id)
       }
-      const id = await WorkspaceAdapter.saveVersion(draft)
+      const id = await WorkspaceAdapter.saveVersion(payload)
       return () => onSaved(id)
-    } catch (error) {
-      setError(readableError(error))
+    } catch (problem) {
+      setError(readableError(problem))
     } finally {
       setBusy(false)
     }
@@ -69,11 +88,18 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
 
   return (
     <EditorSheet title={version ? t('编辑版本') : t('新建版本')}
-      submitLabel={version ? t('保存版本') : t('创建版本')} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(version ?? blankVersion)} error={error} onClose={onClose} onSubmit={save}>
+      submitLabel={version ? t('保存版本') : t('创建版本')} busy={busy}
+      dirty={JSON.stringify(draft) !== JSON.stringify(version ?? blankVersion)}
+      error={error} onClose={onClose} onSubmit={save}>
       <FieldGroup className={fieldColumns}>
         <Field id="version-name" label={t('版本名称')} required>
-          <Input id="version-name" required placeholder={t('例如 v2.5.0')} value={draft.name}
-            onChange={event => setDraft({ ...draft, name: event.target.value })} />
+          <Input id="version-name" required aria-invalid={!!fieldError.name} placeholder={t('例如 v2.5.0')} value={draft.name}
+            onChange={event => {
+              setDraft({ ...draft, name: event.target.value })
+              if (fieldError.name) setFieldError(prev => ({ ...prev, name: undefined }))
+              if (error) setError('')
+            }} />
+          {fieldError.name && <p role="alert" className="mt-1 text-xs text-danger">{fieldError.name}</p>}
         </Field>
         <Field id="version-state" label={t('版本状态')}>
           <OptionSelect id="version-state" className="w-full" value={draft.state}
@@ -102,13 +128,22 @@ export function VersionEditor({ version, onClose, onSaved, reopen }: {
         <div className={fieldColumns}>
           <Field id="version-start" label={t('开始日期')}>
             <VersionDatePicker id="version-start" value={draft.startDate}
-              onChange={startDate => setDraft({ ...draft, startDate })} />
+              onChange={startDate => {
+                setDraft({ ...draft, startDate })
+                if (fieldError.date) setFieldError(prev => ({ ...prev, date: undefined }))
+                if (error) setError('')
+              }} />
           </Field>
           <Field id="version-release" label={t('发布日期')}>
             <VersionDatePicker id="version-release" value={draft.releaseDate} min={draft.startDate || undefined}
-              onChange={releaseDate => setDraft({ ...draft, releaseDate })} />
+              onChange={releaseDate => {
+                setDraft({ ...draft, releaseDate })
+                if (fieldError.date) setFieldError(prev => ({ ...prev, date: undefined }))
+                if (error) setError('')
+              }} />
           </Field>
         </div>
+        {fieldError.date && <p role="alert" className="text-xs text-danger">{fieldError.date}</p>}
         {needsAdjust && (
           <div className="space-y-2 text-xs">
             <p className="font-medium">{t('超出新版本日期')}</p>

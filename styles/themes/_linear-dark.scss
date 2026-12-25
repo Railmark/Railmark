@@ -17,6 +17,12 @@
   --surface-lane: oklch(17.4% 0.006 268);
   --surface-row-hover: oklch(100% 0 0 / 0.065);
   --surface-card-hover: oklch(26.8% 0.009 268);
+  --table-tray-bg: oklch(16.6% 0.006 268);
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  --table-cell-divider: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  --table-row-hover: oklch(26.2% 0.009 268);
+  --table-row-selected: color-mix(in oklab, var(--accent) 20%, var(--surface));
+  --table-row-selected-hover: color-mix(in oklab, var(--accent) 26%, var(--surface));
   --overlay: oklch(26.8% 0.009 268);
 
   /* 低眩光柔白前景与清晰次级/占位文字 */

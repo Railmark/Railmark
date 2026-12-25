@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronDown, Copy, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, Copy, Loader2, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useFocusRing } from 'react-aria'
 import { copyToClipboard } from '@/lib/cloud/runtime'
@@ -12,6 +12,7 @@ import styles from './team-bots-studio.module.scss'
 
 export function BotEditorWell({
   mode = 'studio',
+  compactPod = false,
   isAdmin,
   prompt,
   composedPrompt,
@@ -20,12 +21,14 @@ export function BotEditorWell({
   triggerMode,
   isUnready,
   engineCfgOpen,
+  polishing = false,
   onChangePrompt,
   onRunAiPolish,
   onOpenEngineCfg,
   onChangeTriggerMode,
 }: {
   mode?: 'studio' | 'create'
+  compactPod?: boolean
   isAdmin: boolean
   prompt: string
   composedPrompt?: string
@@ -34,6 +37,7 @@ export function BotEditorWell({
   triggerMode: BotTriggerMode
   isUnready?: boolean
   engineCfgOpen: boolean
+  polishing?: boolean
   onChangePrompt: (value: string) => void
   onRunAiPolish?: () => void
   onOpenEngineCfg: (trigger: HTMLElement | null) => void
@@ -41,7 +45,7 @@ export function BotEditorWell({
 }) {
   const [composedMode, setComposedMode] = useState(false)
   const [copyResult, setCopyResult] = useState<'copied' | 'failed'>()
-  const { focusProps, isFocusVisible } = useFocusRing({ isTextInput: true })
+  const { focusProps, isFocusVisible } = useFocusRing()
   const isStudio = mode === 'studio'
   const shownText = isStudio && composedMode ? (composedPrompt ?? prompt) : prompt
   const engineMeta = BOT_ENGINE_META[botEngine]
@@ -76,9 +80,12 @@ export function BotEditorWell({
           {isStudio ? (
             <>
               {isAdmin && onRunAiPolish ? (
-                <button type="button" className={styles.aiPolishBtn} onClick={onRunAiPolish}>
-                  <Sparkles className="size-3" aria-hidden="true" />
-                  <span>{t('AI 润色规则')}</span>
+                <button type="button" disabled={polishing} aria-busy={polishing || undefined}
+                  className={`${styles.aiPolishBtn} disabled:cursor-not-allowed disabled:opacity-65`} onClick={onRunAiPolish}>
+                  {polishing
+                    ? <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                    : <Sparkles className="size-3" aria-hidden="true" />}
+                  <span>{polishing ? t('润色中…') : t('AI 润色规则')}</span>
                 </button>
               ) : null}
               <button type="button" className={styles.copyIconBtn} disabled={!shownText}
@@ -105,14 +112,15 @@ export function BotEditorWell({
           className={styles.promptTextarea}
           readOnly={!isAdmin}
           spellCheck={false}
+          placeholder={t('描述该 Bot 的职责边界、输入输出格式与硬性红线，例如：只读审查 SQL 索引与并发风险，输出文件路径与行号证据…')}
           value={prompt}
           onChange={e => onChangePrompt(e.target.value)}
         />
       )}
 
-      <div className={styles.f2RuntimePod} role="group" aria-label={t('执行器与唤醒配置')}>
+      <div className={styles.f2RuntimePod} role="group" aria-label={t('执行器与唤醒配置')} data-compact={compactPod ? 'true' : undefined}>
         <div className={styles.runtimeGroup}>
-          <span className={styles.runtimeLabel}>{t('执行器')}</span>
+          {!compactPod && <span className={styles.runtimeLabel}>{t('执行器')}</span>}
           <button
             type="button"
             disabled={!isAdmin}
@@ -126,13 +134,13 @@ export function BotEditorWell({
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: isUnready ? 'var(--warning)' : 'var(--success)' }} />
             <BotEngineIcon engine={botEngine} className="size-3.5 shrink-0" />
             <span className="shrink-0">{engineMeta.label}</span>
-            <span className="min-w-0 truncate font-mono text-[11px] text-muted">· {modelBadge}</span>
+            {!compactPod && <span className="min-w-0 truncate font-mono text-[11px] text-muted" title={modelBadge}>· {modelBadge}</span>}
             <ChevronDown className="size-3 shrink-0 text-muted" aria-hidden="true" />
           </button>
         </div>
 
         <div className={styles.runtimeGroup}>
-          <span className={styles.runtimeLabel}>{t('唤醒')}</span>
+          {!compactPod && <span className={styles.runtimeLabel}>{t('唤醒')}</span>}
           <div className={styles.triggerSeg} role="group" aria-label={t('触发方式')}>
             <button
               type="button"

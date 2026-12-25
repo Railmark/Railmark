@@ -1,33 +1,29 @@
 'use client'
 
 import { appLocale, t } from '@/lib/i18n'
-import { Search, UserPlus, Users, X } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { TeamActor } from '@/lib/cloud/types'
 import { Desk } from '@/lib/mygo'
+import { usePageArchetype } from '@/lib/page-archetype'
 import { cn, readableError } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
-import { OptionSelect } from '@/components/ui/option-select'
-import { ScrollViewport } from '@/components/ui/scroll-area'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { EmptyPanel } from '../shared/empty-panel'
+import { useListPane } from '../shared/list-detail-split'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { InviteMemberDialog } from './invite-member-dialog'
-import { MemberDirectoryRow } from './member-directory-row'
-import { MemberInvitesSection } from './member-invites-section'
+import { MemberIslandView } from './member-island-view'
+import { MemberStudioView, type MemberAccountFilter } from './member-studio-view'
 import { MemberWork } from './member-work'
-import { MemberWorkInspector } from './member-work-inspector'
 import { RemoveMemberDialog } from './remove-member-dialog'
+import { computeActorWorkloads } from './workload-utils'
 import styles from './team-members.module.scss'
 import { TeamPageHeader } from './team-page-header'
-import { useInitialCardAnimation } from './use-initial-card-animation'
-
-type MemberFilter = 'all' | 'claimed' | 'unclaimed'
 
 export function TeamMembersPage({ embedded, active = true }: { embedded?: boolean, active?: boolean } = {}) {
+  const archetype = usePageArchetype('members')
   const hasHeader = useHasWorkspaceHeader() && !!embedded
   const { user, teams, activeTeamId, actors, squads, invites, updateMemberRole, createInvite } = useTeamStore()
   const data = useWorkspace(s => s.data)
@@ -36,15 +32,15 @@ export function TeamMembersPage({ embedded, active = true }: { embedded?: boolea
   const isAdmin = isTeamAdminRole(activeTeam?.role)
   const humans = actors.filter(a => a.kind === 'human' && a.enabled)
   const [person, setPerson] = useState<number>()
+  const [reading, setReading] = useState(false)
   const claimedCount = humans.filter(m => !!m.userId).length
   const unclaimedCount = humans.length - claimedCount
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<MemberFilter>('all')
+  const [filter, setFilter] = useState<MemberAccountFilter>('all')
   const [squadFilter, setSquadFilter] = useState('all')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [invitesOpen, setInvitesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const animateCards = useInitialCardAnimation()
   const [updatingRoleId, setUpdatingRoleId] = useState<number>()
   const [removingTarget, setRemovingTarget] = useState<TeamActor>()
   const [error, setError] = useState('')
@@ -55,37 +51,21 @@ export function TeamMembersPage({ embedded, active = true }: { embedded?: boolea
   const memberPrefix = useId()
   const search = useRef<HTMLInputElement>(null)
   const workTitle = useRef<HTMLHeadingElement>(null)
-  const returnTo = useRef<{ id: string, viewport: HTMLElement | null, top: number }>(null)
-  const selected = humans.find(a => a.id === person)
   const showStaffing = person === 0
+  const activeMember = showStaffing ? undefined : (humans.find(a => a.id === person) ?? humans[0])
+  const pane = useListPane('members', !!activeMember)
 
   useEffect(() => () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current) }, [])
-
   useLayoutEffect(() => {
-    if (showStaffing || selected) { workTitle.current?.focus(); return }
-    const point = returnTo.current
-    if (!point) return
-    returnTo.current = null
-    point.viewport?.scrollTo({ top: point.top })
-    ;(document.getElementById(point.id) ?? search.current)?.focus()
-  }, [person, showStaffing, selected])
+    if (showStaffing) workTitle.current?.focus()
+  }, [showStaffing])
 
-  function openWork(id: number, trigger: HTMLButtonElement) {
-    const viewport = trigger.closest<HTMLElement>('[data-slot="scroll-area-viewport"]')
-    returnTo.current = { id: trigger.id, viewport, top: viewport?.scrollTop ?? 0 }
-    setPerson(id)
-  }
-
+  const workloadsByActor = useMemo(() => computeActorWorkloads(data), [data])
   const loadByActor = useMemo(() => {
     const map = new Map<number, number>()
-    if (!data?.planning?.assignments) return map
-    const openVersions = new Set(data.versions.filter(v => v.state === 'open').map(v => v.id))
-    for (const row of data.planning.assignments) {
-      if (!openVersions.has(row.versionId)) continue
-      map.set(row.actorId, (map.get(row.actorId) ?? 0) + row.percent)
-    }
+    for (const [id, wl] of workloadsByActor) map.set(id, wl.percent)
     return map
-  }, [data])
+  }, [workloadsByActor])
 
   const activeSquadFilter = squads.length >= 2 && squads.some(s => String(s.id) === squadFilter) ? squadFilter : 'all'
   const squadOptions = useMemo(() => ([
@@ -139,7 +119,7 @@ export function TeamMembersPage({ embedded, active = true }: { embedded?: boolea
     <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       {!embedded && (
         <Button id={`${memberPrefix}-planning`} type="button" size="xs" variant="outline" className="shrink-0 whitespace-nowrap rounded-full"
-          onClick={event => openWork(0, event.currentTarget)}>{t('人员与版本')}</Button>
+          onClick={() => setPerson(0)}>{t('人员与版本')}</Button>
       )}
       {isAdmin && (
         <Button type="button" size="xs" className="shrink-0 whitespace-nowrap rounded-full" onClick={event => {
@@ -160,6 +140,24 @@ export function TeamMembersPage({ embedded, active = true }: { embedded?: boolea
     )
   }
 
+  const viewProps = {
+    pane, humans, visibleHumans, selected: activeMember, reading, squads, invites, loadByActor, workloadsByActor,
+    filter, claimedCount, unclaimedCount, query, squadFilter: activeSquadFilter, squadOptions,
+    cloud, isAdmin, busy, invitesOpen, copiedKey, updatingRoleId, currentUserId: user?.id,
+    searchRef: search, headingRef: workTitle,
+    onFilterChange: setFilter,
+    onQueryChange: setQuery,
+    onSquadFilterChange: setSquadFilter,
+    onSelect: (id: number) => { setPerson(id); setReading(true) },
+    onBack: () => { setReading(false); if (archetype === 'island') setPerson(undefined) },
+    onClearFilters: () => { setQuery(''); setFilter('all'); setSquadFilter('all'); search.current?.focus() },
+    onToggleInvites: () => setInvitesOpen(prev => !prev),
+    onCopyInvite: (token: string, key: string) => void copyInviteUrl(token, key),
+    onRoleChange: (id: number, role: 'admin' | 'member') => void handleRoleChange(id, role),
+    onExclusiveInvite: (id: number) => void issueExclusiveInvite(id),
+    onRemove: (trigger: HTMLElement, target: TeamActor) => { removeTriggerRef.current = trigger; setRemovingTarget(target) },
+  }
+
   return (
     <section aria-labelledby="team-members-title" className={cn(styles.pageRoot, !embedded && 'rm-enter space-y-3')}>
       {embedded ? <>
@@ -170,90 +168,8 @@ export function TeamMembersPage({ embedded, active = true }: { embedded?: boolea
 
       {error && <div className="px-4 pt-2"><ErrorLine message={error} /></div>}
 
-      <div className={styles.o2Layout} data-inspector-open={selected ? 'true' : undefined}>
-        <div className={styles.ledgerCol}>
-          <div className={styles.wellTopBar}>
-            <Tabs value={filter} onValueChange={v => setFilter(v as MemberFilter)} className="shrink-0">
-              <TabsList aria-label={t('成员账号状态筛选')} className={styles.accountFilters}>
-                <TabsTrigger value="all" className="whitespace-nowrap rounded-full">{t('全部 (')}{humans.length})</TabsTrigger>
-                <TabsTrigger value="claimed" className="whitespace-nowrap rounded-full">{t('已绑定 (')}{claimedCount})</TabsTrigger>
-                <TabsTrigger value="unclaimed" className="whitespace-nowrap rounded-full">{cloud ? t('待认领') : t('本地占位')} ({unclaimedCount})</TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <div className={styles.dirComposite}>
-              <div className={styles.dirSearch}>
-                <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-                <input ref={search} type="text" aria-label={t('搜索成员')} placeholder={t('姓名、岗位、邮箱或编号')}
-                  value={query} onChange={e => setQuery(e.target.value)} />
-                {query.trim().length > 0 && (
-                  <button type="button" className={styles.dirSearchClear} aria-label={t('清空成员搜索')}
-                    onClick={() => { setQuery(''); search.current?.focus() }}>
-                    <X aria-hidden="true" className="size-3" />
-                  </button>
-                )}
-              </div>
-              {squads.length >= 2 && (
-                <OptionSelect aria-label={t('按小团队筛选')} className={styles.filterSelect}
-                  value={activeSquadFilter} options={squadOptions} onChange={setSquadFilter} />
-              )}
-            </div>
-          </div>
-
-          <ScrollViewport className={styles.wellBody}>
-            {!visibleHumans.length ? (
-              <div className={styles.emptyWrap}>
-                <EmptyPanel variant="inline" className="border-0 bg-transparent shadow-none" icon={<Users className="size-4" />}
-                  title={humans.length ? t('没有匹配的成员') : t('还没有团队成员')}
-                  body={humans.length ? t('试试其他关键词，或清除筛选条件。') : t('添加占位成员后，可以安排版本投入。')}
-                  action={humans.length > 0 ? <Button type="button" size="xs" variant="secondary" className="rounded-full" onClick={() => {
-                    setQuery(''); setFilter('all'); setSquadFilter('all'); search.current?.focus()
-                  }}>{t('查看全部成员')}</Button> : undefined}
-                />
-              </div>
-            ) : (
-              <>
-                <div aria-hidden="true" className={styles.tableHeader}>
-                  <span>{t('成员')}</span>
-                  <span>{t('所属小团队')}</span>
-                  <span>{t('实时负荷')}</span>
-                  <span>{t('状态')}</span>
-                  <span className="flex items-center justify-between gap-2">
-                    <span>{t('角色')}</span>
-                    {visibleHumans.some(m => isAdmin && m.role !== 'owner') && <span>{t('操作')}</span>}
-                  </span>
-                </div>
-                <div role="list" className={styles.memberList}>
-                  {visibleHumans.map((member, index) => (
-                    <MemberDirectoryRow
-                      key={member.id} id={`${memberPrefix}-${member.id}`} member={member}
-                      selected={selected?.id === member.id} index={index} animate={animateCards}
-                      loadPercent={loadByActor.get(member.id) ?? 0}
-                      squads={squads.filter(s => s.actorIds.includes(member.id))}
-                      cloud={cloud} isAdmin={isAdmin} busy={busy}
-                      isSelf={!!member.userId && member.userId === user?.id && !member.displayName.startsWith(t('我'))}
-                      updatingRole={updatingRoleId === member.id} removing={removingTarget?.id === member.id}
-                      copied={copiedKey === `claim:${member.id}`}
-                      onOpen={trigger => openWork(member.id, trigger)}
-                      onRoleChange={(id, role) => void handleRoleChange(id, role)}
-                      onExclusiveInvite={id => void issueExclusiveInvite(id)}
-                      onRemove={(trigger, target) => { removeTriggerRef.current = trigger; setRemovingTarget(target) }}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </ScrollViewport>
-
-          {isAdmin && cloud && (
-            <MemberInvitesSection invites={invites} squads={squads} open={invitesOpen} copiedKey={copiedKey}
-              onToggle={() => setInvitesOpen(prev => !prev)} onCopy={(token, key) => void copyInviteUrl(token, key)} />
-          )}
-        </div>
-
-        {selected && (
-          <MemberWorkInspector key={selected.id} actor={selected} headingRef={workTitle} onClose={() => setPerson(undefined)} />
-        )}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {archetype === 'island' ? <MemberIslandView {...viewProps} /> : <MemberStudioView {...viewProps} />}
       </div>
 
       <InviteMemberDialog open={inviteOpen} restoreFocus={() => restoreFocus(inviteTriggerRef.current)} onClose={() => setInviteOpen(false)} />

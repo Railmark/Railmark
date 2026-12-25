@@ -9,8 +9,8 @@ import { BOT_ENGINE_META } from '@/lib/cloud/bot-templates'
 import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
-import { ScrollViewport } from '@/components/ui/scroll-area'
-import type { ListPane } from '../shared/list-detail-split'
+import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
+import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { BotAvatarPopover } from './bot-avatar-popover'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotContextRail } from './bot-context-rail'
@@ -18,7 +18,8 @@ import { BotEditorWell } from './bot-editor-well'
 import { BotIdentity } from './bot-identity'
 import { toggleGuardInPrompt } from './bot-prompt-guards'
 import { BotEngineConfigPopover, BotSquadsPopover } from './bot-runtime-popovers'
-import { draftToBotConfig, type BotStudioDraft, type PolishState } from './bot-studio-drafts'
+import { draftToBotConfig, type BotStudioDraft } from './bot-studio-drafts'
+import type { StudioPolishState } from './use-bot-studio-state'
 import styles from './team-bots-studio.module.scss'
 
 
@@ -42,7 +43,7 @@ export function BotStudioPane({
   botSquads: TeamSquad[]
   botWorkflows: TeamWorkflow[]
   busySquadId?: number
-  polishState: PolishState | null
+  polishState: StudioPolishState | null
   onMobileBack: () => void
   onPatchDraft: (patch: Partial<BotStudioDraft>) => void
   onSaveActive: () => void
@@ -97,10 +98,11 @@ export function BotStudioPane({
           {!pane.desktop ? (
             <button type="button" className={styles.mobileBackBtn} onClick={onMobileBack}>← {t('目录')}</button>
           ) : null}
+          {pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null}
           <button ref={avatarAnchor} type="button" disabled={!isAdmin} className={styles.avatarTrigger} aria-label={t('定制 Bot 3D 形象')} title={t('定制 Bot 3D 形象')}
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}>
-            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={30} disabled={!bot.enabled} />
+            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={32} disabled={!bot.enabled} />
           </button>
           <BotIdentity
             key={bot.id}
@@ -154,6 +156,9 @@ export function BotStudioPane({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-[var(--accent-soft-foreground)]">✦ {t('AI 润色建议')}</span>
+                {polishState.fallbackNotice ? (
+                  <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning-soft-foreground)]">{polishState.fallbackNotice}</span>
+                ) : null}
                 <span className="text-[11.5px] text-muted">{polishState.loading ? t('正在推演结构化规则优化…') : polishState.summary}</span>
               </div>
               {!polishState.loading ? (
@@ -176,7 +181,7 @@ export function BotStudioPane({
         ) : null}
 
         <ScrollViewport size={0} className={styles.studioGrid}>
-          <ScrollViewport size={0} className={styles.promptCol}>
+          <ScrollArea className="flex-1 min-w-0 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.promptCol }}>
             <BotEditorWell
               mode="studio"
               isAdmin={isAdmin}
@@ -187,12 +192,13 @@ export function BotStudioPane({
               triggerMode={draft.triggerMode}
               isUnready={isUnready}
               engineCfgOpen={engineCfgOpen}
+              polishing={Boolean(showPolish && polishState.loading)}
               onChangePrompt={prompt => onPatchDraft({ prompt })}
               onRunAiPolish={onRunAiPolish}
               onOpenEngineCfg={trigger => { engineTriggerRef.current = trigger; setEngineCfgOpen(prev => !prev) }}
               onChangeTriggerMode={triggerMode => onPatchDraft({ triggerMode })}
             />
-          </ScrollViewport>
+          </ScrollArea>
 
           <BotContextRail
             mode="studio" isAdmin={isAdmin} botRole={draft.botRole} prompt={draft.prompt}

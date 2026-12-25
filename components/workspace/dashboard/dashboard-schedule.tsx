@@ -54,7 +54,7 @@ function ScheduleRow({ row, span, count, selected, onClick, onDoubleClick }: {
         {(span.end > span.start || span.endVisible) && <span className={styles.range}
           data-bar data-state={released ? 'released' : v.health} data-start={span.startVisible}
           style={{ left: at(span.start), width: at(span.end - span.start) }}>
-          {span.end - span.start > 2 && <span data-owner className={styles.owner}>
+          {span.end - span.start > 2 && <span data-owner className={styles.owner} title={owner || t('未指派')}>
             <UserRound size={12} /><span className="truncate">{owner || t('未指派')}</span>
           </span>}
           {span.endVisible && (v.releaseDate ? <Marker released={released} /> : <span className={styles.start} />)}
@@ -78,10 +78,10 @@ function SelectedVersion({ row, preview }: { row: Row, preview: Props['preview']
       <span className="inline-flex gap-2 text-muted"><CalendarDays size={14} />
         {version.startDate && t('{0} 至 ', dateLabel(version.startDate))}{version.releaseDate ? dateLabel(version.releaseDate) : t('未定发布日期')}
       </span>
-      <h2><button type="button" className="max-w-full truncate" onClick={() => preview({ versionId })}>{version.name}</button></h2>
+      <h2><button type="button" className="max-w-full truncate" title={version.name} onClick={() => preview({ versionId })}>{version.name}</button></h2>
       <div className="flex items-center gap-3"><span className="text-muted">{t('版本负责人')}</span><Person name={owner} /></div>
       {[...projects].slice(0, 3).map(([id, name]) => <div key={id} className="mt-2 flex items-center gap-2 text-muted">
-        <FolderGit2 size={14} /><span className="truncate">{name}</span></div>)}
+        <FolderGit2 size={14} /><span className="truncate" title={name}>{name}</span></div>)}
     </div>
     <div>
       {total > 0 && <IssueColumns row={row} preview={preview} />}

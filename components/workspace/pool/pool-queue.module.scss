@@ -3,8 +3,7 @@
 .queueHead {
   position: relative;
   height: 44px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 8px 0 10px;
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -96,7 +95,7 @@
 }
 .queue {
   height: 100%;
-  background: var(--surface);
+  background: var(--surface-canvas);
 }
 .queueViewport {
   overscroll-behavior: contain;
@@ -109,7 +108,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface);
+  background: var(--surface-canvas);
   color: var(--muted);
   font-size: var(--board-small);
 }

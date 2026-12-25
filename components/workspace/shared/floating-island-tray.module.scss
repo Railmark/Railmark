@@ -1,0 +1,126 @@
+@use '../../../styles/mixins';
+
+.split {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: 10px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--inspector-w, 368px);
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+
+  &[data-has-inspector='false'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablePane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.inspectorPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tray {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  overflow: clip;
+
+  :is(button, a, input, select, textarea):focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.trayHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 12px 8px;
+  min-width: 0;
+}
+
+.traySurface {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.trayBody {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+
+.trayFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 12px 4px;
+}
+
+@container (width < 52rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .tablePane,
+  .inspectorPane {
+    overflow: visible;
+  }
+
+  .tray {
+    flex: none;
+  }
+
+  .trayBody {
+    overflow: visible;
+  }
+}

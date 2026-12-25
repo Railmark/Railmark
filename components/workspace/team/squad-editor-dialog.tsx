@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { sanitizeIssuePrefix } from '@/lib/cloud/workflow-templates'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -50,20 +50,27 @@ export function SquadEditorDialog({
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [nameError, setNameError] = useState('')
   const [confirming, setConfirming] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const start = initialState(squad, workflows)
+    const normalizedPrefix = sanitizeIssuePrefix(prefix)
+  const prefixChanged = Boolean(prefix.trim()) && prefix.trim().toUpperCase() !== normalizedPrefix
+  const start = initialState(squad, workflows)
     setName(start.name)
     setPrefix(start.prefix)
     setDescription(start.description)
     setWorkflowId(start.workflowId)
     setSelectedIds(start.selectedIds)
     setError('')
+    setNameError('')
     setConfirming(false)
   }, [open, squad, workflows])
 
+  const normalizedPrefix = sanitizeIssuePrefix(prefix)
+  const prefixChanged = Boolean(prefix.trim()) && prefix.trim().toUpperCase() !== normalizedPrefix
   const start = initialState(squad, workflows)
   const dirty = name !== start.name || prefix !== start.prefix || description !== start.description
     || workflowId !== start.workflowId
@@ -92,7 +99,13 @@ export function SquadEditorDialog({
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault()
-    if (busy || !name.trim()) return
+    if (busy) return
+    if (!name.trim()) {
+      setNameError(t('请输入小团队名称'))
+      requestAnimationFrame(() => nameRef.current?.focus())
+      return
+    }
+    setNameError('')
     setBusy(true)
     setError('')
     try {
@@ -132,21 +145,24 @@ export function SquadEditorDialog({
           <DialogTitle>{squad ? t('编辑小团队') : t('新建小团队')}</DialogTitle>
           <DialogDescription>{t('自由组合空间里的成员与 Bot 机器，并绑定默认编排流。')}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={e => void submit(e)} className="flex min-h-0 flex-1 flex-col">
+        <form noValidate onSubmit={e => void submit(e)} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-3.5 pt-1">
-            <div className="grid items-end gap-3 sm:grid-cols-3">
+            <div className="grid items-start gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <FormField>
                   <FieldLabel id="squad-name-label" htmlFor="squad-name" className="items-center gap-1">
                     {t('小团队名称')}<span aria-hidden="true" className="text-danger">*</span>
                   </FieldLabel>
                   <Input
+                    ref={nameRef}
                     id="squad-name"
                     required
+                    aria-invalid={Boolean(nameError) || undefined}
                     placeholder={t('例如 支付前端组 / 数据中台')}
                     value={name}
-                    onChange={e => setName(e.target.value)}
+                    onChange={e => { setName(e.target.value); if (nameError) setNameError('') }}
                   />
+                  {nameError && <p role="alert" className="mt-1 text-xs text-danger">{nameError}</p>}
                 </FormField>
               </div>
               <FormField>
@@ -162,6 +178,11 @@ export function SquadEditorDialog({
                   value={prefix}
                   onChange={e => setPrefix(e.target.value.toUpperCase())}
                 />
+                {prefixChanged ? (
+                  <p className="mt-1 text-[11px] font-mono text-warning">
+                    {t('实际前缀：{0}', normalizedPrefix)}
+                  </p>
+                ) : null}
               </FormField>
             </div>
 
@@ -240,7 +261,7 @@ export function SquadEditorDialog({
             </span>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" disabled={busy} onClick={requestClose}>{t('取消')}</Button>
-              <Button type="submit" disabled={busy || !name.trim()} isPending={busy}>
+              <Button type="submit" disabled={busy} isPending={busy}>
                 {squad ? t('保存小团队') : t('创建小团队')}
               </Button>
             </div>

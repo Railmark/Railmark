@@ -1,7 +1,7 @@
 'use client'
 
 import { Eye, EyeOff, LogOut, Mail } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ScrollViewport } from '@/components/ui/scroll-area'
 import { signInWithEmail, signInWithOAuth, signOutCloud, signUpWithEmail } from '@/lib/cloud/supabase-client'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -34,13 +34,13 @@ function GoogleMark() {
   )
 }
 
-function PasswordInput({ id, value, placeholder, minLength, show, onToggle, onChange }: {
-  id: string; value: string; placeholder: string; minLength?: number; show: boolean
+function PasswordInput({ id, inputRef, value, placeholder, minLength, show, onToggle, onChange }: {
+  id: string; inputRef?: React.RefObject<HTMLInputElement | null>; value: string; placeholder: string; minLength?: number; show: boolean
   onToggle: () => void; onChange: (val: string) => void
 }) {
   return (
     <div className="relative flex items-center">
-      <Input id={id} type={show ? 'text' : 'password'} minLength={minLength} required
+      <Input ref={inputRef} id={id} type={show ? 'text' : 'password'} minLength={minLength} required
         placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className="w-full pe-9" />
       <button type="button" aria-label={show ? t('隐藏密码') : t('显示密码')} onClick={onToggle}
         className="absolute end-1.5 inline-grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-[var(--surface-row-hover)] hover:text-foreground">
@@ -50,6 +50,8 @@ function PasswordInput({ id, value, placeholder, minLength, show, onToggle, onCh
   )
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => void }) {
   const { cloudConfigured, user, bootstrap } = useTeamStore()
   const [tab, setTab] = useState<'login' | 'register'>('login')
@@ -58,22 +60,70 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
   const [name, setName] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [busyProvider, setBusyProvider] = useState<'github' | 'google' | null>(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({})
   const [notice, setNotice] = useState('')
+  const loginEmailRef = useRef<HTMLInputElement>(null)
+  const loginPassRef = useRef<HTMLInputElement>(null)
+  const regNameRef = useRef<HTMLInputElement>(null)
+  const regEmailRef = useRef<HTMLInputElement>(null)
+  const regPassRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) { setBusy(false); setBusyProvider(null); return }
+    const onFocus = () => {
+      if (busyProvider) { setBusy(false); setBusyProvider(null) }
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [open, busyProvider])
+
+  function focusField(ref: React.RefObject<HTMLInputElement | null>) {
+    requestAnimationFrame(() => ref.current?.focus())
+  }
+
+  function clearFieldError(field: 'name' | 'email' | 'password') {
+    setFieldErrors(prev => (prev[field] ? { ...prev, [field]: undefined } : prev))
+    if (error) setError('')
+  }
 
   async function submitEmail(event: FormEvent): Promise<void> {
     event.preventDefault()
     if (busy) return
-    setBusy(true)
-    setError('')
+    const trimmedEmail = email.trim()
     setNotice('')
+    setError('')
+    const nextErrors: { name?: string; email?: string; password?: string } = {}
+    let firstRef: React.RefObject<HTMLInputElement | null> | null = null
+    if (tab === 'register' && !name.trim()) {
+      nextErrors.name = t('请输入显示名称')
+      firstRef = firstRef ?? regNameRef
+    }
+    if (!trimmedEmail) {
+      nextErrors.email = t('请输入邮箱地址')
+      firstRef = firstRef ?? (tab === 'login' ? loginEmailRef : regEmailRef)
+    } else if (!EMAIL_RE.test(trimmedEmail)) {
+      nextErrors.email = t('请输入有效的邮箱地址')
+      firstRef = firstRef ?? (tab === 'login' ? loginEmailRef : regEmailRef)
+    }
+    if (!password) {
+      nextErrors.password = t('请输入登录密码')
+      firstRef = firstRef ?? (tab === 'login' ? loginPassRef : regPassRef)
+    } else if (tab === 'register' && password.length < 6) {
+      nextErrors.password = t('密码至少需要 6 位')
+      firstRef = firstRef ?? regPassRef
+    }
+    setFieldErrors(nextErrors)
+    if (firstRef) { focusField(firstRef); return }
+    setBusy(true)
     try {
       if (tab === 'login') {
-        await signInWithEmail(email.trim(), password)
+        await signInWithEmail(trimmedEmail, password)
         await bootstrap()
         onClose()
       } else {
-        const res = await signUpWithEmail(email.trim(), password, name)
+        const res = await signUpWithEmail(trimmedEmail, password, name)
         if (res.needsConfirmation) setNotice(t('注册成功，请查收确认邮件后再登录。'))
         else { await bootstrap(); onClose() }
       }
@@ -86,9 +136,14 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
 
   async function oauth(provider: 'github' | 'google'): Promise<void> {
     if (busy) return
-    setBusy(true)
+    setBusy(true); setBusyProvider(provider)
     setError('')
-    try { await signInWithOAuth(provider) } catch (problem) { setError(readableError(problem)); setBusy(false) }
+    try {
+      await signInWithOAuth(provider)
+    } catch (problem) {
+      setError(readableError(problem))
+      setBusy(false); setBusyProvider(null)
+    }
   }
 
   async function logout(): Promise<void> {
@@ -97,8 +152,8 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
   }
 
   return (
-    <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={next => { if (!next && (!busy || busyProvider)) { setBusy(false); setBusyProvider(null); onClose() } }}>
+      <DialogContent className="sm:max-w-md opacity-100" style={{ backgroundColor: 'var(--overlay)' }}>
         <DialogHeader>
           <DialogTitle>{t('云端团队账号')}</DialogTitle>
           <DialogDescription>{t('支持邮箱、GitHub 与 Google 登录云端团队工作区，实时同步需求与编排状态。')}</DialogDescription>
@@ -108,7 +163,7 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
             <Card variant="secondary" className="gap-2 p-4 shadow-none">
               <p className="text-sm font-medium">{t('当前为本地团队预览模式')}</p>
               <p className="text-xs leading-relaxed text-muted">
-                {t('小团队、成员与占位指派、Bot 机器和编排流配置已可完整使用（保存在本机）。\n                在')} <code className="font-mono text-foreground">.env.local</code> {t('或 Vercel 中配置以下两个环境变量后即可切换到云端协同与三端登录：')}
+                {t('小团队、成员与占位指派、Bot 机器和编排流配置已可完整使用（保存在本机）。在')} <code className="font-mono text-foreground">.env.local</code> {t('或 Vercel 中配置以下两个环境变量后即可切换到云端协同与三端登录：')}
               </p>
               <ScrollViewport orientation="horizontal" tabIndex={0} className="rounded-xl border border-border bg-surface">
                 <pre className="p-2.5 font-mono text-xs">{`NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}</pre>
@@ -128,10 +183,10 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5">
                 <Button type="button" variant="outline" className="w-full justify-center rounded-full" disabled={busy} onClick={() => void oauth('github')}>
-                  <GithubMark /><span>{t('GitHub 登录')}</span>
+                  {busyProvider === 'github' ? <Spinner /> : <GithubMark />}<span>{t('GitHub 登录')}</span>
                 </Button>
                 <Button type="button" variant="outline" className="w-full justify-center rounded-full" disabled={busy} onClick={() => void oauth('google')}>
-                  <GoogleMark /><span>{t('Google 登录')}</span>
+                  {busyProvider === 'google' ? <Spinner /> : <GoogleMark />}<span>{t('Google 登录')}</span>
                 </Button>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-muted">
@@ -139,42 +194,50 @@ export function AuthDialog({ open, onClose }: { open: boolean, onClose: () => vo
                 <span className="whitespace-nowrap">{t('或使用邮箱账号')}</span>
                 <span className="h-px flex-1 bg-border" aria-hidden="true" />
               </div>
-              <Tabs value={tab} onValueChange={v => { setTab(v as 'login' | 'register'); setError(''); setNotice('') }}>
+              <Tabs value={tab} onValueChange={v => { setTab(v as 'login' | 'register'); setError(''); setFieldErrors({}); setNotice('') }}>
                 <TabsList aria-label={t('账号操作')} className="grid w-full grid-cols-2 rounded-full p-1">
                   <TabsTrigger value="login" className="w-full flex-1 justify-center rounded-full whitespace-nowrap">{t('邮箱登录')}</TabsTrigger>
                   <TabsTrigger value="register" className="w-full flex-1 justify-center rounded-full whitespace-nowrap">{t('邮箱注册')}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="login" className="pt-3">
-                  <form onSubmit={e => void submitEmail(e)} className="space-y-3">
+                  <form noValidate onSubmit={e => void submitEmail(e)} className="space-y-3">
                     <Field id="auth-login-email" label={t('邮箱')} required>
-                      <Input id="auth-login-email" type="email" required placeholder="you@company.com"
-                        value={email} onChange={e => setEmail(e.target.value)} />
+                      <Input ref={loginEmailRef} id="auth-login-email" type="email" required placeholder="you@company.com"
+                        aria-invalid={Boolean(fieldErrors.email) || undefined}
+                        value={email} onChange={e => { setEmail(e.target.value); clearFieldError('email') }} />
+                      {fieldErrors.email && <p role="alert" className="mt-1 text-xs text-danger">{fieldErrors.email}</p>}
                     </Field>
                     <Field id="auth-login-pass" label={t('密码')} required>
-                      <PasswordInput id="auth-login-pass" value={password} placeholder={t('输入密码')}
-                        show={showPass} onToggle={() => setShowPass(v => !v)} onChange={setPassword} />
+                      <PasswordInput id="auth-login-pass" inputRef={loginPassRef} value={password} placeholder={t('输入密码')}
+                        show={showPass} onToggle={() => setShowPass(v => !v)} onChange={val => { setPassword(val); clearFieldError('password') }} />
+                      {fieldErrors.password && <p role="alert" className="mt-1 text-xs text-danger">{fieldErrors.password}</p>}
                     </Field>
                     <Button type="submit" className="w-full rounded-full" disabled={busy}>
-                      {busy ? <Spinner /> : <Mail aria-hidden="true" />}{t('登录团队空间')}
+                      {busy && !busyProvider ? <Spinner /> : <Mail aria-hidden="true" />}{t('登录团队空间')}
                     </Button>
                   </form>
                 </TabsContent>
                 <TabsContent value="register" className="pt-3">
-                  <form onSubmit={e => void submitEmail(e)} className="space-y-3">
+                  <form noValidate onSubmit={e => void submitEmail(e)} className="space-y-3">
                     <Field id="auth-reg-name" label={t('显示名称')} required>
-                      <Input id="auth-reg-name" required placeholder={t('例如 张三')}
-                        value={name} onChange={e => setName(e.target.value)} />
+                      <Input ref={regNameRef} id="auth-reg-name" required placeholder={t('例如 张三')}
+                        aria-invalid={Boolean(fieldErrors.name) || undefined}
+                        value={name} onChange={e => { setName(e.target.value); clearFieldError('name') }} />
+                      {fieldErrors.name && <p role="alert" className="mt-1 text-xs text-danger">{fieldErrors.name}</p>}
                     </Field>
                     <Field id="auth-reg-email" label={t('邮箱')} required>
-                      <Input id="auth-reg-email" type="email" required placeholder="you@company.com"
-                        value={email} onChange={e => setEmail(e.target.value)} />
+                      <Input ref={regEmailRef} id="auth-reg-email" type="email" required placeholder="you@company.com"
+                        aria-invalid={Boolean(fieldErrors.email) || undefined}
+                        value={email} onChange={e => { setEmail(e.target.value); clearFieldError('email') }} />
+                      {fieldErrors.email && <p role="alert" className="mt-1 text-xs text-danger">{fieldErrors.email}</p>}
                     </Field>
                     <Field id="auth-reg-pass" label={t('密码（至少 6 位）')} required>
-                      <PasswordInput id="auth-reg-pass" value={password} placeholder={t('设置登录密码')}
-                        minLength={6} show={showPass} onToggle={() => setShowPass(v => !v)} onChange={setPassword} />
+                      <PasswordInput id="auth-reg-pass" inputRef={regPassRef} value={password} placeholder={t('设置登录密码')}
+                        minLength={6} show={showPass} onToggle={() => setShowPass(v => !v)} onChange={val => { setPassword(val); clearFieldError('password') }} />
+                      {fieldErrors.password && <p role="alert" className="mt-1 text-xs text-danger">{fieldErrors.password}</p>}
                     </Field>
                     <Button type="submit" className="w-full rounded-full" disabled={busy}>
-                      {busy ? <Spinner /> : <Mail aria-hidden="true" />}{t('注册并登录')}
+                      {busy && !busyProvider ? <Spinner /> : <Mail aria-hidden="true" />}{t('注册并登录')}
                     </Button>
                   </form>
                 </TabsContent>

@@ -8,7 +8,6 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Meter } from '../dashboard/dashboard-parts'
-import board from '../dashboard/dashboard.module.scss'
 import { EmptyPanel } from '../shared/empty-panel'
 import { matrixSchedule, projectMatrixData, selectedCell, type MatrixCell } from './project-matrix-data'
 import { MatrixDetail } from './project-matrix-detail'
@@ -34,19 +33,21 @@ export interface MatrixProps {
 function Repository({ project, onProject }: Pick<MatrixProps, 'project' | 'onProject'>) {
   const { directories, name, id } = project
   const path = directories.length > 1 ? t('{0} 个目录', directories.length) : directories[0]?.path || t('未绑定目录')
-  return <button type="button" id={`project-link-${id}`} onClick={() => onProject(id)}
-    aria-label={t('查看项目 {0}', name)} className={styles.repository}>
-    <span className="flex items-center gap-2">
-      <strong className="grow truncate" title={name}>{name}</strong>
-      <span className={styles.repoGroup}>{projectGroup(project.defaultGroup)}</span>
-    </span>
-    <span className="flex min-w-0 items-center gap-1 text-muted">
-      <span className={styles.groupMobile}>{projectGroup(project.defaultGroup)}</span>
-      <span className="min-w-0 truncate font-mono" title={path}>
-        {path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
+  return (
+    <button type="button" id={`project-link-${id}`} onClick={() => onProject(id)}
+      aria-label={t('查看项目 {0}', name)} className={styles.repository}>
+      <span className="flex items-center gap-1.5">
+        <strong className="grow truncate" title={name}>{name}</strong>
+        <span className={styles.repoGroup}>{projectGroup(project.defaultGroup)}</span>
       </span>
-    </span>
-  </button>
+      <span className="flex min-w-0 items-center gap-1 text-muted">
+        <span className={styles.groupMobile}>{projectGroup(project.defaultGroup)}</span>
+        <span className="min-w-0 truncate font-mono" title={path}>
+          {path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
+        </span>
+      </span>
+    </button>
+  )
 }
 
 function ProgressCell({ cell, selected, project, onSelect }: Pick<MatrixProps, 'project' | 'onSelect'> & {
@@ -55,16 +56,20 @@ function ProgressCell({ cell, selected, project, onSelect }: Pick<MatrixProps, '
   const { version, done, total, missing } = cell
   const label = t('{0} · {1}，已完成 {2} 条，共 {3} 条', project.name, version.name, done, total)
     + (missing.length ? t('，{0} 条分支待绑定', missing.length) : '')
-  return <button type="button" className={styles.progress} aria-label={label} aria-pressed={selected}
-    onClick={() => onSelect(project.id, version.id)}>
-    <span className={styles.amount} data-complete={done === total}>
-      <Meter done={done} total={total} />
-      <span className="shrink-0 font-mono">{done} <span className="text-muted">/</span> {total}</span>
-      {missing.length > 0 && <span className={styles.warning} title={missing.map(item => item.key).join('、') + t(' 分支待绑定')}>
-        <GitBranchPlus size={14} aria-hidden />
-      </span>}
-    </span>
-  </button>
+  return (
+    <button type="button" className={styles.progress} aria-label={label} aria-pressed={selected}
+      data-complete={done === total && total > 0} onClick={() => onSelect(project.id, version.id)}>
+      <span className={styles.amount} data-complete={done === total}>
+        <Meter done={done} total={total} />
+        <span className="shrink-0 font-mono">{done}<span className="text-muted">/</span>{total}</span>
+        {missing.length > 0 && (
+          <span className={styles.warning} title={missing.map(item => item.key).join('、') + t(' 分支待绑定')}>
+            <GitBranchPlus size={13} aria-hidden />
+          </span>
+        )}
+      </span>
+    </button>
+  )
 }
 
 // Skip empty intersections while moving between the buttons in a row or column.
@@ -108,56 +113,90 @@ export function ProjectMatrix(props: MatrixProps) {
       const cell = button.getBoundingClientRect()
       const left = rowHeader.getBoundingClientRect().right
       const right = viewport.getBoundingClientRect().left + viewport.clientLeft + viewport.clientWidth
-      if (cell.left < left) viewport.scrollLeft += cell.left - left
-      else if (cell.right > right) viewport.scrollLeft += cell.right - right
+      if (cell.left < left) viewport.scrollLeft -= Math.ceil(left - cell.left)
+      else if (cell.right > right) viewport.scrollLeft += Math.ceil(cell.right - right)
     })
     observer.observe(viewport)
     return () => observer.disconnect()
   }, [project.id, selected?.version.id, mode])
 
-  if (!columns.length) return <EmptyPanel icon={<Table2 size={18} />} title={t('暂无进行中版本')}
-    body={t('新建或重开版本后，可在这里按项目查看需求进度。')} />
+  if (!columns.length) {
+    return (
+      <EmptyPanel icon={<Table2 size={18} />} title={t('暂无进行中版本')}
+        body={t('新建或重开版本后，可在这里按项目查看需求进度。')} />
+    )
+  }
 
-  return <div className={board.workspace}>
-    <ScrollViewport orientation="horizontal" ref={frame} className={styles.frame}>
-      <table aria-label={t('仓库在各进行中版本的需求完成进度')} onKeyDown={moveFocus}
-        style={{ '--columns': columns.length } as CSSProperties}>
-        <colgroup><col className={styles.first} /><col span={columns.length} /></colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className={styles.guide} aria-label={t('仓库与分组')}>
-              <strong>{t('仓库与分组')}</strong>
-              <span className={styles.legend}>
-                <span>{t('已完成 / 总数')}</span><span>{t('— 未关联')}</span>
-                <span className="inline-flex items-center gap-1"><GitBranchPlus size={14} aria-hidden />{t('分支待绑定')}</span>
-              </span>
-            </th>
-            {columns.map(version => (
-              <th key={version.id} scope="col" data-active={version.id === selected?.version.id}>
-                <strong className="block truncate px-2" title={version.name}>{version.name}</strong>
-                <span className={styles.schedule} data-late={version.health === 'off_track'}>{matrixSchedule(version)}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {projects.map(item => {
-            const row = rows.get(item.id)!
-            return <tr key={item.id} data-active={item.id === project.id}>
-              <th scope="row"><Repository project={item} onProject={onProject} /></th>
-              {columns.map(version => {
-                const cell = row.get(version.id)
-                return <td key={version.id} data-active={version.id === selected?.version.id}>
-                  {cell ? <ProgressCell project={item} cell={cell} selected={cell === selected} onSelect={onSelect} />
-                    : <span className="text-muted"><span aria-hidden>—</span><span className="sr-only">{t('未关联')}</span></span>}
-                </td>
-              })}
-            </tr>
-          })}
-        </tbody>
-      </table>
-    </ScrollViewport>
-    {selected ? <MatrixDetail {...props} key={project.id} cell={selected} />
-      : <p role="status" className="py-5 text-center text-muted wrap-anywhere">{project.name} {t('暂未关联进行中版本的需求')}</p>}
-  </div>
+  return (
+    <div className={styles.wrap}>
+      <div className={styles.grid} data-has-inspector={Boolean(selected)}>
+        <div className={`table-root--primary ${styles.tray}`}>
+          <ScrollViewport orientation="horizontal" ref={frame} className={styles.frame}>
+            <table aria-label={t('仓库在各进行中版本的需求完成进度')} onKeyDown={moveFocus}
+              style={{ '--columns': columns.length } as CSSProperties}>
+              <colgroup><col className={styles.first} /><col span={columns.length} /></colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className={styles.guide} aria-label={t('仓库与分组')}>
+                    <strong>{t('仓库与分组')}</strong>
+                    <span className={styles.legend}>
+                      <span>{t('已完成 / 总数')}</span><span>{t('— 未关联')}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <GitBranchPlus size={13} aria-hidden />{t('分支待绑定')}
+                      </span>
+                    </span>
+                  </th>
+                  {columns.map(version => (
+                    <th key={version.id} scope="col" data-active={version.id === selected?.version.id}>
+                      <strong className="block truncate px-2" title={version.name}>{version.name}</strong>
+                      <span className={styles.schedule} data-late={version.health === 'off_track'}>
+                        {matrixSchedule(version)}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {projects.map(item => {
+                  const row = rows.get(item.id)!
+                  return (
+                    <tr key={item.id} data-active={item.id === project.id}>
+                      <th scope="row"><Repository project={item} onProject={onProject} /></th>
+                      {columns.map(version => {
+                        const cell = row.get(version.id)
+                        return (
+                          <td key={version.id} data-active={version.id === selected?.version.id}>
+                            {cell ? (
+                              <ProgressCell project={item} cell={cell} selected={cell === selected} onSelect={onSelect} />
+                            ) : (
+                              <span className="text-muted">
+                                <span aria-hidden>—</span><span className="sr-only">{t('未关联')}</span>
+                              </span>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </ScrollViewport>
+        </div>
+        {selected ? (
+          <div className={styles.inspector}>
+            <MatrixDetail {...props} key={project.id} cell={selected} />
+          </div>
+        ) : (
+          <div className={styles.inspector}>
+            <div className={styles.emptyInspector}>
+              <p role="status" className="text-xs text-muted wrap-anywhere">
+                {project.name} {t('暂未关联进行中版本的需求')}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }

@@ -167,6 +167,8 @@
   border-radius: 9999px;
   color: var(--muted);
   text-align: start;
+  white-space: nowrap;
+  flex-wrap: nowrap;
   transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
 
   &:not(:disabled) {
@@ -241,6 +243,13 @@
   display: grid;
   min-width: 0;
   gap: 2px;
+}
+
+@container (width < 32rem) {
+  .toolbarLeft {
+    > * { flex: 1 1 8.5rem; width: auto !important; min-width: 0; }
+  }
+  .toolbarRight { margin-inline-start: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,186 @@
+'use client'
+
+import { Checkbox } from '@heroui/react/checkbox'
+import { useMemo, useState, type ReactNode } from 'react'
+import type { Selection, SortDescriptor } from 'react-aria-components'
+import { priorityRank } from '@/lib/constants'
+import { t } from '@/lib/i18n'
+import type { Requirement, Version, Workspace } from '@/lib/mygo'
+import { Button } from '@/components/ui/button'
+import { SortableColumnHeader, Table } from '@/components/ui/table'
+import { Person } from '../dashboard/dashboard-parts'
+import { FloatingInspectorTray, FloatingIslandSplit } from '../shared/floating-island-tray'
+import { PriorityLabel } from '../shared/priority-picker'
+import { StateLabel } from '../shared/status'
+import styles from './pool-batch-table.module.scss'
+
+export function PoolBatchTable({
+  data,
+  rows,
+  versions,
+  checked,
+  onCheckedChange,
+  inspector,
+}: {
+  data: Workspace
+  rows: Requirement[]
+  versions: Map<number, Version>
+  checked: Set<number>
+  onCheckedChange: (next: Set<number>) => void
+  inspector: ReactNode
+}) {
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+    column: 'priority',
+    direction: 'ascending',
+  })
+  const [limit, setLimit] = useState(50)
+
+  const sorted = useMemo(() => {
+    const dir = sortDescriptor.direction === 'descending' ? -1 : 1
+    return [...rows].sort((a, b) => {
+      switch (sortDescriptor.column) {
+        case 'title':
+          return a.key.localeCompare(b.key) * dir
+        case 'state':
+          return a.state.localeCompare(b.state) * dir
+        case 'owner':
+          return (a.assignee || '').localeCompare(b.assignee || '') * dir
+        case 'target': {
+          const av = versions.get(a.versionId)?.name ?? 'zz'
+          const bv = versions.get(b.versionId)?.name ?? 'zz'
+          return (av.localeCompare(bv) || (a.plannedDate || 'zz').localeCompare(b.plannedDate || 'zz')) * dir
+        }
+        default:
+          return (priorityRank(a.priority) - priorityRank(b.priority) || a.id - b.id) * dir
+      }
+    })
+  }, [rows, sortDescriptor, versions])
+
+  const eligibleIds = useMemo(
+    () => rows.filter(r => versions.get(r.versionId)?.state !== 'released').map(r => r.id),
+    [rows, versions],
+  )
+  const disabledKeys = useMemo(
+    () => new Set(rows.filter(r => versions.get(r.versionId)?.state === 'released').map(r => r.id)),
+    [rows, versions],
+  )
+  const visible = sorted.slice(0, limit)
+  const allSelected = eligibleIds.length > 0 && eligibleIds.every(id => checked.has(id))
+
+  const selectedKeys = useMemo<Selection>(() => new Set(checked), [checked])
+
+  function handleSelectionChange(next: Selection) {
+    if (next === 'all') {
+      onCheckedChange(new Set(eligibleIds))
+      return
+    }
+    const merged = new Set<number>()
+    for (const key of next) {
+      const id = Number(key)
+      if (!Number.isNaN(id) && !disabledKeys.has(id)) merged.add(id)
+    }
+    onCheckedChange(merged)
+  }
+
+  return (
+    <FloatingIslandSplit
+      inspectorWidth={392}
+      className={styles.batchTray}
+      table={
+        <Table variant="primary" className={styles.tableRoot}>
+          <Table.ScrollContainer className={styles.scroll}>
+            <Table.Content
+              aria-label={t('批量调整需求表')}
+              selectionMode="multiple"
+              selectedKeys={selectedKeys}
+              disabledKeys={disabledKeys}
+              onSelectionChange={handleSelectionChange}
+              sortDescriptor={sortDescriptor}
+              onSortChange={setSortDescriptor}
+              className="min-w-[600px]"
+            >
+              <Table.Header>
+                <Table.Column width={44} className="pe-0">
+                  <Checkbox aria-label={t('选择筛选结果中的主需求')} slot="selection">
+                    <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
+                  </Checkbox>
+                </Table.Column>
+                <Table.Column id="title" isRowHeader allowsSorting>
+                  {({ sortDirection }) => <SortableColumnHeader sortDirection={sortDirection}>{t('需求')}</SortableColumnHeader>}
+                </Table.Column>
+                <Table.Column id="priority" allowsSorting width={104} minWidth={92} className={styles.nowrapCell}>
+                  {({ sortDirection }) => <SortableColumnHeader sortDirection={sortDirection}>{t('优先级')}</SortableColumnHeader>}
+                </Table.Column>
+                <Table.Column id="state" allowsSorting width={116} minWidth={96} className={styles.nowrapCell}>
+                  {({ sortDirection }) => <SortableColumnHeader sortDirection={sortDirection}>{t('状态')}</SortableColumnHeader>}
+                </Table.Column>
+                <Table.Column id="owner" allowsSorting width={132} minWidth={108} className={styles.nowrapCell}>
+                  {({ sortDirection }) => <SortableColumnHeader sortDirection={sortDirection}>{t('经办人')}</SortableColumnHeader>}
+                </Table.Column>
+                <Table.Column id="target" allowsSorting width={156} minWidth={132} className={styles.nowrapCell}>
+                  {({ sortDirection }) => <SortableColumnHeader sortDirection={sortDirection}>{t('版本 / 计划日')}</SortableColumnHeader>}
+                </Table.Column>
+              </Table.Header>
+              <Table.Body items={visible}>
+                {item => {
+                  const ver = versions.get(item.versionId)
+                  return (
+                    <Table.Row id={item.id} textValue={`${item.key} ${item.title}`}>
+                      <Table.Cell className="pe-0">
+                        <Checkbox aria-label={`${t('选择')} ${item.key}`} slot="selection" variant="secondary">
+                          <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
+                        </Checkbox>
+                      </Table.Cell>
+                      <Table.Cell>
+                        <div className={styles.titleCell}>
+                          <span className={styles.keyText}>{item.key}</span>
+                          <span className={styles.titleText} title={item.title}>{item.title}</span>
+                        </div>
+                      </Table.Cell>
+                      <Table.Cell className={styles.nowrapCell}><PriorityLabel priority={item.priority} /></Table.Cell>
+                      <Table.Cell className={styles.nowrapCell}><StateLabel state={item.state} plain /></Table.Cell>
+                      <Table.Cell className={styles.nowrapCell}><Person name={item.assignee} /></Table.Cell>
+                      <Table.Cell className={styles.nowrapCell}>
+                        <div className={styles.titleCell}>
+                          <span className="truncate text-xs text-foreground">{ver?.name.split(' ')[0] || t('待排期')}</span>
+                          <span className="text-[11px] text-muted tabular-nums">{item.plannedDate || t('未定日期')}</span>
+                        </div>
+                      </Table.Cell>
+                    </Table.Row>
+                  )
+                }}
+              </Table.Body>
+            </Table.Content>
+          </Table.ScrollContainer>
+          <Table.Footer className="justify-between gap-2">
+            <span className="tabular-nums">{t('已选择 {0} 条', checked.size)} · {t('共 {0} 条', data.requirements.length ? rows.length : 0)}</span>
+            <div className="flex items-center gap-1.5">
+              {sorted.length > visible.length && (
+                <Button size="xs" variant="ghost" className="rounded-full" onClick={() => setLimit(prev => prev + 50)}>
+                  {t('显示更多需求')}
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="ghost"
+                className="rounded-full"
+                disabled={!eligibleIds.length}
+                onClick={() => onCheckedChange(allSelected ? new Set() : new Set(eligibleIds))}
+              >
+                {allSelected ? t('取消全选') : t('全选主需求')}
+              </Button>
+            </div>
+          </Table.Footer>
+        </Table>
+      }
+      inspector={
+        <FloatingInspectorTray
+          ariaLabel={t('批量调整预览')}
+          bodyClassName={styles.batchInspectorBody}
+        >
+          {inspector}
+        </FloatingInspectorTray>
+      }
+    />
+  )
+}

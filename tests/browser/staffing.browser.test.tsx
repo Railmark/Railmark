@@ -124,6 +124,7 @@ describe('Version staffing (browser)', () => {
     seed([{ id: 25, versionId: 1, actorId: 11, role: '研发', squadId: 0, revision: 3,
       startDate: '2099-01-04', endDate: '2099-01-15', percent: 60 }])
     await render(<div className="p-4"><TeamMembersPage /></div>)
+    await page.getByRole('button', { name: /查看 小林 · #11/ }).click()
     await page.getByRole('button', { name: /移除 小林/ }).click()
     const dialog = page.getByRole('alertdialog')
     await expect.element(dialog.getByText(/V1.*60%/)).toBeVisible()

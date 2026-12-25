@@ -34,8 +34,9 @@ it('keeps the human identity on a quick child and a separate date on the parent'
   await quick.getByRole('textbox', { name: '快速添加子任务' }).fill('重试入口')
   await quick.getByRole('button', { name: '添加' }).click()
   await expect.element(page.getByRole('button', { name: '重试入口' })).toBeVisible()
-  await page.getByLabelText('计划日').fill('2027-01-13')
-  await expect.poll(async () => (await WorkspaceAdapter.loadWorkspace()).requirements[0].plannedDate).toBe('2027-01-13')
+  await page.getByRole('button', { name: /计划日：/ }).click()
+  await page.getByRole('grid').getByText('13', { exact: true }).first().click()
+  await expect.poll(async () => (await WorkspaceAdapter.loadWorkspace()).requirements[0].plannedDate).toMatch(/^\d{4}-\d{2}-13$/)
   const [, child] = (await WorkspaceAdapter.loadWorkspace()).requirements
   expect(child.assigneeActorId).toBe(engineerId)
   expect(child.plannedDate).toBeFalsy()
@@ -190,7 +191,7 @@ it('hides change actions in a released version while keeping the requirement rea
   await expect.element(page.getByRole('button', { name: '发给产品确认' })).not.toBeInTheDocument()
   await expect.element(page.getByRole('button', { name: '编辑需求内容' }), { timeout: 1500 }).not.toBeInTheDocument()
   await expect.element(page.getByRole('button', { name: /修改优先级/ })).not.toBeInTheDocument()
-  await expect.element(page.getByLabelText('计划日')).toBeDisabled()
+  await expect.element(page.getByRole('button', { name: /计划日：/ })).not.toBeInTheDocument()
 })
 
 it('keeps unsent answers on a stale page, then reveals the conflicting acceptance criteria', async () => {

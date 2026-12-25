@@ -1,0 +1,198 @@
+@use '../../../styles/mixins';
+
+.split {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  @media (max-width: 1320px) {
+    > [data-has-inspector='true'] {
+      --inspector-w: 304px;
+    }
+  }
+}
+
+.tableTray {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  max-height: 100%;
+  min-width: 0;
+  :global(.table__content) { table-layout: fixed; width: 100%; min-width: 440px; }
+  :global(.table__column), :global(.table__cell) { min-width: 0; overflow: hidden; padding-inline: 10px; }
+  :global(.table__column:nth-child(1)), :global(.table__cell:nth-child(1)) { width: 38%; }
+  :global(.table__column:nth-child(2)), :global(.table__cell:nth-child(2)) { width: 25%; }
+  :global(.table__column:nth-child(3)), :global(.table__cell:nth-child(3)) { width: 15%; }
+  :global(.table__column:nth-child(4)), :global(.table__cell:nth-child(4)) { width: 22%; min-width: 82px; }
+}
+.tableScroll { flex: 0 1 auto; max-height: 100%; min-width: 0; min-height: 0; overflow: auto; }
+.nameCell { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 100%; }
+.nameRow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+.repoIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--board-link);
+}
+
+.repoName {
+  font-size: var(--board-title);
+  font-weight: 600;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pathLine {
+  font-family: var(--font-mono);
+  font-size: var(--board-small);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline-start: 30px;
+}
+
+.branchStack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.branchLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--board-small);
+  color: var(--foreground);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding-inline: 8px;
+  border-radius: 9999px;
+  font-size: var(--board-small);
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--surface-lane);
+  color: var(--muted);
+  &[data-tone='accent'] { background: var(--board-selected); color: var(--board-link); }
+  &[data-tone='success'] { background: color-mix(in oklab, var(--success) 13%, transparent); color: var(--success-soft-foreground); }
+  &[data-tone='warning'] { background: color-mix(in oklab, var(--warning) 15%, transparent); color: var(--warning-soft-foreground); }
+  &[data-tone='danger'] { background: color-mix(in oklab, var(--danger) 13%, transparent); color: var(--danger-soft-foreground); }
+}
+
+.progStack { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.progRow { display: flex; align-items: center; gap: 8px; font-size: var(--board-small); font-variant-numeric: tabular-nums; color: var(--muted); }
+.progBar {
+  flex: 1;
+  min-width: 44px;
+  max-width: 84px;
+  height: 5px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  overflow: hidden;
+}
+.progFill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--board-accent);
+  transition: width var(--dur-panel) var(--ease-workspace);
+  &[data-complete='true'] { background: var(--success-soft-foreground); }
+}
+
+.inspHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+.inspTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  h2 {
+    font-size: var(--text-heading-section);
+    font-weight: 650;
+    color: var(--foreground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.inspBody { display: flex; flex-direction: column; gap: 16px; }
+.inspActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.inspSec { display: flex; flex-direction: column; gap: 8px; }
+.inspSecHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  h3 { font-size: var(--board-small); font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+}
+
+.wtList { display: flex; flex-direction: column; gap: 6px; }
+.wtCard { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border-radius: 13px; background: var(--surface-lane); }
+.wtTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.wtPath {
+  font-family: var(--font-mono);
+  font-size: var(--board-small);
+  font-weight: 550;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.wtBot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+.kvList { display: flex; flex-direction: column; gap: 6px; }
+.kvRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--board-body);
+  dt { color: var(--muted); flex-shrink: 0; }
+  dd { color: var(--foreground); font-weight: 550; min-width: 0; overflow-wrap: anywhere; text-align: end; }
+}
+
+.codeWell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: light-dark(var(--surface-lane), var(--surface-canvas));
+  font-family: var(--font-mono);
+  font-size: var(--board-small);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.reqList { display: flex; flex-direction: column; gap: 2px; }
+.reqItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  text-align: start;
+  font-size: var(--board-body);
+  transition: background-color var(--dur-press) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progFill, .reqItem { transition: opacity var(--dur-reduced) ease-out; }
+}

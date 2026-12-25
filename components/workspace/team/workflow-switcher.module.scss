@@ -1,0 +1,259 @@
+@use '../../../styles/mixins' as tokens;
+
+/* W3-1 Top-Left Floating Workflow Directory Island (268px, 20px tray) */
+.dirIsland {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 12px;
+  z-index: 10;
+  inline-size: 268px;
+  max-block-size: calc(100% - 82px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 20px;
+  border: 1px solid var(--table-tray-border, var(--border-subtle));
+  background: var(--table-tray-bg, var(--surface-lane));
+  @include tokens.surface-lift;
+  transform-origin: top left;
+  animation: wf-float-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dirHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 6px 2px 10px;
+  flex-shrink: 0;
+}
+
+.dirTitle {
+  font-size: 12.5px;
+  font-weight: 630;
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.dirSearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  margin: 0 4px 2px;
+  border-radius: 9999px;
+  background: var(--surface);
+  input {
+    width: 0; flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+    font-size: 12px; color: var(--foreground);
+    &::placeholder { color: var(--muted); }
+  }
+}
+
+.dirCard {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dirList {
+  list-style: none;
+  margin: 0;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dirItem {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--table-row-hover, var(--surface-row-hover)); }
+  &[data-active='true'] { background: var(--table-row-selected, var(--accent-soft)); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+
+.dirRowTop { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dirRowName { font-size: 12.5px; font-weight: 620; color: var(--foreground); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dirItem[data-active='true'] .dirRowName { color: var(--accent-soft-foreground); }
+.dirRowMeta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.avatarChain { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.squadChip {
+  display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 9999px;
+  background: var(--table-tray-bg, var(--surface-lane)); color: var(--muted);
+  font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.readyOk { font-size: 11px; color: var(--success-soft-foreground); white-space: nowrap; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.readyWarn { font-size: 11px; color: var(--warning-soft-foreground); font-weight: 600; white-space: nowrap; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+
+/* Floating Corner Capsules (Folded W3-1 Directory, Folded Dock, Folded Inspector) */
+.cornerPill {
+  position: absolute;
+  z-index: 10;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--table-tray-border, var(--border-subtle));
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 560;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  cursor: pointer;
+  @include tokens.surface-lift;
+  animation: wf-float-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--table-row-hover, var(--surface-card-hover)); border-color: var(--border-hover); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+
+.topLeftPill { top: 12px; inset-inline-start: 12px; }
+.topRightPill { top: 12px; inset-inline-end: 12px; }
+.bottomLeftPill { bottom: 14px; inset-inline-start: 14px; }
+
+/* Bottom-Left Expanded Floating Tool Dock */
+.toolDock {
+  position: absolute;
+  bottom: 14px;
+  inset-inline-start: 14px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 9999px;
+  border: 1px solid var(--table-tray-border, var(--border-subtle));
+  background: var(--surface);
+  @include tokens.surface-lift;
+  transform-origin: bottom left;
+  animation: wf-float-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dockSep { inline-size: 1px; block-size: 16px; background: var(--border-subtle); flex-shrink: 0; margin-inline: 2px; }
+.zoomGroup {
+  display: inline-flex; align-items: center; gap: 2px; height: 26px; padding: 0 3px;
+  border-radius: 9999px; background: var(--table-tray-bg, var(--surface-lane)); font-size: 11.5px; font-weight: 580;
+}
+.zoomPct { min-inline-size: 38px; text-align: center; font-variant-numeric: tabular-nums; color: var(--foreground); }
+
+/* W3-2 Top Horizontal Filmstrip Deck (Island Archetype) */
+.deckWrap {
+  flex-shrink: 0;
+  border-radius: 20px;
+  border: 1px solid var(--table-tray-border, var(--border-subtle));
+  background: var(--table-tray-bg, var(--surface-lane));
+  padding: 5px;
+  overflow: hidden;
+  animation: wf-float-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.deckTrack {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 1px;
+  overflow-x: auto;
+  > li { display: flex; flex-shrink: 0; }
+}
+
+.deckCard {
+  inline-size: 226px;
+  min-block-size: 74px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--table-row-hover, var(--surface-card-hover)); }
+  &[data-active='true'] { background: var(--table-row-selected, var(--accent-soft)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+
+.deckCreateCard {
+  min-inline-size: 132px;
+  min-block-size: 74px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px dashed color-mix(in oklab, var(--border-hover) 80%, transparent);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 540;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+
+  &:hover { background: var(--surface); color: var(--foreground); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+
+/* Inspector Capsule Controls */
+.segPills {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9999px;
+  background: var(--surface);
+  button {
+    height: 22px; padding: 0 10px; border-radius: 9999px; border: 0; background: transparent;
+    font-size: 11.5px; font-weight: 520; color: var(--muted); cursor: pointer; white-space: nowrap;
+    &[aria-selected='true'], &[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-soft-foreground); font-weight: 600; }
+    &:focus-visible { @include tokens.focus-ring(true); }
+  }
+}
+
+.capRow { display: flex; flex-wrap: wrap; gap: 5px; }
+.capBtn {
+  height: 25px; padding: 0 10px; border-radius: 9999px; border: 0;
+  background: var(--table-tray-bg, var(--surface-lane)); color: var(--foreground);
+  font-size: 11.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+
+  &:hover:not(:disabled) { background: var(--table-row-hover, var(--surface-row-hover)); }
+  &[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-soft-foreground); font-weight: 600; box-shadow: inset 0 0 0 1.25px var(--accent); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+
+@keyframes wf-float-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dirIsland, .cornerPill, .toolDock, .deckWrap { animation: none; }
+}

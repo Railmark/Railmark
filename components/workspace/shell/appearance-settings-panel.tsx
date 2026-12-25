@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n'
 import { useLocale } from '@/lib/i18n/use-locale'
 import { AppIconSettings } from './app-icon-settings'
 import { AppearanceChoices } from './appearance-choices'
+import { ArchetypeSettings } from './archetype-settings'
 import { LanguageSettings } from './language-settings'
 import { ProfileSwitch } from './desktop-profiles'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
@@ -119,6 +120,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
 
       <LanguageSettings onError={onError} />
       <AppIconSettings onError={onError} />
+      <ArchetypeSettings onError={onError} />
       <AppearanceChoices onError={onError} />
       <div className="space-y-2">
         <h3 id="appearance-mode-heading" className="text-sm font-semibold">{t('基础主题')}</h3>

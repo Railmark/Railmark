@@ -91,7 +91,7 @@ export function CalendarToolbar({
             onPressedChange={onFocusWindowChange}
             className="h-7 rounded-full px-2.5 text-xs"
           >
-            {t('仅看版本周')}
+            {t('仅看版本周期')}
           </Toggle>
         )}
 

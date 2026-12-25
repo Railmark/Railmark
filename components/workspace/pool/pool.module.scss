@@ -31,7 +31,7 @@
 
 /* Plan P1 Edge-to-Edge Split Workbench */
 .unifiedShell { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; }
-.unifiedFrame { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; background: var(--board-panel); }
+.unifiedFrame { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; background: var(--surface-canvas); }
 .splitStage { display: flex; flex-direction: column; flex: 1; min-height: 0; > :first-child { flex: 1 1 auto; } }
 .frameBanner { padding: 8px 16px 0; flex-shrink: 0; }
 .frameNotice { padding: 6px 16px; border-bottom: 1px solid var(--border-subtle); color: var(--muted); font-size: var(--board-small); overflow-wrap: anywhere; flex-shrink: 0; }
@@ -65,7 +65,7 @@
   button { height: 24px; font-size: var(--board-small); }
 }
 
-.queueColumn { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface); }
+.queueColumn { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface-canvas); }
 .queueBody { flex: 1; min-height: 0; }
 .queueTop { flex-shrink: 0; }
 
@@ -88,7 +88,7 @@
 .plannerBody { display: flex; flex: 1 1 auto; flex-direction: column; }
 .plannerBody .plannerViewport { height: auto; min-height: 0; flex: 1 1 auto; }
 .batch { height: 100%; min-height: 0; min-width: 0; }
-.panel { container-type: inline-size; height: 100%; background: var(--board-panel); overflow: hidden; }
+.panel { container-type: inline-size; height: 100%; background: var(--surface-canvas); overflow: hidden; }
 .panel, .form { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .form { flex: 1; }
 @container pool (width >= 54rem) { .reviewPanel { align-self: stretch; height: 100%; } }
@@ -98,10 +98,9 @@
   height: 44px;
   min-height: 44px;
   padding-block: 0;
-  border-bottom: 1px solid var(--border-subtle);
   color: var(--muted);
   flex-wrap: nowrap;
-  h2 { color: var(--foreground); }
+  h2 { color: var(--foreground); white-space: nowrap; flex-shrink: 0; }
 }
 .stepper {
   display: inline-flex;
@@ -118,11 +117,45 @@
 .footer {
   min-height: 54px;
   padding-block: 10px;
-  border-top: 1px solid var(--border-subtle);
-  background: color-mix(in oklab, var(--surface) 45%, var(--board-panel));
+  background: color-mix(in oklab, var(--surface-lane) 58%, var(--surface-canvas));
   justify-content: flex-end;
   overflow-wrap: anywhere;
   > span { max-width: 100%; }
+}
+.studioSplit { display: flex; flex: 1; min-height: 0; min-width: 0; gap: 12px; padding-inline-end: 14px; padding-bottom: 12px; }
+.studioMain { flex: 1 1 auto; min-width: 0; min-height: 0; }
+.studioCompanion {
+  width: 296px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 18px;
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  overflow: hidden;
+}
+.companionScroll { flex: 0 1 auto; min-height: 0; }
+.companionInner { padding: 12px; overscroll-behavior: contain; }
+.companionPlan { margin-top: 0; background: var(--surface); border: 0; border-radius: 14px; padding: 6px 12px 12px; }
+.companionFoot {
+  padding: 6px 12px 12px;
+  min-height: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  > span[role='status'] { font-size: var(--board-small); padding-inline: 2px; }
+  > button { width: 100%; justify-content: center; border-radius: 9999px; height: 30px; }
+}
+@container (width < 58rem) {
+  .studioSplit { flex-direction: column; padding-inline: 12px; overflow-y: auto; }
+  .studioMain { flex: none; }
+  .studioCompanion { width: 100%; flex: none; align-self: stretch; }
+  .companionFoot { flex-direction: row; align-items: center; justify-content: flex-end; > span[role='status'] { margin-inline-end: auto; } > button { width: auto; } }
 }
 
 .body .title { display: block; font-size: 1.25rem; font-weight: 650; line-height: 1.38; letter-spacing: -0.015em; width: 100%; overflow-wrap: anywhere; }
@@ -139,11 +172,10 @@ input.title {
 
 /* Single-Layer Full-Pill Property Chips */
 .propsBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-bottom: 16px; }
-.propChip, .propsBar .propAction {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 28px; min-height: 28px; padding-inline: 11px; max-width: 100%;
-  border-radius: 9999px; border: 1px solid var(--border-subtle);
-  background-color: color-mix(in oklab, var(--surface) 88%, transparent);
+.propActorWrap { display: inline-flex; min-width: 0; max-width: 180px; }
+.propChip, .propsBar .propAction, .propsBar .propActorWrap > button {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 28px; padding-inline: 11px; margin-inline-start: 0; max-width: 100%;
+  border-radius: 9999px; border: 1px solid var(--border-subtle); background-color: color-mix(in oklab, var(--surface) 88%, transparent);
   font-size: var(--board-body); font-weight: 500; line-height: 1; color: var(--foreground);
 }
 .propChip[data-accent='true'] {
@@ -156,7 +188,7 @@ input.title {
   > span { font-size: inherit; gap: 6px; }
   > span > span:first-child { width: 20px; height: 20px; font-size: var(--board-small); font-weight: 500; }
 }
-.propsBar .propAction {
+.propsBar .propAction, .propsBar .propActorWrap > button {
   --button-bg: color-mix(in oklab, var(--surface) 88%, transparent);
   --button-bg-hover: color-mix(in oklab, var(--default) 72%, var(--surface));
   --button-bg-pressed: var(--default);

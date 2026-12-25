@@ -49,7 +49,7 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
                 {projects.size > 0 && (
                   <Tooltip delayDuration={220}>
                     <TooltipTrigger asChild>
-                      <span className="min-w-0 truncate">{[...projects.values()].join(' · ')}</span>
+                      <span className="min-w-0 truncate" title={[...projects.values()].join(' · ')}>{[...projects.values()].join(' · ')}</span>
                     </TooltipTrigger>
                     <TooltipContent side="bottom" align="start" sideOffset={6} collisionPadding={12} showArrow={false} className="max-w-80">
                       <div className="space-y-1 py-0.5 text-xs">

@@ -90,6 +90,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
     if (mobile) return
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="listbox"]')) return
       const el = e.target as HTMLElement | null
       const tag = el?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return

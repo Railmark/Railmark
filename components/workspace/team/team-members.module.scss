@@ -167,13 +167,22 @@
 .inspectorPane {
   min-width: 0; min-height: 0; margin: 10px 16px 14px 0; border-radius: 18px; overflow: hidden;
   display: flex; flex-direction: column; background: var(--member-island);
+  &[data-embedded='true'] { margin: 0; border-radius: 0; background: transparent; flex: 1; height: 100%; }
   @container (max-width: 55.999rem) { margin: 8px 10px 10px; }
 }
 .inspectorHead {
   height: 44px; padding: 0 12px 0 14px; flex-shrink: 0;
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; white-space: nowrap;
 }
-.inspectorBody { flex: 1; min-height: 0; padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.inspectorBody {
+  flex: 1; min-height: 0; padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 12px;
+  :global(section[aria-label='需求交接']), :global(section[aria-label='Handoff inbox']) {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 0; border: 0;
+    > div { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; background: var(--member-card); }
+    h3 { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 550; color: var(--muted); white-space: nowrap; margin: 0; }
+    ul:empty { display: none; }
+  }
+}
 .kpiGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .kpiTile { padding: 8px 10px; border-radius: 12px; background: var(--member-card); display: flex; flex-direction: column; gap: 2px; }
 .kpiLabel { font-size: 10.5px; color: var(--muted); white-space: nowrap; }

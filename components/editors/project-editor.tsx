@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { DirectoryPreview, Project } from '@/lib/mygo'
 import type { ProjectImportPreview } from '@/lib/mygo-tracker'
@@ -27,18 +27,29 @@ export function ProjectEditor({ input, onClose, onSaved }: {
 }) {
   const targetProject = input.kind === 'create-remote' ? undefined : input.project
   const initialName = targetProject?.name ?? (input.kind === 'import' ? input.preview.name : '')
-  const [name, setName] = useState(initialName)
-  const [remote, setRemote] = useState('')
-  const [defaultGroup, setDefaultGroup] = useState(targetProject?.defaultGroup ?? '')
-  const [defaultBaseBranch, setDefaultBaseBranch] = useState(targetProject?.defaultBaseBranch ?? '')
-  const [branchPrefix, setBranchPrefix] = useState(targetProject?.branchPrefix ?? '')
-  const [verifyCommand, setVerifyCommand] = useState(targetProject?.verifyCommand ?? '')
+  const initialBase = {
+    name: initialName,
+    remote: '',
+    defaultGroup: targetProject?.defaultGroup ?? '',
+    defaultBaseBranch: targetProject?.defaultBaseBranch ?? '',
+    branchPrefix: targetProject?.branchPrefix ?? '',
+    verifyCommand: targetProject?.verifyCommand ?? '',
+  }
+  const [baseline, setBaseline] = useState(initialBase)
+  const [name, setName] = useState(initialBase.name)
+  const [remote, setRemote] = useState(initialBase.remote)
+  const [defaultGroup, setDefaultGroup] = useState(initialBase.defaultGroup)
+  const [defaultBaseBranch, setDefaultBaseBranch] = useState(initialBase.defaultBaseBranch)
+  const [branchPrefix, setBranchPrefix] = useState(initialBase.branchPrefix)
+  const [verifyCommand, setVerifyCommand] = useState(initialBase.verifyCommand)
+  const touched = useRef(new Set<string>())
   const [probe, setProbe] = useState<ProjectImportPreview>()
   const [probing, setProbing] = useState(input.kind === 'import')
   const [probeError, setProbeError] = useState('')
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set())
   const [forceParentImport, setForceParentImport] = useState(false)
   const [error, setError] = useState('')
+  const [nameError, setNameError] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -50,10 +61,26 @@ export function ProjectEditor({ input, onClose, onSaved }: {
       if (ignore) return
       setProbe(result)
       if (!input.project && result.matchedProjectId === 0) {
-        if (result.suggestedGroup) setDefaultGroup(result.suggestedGroup)
-        if (result.defaultBaseBranch) setDefaultBaseBranch(result.defaultBaseBranch)
-        if (result.suggestedPrefix) setBranchPrefix(result.suggestedPrefix)
-        if (result.verifyCandidates.length > 0) setVerifyCommand(result.verifyCandidates[0])
+        const nextBase: Partial<typeof initialBase> = {}
+        if (result.suggestedGroup && !touched.current.has('defaultGroup')) {
+          setDefaultGroup(result.suggestedGroup)
+          nextBase.defaultGroup = result.suggestedGroup
+        }
+        if (result.defaultBaseBranch && !touched.current.has('defaultBaseBranch')) {
+          setDefaultBaseBranch(result.defaultBaseBranch)
+          nextBase.defaultBaseBranch = result.defaultBaseBranch
+        }
+        if (result.suggestedPrefix && !touched.current.has('branchPrefix')) {
+          setBranchPrefix(result.suggestedPrefix)
+          nextBase.branchPrefix = result.suggestedPrefix
+        }
+        if (result.verifyCandidates.length > 0 && !touched.current.has('verifyCommand')) {
+          setVerifyCommand(result.verifyCandidates[0])
+          nextBase.verifyCommand = result.verifyCandidates[0]
+        }
+        if (Object.keys(nextBase).length > 0) {
+          setBaseline(prev => ({ ...prev, ...nextBase }))
+        }
       }
       if (!result.isGit && result.childRepos.length > 0 && !input.project) {
         setSelectedPaths(new Set(result.childRepos.filter(r => !r.alreadyImported).map(r => r.path)))
@@ -71,28 +98,37 @@ export function ProjectEditor({ input, onClose, onSaved }: {
   const title = input.kind === 'rename' ? t('项目设置')
     : input.kind === 'create-remote' ? t('新建云端项目')
       : input.project ? t('添加项目目录') : t('导入本地项目')
-  const dirty = name !== initialName
-    || remote !== ''
-    || defaultGroup !== (targetProject?.defaultGroup ?? '')
-    || defaultBaseBranch !== (targetProject?.defaultBaseBranch ?? '')
-    || branchPrefix !== (targetProject?.branchPrefix ?? '')
-    || verifyCommand !== (targetProject?.verifyCommand ?? '')
+  const dirty = name !== baseline.name
+    || remote !== baseline.remote
+    || defaultGroup !== baseline.defaultGroup
+    || defaultBaseBranch !== baseline.defaultBaseBranch
+    || branchPrefix !== baseline.branchPrefix
+    || verifyCommand !== baseline.verifyCommand
+  const needsName = !isBatchMode && !fixed && !name.trim()
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    if (needsName) {
+      setNameError(t('请填写项目显示名'))
+      setError('')
+      document.getElementById('project-display-name')?.focus()
+      return
+    }
     setBusy(true)
     setError('')
+    setNameError('')
     try {
+      const trimmedName = fixed ? name : name.trim()
       if (input.kind === 'rename') {
         await WorkspaceAdapter.saveProjectSettings(input.project.id, {
-          name, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
+          name: trimmedName, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
         })
         return () => onSaved(input.project.id)
       }
       if (input.kind === 'create-remote') {
         const id = await WorkspaceAdapter.createProject({
-          name, remote, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
+          name: trimmedName, remote, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
         })
         return () => onSaved(id)
       }
@@ -112,7 +148,7 @@ export function ProjectEditor({ input, onClose, onSaved }: {
       const dir = await WorkspaceAdapter.importProjectWithSettings({
         path: input.preview.path,
         projectId: input.project?.id ?? probe?.matchedProjectId ?? input.preview.projectId,
-        name, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
+        name: trimmedName, defaultGroup, defaultBaseBranch, branchPrefix, verifyCommand,
       })
       return () => onSaved(dir.projectId)
     } catch (problem) {
@@ -129,7 +165,7 @@ export function ProjectEditor({ input, onClose, onSaved }: {
         : input.kind === 'create-remote' ? t('创建团队共享仓库记录，关联需求与开发分支规范。') : undefined}
       submitLabel={input.kind === 'rename' ? t('保存设置') : input.kind === 'create-remote' ? t('创建项目')
         : isBatchMode ? t('导入所选 ({0})', selectedPaths.size) : t('确认导入')}
-      submitDisabled={probing || (isBatchMode && selectedPaths.size === 0) || (input.kind === 'create-remote' && !name.trim())}
+      submitDisabled={probing || (isBatchMode && selectedPaths.size === 0)}
       busy={busy} dirty={dirty} error={error} onClose={onClose} onSubmit={save}>
       {input.kind === 'import' && <ProjectProbeCard probe={probe} loading={probing} error={probeError} />}
       {isBatchMode && probe ? (
@@ -166,8 +202,14 @@ export function ProjectEditor({ input, onClose, onSaved }: {
               : input.kind === 'create-remote' ? t('团队工作区中展示的仓库名称。')
                 : t('仅用于 Railmark 展示，不会重命名本地文件夹。')}>
             <Input id="project-display-name" aria-describedby="project-display-name-description"
-              required readOnly={fixed} placeholder={t('例如 railmark-web')} value={name}
-              onChange={event => setName(event.target.value)} />
+              required aria-invalid={!!nameError} readOnly={fixed} placeholder={t('例如 railmark-web')} value={name}
+              onChange={event => {
+                touched.current.add('name')
+                setName(event.target.value)
+                if (nameError) setNameError('')
+                if (error) setError('')
+              }} />
+            {nameError && <p role="alert" className="mt-1 text-xs text-danger">{nameError}</p>}
           </Field>
           {input.kind === 'create-remote' && (
             <Field
@@ -176,7 +218,7 @@ export function ProjectEditor({ input, onClose, onSaved }: {
               description={t('选填，便于团队成员桌面端按仓库地址自动匹配本地目录。')}>
               <Input id="project-remote-url" className="font-mono text-xs"
                 placeholder={t('例如 git@github.com:org/repo.git')}
-                value={remote} onChange={event => setRemote(event.target.value)} />
+                value={remote} onChange={event => { touched.current.add('remote'); setRemote(event.target.value) }} />
             </Field>
           )}
           {!fixed && (
@@ -186,10 +228,10 @@ export function ProjectEditor({ input, onClose, onSaved }: {
               branchPrefix={branchPrefix}
               verifyCommand={verifyCommand}
               verifyCandidates={probe?.verifyCandidates ?? []}
-              onGroupChange={setDefaultGroup}
-              onBaseBranchChange={setDefaultBaseBranch}
-              onPrefixChange={setBranchPrefix}
-              onVerifyCommandChange={setVerifyCommand}
+              onGroupChange={val => { touched.current.add('defaultGroup'); setDefaultGroup(val) }}
+              onBaseBranchChange={val => { touched.current.add('defaultBaseBranch'); setDefaultBaseBranch(val) }}
+              onPrefixChange={val => { touched.current.add('branchPrefix'); setBranchPrefix(val) }}
+              onVerifyCommandChange={val => { touched.current.add('verifyCommand'); setVerifyCommand(val) }}
             />
           )}
         </>
