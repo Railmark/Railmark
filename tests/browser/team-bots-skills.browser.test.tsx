@@ -126,50 +126,65 @@ describe('Bot Studio local search & skills.sh registry (browser)', () => {
   })
 
   it('virtualizes market results and measures an expanded entry at the end of the list', async () => {
-    const total = 500
-    setSkillRegistryAdapterForTest({
-      search: async () => Array.from({ length: total }, (_, index) => ({
-        id: `demo/skills/skill-${index + 1}`,
-        source: 'demo/skills',
-        skillId: `skill-${index + 1}`,
-        name: `Skill ${index + 1}`,
-        installs: 100,
-      })),
-      fetch: async (source, skillId) => ({
-        source,
-        skillId,
-        name: skillId,
-        summary: 'Registry rules',
-        instructions: '# Registry rules\n\n' + '- Verify an acceptance criterion.\n'.repeat(12),
-        rawMarkdown: '# Registry rules',
-        url: `https://skills.sh/${source}/${skillId}`,
-      }),
+    const clientHeightDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!
+    const clientWidthDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      get() { return clientHeightDesc.get!.call(this) },
     })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get() { return clientWidthDesc.get!.call(this) },
+    })
+    try {
+      const total = 500
+      setSkillRegistryAdapterForTest({
+        search: async () => Array.from({ length: total }, (_, index) => ({
+          id: `demo/skills/skill-${index + 1}`,
+          source: 'demo/skills',
+          skillId: `skill-${index + 1}`,
+          name: `Skill ${index + 1}`,
+          installs: 100,
+        })),
+        fetch: async (source, skillId) => ({
+          source,
+          skillId,
+          name: skillId,
+          summary: 'Registry rules',
+          instructions: '# Registry rules\n\n' + '- Verify an acceptance criterion.\n'.repeat(12),
+          rawMarkdown: '# Registry rules',
+          url: `https://skills.sh/${source}/${skillId}`,
+        }),
+      })
 
-    await render(<div className="h-[720px] w-full"><TeamBotsPage onOpenWorkflow={vi.fn()} /></div>)
-    await page.getByRole('button', { name: '挂载 / 市场', exact: true }).click()
-    const panel = page.getByRole('complementary', { name: '挂载 Skills 与社区检索' })
-    const marketTab = panel.getByRole('tab', { name: 'skills.sh 市场' })
-    await marketTab.click()
-    await panel.getByRole('button', { name: 'react', exact: true }).click()
+      await render(<div className="h-[720px] w-full"><TeamBotsPage onOpenWorkflow={vi.fn()} /></div>)
+      await page.getByRole('button', { name: '挂载 / 市场', exact: true }).click()
+      const panel = page.getByRole('complementary', { name: '挂载 Skills 与社区检索' })
+      const marketTab = panel.getByRole('tab', { name: 'skills.sh 市场' })
+      await marketTab.click()
+      await panel.getByRole('button', { name: 'react', exact: true }).click()
 
-    const grid = panel.getByRole('grid', { name: 'skills.sh 市场' })
-    const first = grid.getByText('Skill 1', { exact: true })
-    await expect.element(first).toBeVisible()
-    expect(grid.getByRole('row').elements().length).toBeLessThan(40)
-    const viewport = grid.element()
-    viewport.scrollTop = viewport.scrollHeight - viewport.clientHeight
+      const grid = panel.getByRole('grid', { name: 'skills.sh 市场' })
+      const first = grid.getByText('Skill 1', { exact: true })
+      await expect.element(first).toBeVisible()
+      expect(grid.getByRole('row').elements().length).toBeLessThan(40)
+      const viewport = grid.element()
+      viewport.scrollTop = viewport.scrollHeight - viewport.clientHeight
 
-    const preview = grid.getByRole('button', { name: '预览 Skill 500 文档' })
-    await expect.element(preview).toBeVisible()
-    expect(first.elements()).toHaveLength(0)
-    const collapsedHeight = viewport.scrollHeight
-    await preview.click()
-    await expect.element(grid.getByRole('heading', { name: 'Registry rules' })).toBeVisible()
-    await expect.poll(() => viewport.scrollHeight).toBeGreaterThan(collapsedHeight)
+      const preview = grid.getByRole('button', { name: '预览 Skill 500 文档' })
+      await expect.element(preview).toBeVisible()
+      expect(first.elements()).toHaveLength(0)
+      const collapsedHeight = viewport.scrollHeight
+      await preview.click()
+      await expect.element(grid.getByRole('heading', { name: 'Registry rules' })).toBeVisible()
+      await expect.poll(() => viewport.scrollHeight).toBeGreaterThan(collapsedHeight)
 
-    await panel.getByRole('tab', { name: '本地 Skills' }).click()
-    await marketTab.click()
-    await expect.element(grid.getByRole('button', { name: '收起 Skill 500 文档' })).toBeVisible()
+      await panel.getByRole('tab', { name: '本地 Skills' }).click()
+      await marketTab.click()
+      await expect.element(grid.getByRole('button', { name: '收起 Skill 500 文档' })).toBeVisible()
+    } finally {
+      delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
+    }
   })
 })

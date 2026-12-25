@@ -5,12 +5,25 @@
   background: var(--background);
 }
 .sidebar {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   width: 15.5rem;
+  flex-shrink: 0;
+}
+.sidebarHeader {
+  --app-region: drag;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-block-size: max(3.375rem, var(--mygo-titlebar-height, 0px));
+  padding-inline: calc(var(--mygo-titlebar-inset-left, 0px) + 12px) 16px;
+}
+.sidebarBody {
+  display: grid;
   align-content: start;
-  padding: 20px;
-  gap: 24px;
-  > :nth-child(6) { margin-top: 28px; }
+  padding: 6px 16px 20px;
+  gap: 20px;
+  > :nth-child(5) { margin-top: 24px; }
 }
 .canvas {
   flex: 1;
@@ -20,7 +33,14 @@
   margin: var(--workspace-gap) var(--workspace-gap) var(--workspace-gap) 0;
   border: 1px solid var(--shell-border);
   border-radius: var(--workspace-radius);
-  > .line { height: 36px; }
+  > .canvasTop {
+    --app-region: drag;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: max(2.75rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+    padding-inline-end: var(--mygo-titlebar-inset-right, 0px);
+  }
 }
 @media (width < 48rem) {
   .sidebar { display: none; }
@@ -32,7 +52,7 @@
 }
 
 .stage { display: flow-root; position: relative; min-width: 0; }
-.stage:is([data-page=pool], [data-page=team-bots], [data-page=team-squads], [data-page=team-members], [data-page=team-staffing], [data-page=my-work]) {
+.stage:is([data-page=pool], [data-page=team-bots], [data-page=team-squads], [data-page=team-members], [data-page=team-staffing], [data-page=team-workflow], [data-page=my-work]) {
   display: flex;
   flex-direction: column;
   flex: 1;

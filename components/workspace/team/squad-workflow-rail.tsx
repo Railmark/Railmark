@@ -1,6 +1,5 @@
 'use client'
 
-import { Avatar } from '@heroui/react/avatar'
 import { ArrowUpRight, CheckCircle2, CornerUpLeft, GitFork, Plus, TriangleAlert } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import type { TeamActor, TeamSquad, TeamWorkflow, WorkflowNode } from '@/lib/cloud/types'
@@ -140,12 +139,14 @@ export function SquadWorkflowRail({
                   <div className={styles.sideReview}>
                     <span className={styles.avatarStack} aria-hidden>
                       {humans.slice(0, 4).map(member => (
-                        <Avatar key={member.id} size="sm" variant="soft" color={member.userId ? 'accent' : 'default'} className={styles.stackAva}>
-                          <Avatar.Fallback>{actorInitials(member.displayName)}</Avatar.Fallback>
-                        </Avatar>
+                        <span key={member.id} className={styles.stackAva} data-bound={Boolean(member.userId) || undefined}>
+                          {actorInitials(member.displayName)}
+                        </span>
                       ))}
                     </span>
-                    <span className={styles.nodeSub}>{t('{0} 位成员可签收', humans.length)}</span>
+                    <span className={styles.nodeSub}>
+                      {humans.length > 4 ? t('等 {0} 位成员可签收', humans.length) : t('{0} 位成员可签收', humans.length)}
+                    </span>
                   </div>
                 )}
                 {rollbackEdge && (

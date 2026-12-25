@@ -77,18 +77,18 @@
 }
 .filter {
   &:lang(en) {
-    min-width: 128px;
-    @container (width < 29rem) { min-width: 103px; }
-    @container (width < 21rem) { min-width: 92px; }
+    min-width: 108px;
+    @container (width < 29rem) { min-width: 96px; }
+    @container (width < 21rem) { min-width: 86px; }
   }
-  min-width: 112px;
+  min-width: 92px;
   width: auto;
-  border-radius: 99px;
+  border-radius: 9999px;
   font-size: var(--board-body);
-  gap: 6px;
-  padding: 0 11px;
-  background: transparent;
-  border: 1px solid var(--border);
+  gap: 5px;
+  padding: 0 10px;
+  background: var(--surface-lane);
+  border: 1px solid var(--border-subtle);
   box-shadow: none;
   :global(.select__indicator) { position: static; margin-inline-start: auto; flex-shrink: 0; }
   &[data-active=true] {

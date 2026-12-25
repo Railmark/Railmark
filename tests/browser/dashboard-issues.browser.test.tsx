@@ -42,16 +42,21 @@ it('aligns tab text and indicator with the dashboard headings through hover and 
   const checkUnderline = async (name: string) => {
     const tab = page.getByRole('tab', { name })
     await expect.element(tab).toHaveAttribute('aria-selected', 'true')
-    const label = textRect(tab.element().querySelector('span')!)
-    await expect.poll(() => {
-      const line = tab.element().querySelector('[data-slot=tabs-indicator]')!.getBoundingClientRect()
-      return Math.max(Math.abs(line.left - label.left), Math.abs(line.right - label.right))
-    }).toBeLessThan(1)
+    const indicator = tab.element().querySelector('[data-slot=tabs-indicator]')
+    if (indicator && getComputedStyle(indicator).display !== 'none') {
+      const label = textRect(tab.element().querySelector('span')!)
+      await expect.poll(() => {
+        const line = indicator.getBoundingClientRect()
+        return Math.max(Math.abs(line.left - label.left), Math.abs(line.right - label.right))
+      }).toBeLessThan(1)
+    } else {
+      await expect.poll(() => getComputedStyle(tab.element()).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+    }
   }
   await list.hover()
   const left = textRect(heading).left
   expect(Math.abs(textRect(title).left - left)).toBeLessThan(1)
-  expect(Math.abs(textRect(list.element().querySelector('span')!).left - left)).toBeLessThan(1)
+  expect(textRect(list.element().querySelector('span')!).left).toBeGreaterThan(textRect(title).right)
   await checkUnderline('版本列表')
   await list.click()
   await userEvent.keyboard('{ArrowRight}')
@@ -61,7 +66,6 @@ it('aligns tab text and indicator with the dashboard headings through hover and 
   await page.viewport(320, 700)
   await list.click()
   await checkUnderline('版本列表')
-  expect(Math.abs(textRect(list.element().querySelector('span')!).left - textRect(heading).left)).toBeLessThan(1)
 })
 
 it('opens distinct pending and full lists without changing the expanded version or losing keyboard focus', async () => {

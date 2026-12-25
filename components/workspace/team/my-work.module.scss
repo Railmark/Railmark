@@ -1,20 +1,12 @@
 @use '../../../styles/mixins' as tokens;
 
 .page {
-  --mw-canvas: light-dark(#fafbfe, #0d1017);
-  --mw-well: light-dark(#f2f5fa, #131721);
-  --mw-card: light-dark(#f5f7fc, #161b26);
-  --mw-card-hover: light-dark(#ebf0f8, #1d2433);
-  --mw-island: light-dark(#f2f5fa, #121722);
-  --mw-tile: light-dark(#fbfcfe, #1a2130);
-  --mw-track: light-dark(#e2e7f0, #0a0d14);
-
   height: 100%;
   min-height: 100%;
   flex: 1;
   width: 100%;
   overflow-y: auto;
-  background: var(--mw-canvas);
+  background: var(--surface-canvas);
   color: var(--foreground);
 }
 
@@ -29,44 +21,12 @@
   flex-wrap: wrap;
 }
 
-.filterRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 9999px;
-  background: var(--mw-track);
-  white-space: nowrap;
-}
-
-.filterPill {
-  height: 24px;
-  padding: 0 11px;
-  border-radius: 9999px;
-  border: 0;
-  background: transparent;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: color-mix(in oklab, var(--foreground) 72%, var(--muted));
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-  &:hover { color: var(--foreground); }
-  &[aria-pressed='true'] {
-    background: var(--mw-tile);
-    color: var(--foreground);
-    font-weight: 580;
-    box-shadow: light-dark(0 1px 2px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(0, 0, 0, 0.35));
-  }
-  &:focus-visible { @include tokens.focus-ring(true); }
-}
-
 .capPill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 11px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 9999px;
   background: var(--accent-soft);
   color: var(--accent-soft-foreground);
@@ -74,6 +34,7 @@
   font-weight: 560;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  width: fit-content;
   &[data-over='true'] {
     background: var(--danger-soft);
     color: var(--danger-soft-foreground);
@@ -93,15 +54,24 @@
 .mainCol {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Concentric 20px outer tray -> 16px inner card -> 12px row items */
+.sectionTray {
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  border-radius: 20px;
+  padding: 4px;
   min-width: 0;
 }
 
 .sectionCard {
-  background: var(--mw-well);
+  background: var(--surface);
   border: 0;
-  border-radius: 18px;
-  padding: 16px 18px;
+  border-radius: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -127,13 +97,13 @@
   gap: 10px;
   padding: 9px 12px;
   border: 0;
-  border-radius: var(--rm-radius-xl);
-  background: var(--mw-tile);
+  border-radius: 12px;
+  background: var(--surface-lane);
   color: var(--foreground);
   cursor: pointer;
   min-width: 0;
-  transition: background var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--mw-card-hover); }
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 
@@ -142,19 +112,25 @@
 .reqTitle { font-size: 12.5px; font-weight: 540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .reqMeta { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
 
-.emptyNote { font-size: 12px; color: var(--muted); padding: 8px 2px; }
-
-/* Right Floating 18px Borderless Tonal Island */
-.island {
+/* Right Floating 20px Tray -> 16px Inner Card */
+.islandTray {
   position: sticky;
   top: 20px;
-  background: var(--mw-island);
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  border-radius: 20px;
+  padding: 4px;
+  min-width: 0;
+}
+
+.island {
+  background: var(--surface);
   border: 0;
-  border-radius: 18px;
-  padding: 18px;
+  border-radius: 16px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
   min-width: 0;
 }
 
@@ -165,7 +141,7 @@
 
 .kpiGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kpiTile {
-  background: var(--mw-tile);
+  background: var(--surface-lane);
   border-radius: 12px;
   padding: 10px 8px;
   display: grid;
@@ -183,16 +159,16 @@
 .allocTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; }
 .allocName { color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .allocPct { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
-.sparkTrack { height: 5px; border-radius: 9999px; background: var(--mw-track); overflow: hidden; }
+.sparkTrack { height: 5px; border-radius: 9999px; background: var(--surface-lane); overflow: hidden; }
 .sparkFill { height: 100%; border-radius: 9999px; background: var(--accent); transition: width var(--dur-panel) var(--ease-workspace); &[data-over='true'] { background: var(--danger); } }
 
 .squadPills { display: flex; flex-wrap: wrap; gap: 6px; }
 .squadPill {
   display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
-  border-radius: 9999px; border: 0; background: var(--mw-tile); color: var(--foreground);
+  border-radius: 9999px; border: 0; background: var(--surface-lane); color: var(--foreground);
   font-size: 11.5px; font-weight: 520; white-space: nowrap; cursor: pointer;
-  transition: background var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--mw-card-hover); }
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); }
   &:focus-visible { @include tokens.focus-ring; }
 }
 .squadPrefix { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--accent-soft-foreground); }
@@ -201,9 +177,10 @@
 
 @media (max-width: 860px) {
   .container { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 28px; }
-  .island { position: static; }
+  .islandTray { position: static; }
   .standaloneBar { padding: 10px 14px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sparkFill { transition: none; }
+  .reqRow, .squadPill { transition-duration: var(--dur-reduced); }
 }

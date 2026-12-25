@@ -12,8 +12,47 @@ import { ProjectSortableList } from './project-sortable-list'
 import type { ProjectSession } from './use-project-session'
 import styles from './project-library.module.scss'
 
-export function ProjectDirectory({ session, projects, grouped }: {
-  session: ProjectSession, projects: Project[], grouped: boolean
+export function ProjectDirectoryHeader({ session, projects, grouped }: {
+  session: ProjectSession
+  projects: Project[]
+  grouped: boolean
+}) {
+  const { visible } = session
+  const [saving, setSaving] = useState(false)
+  const groups = groupProjectsByParent(projects)
+
+  async function changeGrouping(value: boolean) {
+    if (saving) return
+    setSaving(true)
+    try {
+      await useWorkspace.getState().setProjectGrouping(value)
+    } catch (reason) {
+      useWorkspace.setState({ error: t('无法保存目录分组。{0}', readableError(reason)) })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className={styles.seamlessListHead}>
+      <h2 className="truncate text-xs font-semibold text-muted">
+        {visible.length === projects.length ? t('全部项目') : t('匹配项目')}
+      </h2>
+      <span className="font-mono text-xs text-muted">{visible.length}</span>
+      {groups.size > 0 && (
+        <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
+          aria-label={t('按目录分组')} title={t('按目录分组')}
+          className="ms-auto h-6 min-w-6 rounded-full px-1.5 text-xs"
+          onPressedChange={value => void changeGrouping(value)}>
+          <FolderTree size={13} aria-hidden />
+        </Toggle>
+      )}
+    </div>
+  )
+}
+
+export function ProjectDirectory({ session, projects, grouped, hideHeading }: {
+  session: ProjectSession, projects: Project[], grouped: boolean, hideHeading?: boolean
 }) {
   const { visible, stats, state, select, project } = session
   const [saving, setSaving] = useState(false)
@@ -52,14 +91,18 @@ export function ProjectDirectory({ session, projects, grouped }: {
 
   return (
     <aside aria-label={t('项目导航')} className={styles.directory}>
-      <div className={styles.heading}>
-        <h2>{visible.length === projects.length ? t('全部项目') : t('匹配项目')}</h2>
-        <span className="font-mono text-muted">{visible.length}</span>
-        {groups.size > 0 && <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
-          className="ms-auto gap-1.5 text-xs" onPressedChange={value => void changeGrouping(value)}>
-          <FolderTree size={13} aria-hidden />{t('按目录分组')}
-        </Toggle>}
-      </div>
+      {!hideHeading && (
+        <div className={styles.heading}>
+          <h2>{visible.length === projects.length ? t('全部项目') : t('匹配项目')}</h2>
+          <span className="font-mono text-muted">{visible.length}</span>
+          {groups.size > 0 && (
+            <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
+              className="ms-auto gap-1.5 rounded-full text-xs" onPressedChange={value => void changeGrouping(value)}>
+              <FolderTree size={13} aria-hidden />{t('按目录分组')}
+            </Toggle>
+          )}
+        </div>
+      )}
       <ErrorLine message={error} />
       {folders.map(({ path, rows }) => (
         <details className={styles.folder} key={path + ':' + state.query} open>
@@ -72,10 +115,12 @@ export function ProjectDirectory({ session, projects, grouped }: {
         </details>
       ))}
       {remaining.length > 0 && list(t('项目列表'), remaining)}
-      {missing > 0 && <div className={styles.legend}>
-        <Terminal size={14} aria-hidden className="text-warning-soft-foreground" />
-        {t('未配置校验命令')}<span className="ms-auto">{t('{0} 个项目', missing)}</span>
-      </div>}
+      {missing > 0 && (
+        <div className={styles.legend}>
+          <Terminal size={13} aria-hidden className="text-warning-soft-foreground shrink-0" />
+          {t('未配置校验命令')}<span className="ms-auto font-mono">{t('{0} 个项目', missing)}</span>
+        </div>
+      )}
     </aside>
   )
 }

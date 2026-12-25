@@ -4,27 +4,37 @@ import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ChevronsUpDown, Cloud, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ROLE_LABELS } from '@/lib/cloud/workflow-templates'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { readableError } from '@/lib/utils'
+import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { useSidebar } from '@/components/ui/sidebar-provider'
 import { AuthDialog } from './auth-dialog'
 
 export function TeamSwitcher() {
   const { teams, activeTeamId, user, cloudConfigured, selectTeam, createTeam } = useTeamStore()
+  const activeView = useWorkspace(s => s.view)
+  const activeVersionId = useWorkspace(s => s.versionId)
+  const { state: sidebarState } = useSidebar()
   const active = teams.find(t => t.id === activeTeamId) ?? teams[0]
+  const [menuOpen, setMenuOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [name, setName] = useState('')
   const [prefix, setPrefix] = useState('RM')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [sidebarState, activeView, activeVersionId, creating, authOpen])
 
   async function submitCreate(event: FormEvent): Promise<void> {
     event.preventDefault()
@@ -49,7 +59,7 @@ export function TeamSwitcher() {
 
   return (
     <div className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
-      <Dropdown>
+      <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
         <Button type="button" variant="ghost" size="sm"
           title={t('{0}（点击切换工作空间）', active?.name ?? t('个人研发空间'))}
           aria-label={t('工作空间：{0}', active?.name ?? t('个人研发空间'))}
@@ -78,6 +88,7 @@ export function TeamSwitcher() {
           <Dropdown.Menu render={renderScrollViewport} aria-label={t('切换工作空间')} selectionMode="single"
             selectedKeys={active ? [`team:${active.id}`] : []}
             onAction={key => {
+              setMenuOpen(false)
               const id = String(key)
               if (id === 'action:new') setCreating(true)
               else if (id === 'action:auth') setAuthOpen(true)
@@ -89,7 +100,7 @@ export function TeamSwitcher() {
                   className="rounded-lg data-[selected=true]:bg-default/70">
                   <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[10px] font-semibold text-foreground">
+                      <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[11px] font-semibold text-foreground">
                         {team.issuePrefix ?? 'RM'}
                       </span>
                       <span className="truncate">{team.name}</span>

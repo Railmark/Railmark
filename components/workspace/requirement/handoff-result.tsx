@@ -73,7 +73,7 @@ export function HandoffResult({ round, previous, signature, stale }: {
         </Button>
         <span>{t('第 {0} 版 ·', round.revision)} {historical ? t('历史记录') : stale ? t('已失效') : confirmed + t(' 项已确认')}</span>
       </div>
-      <div hidden={!expanded} id={details} className="space-y-3 rounded-lg bg-default/40 p-3 text-xs">
+      <div hidden={!expanded} id={details} className="space-y-3 rounded-2xl bg-default/40 p-3 text-xs">
         <p className="whitespace-pre-wrap">{round.summary}</p>
         {previous && previous.snapshot !== round.snapshot && (
           <HandoffDiff round={previous} snapshot={round.snapshot} stale={false} />

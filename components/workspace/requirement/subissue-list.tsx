@@ -87,7 +87,7 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
           value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="min-w-32 flex-1" />
         <ActorPicker compact disabled={busy} value={owner.name} actorId={owner.actorId} squadId={squadId}
           onChange={(name, actorId) => setOwner({ name, actorId })} />
-        <Button type="submit" size="sm" variant="outline" className="rounded-lg" disabled={busy || !title.trim()}>
+        <Button type="submit" size="sm" variant="outline" className="rounded-full" disabled={busy || !title.trim()}>
           {busy ? <Spinner /> : <Plus aria-hidden="true" />}{t('添加')}
         </Button>
       </form>}

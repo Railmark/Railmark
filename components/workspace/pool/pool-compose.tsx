@@ -94,11 +94,18 @@ export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCanc
       <ScrollViewport className={`${styles.body} rm-enter`}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
         onApply={fields => { update(fields); setImporting(false) }} /></ScrollViewport>
       <div className={styles.footer} ref={setFooter} />
-    </> : <form className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => { e.preventDefault(); void create() }}>
+    </> : <form noValidate className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => {
+      e.preventDefault()
+      if (!draft.title.trim()) { title.current?.focus(); return }
+      void create()
+    }}>
       <ScrollViewport className={`${styles.body} rm-enter`}>
         <fieldset className="min-w-0" disabled={pending}>
-          <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
-            value={draft.title} placeholder={t('填写需求标题')} onChange={e => update({ title: e.target.value })} />
+          <div className="flex items-center gap-1.5">
+            <span className="shrink-0 text-sm font-semibold text-danger" aria-hidden="true">*</span>
+            <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
+              value={draft.title} placeholder={t('填写需求标题')} onChange={e => update({ title: e.target.value })} />
+          </div>
           <div className={styles.tags}>
             <OptionSelect label={t('需求状态')} className={styles.choice} value={draft.state} onChange={state => update({ state })}
               options={REQUIREMENT_STATES.map(s => ({ value: s.id, label: s.label }))} />
@@ -161,8 +168,9 @@ export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCanc
       </ScrollViewport>
       <footer className={styles.footer}>
         <ErrorLine message={error} />
-        {invalid && !method ? <ConflictLink /> : <span className="me-auto text-muted" role="status">
-          {expired ? t('目标版本不可用，请重新选择')
+        {invalid && !method ? <ConflictLink /> : <span className={`me-auto ${!draft.title.trim() ? 'text-danger' : 'text-muted'}`} role="status">
+          {!draft.title.trim() ? t('请先填写需求标题')
+          : expired ? t('目标版本不可用，请重新选择')
           : !version ? t('创建后进入待排期队列') : t('移入 {0} · {1}', version.name, date || t('未定日期'))}</span>}
         <Button type="button" variant="ghost" size="xs" onClick={onCancel} disabled={pending}>{t('放弃草稿')}</Button>
         <Button type="submit" size="xs" isPending={pending} disabled={pending || blocked}><Plus aria-hidden />{t('创建需求')}</Button>

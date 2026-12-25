@@ -10,8 +10,8 @@ import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ScrollViewport } from '@/components/ui/scroll-area'
-import type { ListPane } from '../shared/list-detail-split'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { BotAvatarPopover } from './bot-avatar-popover'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotContextRail } from './bot-context-rail'
@@ -84,6 +84,7 @@ export function BotCreatePane({
           {!pane.desktop ? (
             <button type="button" className={styles.mobileBackBtn} onClick={onMobileBack}>← {t('目录')}</button>
           ) : null}
+          {pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null}
           <button
             ref={avatarTriggerRef}
             type="button"
@@ -108,7 +109,7 @@ export function BotCreatePane({
         <span className="hidden text-[11.5px] text-muted md:inline">{t('可切到左侧其他 Bot 对照配置，草稿在此页保留')}</span>
       </div>
 
-      <ScrollViewport size={0} className={styles.createSheet}>
+      <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.createSheet }}>
         <div className={styles.blueprintBar}>
           <span className="text-[11.5px] text-muted">{t('快速模板：')}</span>
           {QUICK_BLUEPRINTS.map(bp => (
@@ -147,7 +148,7 @@ export function BotCreatePane({
           </div>
 
           <div className={styles.studioGrid}>
-            <ScrollViewport size={0} className={styles.promptCol}>
+            <ScrollArea className="flex-1 min-w-0 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.promptCol }}>
               <BotEditorWell
                 mode="create" isAdmin prompt={draft.prompt} botEngine={draft.botEngine}
                 modelBadge={modelBadge} triggerMode={draft.triggerMode} engineCfgOpen={engineCfgOpen}
@@ -155,7 +156,7 @@ export function BotCreatePane({
                 onOpenEngineCfg={trigger => { engineTriggerRef.current = trigger; setEngineCfgOpen(prev => !prev) }}
                 onChangeTriggerMode={triggerMode => onChangeDraft(prev => ({ ...prev, triggerMode }))}
               />
-            </ScrollViewport>
+            </ScrollArea>
 
             <BotContextRail
               mode="create" isAdmin botRole={draft.botRole} prompt={draft.prompt}
@@ -175,7 +176,7 @@ export function BotCreatePane({
             />
           </div>
         </div>
-      </ScrollViewport>
+      </ScrollArea>
 
       <footer className={styles.bottomBar}>
         <span className="text-[11.5px] text-muted">{t('新建完成后将自动启用并可立即在编排流节点中指派')}</span>

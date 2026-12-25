@@ -99,7 +99,7 @@ export function ScrollArea({
 
     track.dataset.overflow = 'true'
     const trackSize = (horizontal ? track.clientWidth : track.clientHeight) || Math.max(0, clientSize - 8)
-    const thumbSize = Math.min(trackSize, Math.max(24, Math.round((clientSize / scrollSize) * trackSize)))
+    const thumbSize = Math.min(trackSize, Math.max(20, Math.round((clientSize / scrollSize) * trackSize)))
     const maxOffset = Math.max(0, trackSize - thumbSize)
     const ratio = Math.min(1, Math.max(0, scrollPos / maxScroll))
     const offset = ratio * maxOffset

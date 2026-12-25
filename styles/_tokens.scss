@@ -68,5 +68,19 @@
   --dur-panel: 220ms;
   --dur-exit: 140ms;
   --dur-reduced: 140ms;
+
+  // Ultra-slim scrollbar tokens (harmonized across all light/dark themes)
+  --scrollbar-thumb: color-mix(in oklab, var(--muted) 28%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--muted) 52%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklab, var(--muted) 72%, transparent);
+  --scrollbar-track: transparent;
+
+  // Floating table & inspector island tray tokens (always 1 step recessed below canvas/surface)
+  --table-tray-bg: var(--surface-lane);
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  --table-cell-divider: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  --table-row-hover: var(--surface-card-hover);
+  --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  --table-row-selected-hover: color-mix(in oklab, var(--accent) 14%, var(--surface));
 }
 

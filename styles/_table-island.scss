@@ -1,0 +1,183 @@
+/* HeroUI v3 primary Table recessed-tray calibration (matches FloatingInspectorTray 1:1 across 6 themes) */
+
+.table-root--primary {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  max-height: 100%;
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  border-radius: 20px;
+  padding: 4px;
+  overflow: clip;
+
+  .table__scroll-container,
+  .table__resizable-container {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .table__content {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: visible;
+  }
+
+  .table__header {
+    background: var(--table-tray-bg);
+    border-bottom: 0;
+  }
+
+  .table__column {
+    position: relative;
+    padding: 8px 14px 9px;
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--muted);
+    white-space: nowrap;
+    user-select: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-end: 0;
+      top: 50%;
+      width: 1px;
+      height: 14px;
+      transform: translateY(-50%);
+      border-radius: 9999px;
+      background: var(--table-cell-divider);
+      pointer-events: none;
+    }
+
+    &:last-child::after {
+      content: none;
+    }
+
+    &:focus-visible,
+    &[data-focus-visible='true'] {
+      border-radius: 9999px;
+      outline: none;
+      box-shadow: inset 0 0 0 1.5px var(--focus);
+    }
+  }
+
+  .table__body {
+    /* Non-virtualized: clip the 4 outer corners cleanly to 16px inside the 20px tray */
+    & tr:first-child td:first-child { border-start-start-radius: 16px; }
+    & tr:first-child td:last-child { border-start-end-radius: 16px; }
+    & tr:last-child td:first-child { border-end-start-radius: 16px; }
+    & tr:last-child td:last-child { border-end-end-radius: 16px; }
+
+    /* Virtualized body */
+    &:not(tbody) {
+      border-radius: 16px;
+      overflow: clip;
+      background: var(--surface);
+    }
+  }
+
+  .table__row {
+    border-bottom: 0;
+
+    .table__cell {
+      background: var(--surface);
+      border-bottom: 1px solid var(--table-cell-divider);
+      padding: 11px 14px;
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      vertical-align: middle;
+      transition: background-color var(--dur-press) var(--ease-workspace);
+    }
+
+    &:last-child .table__cell {
+      border-bottom: 0;
+    }
+
+    /* Opaque hover & selected surfaces (no 3px left bar so 16px corners clip cleanly) */
+    @media (hover: hover) {
+      &:hover .table__cell,
+      &[data-hovered='true'] .table__cell {
+        background: var(--table-row-hover);
+      }
+    }
+
+    &[data-selected='true'] .table__cell {
+      background: var(--table-row-selected);
+    }
+
+    @media (hover: hover) {
+      &[data-selected='true']:hover .table__cell,
+      &[data-selected='true'][data-hovered='true'] .table__cell {
+        background: var(--table-row-selected-hover);
+      }
+    }
+
+    &[data-focus-visible='true'],
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .table__cell:focus-visible,
+  .table__cell[data-focus-visible='true'] {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--focus);
+  }
+
+  .table__footer {
+    padding: 8px 12px 4px;
+    background: var(--table-tray-bg);
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  /* Checkbox slot stays centered and crisp inside 9999px/rounded controls */
+  [data-slot='checkbox'] {
+    vertical-align: middle;
+  }
+}
+
+.table__sortable-column-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.table__sortable-column-indicator {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--muted);
+  transition:
+    transform var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace),
+    opacity var(--dur-micro) var(--ease-workspace);
+
+  &[data-direction='ascending'],
+  &[data-direction='descending'] {
+    color: var(--foreground);
+  }
+
+  &[data-direction='descending'] {
+    transform: rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-root--primary .table__row .table__cell {
+    transition: background-color var(--dur-reduced) ease-out;
+  }
+
+  .table__sortable-column-indicator {
+    transition:
+      opacity var(--dur-reduced) ease-out,
+      color var(--dur-reduced) ease-out;
+  }
+}

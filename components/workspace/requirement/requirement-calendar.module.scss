@@ -84,7 +84,7 @@
   :global(.fc-timegrid-now-indicator-arrow) { border-color: var(--danger) !important; }
 }
 
-.slotLabel { font-family: var(--font-mono); font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.slotLabel { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .inVersionWindow { background: color-mix(in oklab, var(--accent) 6.5%, transparent) !important; }
 .dayHeader { display: inline-flex; align-items: center; gap: 0.25rem; }
 .weekTopBar { display: flex; justify-content: flex-end; width: 100%; min-height: 14px; }
@@ -151,12 +151,12 @@
   }
 }
 
-.pillTime { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); flex-shrink: 0; }
+.pillTime { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
 
 .pillSlotBtn {
   display: inline-flex; align-items: center; gap: 3px; height: 18px; padding-inline: 6px;
   border-radius: 9999px; border: 1px solid var(--border); background: var(--surface-lane);
-  color: var(--muted); font-size: 10px; opacity: 0; flex-shrink: 0; cursor: pointer;
+  color: var(--muted); font-size: 11px; opacity: 0; flex-shrink: 0; cursor: pointer;
   transition: opacity var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
   .eventPill:hover &, &:focus-visible { opacity: 1; }
   &:hover { color: var(--foreground); border-color: var(--accent); }
@@ -178,7 +178,7 @@
   &[data-compact='true'] { padding: 4px 6px; gap: 2px; }
 }
 
-.blockTop { display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.2; min-width: 0; }
+.blockTop { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.2; min-width: 0; }
 .blockTime {
   flex-shrink: 0;
   font-family: var(--font-mono);
@@ -196,7 +196,7 @@
 }
 
 .blockKey { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); color: var(--muted); }
-.urgentTag { flex-shrink: 0; padding: 0 5px; border-radius: 9999px; font-size: 9.5px; font-weight: 600; color: var(--danger); background: color-mix(in oklab, var(--danger) 16%, transparent); }
+.urgentTag { flex-shrink: 0; padding: 0 5px; border-radius: 9999px; font-size: 11px; font-weight: 600; color: var(--danger); background: color-mix(in oklab, var(--danger) 16%, transparent); }
 .blockAssignee { min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 
 .slotQuickBtn {
@@ -231,7 +231,7 @@
   .timeBlock[data-compact='true'] & { font-size: 11px; line-height: 1.28; }
 }
 
-.blockFoot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 10.5px; color: var(--muted); }
+.blockFoot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; font-size: 11px; color: var(--muted); }
 .issueDot { flex-shrink: 0; color: var(--danger); font-weight: 500; white-space: nowrap; }
 
 .tooltipFocusable:focus-visible {
@@ -250,7 +250,7 @@
 
 .calendarTooltipCompact { padding: 5px 8.5px; font-size: 11.5px; line-height: 1.3; }
 .tipBody { display: flex; flex-direction: column; gap: 3px; text-align: start; }
-.tipEyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; line-height: 1.25; color: var(--muted); }
+.tipEyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; line-height: 1.25; color: var(--muted); }
 .tipMono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .tipBadge { font-weight: 600; &[data-tone='danger'] { color: var(--danger); } &[data-tone='warning'] { color: var(--warning); } }
 .tipTitle { font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--foreground); overflow-wrap: anywhere; }

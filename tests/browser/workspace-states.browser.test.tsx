@@ -100,6 +100,6 @@ it('returns from a team workflow to the matching team, search and trigger', asyn
   await expect.element(page.getByRole('heading', { name: '编排流', exact: true })).toBeVisible()
   await page.getByRole('link', { name: '组织与 Bot', exact: true }).click()
   await expect.element(search).toHaveValue('PAY')
-  await expect.element(page.getByRole('heading', { name: '支付组 PAY' })).toBeVisible()
+  await expect.element(page.getByRole('heading', { name: '支付组', exact: true })).toBeVisible()
   await expect.element(trigger).toHaveFocus()
 })

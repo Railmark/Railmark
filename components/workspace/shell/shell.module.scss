@@ -250,7 +250,7 @@
   padding-inline: 10px 6px !important;
   gap: 6px !important;
   justify-content: flex-start !important;
-  border-color: transparent;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
   transition:
@@ -261,7 +261,7 @@
   @media (min-width: 40rem) {
     min-inline-size: 112px;
     border-color: var(--border-subtle);
-    background: var(--surface-lane);
+    background: var(--field-well, var(--surface-lane));
   }
 
   @media (min-width: 80rem) {
@@ -270,7 +270,7 @@
 
   &:hover:not(:disabled) {
     background: var(--surface-row-hover);
-    border-color: var(--border);
+    border-color: var(--border-hover);
     color: var(--foreground);
   }
 }

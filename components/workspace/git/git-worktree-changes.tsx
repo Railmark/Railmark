@@ -1,7 +1,7 @@
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
-import { ArrowLeft, PanelRightClose } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, PanelRightClose } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { GitFilePatch, GitWorktreeFile } from '@/lib/mygo-git'
 import { GitOps } from '@/lib/mygo-git'
@@ -9,6 +9,7 @@ import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { EmptyPanel } from '../shared/empty-panel'
 import { useFileSelection } from './git-index-actions'
 import { GitScrollArea } from './git-scroll-area'
 
@@ -73,7 +74,12 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
     )
   }
   if (!files.length) {
-    return <p className="p-2.5 text-xs text-muted-foreground">{t('当前工作区干净，没有未提交改动')}</p>
+    return (
+      <div className="flex h-full min-h-40 items-center justify-center p-4">
+        <EmptyPanel variant="inline" icon={<CheckCircle2 size={16} />}
+          title={t('工作区干净')} body={t('当前工作区干净，没有未提交改动')} />
+      </div>
+    )
   }
 
   return (

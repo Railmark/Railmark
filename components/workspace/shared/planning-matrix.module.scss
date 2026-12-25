@@ -8,7 +8,6 @@
   max-block-size: max(14rem, var(--matrix-room, calc(100dvh - 14rem)));
   border: 1px solid var(--border);
   border-radius: var(--rm-radius-xl);
-  scrollbar-width: thin;
   scroll-padding: 2.25rem 0 2rem 9rem;
 
   &[data-detail='true'] {

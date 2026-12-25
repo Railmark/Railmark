@@ -51,10 +51,13 @@ export function SidebarProjects({ projects, current, active, tree, onOpen, onPro
 function ProjectTree({ projects, current, onOpen }: ProjectLinks) {
   const groups = groupProjectsByParent(projects)
   const groupedIds = new Set([...groups.values()].flatMap(group => group.map(project => project.id)))
+  const entries = Array.from(groups)
+  const singleSynthetic = entries.length === 1 && /mock|tmp|temp/i.test(entries[0][0])
   return (
     <ul className={styles.tree}>
-      {Array.from(groups, ([parent, children]) => (
-        <ProjectFolder key={parent} parent={parent} projects={children} current={current} onOpen={onOpen} />
+      {entries.map(([parent, children]) => (
+        <ProjectFolder key={parent} parent={parent} label={singleSynthetic ? t('本地仓库') : undefined}
+          defaultExpanded={entries.length === 1} projects={children} current={current} onOpen={onOpen} />
       ))}
       {projects.filter(project => !groupedIds.has(project.id)).map(project => (
         <ProjectLeaf key={project.id} project={project} active={project.id === current} onOpen={onOpen} />
@@ -63,19 +66,20 @@ function ProjectTree({ projects, current, onOpen }: ProjectLinks) {
   )
 }
 
-function ProjectFolder({ parent, projects, current, onOpen }: ProjectLinks & { parent: string }) {
+function ProjectFolder({ parent, label, defaultExpanded = false, projects, current, onOpen }: ProjectLinks & { parent: string, label?: string, defaultExpanded?: boolean }) {
   const id = useId()
   const selected = projects.some(project => project.id === current)
-  const [expanded, setExpanded] = useState(selected)
+  const [expanded, setExpanded] = useState(selected || defaultExpanded)
   useEffect(() => {
     if (selected) setExpanded(true)
   }, [current, selected])
 
+  const folderName = label || parent.split('/').at(-1) || parent
   return (
     <li>
       <SidebarMenuButton aria-expanded={expanded} aria-controls={id} isActive={selected && !expanded}
         onClick={() => setExpanded(open => !open)}>
-        <span className="truncate" title={parent}>{parent.split('/').at(-1) || parent}</span>
+        <span className="truncate" title={parent}>{folderName}</span>
         <span className={styles.counter}>{projects.length}</span>
         <ChevronRight className={expanded ? 'rotate-90' : undefined} />
       </SidebarMenuButton>
@@ -140,7 +144,7 @@ export function QuickProjects({ projects, current, onOpen, requirements, onProje
               <Icon className="size-4" />
             </span>
             <span className="grid min-w-0 flex-1 gap-0.5 text-start">
-              <strong className="truncate font-medium" title={item.name}>{item.name}</strong>
+              <strong className="truncate font-medium text-foreground" title={item.name}>{item.name}</strong>
               <span className="truncate text-[11px] text-muted">{projectGroup(item.defaultGroup)} · {t('{0} 个目录', item.directories.length)}</span>
             </span>
             <span className="shrink-0 text-[11px] text-muted">{pending} {t('项未完成')}</span>

@@ -81,14 +81,18 @@ export function IssueSummary({ row, preview, risk = false }: {
   row: Row, preview: (target: Preview) => void, risk?: boolean
 }) {
   const pending = row.pending.length
-  const count = risk ? pending : row.total
+  const count = risk ? pending : row.items.length
+  const canceled = risk ? 0 : Math.max(0, row.items.length - row.total)
   const more = risk ? pending > previewLimit : count > 0
+  const label = !risk && canceled > 0
+    ? t('查看全部 {0} 项（含 {1} 已取消）', count, canceled)
+    : pending > 0 && count > pending ? t('查看全部 {0} 项', count) : t('查看全部')
   return <span className={styles.issueSummary}>
     <span>{risk || pending > 0 ? t('未完成需求 {0}', pending) : t('需求 {0}', count)}</span>
     {more && <button type="button" aria-haspopup="dialog"
       aria-label={t(risk ? '查看全部 {0} 项未完成需求，{1}' : '查看全部 {0} 项需求，{1}', count, row.version.name)}
       onClick={() => preview({ versionId: row.version.id, list: risk ? 'pending' : 'all' })}>
-      {pending > 0 && count > pending ? t('查看全部 {0} 项', count) : t('查看全部')}<ArrowRight size={13} aria-hidden />
+      {label}<ArrowRight size={13} aria-hidden />
     </button>}
   </span>
 }

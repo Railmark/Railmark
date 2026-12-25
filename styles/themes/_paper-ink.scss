@@ -12,6 +12,12 @@
   --surface-lane: light-dark(#eeebe4, #1b1a18);
   --surface-row-hover: light-dark(rgb(76 65 46 / 8%), rgb(254 236 206 / 9%));
   --surface-card-hover: light-dark(#f6f4ef, #32312d);
+  --table-tray-bg: light-dark(#e8e4db, #191816);
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  --table-cell-divider: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  --table-row-hover: light-dark(#f4f1ea, #31302c);
+  --table-row-selected: light-dark(color-mix(in oklab, var(--accent) 10%, var(--surface)), color-mix(in oklab, var(--accent) 20%, var(--surface)));
+  --table-row-selected-hover: light-dark(color-mix(in oklab, var(--accent) 14%, var(--surface)), color-mix(in oklab, var(--accent) 26%, var(--surface)));
   --overlay: light-dark(#fffefb, #302e2b);
   --workbench-hover: var(--surface-row-hover);
   --workbench-rail: light-dark(#dcd8ce, #4d4a43);

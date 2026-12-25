@@ -25,7 +25,7 @@ function AnswerConflict({ latest, index, choose }: {
   choose: (mine: boolean) => void
 }) {
   return (
-    <div role="group" aria-label={t('第 {0} 题结论冲突', index)} className="space-y-2 rounded-lg bg-default/50 p-3">
+    <div role="group" aria-label={t('第 {0} 题结论冲突', index)} className="space-y-2 rounded-2xl bg-default/50 p-3">
       <p className="font-medium">{t('最新结论')}
         <span className="ms-2 font-normal text-muted">{latest.answerActorName} {latest.answerActorId && '#' + latest.answerActorId}
           {latest.answerAt && ' · ' + displayDate(latest.answerAt, 'time')}</span>
@@ -150,7 +150,7 @@ export function HandoffReview({ round, previous, signature, revision, canAnswer,
         {round.reason && <p className="text-sm text-warning-soft-foreground">{round.action === 'return' ? t('退回原因') : t('转交说明')}　{round.reason}</p>}
         <fieldset disabled={busy} className="min-w-0 space-y-2.5">
           {detached && (
-            <div className="space-y-2 rounded-lg border border-warning p-3 text-xs">
+            <div className="space-y-2 rounded-2xl border border-warning p-3 text-xs">
               <p role="alert">{t('交接已更新，以下是上一轮尚未提交的输入，无法写入当前轮次。')}</p>
               <HandoffQuestions questions={questions.filter(q => edited.has(q.id))} />
               {reason && <p>{t('退回原因')}　{reason}</p>}

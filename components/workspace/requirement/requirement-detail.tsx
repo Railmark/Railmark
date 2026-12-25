@@ -192,9 +192,9 @@ function DetailBody({
                   versionId={requirement.versionId} onProject={editing ? undefined : onProject}
                   onGit={editing ? undefined : onGit} editable={editable} />
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-secondary px-3 py-2.5">
                   <span className="text-xs text-muted">{t('尚未关联项目，可稍后补充交付信息。')}</span>
-                  <Button type="button" size="xs" variant="outline" disabled={!!editing || released} onClick={() => beginEdit('request-projects')}>
+                  <Button type="button" size="xs" variant="outline" className="rounded-full" disabled={!!editing || released} onClick={() => beginEdit('request-projects')}>
                     <Plus aria-hidden="true" className="size-3.5" />{t('关联项目')}
                   </Button>
                 </div>

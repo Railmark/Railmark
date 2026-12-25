@@ -53,11 +53,15 @@ export function DashboardStartup() {
   return <main className={styles.startup} role="status">
     <span className="sr-only">{textForLocale(locale, '正在打开 Railmark…')}</span>
     <div className={styles.sidebar} aria-hidden="true">
-      <Bar width="38%" height={15} />
-      {[92, 42, 52, 50, 72, 80, 68, 74].map(w => <Bar key={w} width={w + '%'} />)}
+      <div className={styles.sidebarHeader}>
+        <Bar width="78px" height={15} />
+      </div>
+      <div className={styles.sidebarBody}>
+        {[92, 46, 52, 50, 72, 80, 68, 74].map(w => <Bar key={w} width={w + '%'} />)}
+      </div>
     </div>
     <div className={styles.canvas}>
-      <div className={styles.line}><Bar width="8%" /><Bar width="12%" /></div>
+      <div className={styles.canvasTop}><Bar width="8%" /><Bar width="12%" /></div>
       <DashboardSkeleton view="schedule" />
     </div>
   </main>

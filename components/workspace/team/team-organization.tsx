@@ -2,7 +2,6 @@
 
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { t } from '@/lib/i18n'
-import { ScrollViewport } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TabStage } from '@/components/ui/view-transition'
 import board from '../dashboard/dashboard.module.scss'
@@ -38,11 +37,9 @@ export function TeamOrganization({ section, squadTarget, onSectionChange, onOpen
   )
 
   const staffingBody = (
-    <ScrollViewport className={styles.staffingTabBody}>
-      <div className="mx-auto max-w-[1040px] px-5 py-4">
-        <StaffingPanel />
-      </div>
-    </ScrollViewport>
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <StaffingPanel standalone />
+    </div>
   )
 
   if (hasHeader) {

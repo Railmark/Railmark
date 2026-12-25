@@ -106,6 +106,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
     <SidebarMenuItem>
       <SidebarMenuButton
         isActive={!expanded && activeTeamView}
+        data-child-active={(!expanded && activeTeamView) || undefined}
         aria-expanded={expanded}
         aria-controls="sidebar-team-submenu"
         onClick={() => setExpanded(prev => !prev)}

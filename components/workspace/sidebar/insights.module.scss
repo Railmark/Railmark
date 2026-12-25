@@ -3,11 +3,11 @@
   flex-shrink: 0;
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
-  gap: 9px;
+  gap: 6px;
   inline-size: 100%;
   block-size: auto;
   margin-inline: auto;
-  padding: 12px;
+  padding: 9px 10px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--workspace-radius);
   background: var(--surface);
@@ -55,10 +55,10 @@
 
   strong {
     color: var(--foreground);
-    font-size: 1.625rem;
+    font-size: 1.25rem;
     line-height: 1.1;
-    letter-spacing: -0.035em;
-    font-weight: 580;
+    letter-spacing: -0.03em;
+    font-weight: 600;
   }
 
   span + small {
@@ -72,12 +72,12 @@
   display: grid;
   grid-template-columns: repeat(24, minmax(0, 1fr));
   gap: 2px;
-  margin-block-end: -4px;
+  margin-block-end: -2px;
 
   span {
-    background: var(--border);
+    background: color-mix(in oklab, var(--foreground) 14%, transparent);
     border-radius: 2px;
-    block-size: 7px;
+    block-size: 6px;
 
     &:hover {
       outline: 1px solid var(--foreground);

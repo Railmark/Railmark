@@ -1,15 +1,15 @@
 'use client'
 
-import { ArrowUpRight, ChevronDown, ChevronLeft, GitFork, PanelRight, PanelTop, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronLeft, GitFork, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { OptionSelect } from '@/components/ui/option-select'
-import { ListDetailSplit, type ListPane } from '../shared/list-detail-split'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { ListDetailSplit, SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { SquadActorPopover } from './squad-actor-popover'
 import { SquadRoster } from './squad-roster'
-import { SquadStageView } from './squad-stage-view'
 import { matchNodeBot, SquadWorkflowRail } from './squad-workflow-rail'
 import styles from './squad-views.module.scss'
 
@@ -32,9 +32,6 @@ export interface SquadActions {
   onSwitchWorkflow?: (squad: TeamSquad, workflowId?: number) => void
   onAssignActor?: (squadId: number, botActorId: number) => void
 }
-
-type StageMode = 'top' | 'side'
-const STAGE_MODE_KEY = 'railmark.squad-stage-mode.v1'
 
 function summary(view: SquadView) {
   return t('{0} 位成员 · {1} 个 Bot', view.humans.length, view.bots.length)
@@ -73,26 +70,14 @@ export function SquadDirectory({
   const detail = useRef<HTMLHeadingElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   const detailId = useId()
-  const [stageMode, setStageMode] = useState<StageMode>('top')
   const [hoverNodeId, setHoverNodeId] = useState<string>()
   const [pinnedNodeId, setPinnedNodeId] = useState<string>()
   const [hoverBotId, setHoverBotId] = useState<number>()
   const [pinnedBotId, setPinnedBotId] = useState<number>()
 
   useEffect(() => {
-    try {
-      setStageMode(localStorage.getItem(STAGE_MODE_KEY) === 'side' ? 'side' : 'top')
-    } catch { /* Default to top stage */ }
-  }, [])
-
-  useEffect(() => {
     setHoverNodeId(undefined); setPinnedNodeId(undefined); setHoverBotId(undefined); setPinnedBotId(undefined)
   }, [selected.squad.id])
-
-  function changeStageMode(next: StageMode) {
-    setStageMode(next)
-    try { localStorage.setItem(STAGE_MODE_KEY, next) } catch { /* Session only */ }
-  }
 
   const workflows = actions.workflows ?? []
   const allActors = actions.actors ?? []
@@ -113,36 +98,38 @@ export function SquadDirectory({
   }
 
   return (
-    <ListDetailSplit pane={listPane} flush seamless className={styles.directory} mobileDetail={reading} listHeader={listHeader}
+    <ListDetailSplit pane={listPane} seamless className={styles.directory} mobileDetail={reading} listHeader={listHeader}
       list={
-        <nav aria-label={t('小团队目录')} className="h-full overflow-y-auto">
-          <div className={styles.dirSectionHead}>
-            <span>{t('小团队编组')}</span>
-            <span className="tabular-nums">{entries.length}</span>
-          </div>
-          <ul className={styles.directoryList}>
-            {entries.map(view => {
-              const current = selected.squad.id === view.squad.id
-              return (
-                <li key={view.squad.id}>
-                  <button ref={current ? option : undefined} type="button" className={styles.directoryRow}
-                    aria-current={current ? 'true' : undefined} aria-controls={detailId} onClick={() => read(view.squad.id)}>
-                    <span className={styles.rowTop}>
-                      <span className={styles.rowName} title={view.squad.name}>{view.squad.name}</span>
-                      <span className={styles.prefix}>{view.squad.issuePrefix}</span>
-                      <span className={styles.rowCount} title={summary(view)}>
-                        {view.humans.length}:{view.bots.length}
+        <nav aria-label={t('小团队目录')} className="flex h-full min-h-0 flex-col">
+          <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0 }}>
+            <div className={styles.dirSectionHead}>
+              <span>{t('小团队编组')}</span>
+              <span className="tabular-nums">{entries.length}</span>
+            </div>
+            <ul className={styles.directoryList}>
+              {entries.map(view => {
+                const current = selected.squad.id === view.squad.id
+                return (
+                  <li key={view.squad.id}>
+                    <button ref={current ? option : undefined} type="button" className={styles.directoryRow}
+                      aria-current={current ? 'true' : undefined} aria-controls={detailId} onClick={() => read(view.squad.id)}>
+                      <span className={styles.rowTop}>
+                        <span className={styles.rowName} title={view.squad.name}>{view.squad.name}</span>
+                        <span className={styles.prefix}>{view.squad.issuePrefix}</span>
+                        <span className={styles.rowCount} title={summary(view)}>
+                          {t('{0}人 · {1}Bot', view.humans.length, view.bots.length)}
+                        </span>
                       </span>
-                    </span>
-                    <span className={styles.rowWf} title={view.workflow?.name ?? t('未绑定默认编排流')}>
-                      <GitFork size={11} aria-hidden className="shrink-0" />
-                      <span className="truncate">{view.workflow?.name ?? t('未绑默认流')}</span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                      <span className={styles.rowWf} title={view.workflow?.name ?? t('未绑定默认编排流')}>
+                        <GitFork size={11} aria-hidden className="shrink-0" />
+                        <span className="truncate">{view.workflow?.name ?? t('未绑默认流')}</span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </ScrollArea>
         </nav>
       }
     >
@@ -154,6 +141,7 @@ export function SquadDirectory({
               <ChevronLeft aria-hidden className="size-3.5 shrink-0" />
               <span>{t('返回小团队列表')}</span>
             </Button>
+            {listPane.collapsed ? <SeamlessPaneToggle pane={listPane} /> : null}
             <span className={styles.prefix}>{selected.squad.issuePrefix}</span>
             <h2 ref={detail} tabIndex={-1} id={`${detailId}-title`} className={styles.detailTitle} title={selected.squad.name}>
               {selected.squad.name}
@@ -163,14 +151,6 @@ export function SquadDirectory({
             )}
           </div>
           <div className={styles.detailTools}>
-            <div className={styles.modeSeg} role="group" aria-label={t('切换编排视图')}>
-              <button type="button" aria-pressed={stageMode === 'side'} onClick={() => changeStageMode('side')}>
-                <PanelRight size={12} aria-hidden /><span>{t('侧边联动')}</span>
-              </button>
-              <button type="button" aria-pressed={stageMode === 'top'} onClick={() => changeStageMode('top')}>
-                <PanelTop size={12} aria-hidden /><span>{t('顶置舞台')}</span>
-              </button>
-            </div>
             {actions.isAdmin && actions.onSwitchWorkflow && workflows.length > 0 ? (
               <OptionSelect aria-label={t('切换默认流')} className={styles.wfSelect}
                 options={workflowOptions}
@@ -186,50 +166,29 @@ export function SquadDirectory({
           </div>
         </header>
 
-        <div className={styles.studioScroll}>
-          <div className={stageMode === 'side' ? styles.studioInnerSide : styles.studioInnerTop}>
-            {stageMode === 'top' ? (
-              <>
-                <SquadStageView
-                  squad={selected.squad} workflow={selected.workflow} humans={selected.humans}
-                  actors={allActors} isAdmin={Boolean(actions.isAdmin)}
-                  activeNodeId={activeNodeId} activeBotId={activeBotId}
-                  onHoverNode={setHoverNodeId}
-                  onSelectNode={id => { setPinnedBotId(undefined); setPinnedNodeId(prev => prev === id ? undefined : id) }}
-                  onOpenWorkflow={actions.onOpenWorkflow} onAssignActor={actions.onAssignActor}
-                />
-                <SquadRoster
-                  key={selected.squad.id} squadId={selected.squad.id} issuePrefix={selected.squad.issuePrefix}
-                  humans={selected.humans} bots={selected.bots} workflow={selected.workflow} actors={allActors}
-                  myActorId={actions.myActorId} highlightedBotId={activeBotId} highlightHumans={highlightHumans}
-                  onHoverBot={setHoverBotId}
-                  onSelectBot={id => { setPinnedNodeId(undefined); setPinnedBotId(prev => prev === id ? undefined : id) }}
-                  onOpenBots={actions.onOpenBots}
-                />
-              </>
-            ) : (
-              <div className={styles.sideLayout}>
-                <SquadRoster
-                  key={selected.squad.id} squadId={selected.squad.id} issuePrefix={selected.squad.issuePrefix}
-                  humans={selected.humans} bots={selected.bots} workflow={selected.workflow} actors={allActors}
-                  myActorId={actions.myActorId} highlightedBotId={activeBotId} highlightHumans={highlightHumans}
-                  sideMode
-                  onHoverBot={setHoverBotId}
-                  onSelectBot={id => { setPinnedNodeId(undefined); setPinnedBotId(prev => prev === id ? undefined : id) }}
-                  onOpenBots={actions.onOpenBots}
-                />
-                <SquadWorkflowRail
-                  squad={selected.squad} workflow={selected.workflow} humans={selected.humans}
-                  actors={allActors} isAdmin={Boolean(actions.isAdmin)}
-                  activeNodeId={activeNodeId} activeBotId={activeBotId}
-                  onHoverNode={setHoverNodeId}
-                  onSelectNode={id => { setPinnedBotId(undefined); setPinnedNodeId(prev => prev === id ? undefined : id) }}
-                  onOpenWorkflow={actions.onOpenWorkflow} onAssignActor={actions.onAssignActor}
-                />
-              </div>
-            )}
+        <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.studioScroll }}>
+          <div className={styles.studioInnerSide}>
+            <div className={styles.sideLayout}>
+              <SquadRoster
+                key={selected.squad.id} squadId={selected.squad.id} issuePrefix={selected.squad.issuePrefix}
+                humans={selected.humans} bots={selected.bots} workflow={selected.workflow} actors={allActors}
+                myActorId={actions.myActorId} highlightedBotId={activeBotId} highlightHumans={highlightHumans}
+                sideMode
+                onHoverBot={setHoverBotId}
+                onSelectBot={id => { setPinnedNodeId(undefined); setPinnedBotId(prev => prev === id ? undefined : id) }}
+                onOpenBots={actions.onOpenBots}
+              />
+              <SquadWorkflowRail
+                squad={selected.squad} workflow={selected.workflow} humans={selected.humans}
+                actors={allActors} isAdmin={Boolean(actions.isAdmin)}
+                activeNodeId={activeNodeId} activeBotId={activeBotId}
+                onHoverNode={setHoverNodeId}
+                onSelectNode={id => { setPinnedBotId(undefined); setPinnedNodeId(prev => prev === id ? undefined : id) }}
+                onOpenWorkflow={actions.onOpenWorkflow} onAssignActor={actions.onAssignActor}
+              />
+            </div>
           </div>
-        </div>
+        </ScrollArea>
       </article>
     </ListDetailSplit>
   )

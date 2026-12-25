@@ -7,7 +7,8 @@
   gap: 8px;
   --app-region: no-drag;
 
-  &:empty { display: none; }
+  &:empty,
+  &:not(:has(> :not([hidden]):not([style*='display: none']))) { display: none; }
 
   &::before {
     content: '';
@@ -51,7 +52,8 @@
     transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
 
     &::after { display: none !important; }
-    [data-slot='tabs-indicator'] { display: none; }
+    :global(.tabs__indicator),
+    [data-slot='tabs-indicator'] { display: none !important; }
 
     > span {
       padding: 0 !important;
@@ -84,7 +86,8 @@
   gap: 6px;
   --app-region: no-drag;
 
-  &:empty { display: none; }
+  &:empty,
+  &:not(:has(> :not([hidden]):not([style*='display: none']))) { display: none; }
 
   &::after {
     content: '';

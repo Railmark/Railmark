@@ -132,8 +132,9 @@ export function VersionView(props: VersionProps) {
         <Button type="button" variant={secondaryVariant} size="xs" onClick={() => setSelected(new Set())}>{t('批量调整')}</Button>
       )}
       {onEdit && canManage && (
-        <Button type="button" variant={secondaryVariant} size="icon-xs" aria-label={t('编辑版本')} title={t('编辑版本')} onClick={onEdit}>
-          <Pencil className="size-3.5" />
+        <Button type="button" variant={secondaryVariant} size="xs" className="rounded-full"
+          aria-label={t('编辑版本')} title={t('编辑版本')} onClick={onEdit}>
+          <Pencil className="size-3.5" aria-hidden="true" />{t('编辑')}
         </Button>
       )}
       {!readOnly && !planning && !selected && topRequirements.length > 0 && (
@@ -210,14 +211,14 @@ export function VersionView(props: VersionProps) {
         />
       )}
       {gap && !selected && (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-default/50 px-3 py-2 text-xs" role="status">
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-2xl bg-default/50 px-3 py-2 text-xs" role="status">
           <span className="min-w-0 wrap-anywhere">{t('已调整范围。')}{gap.name} {t('有负责人缺少对应时段的安排。')}</span>
-          <Button type="button" size="xs" variant="outline" onClick={() => {
+          <Button type="button" size="xs" variant="outline" className="rounded-full" onClick={() => {
             setFilters(gap.id, { ...emptyVersionFilters, viewMode: 'staffing' })
             useWorkspace.getState().openVersion(gap.id)
             setGapVersionId(undefined)
           }}>{t('补排人员')}</Button>
-          <Button type="button" size="xs" variant="ghost" onClick={() => setGapVersionId(undefined)}>{t('关闭')}</Button>
+          <Button type="button" size="xs" variant="ghost" className="rounded-full" onClick={() => setGapVersionId(undefined)}>{t('关闭')}</Button>
         </div>
       )}
       {batching && selected && (

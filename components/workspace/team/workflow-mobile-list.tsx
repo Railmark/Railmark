@@ -10,8 +10,9 @@ import type { TeamActor, WorkflowEdge, WorkflowNode } from '@/lib/cloud/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { BotEngineAvatar, BotEngineIcon } from './bot-engine-avatar'
-import { WorkflowInspectorBody } from './workflow-inspector'
+import { BotCharacterAvatar } from './bot-character-avatar'
+import { BotEngineIcon } from './bot-engine-avatar'
+import { WorkflowInspectorBody } from './workflow-inspector-body'
 
 export function WorkflowMobileList({
   nodes,
@@ -68,7 +69,12 @@ export function WorkflowMobileList({
                 onClick={() => onSelectNode(node.id)}
               >
                 {isBot ? (
-                  <BotEngineAvatar engine={node.data.botEngine} />
+                  <BotCharacterAvatar
+                    avatar={bots.find(b => b.id === node.data.botActorId)?.botConfig?.avatar}
+                    seed={{ id: node.data.botActorId, name: node.data.title, role: node.data.botRole }}
+                    mode="static"
+                    size={28}
+                  />
                 ) : (
                   <Avatar size="sm" variant="soft" color={isReview ? 'success' : 'default'}>
                     <Avatar.Fallback><Icon aria-hidden="true" className="size-3.5" /></Avatar.Fallback>

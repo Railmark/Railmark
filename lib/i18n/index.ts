@@ -3,8 +3,20 @@ import baseEnglish from './en.json'
 import singular from './en-plurals.json'
 import workflowEnglish from './workflow.en.json'
 import archiveEnglish from './workflow-archives.en.json'
+import archetypeFoundationEnglish from './archetype-foundation.en.json'
+import archetypePoolEnglish from './archetype-pool.en.json'
+import archetypeProjectsEnglish from './archetype-projects.en.json'
+import archetypeTeamEnglish from './archetype-team.en.json'
 
-const english = { ...baseEnglish, ...workflowEnglish, ...archiveEnglish }
+const english = {
+  ...baseEnglish,
+  ...workflowEnglish,
+  ...archiveEnglish,
+  ...archetypeFoundationEnglish,
+  ...archetypePoolEnglish,
+  ...archetypeProjectsEnglish,
+  ...archetypeTeamEnglish,
+}
 
 export type AppLocale = 'zh-CN' | 'en-US'
 export type LanguagePreference = 'system' | AppLocale

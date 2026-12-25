@@ -1,12 +1,15 @@
 .workspace {
   width: 100%;
   min-width: 0;
-  height: max(30rem, calc(100dvh - 9rem));
+  height: max(30rem, calc(100dvh - 8.5rem));
   container: project-git / inline-size;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--workspace-radius);
-  background: var(--surface);
+  border-radius: 20px;
+  border: 1px solid var(--table-tray-border);
+  background: var(--table-tray-bg);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   --git-highlight: light-dark(var(--accent-hover), var(--accent-soft-foreground));
@@ -15,6 +18,6 @@
 
 .workspace [data-git-files] {
   [aria-pressed=true] { background-color: var(--git-selected); }
-  button { height: 2.125rem; border-radius: var(--rm-radius-md); }
+  button { height: 2.125rem; border-radius: 10px; }
   [data-slot='select-value'] { font-size: 0.75rem; }
 }

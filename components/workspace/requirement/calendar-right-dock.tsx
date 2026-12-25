@@ -63,26 +63,20 @@ export function CalendarRightDock({
 
   const statsText = useMemo(() => {
     const parsed = parseISO(activeDate)
-    if (mode === 'day') {
-      const s = computeRangeStats(requirements, activeDate, activeDate)
-      return s.urgent > 0
-        ? t('当日统计：{0} 项排期 · {1}h · {2} 紧急', s.count, formatSlotHours(s.hours), s.urgent)
-        : t('当日统计：{0} 项排期 · {1}h', s.count, formatSlotHours(s.hours))
-    }
-    if (mode === 'week') {
-      const start = format(startOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd')
-      const end = format(endOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd')
+    const fmt = (scope: 'day' | 'week' | 'month', start: string, end: string) => {
       const s = computeRangeStats(requirements, start, end)
-      return s.urgent > 0
-        ? t('本周统计：{0} 项排期 · {1}h · {2} 紧急', s.count, formatSlotHours(s.hours), s.urgent)
-        : t('本周统计：{0} 项排期 · {1}h', s.count, formatSlotHours(s.hours))
+      const hasHours = s.hours > 0
+      const label = scope === 'day' ? t('当日统计') : scope === 'week' ? t('本周统计') : t('本月统计')
+      const parts = [t('{0} 项排期', s.count)]
+      if (hasHours) parts.push(`${formatSlotHours(s.hours)}h`)
+      if (s.urgent > 0) parts.push(t('{0} 紧急', s.urgent))
+      return `${label}：${parts.join(' · ')}`
     }
-    const start = format(startOfMonth(parsed), 'yyyy-MM-dd')
-    const end = format(endOfMonth(parsed), 'yyyy-MM-dd')
-    const s = computeRangeStats(requirements, start, end)
-    return s.urgent > 0
-      ? t('本月统计：{0} 项排期 · {1}h · {2} 紧急', s.count, formatSlotHours(s.hours), s.urgent)
-      : t('本月统计：{0} 项排期 · {1}h', s.count, formatSlotHours(s.hours))
+    if (mode === 'day') return fmt('day', activeDate, activeDate)
+    if (mode === 'week') {
+      return fmt('week', format(startOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd'), format(endOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd'))
+    }
+    return fmt('month', format(startOfMonth(parsed), 'yyyy-MM-dd'), format(endOfMonth(parsed), 'yyyy-MM-dd'))
   }, [mode, activeDate, requirements])
 
   return (

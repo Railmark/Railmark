@@ -16,6 +16,12 @@
   --surface-lane: #f6f8fa;
   --surface-row-hover: rgba(129, 139, 152, 0.12);
   --surface-card-hover: #f6f8fa;
+  --table-tray-bg: #eaecef;
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  --table-cell-divider: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  --table-row-hover: #f3f5f8;
+  --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  --table-row-selected-hover: color-mix(in oklab, var(--accent) 14%, var(--surface));
   --overlay: #ffffff;
 
   /* Foreground & Muted Typography (GitHub Primer Light) */

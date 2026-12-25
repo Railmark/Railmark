@@ -78,13 +78,13 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const projectsOpen = view === 'projects' || view === 'project'
   const organizing = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
   const pool = view === 'version' && !props.versionId
-  const fullSplit = pool || view === 'team-bots' || organizing || view === 'my-work' || organizing
+  const fullSplit = pool || view === 'team-bots' || organizing || view === 'my-work' || view === 'team-workflow'
   useEffect(() => {
     if (view !== 'team-workflow') setWorkflowTarget(undefined)
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
   }, [view, squadTarget])
   return (
-    <div className={fullSplit ? styles.poolContent : view === 'team-workflow' ? styles.contentFull
+    <div className={fullSplit ? styles.poolContent
       : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && !data && <WorkspaceErrorState message={error} onReload={onReload} onSettings={onSettings} />}
       {error && data && (
@@ -222,7 +222,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 />
               )}
               {view === 'team-workflow' && (
-                <ViewTransition transitionKey={`route:team-workflow:${workflowTarget ?? 0}`}>
+                <ViewTransition transitionKey={`route:team-workflow:${workflowTarget ?? 0}`} className="h-full min-h-0">
                   <TeamWorkflowPage ref={props.workflowNavigation} initialWorkflowId={workflowTarget} />
                 </ViewTransition>
               )}

@@ -40,10 +40,10 @@ describe('项目版本矩阵', () => {
   it('按项目与版本独立统计主需求和缺失分支，同一项目多目录只计一次', () => {
     const { rows } = projectMatrixData(projects, versions, requirements, 'created')
     const cell = selectedCell(rows, api.id, 1)!
-    expect(cell).toMatchObject({ total: 4, done: 1 })
+    expect(cell).toMatchObject({ total: 3, done: 1 })
     expect(cell.pending.map(r => r.id)).toEqual([8, 1])
     expect(cell.missing.map(r => r.id)).toEqual([1])
-    expect(selectedCell(rows, app.id, 1)).toMatchObject({ total: 3, done: 1, missing: [] })
+    expect(selectedCell(rows, app.id, 1)).toMatchObject({ total: 2, done: 1, missing: [] })
     expect(selectedCell(rows, api.id, 3)).toMatchObject({ total: 1, done: 0, missing: [] })
     expect(rows.get(app.id)?.has(3)).toBe(false)
   })

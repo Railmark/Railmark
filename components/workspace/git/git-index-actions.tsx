@@ -160,7 +160,7 @@ export function GitIndexProvider({
                 <ScrollViewport className="max-h-48">
                   <ul
                     aria-label={t('本次提交的所有文件')}
-                    className="divide-y divide-separator rounded-lg bg-surface-secondary px-3"
+                    className="divide-y divide-separator rounded-2xl bg-surface-secondary px-3"
                   >
                     {plan.files.map((name) => (
                       <li key={name} className="py-2 font-mono text-xs whitespace-pre-wrap">
@@ -231,16 +231,16 @@ export function useFileSelection(files: GitWorktreeFile[] | undefined) {
           {t('暂存区 {0} · 工作区 {1}', staged.length, dirty.length)}
         </span>
         {!!add.length && (
-          <Button size="xs" variant="outline" disabled={actions.disabled} onClick={() => actions.change(add, false)}>
+          <Button size="xs" variant="outline" className="rounded-full" disabled={actions.disabled} onClick={() => actions.change(add, false)}>
             {t('暂存所选 {0}', add.length)}
           </Button>
         )}
         {!!remove.length && (
-          <Button size="xs" variant="outline" disabled={actions.disabled} onClick={() => actions.change(remove, true)}>
+          <Button size="xs" variant="outline" className="rounded-full" disabled={actions.disabled} onClick={() => actions.change(remove, true)}>
             {t('取消暂存所选 {0}', remove.length)}
           </Button>
         )}
-        <Button size="xs" disabled={actions.disabled || !staged.length} onClick={actions.prepare}>
+        <Button size="xs" className="rounded-full" disabled={actions.disabled || !staged.length} onClick={actions.prepare}>
           <GitCommitHorizontal />
           {t('核对提交')}
         </Button>

@@ -18,6 +18,7 @@ it('does not offer departed members when composing a squad', async () => {
   await useTeamStore.getState().addPlaceholderMember('小林')
   const id = useTeamStore.getState().actors.find(a => a.displayName === '小林')!.id
   const directory = await render(<TeamMembersPage />)
+  await page.getByRole('button', { name: /查看 小林/ }).click()
   await page.getByRole('button', { name: /移除 小林/ }).click()
   await page.getByRole('button', { name: '确认移除' }).click()
   await expect.poll(() => useTeamStore.getState().actors.find(a => a.id === id)?.enabled).toBe(false)
@@ -98,6 +99,7 @@ it('persists the same allocation in the personal and version views across a Web 
   expect(assignments.find(a => a.actorId === first.id)?.percent).toBe(0)
   expect(assignments.filter(a => a.actorId === second.id).map(a => a.percent).sort()).toEqual([40, 60])
   await page.getByRole('button', { name: '成员目录' }).click()
+  await page.getByRole('button', { name: new RegExp('查看 小林 · #' + second.id) }).click()
   await page.getByRole('button', { name: /移除 小林/ }).last().click()
   await shot('staff-departure')
   await userEvent.keyboard('{Escape}')

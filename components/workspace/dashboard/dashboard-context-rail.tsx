@@ -54,7 +54,7 @@ export function DashboardContextRail({ groups, projects, rows, choose, onProject
         <Icon size={14} /><span className="flex-1">{label}</span>{count}<ChevronRight size={12} />
       </button>)}
       {workflows[0] && <button type="button" onClick={() => onTeamSection('team-workflow')}>
-        <GitFork size={14} /><span className="truncate text-muted">{workflows[0].name}</span>
+        <GitFork size={14} /><span className="truncate text-muted" title={workflows[0].name}>{workflows[0].name}</span>
       </button>}
     </section>}
   </Card>

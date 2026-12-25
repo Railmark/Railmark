@@ -7,9 +7,9 @@ import { getBotSkillNames } from '@/lib/cloud/bot-templates'
 import type { BotEngine, BotRole, TeamActor, TeamWorkflow } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { ListPane } from '../shared/list-detail-split'
+import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotEngineIcon } from './bot-engine-avatar'
 import type { BotStudioDraft } from './use-bot-studio-state'
@@ -142,9 +142,10 @@ export function BotDirectory({
             </SelectContent>
           </Select>
         </div>
+        <SeamlessPaneToggle pane={pane} />
       </div>
 
-      <ScrollViewport size={0} className={styles.dirScroll}>
+      <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.dirScroll }}>
         {hasPausedCreateDraft ? (
           <button
             type="button"
@@ -256,7 +257,7 @@ export function BotDirectory({
             )
           })
         )}
-      </ScrollViewport>
+      </ScrollArea>
     </div>
   )
 }

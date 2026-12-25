@@ -42,10 +42,10 @@
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 .nodeTop { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 0; }
-.nodeMeta { font-family: var(--font-mono, monospace); font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nodeTitle { font-size: 11px; font-weight: 600; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
-.nodeSub { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nodeRollback { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: var(--warning-soft-foreground); white-space: nowrap; min-width: 0; }
+.nodeMeta { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nodeTitle { font-size: 11.5px; font-weight: 600; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.nodeSub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nodeRollback { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--warning-soft-foreground); white-space: nowrap; min-width: 0; }
 
 /* Side Mode: Floating 16px-rounded Soft Tonal Island (ZERO vertical slicing wall!) */
 .sideIsland {
@@ -64,10 +64,21 @@
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 .sideNodeTop { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.sideStep { font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+.sideStep { font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
 .sideReview { display: flex; align-items: center; gap: 6px; padding-top: 2px; }
 .avatarStack { display: inline-flex; align-items: center; flex-shrink: 0; }
-.stackAva { width: 16px; height: 16px; font-size: 9.5px; + .stackAva { margin-inline-start: -4px; } }
+.stackAva {
+  width: 20px; height: 20px; border-radius: 9999px; font-size: 10.5px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: color-mix(in oklab, var(--foreground) 10%, var(--surface));
+  color: var(--foreground);
+  border: 1.5px solid var(--surface); box-sizing: border-box;
+  &[data-bound='true'] {
+    background: color-mix(in oklab, var(--accent) 18%, var(--surface));
+    color: var(--accent-soft-foreground);
+  }
+  + .stackAva { margin-inline-start: -5px; }
+}
 .sideFoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; }
 
 @container (width < 46rem) {

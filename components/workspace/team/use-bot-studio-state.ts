@@ -17,7 +17,8 @@ import {
   type PolishState,
 } from './bot-studio-drafts'
 
-export { blueprintToDraft, botToDraft, draftToBotConfig, isDraftEqual, type BotStudioDraft, type PolishState }
+export { blueprintToDraft, botToDraft, draftToBotConfig, isDraftEqual, type BotStudioDraft }
+export interface StudioPolishState extends PolishState { fallbackNotice?: string }
 
 export function useBotStudioState({
   teamId, bots, activeBot, isAdmin, runnerSnapshot, saveBot, toggleSquadActor, onSelectBot,
@@ -44,10 +45,11 @@ export function useBotStudioState({
   const [aiGoal, setAiGoal] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
   const [aiPrevDraft, setAiPrevDraft] = useState<BotStudioDraft | null>(null)
-  const [polishState, setPolishState] = useState<PolishState | null>(null)
+  const [polishState, setPolishState] = useState<StudioPolishState | null>(null)
   const noticeTimer = useRef<number | undefined>(undefined)
   const creating = useRef(false)
   const aiRequest = useRef(0)
+  const polishRequest = useRef(0)
 
   const flashNotice = useCallback((msg: string) => {
     setNotice(msg)
@@ -92,7 +94,8 @@ export function useBotStudioState({
 
   const saveBotDraft = useCallback(async (bot: TeamActor) => {
     const draft = draftsById[bot.id]
-    if (!isAdmin || saving || !draft?.name.trim()) return
+    if (!isAdmin || saving || !draft) return
+    if (!draft.name.trim()) { setError(t('Bot 名称不能为空')); return }
     setSaving(true); setError('')
     try {
       await persistDraft(bot, draft)
@@ -104,11 +107,11 @@ export function useBotStudioState({
   const saveAllDrafts = useCallback(async () => {
     const targets = bots.filter(b => dirtyBotIds.has(b.id))
     if (!isAdmin || saving || !targets.length) return
+    if (targets.some(b => !draftsById[b.id]?.name.trim())) { setError(t('Bot 名称不能为空')); return }
     setSaving(true); setError('')
     try {
       for (const bot of targets) {
-        const draft = draftsById[bot.id]
-        if (draft?.name.trim()) await persistDraft(bot, draft)
+        await persistDraft(bot, draftsById[bot.id])
       }
       setDraftsById({})
       flashNotice(t('已保存全部 {0} 台 Bot 修改', targets.length))
@@ -122,17 +125,21 @@ export function useBotStudioState({
   const duplicateBot = useCallback(async (bot: TeamActor) => {
     if (!isAdmin || saving) return
     const draft = draftsById[bot.id] ?? botToDraft(bot)
+    const rawBase = (draft.name.trim() || bot.displayName).replace(/\s+(?:副本|Copy)(?:\s+\d+)?$/i, '').trim()
+    const taken = new Set(bots.map(b => b.displayName.trim()))
+    let nextName = t('{0} 副本', rawBase)
+    for (let n = 2; taken.has(nextName); n += 1) nextName = t('{0} 副本 {1}', rawBase, n)
     setSaving(true); setError('')
     try {
       const id = await saveBot({
-        teamId, displayName: t('{0} 副本', draft.name.trim() || bot.displayName),
+        teamId, displayName: nextName,
         botRole: draft.botRole, botEngine: draft.botEngine, botPrompt: draft.prompt,
         botConfig: draftToBotConfig({ ...draft, slotKey: undefined }), triggerMode: draft.triggerMode, enabled: true,
       })
       if (useTeamStore.getState().activeTeamId === teamId) onSelectBot(id)
       flashNotice(t('已复制副本'))
     } catch (problem) { setError(readableError(problem)) } finally { setSaving(false) }
-  }, [isAdmin, saving, draftsById, saveBot, teamId, onSelectBot, flashNotice])
+  }, [isAdmin, saving, bots, draftsById, saveBot, teamId, onSelectBot, flashNotice])
 
   const startCreate = useCallback((blueprintId?: string) => {
     if (blueprintId) {
@@ -221,8 +228,11 @@ export function useBotStudioState({
   }, [isAdmin, saving, aiBusy, createDraft, saveBot, teamId, initialSquadIds, attachSquads, onSelectBot, discardCreate, flashNotice])
 
   const runAiPolish = useCallback(async (bot: TeamActor) => {
+    if (polishState?.botId === bot.id && polishState.loading) return
+    const reqId = ++polishRequest.current
     const draft = draftsById[bot.id] ?? botToDraft(bot)
     setPolishState({ botId: bot.id, loading: true, summary: '', beforeSnippet: '', afterPrompt: '' })
+    const isCurrent = () => reqId === polishRequest.current && useTeamStore.getState().activeTeamId === teamId
     try {
       const provider = runnerSnapshot.runners.find(r => r.available && r.canAssist)?.id ?? 'offline'
       if (provider !== 'offline') {
@@ -231,6 +241,7 @@ export function useBotStudioState({
           currentName: draft.name, currentPrompt: draft.prompt,
           runners: runnerSnapshot.runners, directProviders: runnerSnapshot.directProviders,
         })
+        if (!isCurrent()) return
         const firstLine = draft.prompt.split('\n').find(l => l.trim() && !l.trim().startsWith('#'))?.trim() ?? ''
         setPolishState({
           botId: bot.id, loading: false, summary: res.rationale || t('已优化条款结构与验证闭环。'),
@@ -238,11 +249,16 @@ export function useBotStudioState({
         })
         return
       }
-      setPolishState({ botId: bot.id, loading: false, ...buildFallbackPolish(draft) })
+      if (isCurrent()) setPolishState({ botId: bot.id, loading: false, ...buildFallbackPolish(draft) })
     } catch {
-      setPolishState({ botId: bot.id, loading: false, ...buildFallbackPolish(draft) })
+      if (isCurrent()) {
+        setPolishState({
+          botId: bot.id, loading: false, ...buildFallbackPolish(draft),
+          fallbackNotice: t('AI 引擎暂不可用，已生成本地结构化建议'),
+        })
+      }
     }
-  }, [draftsById, runnerSnapshot])
+  }, [draftsById, polishState?.botId, polishState?.loading, runnerSnapshot, teamId])
 
   const applyPolish = useCallback((bot: TeamActor) => {
     if (!polishState || polishState.botId !== bot.id || !polishState.afterPrompt) return
@@ -260,9 +276,13 @@ export function useBotStudioState({
         else void saveAllDrafts()
       }
     }
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasAnyDirty || createDirty) { e.preventDefault(); e.returnValue = '' }
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isAdmin, composingCreate, hasAnyDirty, activeBot, dirtyBotIds, saveBotDraft, saveAllDrafts])
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('beforeunload', onBeforeUnload) }
+  }, [isAdmin, composingCreate, hasAnyDirty, createDirty, activeBot, dirtyBotIds, saveBotDraft, saveAllDrafts])
 
   return {
     draftsById, dirtyBotIds, hasAnyDirty, saving, error, setError, notice, flashNotice,

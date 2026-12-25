@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { actorInitials } from './squad-actor-picker'
 import { matchNodeBot } from './squad-workflow-rail'
+import { computeActorWorkloads } from './workload-utils'
 import styles from './squad-views.module.scss'
 
 export function SquadRoster({
@@ -44,16 +45,7 @@ export function SquadRoster({
 }) {
   const data = useWorkspace(s => s.data)
 
-  const loadByActor = useMemo(() => {
-    const map = new Map<number, number>()
-    if (!data?.planning?.assignments) return map
-    const openVersions = new Set(data.versions.filter(v => v.state === 'open').map(v => v.id))
-    for (const row of data.planning.assignments) {
-      if (!openVersions.has(row.versionId)) continue
-      map.set(row.actorId, (map.get(row.actorId) ?? 0) + row.percent)
-    }
-    return map
-  }, [data])
+  const workloads = useMemo(() => computeActorWorkloads(data), [data])
 
   const stepsByBotId = useMemo(() => {
     const map = new Map<number, string[]>()
@@ -130,7 +122,8 @@ export function SquadRoster({
           <div className={styles.humanPills} role="list">
             {humans.map(member => {
               const jobs = (member as TeamActor & { jobs?: string[] }).jobs
-              const load = loadByActor.get(member.id) ?? 0
+              const wl = workloads.get(member.id)
+              const load = wl?.percent ?? 0
               return (
                 <span key={member.id} role="listitem" className={styles.humanPill} data-highlighted={highlightHumans || undefined}>
                   <span className={styles.humanAva} data-bound={Boolean(member.userId) || undefined}>
@@ -142,7 +135,8 @@ export function SquadRoster({
                   )}
                   {!!jobs?.length && <span className={styles.humanJob}>{jobs[0]}</span>}
                   {load > 0 && (
-                    <span className={styles.humanLoad} data-over={load > 100 || undefined}>{load}%</span>
+                    <span className={styles.humanLoad} title={wl?.breakdown || undefined}
+                      data-over={load > 100 || undefined}>{load}%</span>
                   )}
                 </span>
               )

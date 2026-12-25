@@ -86,6 +86,10 @@ export function BotCharacterAvatar({
   const useLive = mode === 'live' && !reducedMotion && !liveFailed
 
   useEffect(() => {
+    setLiveFailed(false)
+  }, [mode, definition])
+
+  useEffect(() => {
     if (!useLive) {
       mountedRef.current?.destroy()
       mountedRef.current = null
@@ -105,16 +109,29 @@ export function BotCharacterAvatar({
       reducedMotion: 'system' as const,
       label: seed?.name ?? definition.name,
     }
+    let timer: number | undefined
     try {
       if (mountedRef.current) {
         mountedRef.current.update(opts)
       } else {
         mountedRef.current = mountAvatar(el, opts)
       }
+      timer = window.setTimeout(() => {
+        const canvas = el.querySelector('canvas')
+        const hasScene = Boolean(el.querySelector('[data-avatar-scene], svg'))
+        if (!hasScene && (!canvas || canvas.width === 0 || canvas.height === 0)) {
+          mountedRef.current?.destroy()
+          mountedRef.current = null
+          setLiveFailed(true)
+        }
+      }, 220)
     } catch {
       mountedRef.current?.destroy()
       mountedRef.current = null
       setLiveFailed(true)
+    }
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer)
     }
   }, [useLive, definition, resolved.color, resolved.material, resolved.mood, eyeColor, effectiveState, followPointer, seed?.name])
 
@@ -134,10 +151,12 @@ export function BotCharacterAvatar({
       aria-hidden="true"
       className={cn(className)}
       style={{
+        position: 'relative',
         width: size,
         height: size,
-        display: 'inline-grid',
-        placeItems: 'center',
+        display: useLive ? 'inline-block' : 'inline-grid',
+        placeItems: useLive ? undefined : 'center',
+        lineHeight: 0,
         background: 'transparent',
         border: 0,
         flexShrink: 0,

@@ -81,7 +81,7 @@ export function VersionControlBar(props: VersionControlBarProps) {
           </InputGroup>
 
           {projects.length > 0 && (
-            <OptionSelect label={t('按项目筛选')} className="hidden w-auto min-w-24 max-w-36 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-md [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs" value={String(projectId)}
+            <OptionSelect label={t('按项目筛选')} className="hidden w-auto min-w-24 max-w-36 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-full [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs" value={String(projectId)}
               onChange={value => onFilter({ projectId: Number(value) })}
               options={[{ value: '0', label: t('全部仓库') }, ...projects.map(project => ({
                 value: String(project.id), label: project.name,
@@ -91,7 +91,7 @@ export function VersionControlBar(props: VersionControlBarProps) {
           {(directions.length > 0 || direction !== 'all') && (
             <OptionSelect
               label={t('按业务线筛选')}
-              className="hidden w-auto min-w-26 max-w-44 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-md [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
+              className="hidden w-auto min-w-26 max-w-44 sm:block [&_.select__trigger]:h-7 [&_.select__trigger]:min-h-7 [&_.select__trigger]:rounded-full [&_.select__trigger]:py-0 [&_.select__trigger]:text-xs"
               value={direction}
               onChange={direction => onFilter({ direction })}
               options={[
@@ -134,7 +134,7 @@ export function VersionControlBar(props: VersionControlBarProps) {
 
           {activeExtras.map(chip => (
             <Button key={chip.id} type="button" size="xs" variant="secondary" className="h-6 max-w-full gap-1 rounded-full px-2.5 text-[11px]"
-              aria-label={t('清除{0}', chip.label)} onClick={() => { chip.clear(); searchRef.current?.focus({ preventScroll: true }) }}>
+              aria-label={t('清除{0}', chip.label)} title={chip.label} onClick={() => { chip.clear(); searchRef.current?.focus({ preventScroll: true }) }}>
               <span className="truncate">{chip.label}</span>
               <X aria-hidden="true" className="size-3" />
             </Button>
