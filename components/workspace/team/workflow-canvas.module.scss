@@ -8,7 +8,7 @@
   inline-size: 100%;
   block-size: 100%;
   gap: 8px;
-  padding: 6px 14px 12px;
+  padding: 12px var(--workspace-pad-x) 16px;
   background: var(--surface-canvas);
 }
 
@@ -67,18 +67,6 @@
     fill: var(--foreground);
     font-size: 11px;
     font-weight: 560;
-  }
-
-  :global(.react-flow__attribution) {
-    opacity: 0.65;
-    background: transparent;
-    font-size: 10px;
-    padding: 2px 6px;
-    color: var(--muted);
-
-    a {
-      color: inherit;
-    }
   }
 }
 

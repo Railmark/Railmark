@@ -5,7 +5,7 @@ import { Check, CircleDashed, Clock3, CodeXml, History, Undo2, X } from 'lucide-
 import { useLayoutEffect, useRef } from 'react'
 import type { Handoff } from '@/lib/planning/types'
 import { displayDate } from '@/lib/workspace-data'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { HandoffContext, handoffActions, handoffActor } from './handoff-history'
@@ -52,7 +52,7 @@ export function HandoffTimeline({ rounds, selected, stale, engineer, onSelect }:
     return () => observer.disconnect()
   }, [selected, latest.revision])
   return (
-    <ScrollViewport ref={track} orientation="horizontal" className={styles.timelineViewport}>
+    <ScrollArea horizontal scrollbarSize="thin" viewportProps={{ ref: track, size: 0, className: styles.timelineViewport }}>
       <ol className={styles.timeline} aria-label={t('交接时间线')}>
         {rounds.map(round => {
           const outdated = stale && round === latest && latest.status !== 'transfer'
@@ -81,7 +81,7 @@ export function HandoffTimeline({ rounds, selected, stale, engineer, onSelect }:
           </div>
         </li>}
       </ol>
-    </ScrollViewport>
+    </ScrollArea>
   )
 }
 

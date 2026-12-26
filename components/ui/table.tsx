@@ -15,7 +15,7 @@ import {
   TableResizableContainer,
   TableRoot,
   TableRow,
-  TableScrollContainer,
+  TableScrollContainer as HeroTableScrollContainer,
   TableSortableColumnHeader,
   type TableBodyProps,
   type TableCellProps,
@@ -35,8 +35,9 @@ import {
   type TableSortableColumnHeaderProps,
 } from '@heroui/react/table'
 import { ArrowUpDown, ChevronUp } from 'lucide-react'
-import type { ComponentPropsWithRef, ReactNode } from 'react'
+import type { ComponentPropsWithRef, JSX, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { ScrollArea } from './scroll-area'
 
 export interface SortableColumnHeaderProps extends Omit<ComponentPropsWithRef<'span'>, 'children'> {
   children?: ReactNode
@@ -85,7 +86,38 @@ export function SortableColumnHeader({
   )
 }
 
-export const Table = HeroTable
+function TableScrollContainer<E extends keyof JSX.IntrinsicElements = 'div'>({
+  className,
+  children,
+  ...props
+}: TableScrollContainerProps<E> & Omit<JSX.IntrinsicElements[E], keyof TableScrollContainerProps<E>>) {
+  return (
+    <ScrollArea
+      bothAxes
+      scrollbarSize="thin"
+      className={cn('flex max-h-full min-h-0 min-w-0 flex-[0_1_auto] flex-col', typeof className === 'string' ? className : undefined)}
+      viewportProps={{ size: 0 }}
+      renderViewport={({ size: _s, trackScrolling: _t, orientation: _o, scrollHideDelay: _d, className: vpClass, ...vpProps }) => (
+        <HeroTableScrollContainer
+          {...(props as Record<string, unknown>)}
+          {...(vpProps as Record<string, unknown>)}
+          data-scroll-viewport=""
+          className={cn(
+            typeof className === 'string' ? className : undefined,
+            vpClass,
+            'h-auto max-h-full w-full min-h-0 min-w-0 flex-[0_1_auto] overflow-auto overscroll-contain',
+          )}
+        >
+          {children}
+        </HeroTableScrollContainer>
+      )}
+    />
+  )
+}
+
+export const Table = Object.assign(TableRoot, HeroTable, {
+  ScrollContainer: TableScrollContainer,
+})
 
 export {
   TableBody,

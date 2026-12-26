@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { ScrollShadow } from '@heroui/react/scroll-shadow'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { REQUIREMENT_STATES } from '@/lib/constants'
@@ -114,7 +114,7 @@ export function RequirementBoard({
   return (
     <div className="rm-enter space-y-2">
       <ErrorLine message={moveError} />
-      <ScrollShadow orientation="horizontal" size={28} className="w-full pb-1 scrollbar">
+      <ScrollArea horizontal scrollbarSize="thin" className="w-full" viewportProps={{ size: 0, className: 'w-full pb-1' }}>
         <div className={styles.boardGrid} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(var(--lane-min), 1fr))` }}>
         {columns.map(col => {
           const cards = requirements.filter(r => r.state === col.id)
@@ -192,7 +192,7 @@ export function RequirementBoard({
           )
         })}
         </div>
-      </ScrollShadow>
+      </ScrollArea>
     </div>
   )
 }

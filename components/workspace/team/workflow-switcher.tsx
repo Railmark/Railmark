@@ -225,39 +225,41 @@ export function WorkflowFilmstripDeck({
 }) {
   return (
     <nav aria-label={t('编排流画廊')} className={styles.deckWrap}>
-      <ul aria-label={t('编排流列表')} className={styles.deckTrack}>
-        {workflows.map(wf => {
-          const active = wf.id === currentId
-          return (
-            <li key={wf.id} className="shrink-0">
-              <button
-                type="button"
-                id={`workflow-card-${wf.id}`}
-                aria-label={t('打开编排流 {0}', wf.name)}
-                aria-current={active ? 'true' : undefined}
-                data-active={active || undefined}
-                className={styles.deckCard}
-                onClick={() => onSelect(wf.id)}
-              >
-                <span className={styles.dirRowTop}>
-                  <span className={styles.dirRowName} title={wf.name}>{wf.name}</span>
-                  {!wf.enabled && <Chip size="sm" variant="soft"><Chip.Label>{t('已停用')}</Chip.Label></Chip>}
-                  {wf.isDefault && <Chip size="sm" variant="soft" color="accent"><Chip.Label>{t('默认')}</Chip.Label></Chip>}
-                </span>
-                <WorkflowMetaRow workflow={wf} actors={actors} squads={squads} />
+      <ScrollArea horizontal scrollbarSize="thin" className="min-w-0" viewportProps={{ size: 0 }}>
+        <ul aria-label={t('编排流列表')} className={styles.deckTrack}>
+          {workflows.map(wf => {
+            const active = wf.id === currentId
+            return (
+              <li key={wf.id} className="shrink-0">
+                <button
+                  type="button"
+                  id={`workflow-card-${wf.id}`}
+                  aria-label={t('打开编排流 {0}', wf.name)}
+                  aria-current={active ? 'true' : undefined}
+                  data-active={active || undefined}
+                  className={styles.deckCard}
+                  onClick={() => onSelect(wf.id)}
+                >
+                  <span className={styles.dirRowTop}>
+                    <span className={styles.dirRowName} title={wf.name}>{wf.name}</span>
+                    {!wf.enabled && <Chip size="sm" variant="soft"><Chip.Label>{t('已停用')}</Chip.Label></Chip>}
+                    {wf.isDefault && <Chip size="sm" variant="soft" color="accent"><Chip.Label>{t('默认')}</Chip.Label></Chip>}
+                  </span>
+                  <WorkflowMetaRow workflow={wf} actors={actors} squads={squads} />
+                </button>
+              </li>
+            )
+          })}
+          {isAdmin && (
+            <li className="shrink-0">
+              <button type="button" disabled={busy} className={styles.deckCreateCard} onClick={onCreate}>
+                <Plus className="size-3.5" aria-hidden="true" />
+                <span>{t('新建编排流')}</span>
               </button>
             </li>
-          )
-        })}
-        {isAdmin && (
-          <li className="shrink-0">
-            <button type="button" disabled={busy} className={styles.deckCreateCard} onClick={onCreate}>
-              <Plus className="size-3.5" aria-hidden="true" />
-              <span>{t('新建编排流')}</span>
-            </button>
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      </ScrollArea>
     </nav>
   )
 }

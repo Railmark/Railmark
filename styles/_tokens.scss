@@ -4,10 +4,12 @@
   // Layout & density
   --workspace-gap: 8px;
   --workspace-pad-x: 16px;
+  --island-pad-x: 12px;
   --workspace-content-max: 1440px;
 
   @media (min-width: 48rem) {
     --workspace-pad-x: clamp(18px, 1.5vw, 28px);
+    --island-pad-x: 14px;
   }
 
   // HeroUI v3 official radius scale (derived from HeroUI's :root --radius / --field-radius)

@@ -10,6 +10,7 @@ import { usePageArchetype } from '@/lib/page-archetype'
 import { useIsMobile } from '@/lib/use-mobile'
 import { cn } from '@/lib/utils'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import styles from './workflow-canvas.module.scss'
 import { WorkflowDeleteDialog } from './workflow-delete-dialog'
 import { useWorkflowEditorState } from './workflow-editor-state'
@@ -99,24 +100,26 @@ export function WorkflowEditor({
       )}
 
       {isMobile && ed.listWorkflows.length > 1 && (
-        <nav aria-label={t('切换编排流')} className="flex shrink-0 items-center gap-1.5 overflow-x-auto pb-0.5 md:hidden">
-          {ed.listWorkflows.map(wf => {
-            const active = wf.id === ed.current?.id
-            return (
-              <button
-                key={wf.id}
-                type="button"
-                aria-current={active ? 'true' : undefined}
-                onClick={() => onSelectWorkflow(wf.id)}
-                className={cn(
-                  'h-7 shrink-0 rounded-full px-3 text-xs font-medium transition-colors',
-                  active ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-[var(--table-tray-bg,var(--surface-lane))] text-muted',
-                )}
-              >
-                {wf.name}
-              </button>
-            )
-          })}
+        <nav aria-label={t('切换编排流')} className="shrink-0 md:hidden">
+          <ScrollArea horizontal scrollbarSize="thin" viewportProps={{ size: 0, className: 'flex items-center gap-1.5 pb-0.5' }}>
+            {ed.listWorkflows.map(wf => {
+              const active = wf.id === ed.current?.id
+              return (
+                <button
+                  key={wf.id}
+                  type="button"
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => onSelectWorkflow(wf.id)}
+                  className={cn(
+                    'h-7 shrink-0 rounded-full px-3 text-xs font-medium transition-colors',
+                    active ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-[var(--table-tray-bg,var(--surface-lane))] text-muted',
+                  )}
+                >
+                  {wf.name}
+                </button>
+              )
+            })}
+          </ScrollArea>
         </nav>
       )}
 

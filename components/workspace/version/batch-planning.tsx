@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useState } from 'react'
 import type { TeamActor } from '@/lib/cloud/types'
@@ -156,7 +156,7 @@ export function BatchPlanning(props: Omit<BatchProps, 'onClose'> & { onClose: (g
           ))}
         </div>
       )}
-      <ScrollViewport className="max-h-44">
+      <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-44' }}>
         <ul className="divide-y divide-separator" aria-label={t('调整明细')}>
           {details.map(({ req, block, gap, changed, invalidDate, plannedDate }) => {
             const old = original.get(req.id)
@@ -174,7 +174,7 @@ export function BatchPlanning(props: Omit<BatchProps, 'onClose'> & { onClose: (g
             )
           })}
         </ul>
-      </ScrollViewport>
+      </ScrollArea>
       {missing && <p role="alert" className="text-danger">{t('选中项已被移除，请取消并重新选择。')}</p>}
       {stale && <p role="alert" className="text-danger">{t('规划已更新，请核对当前值并重新预览。')}</p>}
       <ErrorLine message={error} />

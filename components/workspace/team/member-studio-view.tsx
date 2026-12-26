@@ -70,7 +70,6 @@ export function MemberStudioView(props: MembersViewProps) {
   const { pane, visibleHumans, selected, reading, squads, loadByActor, query, searchRef, headingRef } = props
   const data = useWorkspace(s => s.data)
   const [editing, setEditing] = useState(false)
-
   useEffect(() => { setEditing(false) }, [selected?.id])
 
   const grouped = useMemo(() => {
@@ -114,7 +113,7 @@ export function MemberStudioView(props: MembersViewProps) {
 
   const list = (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-1 px-3 pb-2">
+      <div className="flex flex-wrap items-center gap-1 pb-2 pl-[var(--workspace-pad-x)] pr-2">
         {(['all', 'claimed', 'unclaimed'] as const).map(key => {
           const label = key === 'all' ? `${t('全部 (')}${props.humans.length})`
             : key === 'claimed' ? `${t('已绑定 (')}${props.claimedCount})`
@@ -126,7 +125,7 @@ export function MemberStudioView(props: MembersViewProps) {
         })}
       </div>
       {squads.length >= 2 && (
-        <div className="px-3 pb-2">
+        <div className="pb-2 pl-[var(--workspace-pad-x)] pr-2">
           <OptionSelect aria-label={t('按小团队筛选')} className={styles.filterPill}
             value={props.squadFilter} options={props.squadOptions} onChange={props.onSquadFilterChange} />
         </div>
@@ -140,7 +139,7 @@ export function MemberStudioView(props: MembersViewProps) {
               action={props.humans.length > 0 ? <Button type="button" size="xs" variant="secondary" className="rounded-full" onClick={props.onClearFilters}>{t('查看全部成员')}</Button> : undefined} />
           </div>
         ) : (
-          <div className="space-y-3 px-2 pb-4">
+          <div className="space-y-3 pb-4 pl-[var(--workspace-pad-x)] pr-1.5">
             {grouped.map(group => (
               <div key={group.key}>
                 <div className="sticky top-0 z-10 flex items-center justify-between bg-[var(--surface-canvas)] px-2 pb-1 pt-1 text-[11px] font-medium text-muted">
@@ -163,12 +162,9 @@ export function MemberStudioView(props: MembersViewProps) {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="truncate text-[12.5px] font-medium text-foreground">{member.displayName}</span>
-                            <span className={styles.loadNum} title={props.workloadsByActor.get(member.id)?.breakdown || undefined}
-                              data-over={load > 100 || undefined}>{load}%</span>
+                            <span className={styles.loadNum} title={props.workloadsByActor.get(member.id)?.breakdown || undefined} data-over={load > 100 || undefined}>{load}%</span>
                           </div>
-                          <div className="truncate text-[11px] text-muted">
-                            {member.jobs?.join(' · ') || (member.userId ? t('已绑定') : props.cloud ? t('待认领') : t('本地占位'))}
-                          </div>
+                          <div className="truncate text-[11px] text-muted">{member.jobs?.join(' · ') || (member.userId ? t('已绑定') : props.cloud ? t('待认领') : t('本地占位'))}</div>
                         </div>
                       </button>
                     )
@@ -190,7 +186,7 @@ export function MemberStudioView(props: MembersViewProps) {
     <ListDetailSplit pane={pane} seamless mobileDetail={reading} listHeader={listHeader} list={list} className="min-h-0 flex-1">
       {selected ? (
         <div className="flex h-full min-h-0 flex-col bg-[var(--surface-canvas)]">
-          <header className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+          <header className={`flex h-11 shrink-0 items-center justify-between gap-2 pr-[var(--workspace-pad-x)] ${pane.collapsed ? 'pl-[var(--workspace-pad-x)]' : 'pl-2'}`}>
             <div className="flex min-w-0 items-center gap-2">
               {!pane.desktop && (
                 <Button type="button" size="xs" variant="ghost" className="rounded-full" onClick={props.onBack}>
@@ -209,7 +205,7 @@ export function MemberStudioView(props: MembersViewProps) {
             )}
           </header>
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_288px]">
+          <div className={`grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden pb-4 pr-[var(--workspace-pad-x)] lg:grid-cols-[minmax(0,1fr)_288px] ${pane.collapsed ? 'pl-[var(--workspace-pad-x)]' : 'pl-2'}`}>
             <ScrollArea className="min-h-0" scrollbarSize="thin" viewportProps={{ size: 0 }}>
               <div className="space-y-4 pr-1">
                 {props.isAdmin && editing && <MemberProfile actor={selected} onClose={() => setEditing(false)} />}
@@ -221,7 +217,8 @@ export function MemberStudioView(props: MembersViewProps) {
               </div>
             </ScrollArea>
 
-            <aside aria-label={t('成员资料与负荷')} className="flex min-h-0 flex-col overflow-y-auto rounded-[18px] bg-[var(--surface-lane)]">
+            <aside aria-label={t('成员资料与负荷')} className="flex min-h-0 flex-col overflow-hidden rounded-[18px] bg-[var(--table-tray-bg)]">
+              <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ size: 0 }}>
               <div className={styles.inspectorSection}>
                 <div className="flex items-center gap-2.5">
                   <Avatar size="md" variant="soft" color={selected.userId ? 'accent' : 'default'} className="shrink-0">
@@ -244,8 +241,7 @@ export function MemberStudioView(props: MembersViewProps) {
 
               <div className={styles.inspectorSection}>
                 <div className={styles.sectionLabel} title={props.workloadsByActor.get(selected.id)?.breakdown || undefined}>
-                  <span>{t('实时负荷')}</span>
-                  <span className={styles.loadNum} data-over={metrics.load > 100 || undefined}>{metrics.load}%</span>
+                  <span>{t('实时负荷')}</span><span className={styles.loadNum} data-over={metrics.load > 100 || undefined}>{metrics.load}%</span>
                 </div>
                 <div className={styles.loadTrack} style={{ maxWidth: 'none' }} aria-hidden>
                   <div className={styles.loadFill} data-over={metrics.load > 100 || undefined} data-zero={metrics.load === 0 || undefined} style={{ width: `${Math.min(100, metrics.load)}%` }} />
@@ -290,6 +286,7 @@ export function MemberStudioView(props: MembersViewProps) {
                   </div>
                 </div>
               )}
+              </ScrollArea>
             </aside>
           </div>
         </div>

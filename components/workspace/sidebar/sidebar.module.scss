@@ -7,10 +7,6 @@
     opacity: 1;
     transition: opacity var(--dur-micro) var(--ease-workspace) 55ms;
   }
-
-  [data-slot='sidebar-content'] {
-    scrollbar-gutter: stable;
-  }
 }
 
 :global([data-slot='sidebar'][data-collapsible='offcanvas']) .sidebarChrome [data-slot='sidebar-inner'] {

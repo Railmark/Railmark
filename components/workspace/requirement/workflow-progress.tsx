@@ -4,7 +4,7 @@ import { Check, Circle, CircleAlert, Clock3, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { Plan, Step } from '@/lib/orchestration/plan'
 import type { Environment, Run } from '@/lib/orchestration/run'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { WorkflowDetails } from './workflow-parts'
 import { nodeOwner, workflowStepLabel } from './workflow-presentation'
 import styles from './workflow.module.scss'
@@ -49,8 +49,10 @@ export function WorkflowProgress({ plan, run, actors, current = 'active', waveRu
   }, [cursor])
 
   return <div className={styles.progress}>
-    <ScrollViewport ref={viewport} className={styles.progressViewport}
-      role="region" aria-label={run ? t('工作流进度') : t('启动预览')} tabIndex={0}>
+    <ScrollArea scrollbarSize="thin" viewportProps={{
+      ref: viewport, size: 0, className: styles.progressViewport,
+      role: 'region', 'aria-label': run ? t('工作流进度') : t('启动预览'), tabIndex: 0,
+    }}>
       <ol className={styles.stages}>
         {groups.map(group => <li key={group[0].step.id} className={styles.stage} data-parallel={group.length > 1}>
           {group.length > 1 && <small className={styles.wave}>{t('并行组 · {0} 个节点', group.length)}</small>}
@@ -70,7 +72,7 @@ export function WorkflowProgress({ plan, run, actors, current = 'active', waveRu
           </ul>
         </li>)}
       </ol>
-    </ScrollViewport>
+    </ScrollArea>
     {!!plan.skipped?.length && <p className={styles.muted}>{t('条件未命中 · {0}', joinLabels(plan.skipped))}</p>}
     {typeof plan.workflow === 'number' && <WorkflowDetails title={t('节点依赖与退回路径')}>
       <dl className={styles.dependencies}>

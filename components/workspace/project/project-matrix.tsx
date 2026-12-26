@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { GitBranchPlus, Table2 } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
@@ -131,7 +131,8 @@ export function ProjectMatrix(props: MatrixProps) {
     <div className={styles.wrap}>
       <div className={styles.grid} data-has-inspector={Boolean(selected)}>
         <div className={`table-root--primary ${styles.tray}`}>
-          <ScrollViewport orientation="horizontal" ref={frame} className={styles.frame}>
+          <ScrollArea bothAxes scrollbarSize="thin" className={styles.frameScroll}
+            viewportProps={{ ref: frame, size: 0, className: styles.frame }}>
             <table aria-label={t('仓库在各进行中版本的需求完成进度')} onKeyDown={moveFocus}
               style={{ '--columns': columns.length } as CSSProperties}>
               <colgroup><col className={styles.first} /><col span={columns.length} /></colgroup>
@@ -181,7 +182,7 @@ export function ProjectMatrix(props: MatrixProps) {
                 })}
               </tbody>
             </table>
-          </ScrollViewport>
+          </ScrollArea>
         </div>
         {selected ? (
           <div className={styles.inspector}>

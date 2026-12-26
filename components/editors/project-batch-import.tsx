@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '../ui/scroll-area'
+import { ScrollArea } from '../ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Checkbox } from '@heroui/react/checkbox'
 import { Chip } from '@heroui/react/chip'
@@ -50,7 +50,7 @@ export function ProjectBatchImport({
           </Button>
         </div>
       </div>
-      <ScrollViewport className={`${styles.repoList} scrollbar`}>
+      <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: styles.repoList }}>
         {repos.map(repo => {
           const checked = !repo.alreadyImported && selectedPaths.has(repo.path)
           return (
@@ -89,7 +89,7 @@ export function ProjectBatchImport({
             </Checkbox>
           )
         })}
-      </ScrollViewport>
+      </ScrollArea>
     </Card>
   )
 }

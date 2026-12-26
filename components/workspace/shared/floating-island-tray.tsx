@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import { t } from '@/lib/i18n'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import styles from './floating-island-tray.module.scss'
 
@@ -13,6 +14,8 @@ export interface FloatingInspectorTrayProps {
   className?: string
   bodyClassName?: string
   surfaceClassName?: string
+  flush?: boolean
+  fillHeight?: boolean
 }
 
 export function FloatingInspectorTray({
@@ -23,16 +26,29 @@ export function FloatingInspectorTray({
   className,
   bodyClassName,
   surfaceClassName,
+  flush = false,
+  fillHeight = false,
 }: FloatingInspectorTrayProps) {
   return (
     <aside
       aria-label={ariaLabel ?? t('检视面板')}
       data-floating-inspector-tray=""
+      data-fill-height={fillHeight || undefined}
       className={cn(styles.tray, className)}
     >
       {header ? <div className={styles.trayHeader}>{header}</div> : null}
       <div className={cn(styles.traySurface, surfaceClassName)}>
-        <div className={cn(styles.trayBody, bodyClassName)}>{children}</div>
+        <ScrollArea
+          scrollbarSize="thin"
+          className={styles.trayScroll}
+          viewportProps={{
+            size: 0,
+            className: cn(styles.trayBody, bodyClassName),
+            ...(flush ? { 'data-flush': 'true' } : {}),
+          }}
+        >
+          {children}
+        </ScrollArea>
       </div>
       {footer ? <div className={styles.trayFooter}>{footer}</div> : null}
     </aside>

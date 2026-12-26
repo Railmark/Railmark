@@ -1,4 +1,4 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { GitRequest } from '@/lib/types'
@@ -25,7 +25,7 @@ export function GitImpact({ request, branch }: { request: GitRequest; branch: st
               .map((r) => [versions.get(r.versionId) || t('待排期'), r.key].join(' / '))
               .join('、')}
           </summary>
-          <ScrollViewport className="max-h-28">
+          <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-28' }}>
             <ul className="py-1">
               {affected.map((r) => (
                 <li key={r.id}>
@@ -37,7 +37,7 @@ export function GitImpact({ request, branch }: { request: GitRequest; branch: st
                 </li>
               ))}
             </ul>
-          </ScrollViewport>
+          </ScrollArea>
         </details>
       )}
     </div>

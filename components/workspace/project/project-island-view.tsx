@@ -1,7 +1,7 @@
 'use client'
 
-import { FolderGit2, GitBranch, TriangleAlert } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { FolderGit2, GitBranch, Search, SlidersHorizontal, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SortDescriptor } from 'react-aria-components'
 import { t } from '@/lib/i18n'
 import { gitScope } from '@/lib/cloud/local-git-bridge'
@@ -10,18 +10,27 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import { GitOps } from '@/lib/mygo-git'
 import type { GitRequest } from '@/lib/types'
 import { hasBoundLocalGit, isLocalGitAvailable } from '@/lib/workspace-adapter'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   SortableColumnHeader, Table, TableBody, TableCell, TableColumn,
   TableHeader, TableRow, TableScrollContainer,
 } from '@/components/ui/table'
+import { EmptyPanel } from '../shared/empty-panel'
 import { FloatingIslandSplit } from '../shared/floating-island-tray'
 import { ProjectIslandInspector } from './project-island-inspector'
-import { projectGroup } from './project-summary'
+import { matchesProject, projectFilters, projectGroup, type ProjectFilter } from './project-summary'
+import type { ProjectSession } from './use-project-session'
 import styles from './project-island.module.scss'
 
 interface ProjectIslandViewProps {
   projects: Project[]
-  project: Project
+  allProjects?: Project[]
+  project?: Project
+  stats?: ProjectSession['stats']
+  query?: string
+  filter?: ProjectFilter
+  onPatch?: ProjectSession['patch']
   versions: Version[]
   requirements: Requirement[]
   onSelect: (id: number) => void
@@ -58,12 +67,13 @@ function useInspectProjects(projects: Project[]) {
 }
 
 export function ProjectIslandView({
-  projects, project, versions, requirements,
+  projects, allProjects = projects, project, stats, query = '', filter = 'all', onPatch, versions, requirements,
   onSelect, onEdit, onAddDirectory, onRequirement, onGit, onMatrix, importing,
 }: ProjectIslandViewProps) {
   useInspectProjects(projects)
   const checks = useGitChecks(s => s.checks)
   const [sort, setSort] = useState<SortDescriptor>({ column: 'name', direction: 'ascending' })
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const openVersionIds = useMemo(() => new Set(versions.filter(v => v.state === 'open').map(v => v.id)), [versions])
   const rows = useMemo(() => {
@@ -106,18 +116,79 @@ export function ProjectIslandView({
     return items
   }, [projects, checks, requirements, openVersionIds, sort])
 
+  const toolbar = onPatch ? (
+    <div className={styles.toolbar}>
+      <div className={styles.toolbarLeft}>
+        <label className={styles.searchCapsule}>
+          <Search size={13} aria-hidden />
+          <input
+            ref={searchRef}
+            aria-label={t('搜索项目')}
+            value={query}
+            placeholder={t('搜索项目、路径或校验命令')}
+            onChange={event => onPatch({ query: event.target.value, reading: false })}
+          />
+          {query && (
+            <button type="button" className={styles.clearBtn} aria-label={t('清空项目搜索')} onClick={() => {
+              onPatch({ query: '', reading: false })
+              searchRef.current?.focus()
+            }}><X size={13} aria-hidden /></button>
+          )}
+        </label>
+        <Select aria-label={t('按项目状态筛选')} className={styles.filterPill} value={filter}
+          onValueChange={key => onPatch({ filter: key as ProjectFilter, reading: false })}>
+          <SelectTrigger data-active={filter !== 'all'}>
+            <SlidersHorizontal size={12} aria-hidden /><SelectValue>{projectFilters[filter]}</SelectValue>
+          </SelectTrigger>
+          <SelectContent className="min-w-40">
+            {Object.entries(projectFilters).map(([key, name]) => (
+              <SelectItem key={key} value={key} textValue={name}>
+                {name}
+                {stats && (
+                  <span className="ms-auto font-mono text-xs text-muted">
+                    {allProjects.filter(p => matchesProject(p, stats, key as ProjectFilter, query)).length}
+                  </span>
+                )}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className={styles.toolbarRight}>
+        <span className="shrink-0 text-xs tabular-nums text-muted">
+          {projects.length === allProjects.length ? t('{0} 个项目', allProjects.length) : `${projects.length} / ${allProjects.length}`}
+        </span>
+      </div>
+    </div>
+  ) : undefined
+
   return (
     <FloatingIslandSplit
       inspectorWidth={368}
       className={styles.split}
+      toolbar={toolbar}
       table={(
         <Table variant="primary" className={styles.tableTray}>
           <TableScrollContainer className={styles.tableScroll}>
+            {rows.length === 0 ? (
+              <div className={styles.emptySurface}>
+                <EmptyPanel variant="inline" icon={<FolderGit2 />}
+                  title={t('没有匹配的项目')}
+                  body={t('试试其他项目名或清除筛选条件。')}
+                  action={onPatch ? (
+                    <Button size="sm" variant="outline" className="rounded-full"
+                      onClick={() => onPatch({ query: '', filter: 'all' })}>
+                      {t('清除筛选')}
+                    </Button>
+                  ) : undefined}
+                />
+              </div>
+            ) : (
             <Table.Content
               aria-label={t('本地项目列表')}
               selectionMode="single"
               disallowEmptySelection
-              selectedKeys={[String(project.id)]}
+              selectedKeys={project ? [String(project.id)] : []}
               sortDescriptor={sort}
               onSortChange={setSort}
               onSelectionChange={keys => {
@@ -195,10 +266,11 @@ export function ProjectIslandView({
                 })}
               </TableBody>
             </Table.Content>
+            )}
           </TableScrollContainer>
         </Table>
       )}
-      inspector={(
+      inspector={project ? (
         <ProjectIslandInspector
           project={project}
           requirements={requirements}
@@ -210,7 +282,7 @@ export function ProjectIslandView({
           onMatrix={onMatrix}
           importing={importing}
         />
-      )}
+      ) : undefined}
     />
   )
 }

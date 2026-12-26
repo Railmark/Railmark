@@ -1,4 +1,4 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { FileText } from 'lucide-react'
 import { useRef } from 'react'
@@ -29,10 +29,10 @@ export function RequirementBackground({ background }: { background: string }) {
       </TooltipTrigger>
       <TooltipContent side="bottom" align="start" sideOffset={5} collisionPadding={12} showArrow={false}
         className="w-96 max-w-(--available-width) text-start text-popover-foreground text-wrap">
-        <ScrollViewport ref={preview} className="max-h-[min(22rem,var(--available-height))] overscroll-contain px-3 py-2.5">
+        <ScrollArea scrollbarSize="thin" viewportProps={{ ref: preview, size: 0, className: 'max-h-[min(22rem,var(--available-height))] overscroll-contain px-3 py-2.5' }}>
           <p className="mb-1 text-xs font-medium text-muted-foreground">{t('需求背景')}</p>
           <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{text}</p>
-        </ScrollViewport>
+        </ScrollArea>
       </TooltipContent>
     </Tooltip>
   )

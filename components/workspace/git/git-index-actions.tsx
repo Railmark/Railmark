@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { GitCommitHorizontal, Minus, Plus } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -157,7 +157,7 @@ export function GitIndexProvider({
                   {t('提交者 {0}', plan.committer)} · {plan.head ? t('基于 {0}', plan.head.slice(0, 12)) : t('首次提交')}
                 </p>
                 <p>{t('提交整个暂存区 · {0} 个文件', plan.files.length)}</p>
-                <ScrollViewport className="max-h-48">
+                <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-48' }}>
                   <ul
                     aria-label={t('本次提交的所有文件')}
                     className="divide-y divide-separator rounded-2xl bg-surface-secondary px-3"
@@ -168,7 +168,7 @@ export function GitIndexProvider({
                       </li>
                     ))}
                   </ul>
-                </ScrollViewport>
+                </ScrollArea>
               </>
             )}
             <label className="block">

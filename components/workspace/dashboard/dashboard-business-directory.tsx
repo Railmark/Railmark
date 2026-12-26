@@ -62,16 +62,17 @@ export function DashboardToolbar(props: Props) {
             </SelectItem>)}
         </SelectContent>
       </Select>
-      {!inlineFilters && onCreateDirection && <Button type="button" size="xs" variant={hasHeader ? 'ghost' : 'secondary'} className={`${styles.addLine} rounded-full`}
+      {!inlineFilters && onCreateDirection && <Button type="button" size="xs" variant={hasHeader ? 'ghost' : 'secondary'} className={styles.addLine}
         onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
     </>
   )
   const actionsNode = (
     <>
       {inlineFilters && filtersNode}
-      {inlineFilters && onCreateDirection && <Button type="button" size="xs" variant="ghost" className={`${styles.addLine} rounded-full text-muted hover:text-foreground`}
+      {inlineFilters && <span className={headerStyles.actionDivider} aria-hidden="true" />}
+      {inlineFilters && onCreateDirection && <Button type="button" size="xs" variant="ghost" className={styles.addLine}
         onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
-      <Button type="button" size="xs" className="rounded-full" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
+      <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
     </>
   )
 

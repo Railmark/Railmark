@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useDocumentLocale } from '@/lib/i18n/use-locale'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -58,7 +58,7 @@ export function DesktopProfiles({ children }: { children: ReactNode }) {
   if (ready) return children
   if (!list && !error) return <DashboardStartup />
   return (
-    <ScrollViewport role="main" className="grid h-dvh bg-background p-4">
+    <ScrollArea className="h-dvh bg-background" viewportProps={{ role: 'main', size: 0, className: 'grid p-4' }}>
       <Card className="m-auto w-full max-w-md gap-4 p-5">
         <h1 className="text-base font-semibold">{t('选择本地资料')}</h1>
         {error && <p role="alert" className="wrap-anywhere text-danger">{error}</p>}
@@ -89,7 +89,7 @@ export function DesktopProfiles({ children }: { children: ReactNode }) {
         </>}
         {error && <Button variant="ghost" onClick={() => location.reload()}>{t('重新检查')}</Button>}
       </Card>
-    </ScrollViewport>
+    </ScrollArea>
   )
 }
 

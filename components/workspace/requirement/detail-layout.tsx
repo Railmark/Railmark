@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { generation } from '@/lib/cloud/scope'
 import { FollowCitation } from '../discussion/sources'
@@ -52,7 +52,9 @@ function DetailSheet({ side, title, children }: {
         if (action) requestAnimationFrame(action)
       }} side={side} className="flex min-h-0 w-[min(23rem,95vw)] flex-col">
         <SheetHeader><SheetTitle>{title}</SheetTitle></SheetHeader>
-        <ScrollViewport className="min-h-0 px-4 pb-5"><FollowCitation value={close}>{children(close)}</FollowCitation></ScrollViewport>
+        <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: 'px-4 pb-5' }}>
+          <FollowCitation value={close}>{children(close)}</FollowCitation>
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   )
@@ -125,7 +127,10 @@ export function DetailLayout({ queue, onOpen, aside, children }: {
       <div className={styles.detail}>{children(<DetailNavigation queue={queue} onOpen={onOpen} />, rails)}</div>
       {showProperties && <div id={propertiesId} className={styles.propertiesFrame}
         data-expanded={propertiesExpanded} inert={!propertiesExpanded}>
-        <ScrollViewport role="complementary" aria-label={t('属性和交接记录')} className={styles.aside}>{aside(() => {})}</ScrollViewport>
+        <ScrollArea scrollbarSize="thin" className={styles.aside}
+          viewportProps={{ size: 0, role: 'complementary', 'aria-label': t('属性和交接记录'), className: styles.asideViewport }}>
+          {aside(() => {})}
+        </ScrollArea>
       </div>}
     </article>
   )

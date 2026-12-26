@@ -7,12 +7,14 @@ import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { BotEngine, BotTriggerMode } from '@/lib/cloud/types'
 import { BOT_ENGINE_META } from '@/lib/cloud/bot-templates'
 import { t } from '@/lib/i18n'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { BotEngineIcon } from './bot-engine-avatar'
 import styles from './team-bots-studio.module.scss'
 
 export function BotEditorWell({
   mode = 'studio',
   compactPod = false,
+  embedded = false,
   isAdmin,
   prompt,
   composedPrompt,
@@ -29,6 +31,7 @@ export function BotEditorWell({
 }: {
   mode?: 'studio' | 'create'
   compactPod?: boolean
+  embedded?: boolean
   isAdmin: boolean
   prompt: string
   composedPrompt?: string
@@ -58,7 +61,7 @@ export function BotEditorWell({
   }
 
   return (
-    <div className={styles.editorSurface}>
+    <div className={styles.editorSurface} data-embedded={embedded ? 'true' : undefined}>
       <div className={styles.wellTabsBar}>
         {isStudio ? (
           <div className={styles.wellTabs} role="tablist" aria-label={t('规则视图切换')}>
@@ -103,7 +106,9 @@ export function BotEditorWell({
       </div>
 
       {isStudio && composedMode ? (
-        <pre className={styles.composedView} aria-label={t('生效合成预览指令')}>{composedPrompt}</pre>
+        <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0 }}>
+          <pre className={styles.composedView} aria-label={t('生效合成预览指令')}>{composedPrompt}</pre>
+        </ScrollArea>
       ) : (
         <textarea
           {...focusProps}

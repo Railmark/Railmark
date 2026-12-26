@@ -9,40 +9,40 @@
 @keyframes member-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
 .pageRoot {
-  --member-canvas: light-dark(#fafbfe, #0d1017);
-  --member-island: light-dark(#f2f4fa, #121621);
-  --member-card: light-dark(#ffffff, #181e2c);
-  --member-well: light-dark(#f1f4f9, #07090e);
-  --member-well-head: light-dark(#e5eaf3, #121722);
-  --member-well-foot: light-dark(#f0f3f9, #101520);
-  --member-well-divider: light-dark(rgba(24, 32, 54, 0.06), rgba(255, 255, 255, 0.06));
-  --member-chrome-pill: light-dark(#f2f4fa, #171d2b);
-  --member-chrome-track: light-dark(#e6eaf3, #121722);
+  --member-canvas: var(--surface-canvas);
+  --member-island: var(--table-tray-bg);
+  --member-card: var(--surface);
+  --member-well: var(--table-tray-bg);
+  --member-well-head: var(--surface-lane);
+  --member-well-foot: var(--surface-lane);
+  --member-well-divider: var(--table-cell-divider);
+  --member-chrome-pill: var(--surface-lane);
+  --member-chrome-track: var(--surface-lane);
 
   flex: 1; height: 100%; min-height: 0; width: 100%; display: flex; flex-direction: column;
   background: var(--member-canvas);
 }
 
 .mobileToolbar {
-  padding: 8px 12px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0;
+  padding: 8px var(--workspace-pad-x) 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex-shrink: 0;
 }
 
-.staffingShell { flex: 1; min-height: 0; padding: 12px 16px 14px; display: flex; flex-direction: column; }
+.staffingShell { flex: 1; min-height: 0; padding: 12px var(--workspace-pad-x) 16px; display: flex; flex-direction: column; }
 
 .o2Layout {
   container-type: inline-size;
   flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden;
 
   &[data-inspector-open='true'] {
-    @container (min-width: 56rem) { grid-template-columns: minmax(0, 1fr) 356px; gap: 14px; }
+    @container (min-width: 56rem) { grid-template-columns: minmax(0, 1fr) 356px; gap: 14px; .ledgerCol { padding-inline-end: 0; } }
     @container (max-width: 55.999rem) { .ledgerCol { display: none; } }
   }
 }
 
 .ledgerCol {
   container-type: inline-size;
-  min-width: 0; min-height: 0; padding: 6px 18px 14px; display: flex; flex-direction: column;
-  @container (max-width: 43.999rem) { padding: 8px 10px 10px; }
+  min-width: 0; min-height: 0; padding: 10px var(--workspace-pad-x) 16px; display: flex; flex-direction: column;
+  @container (max-width: 43.999rem) { padding: 8px 12px 12px; }
 }
 
 .ledgerWell {
@@ -110,7 +110,7 @@
   :global(.select__indicator) { position: static; inset: auto; margin: 0; width: 12px; height: 12px; flex-shrink: 0; > svg { width: 12px; height: 12px; } }
 }
 
-.wellBody { flex: 1; min-height: 0; overflow-y: auto; }
+.wellBody { flex: 1; min-height: 0; }
 .emptyWrap {
   padding: 28px 16px; display: flex; justify-content: center;
   background: radial-gradient(380px 180px at 50% 40%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 72%);
@@ -160,15 +160,15 @@
 }
 
 .b1InvitesWrap { flex-shrink: 0; margin-top: 8px; border-radius: 14px; overflow: hidden; background: var(--member-island); }
-.b1DrawerList { max-height: 180px; overflow-y: auto; border-bottom: 1px solid var(--member-well-divider); }
+.b1DrawerList { max-height: 180px; border-bottom: 1px solid var(--member-well-divider); }
 .b1FootBar { min-height: 36px; padding: 0 10px 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; white-space: nowrap; }
 
 /* Floating 18px Borderless Tonal Profile Island (ZERO vertical wall!) */
 .inspectorPane {
-  min-width: 0; min-height: 0; margin: 10px 16px 14px 0; border-radius: 18px; overflow: hidden;
+  min-width: 0; min-height: 0; margin: 10px var(--workspace-pad-x) 16px 0; border-radius: 18px; overflow: hidden;
   display: flex; flex-direction: column; background: var(--member-island);
   &[data-embedded='true'] { margin: 0; border-radius: 0; background: transparent; flex: 1; height: 100%; }
-  @container (max-width: 55.999rem) { margin: 8px 10px 10px; }
+  @container (max-width: 55.999rem) { margin: 8px 12px 12px; }
 }
 .inspectorHead {
   height: 44px; padding: 0 12px 0 14px; flex-shrink: 0;

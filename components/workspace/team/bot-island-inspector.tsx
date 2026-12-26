@@ -73,7 +73,8 @@ export function BotIslandInspector({
   return (
     <FloatingInspectorTray
       ariaLabel={t('Bot 检视与编辑')}
-      bodyClassName="p-0"
+      flush
+      fillHeight
       header={
         <div className={styles.inspectorHead}>
           <div className={styles.inspectorTitleGroup}>
@@ -120,8 +121,8 @@ export function BotIslandInspector({
         </div>
       ) : undefined}
     >
-      <div className={styles.botStudioCard}>
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className={styles.botInspectorCol}>
+        <div className={styles.botMetaStrip}>
           <button ref={squadsAnchor} type="button" className={styles.statusPill} onClick={() => setSquadsOpen(prev => !prev)}>
             {t('所属小团队')} ({botSquads.length})
           </button>
@@ -134,7 +135,7 @@ export function BotIslandInspector({
         </div>
 
         {showPolish ? (
-          <div className={studioStyles.aiPolishBand} role="region" aria-label={t('AI 润色建议')} style={{ margin: 0 }}>
+          <div className={studioStyles.aiPolishBand} role="region" aria-label={t('AI 润色建议')} style={{ margin: '8px 10px 0', borderRadius: 12 }}>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-soft-foreground">
                 <Sparkles className="size-3.5" aria-hidden="true" />
@@ -166,7 +167,7 @@ export function BotIslandInspector({
 
         <div className="flex min-h-0 flex-1 flex-col">
           <BotEditorWell
-            compactPod isAdmin={isAdmin} prompt={draft.prompt} composedPrompt={composedPrompt}
+            embedded compactPod isAdmin={isAdmin} prompt={draft.prompt} composedPrompt={composedPrompt}
             botEngine={draft.botEngine} modelBadge={modelBadge} triggerMode={draft.triggerMode}
             isUnready={isUnready} engineCfgOpen={engineCfgOpen} polishing={Boolean(showPolish && polishState.loading)}
             onChangePrompt={value => onPatchDraft({ prompt: value })}

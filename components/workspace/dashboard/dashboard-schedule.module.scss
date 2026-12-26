@@ -64,6 +64,7 @@
   max-height: max(22rem, 64dvh);
   scroll-padding-top: var(--heading);
   overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   border-radius: var(--board-radius) var(--board-radius) 0 0;
   &:focus-visible { @include mixins.focus-ring(true); }
 }

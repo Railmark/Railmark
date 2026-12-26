@@ -8,6 +8,7 @@ import type { TeamInvite, TeamSquad } from '@/lib/cloud/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ItemGroup } from '@/components/ui/item'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import styles from './team-members.module.scss'
 import motionStyles from './team-motion.module.scss'
 
@@ -41,7 +42,7 @@ export function MemberInvitesSection({
         className={motionStyles.collapseRegion}
       >
         <div className={motionStyles.collapseInner}>
-          <div className={styles.b1DrawerList}>
+          <ScrollArea className={styles.b1DrawerList} scrollbarSize="thin" viewportProps={{ size: 0 }}>
             <ItemGroup className="gap-0 divide-y divide-border/70">
               {invites.map(inv => {
                 const key = `inv:${inv.id}`
@@ -85,7 +86,7 @@ export function MemberInvitesSection({
                 )
               })}
             </ItemGroup>
-          </div>
+          </ScrollArea>
         </div>
       </div>
 

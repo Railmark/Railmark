@@ -1,7 +1,29 @@
 @use '../../../styles/mixins';
 
-.library { container-name: projects; }
-.body { padding-top: 8px; min-height: 0; display: flex; flex-direction: column; flex: 1; }
+.library {
+  container-name: projects;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.body { padding-top: 0; min-height: 0; display: flex; flex-direction: column; flex: 1; }
+.emptyWrap { padding: 16px var(--workspace-pad-x); flex: 1; min-height: 0; overflow-y: auto; }
+.gitWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px var(--island-pad-x, 14px) 12px;
+
+  > section {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+}
 
 .controls, .headerActions, .search, .heading, .seamlessListHead, .legend, .folder summary {
   display: flex;
@@ -70,10 +92,29 @@
   :global(.select__indicator) { position: static !important; margin-inline-start: auto; flex-shrink: 0; }
 }
 
-.detail { min-width: 0; }
+.split {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+
+  > [data-list-pane] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    > [id$='-list'] {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+}
+
+.detail { min-width: 0; padding: 10px var(--workspace-pad-x) 18px 12px; }
 .library .back { display: none; }
 .library .split[data-narrow] .back { display: inline-flex; margin-bottom: var(--workspace-gap); }
-.directory { min-width: 0; padding-inline-end: 2px; }
+.library .split[data-narrow] .detail { padding-inline: var(--workspace-pad-x); }
+.directory { min-width: 0; padding: 0 6px 16px var(--workspace-pad-x); }
 
 .seamlessListHead {
   display: flex;
@@ -168,7 +209,7 @@
   display: flex;
   align-items: center;
   gap: var(--workspace-gap);
-  margin-top: 8px;
+  margin: 8px var(--island-pad-x, 14px) 0;
   padding: 6px 12px;
   background: var(--surface-lane);
   border-radius: 9999px;

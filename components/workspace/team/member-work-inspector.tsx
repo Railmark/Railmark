@@ -14,6 +14,7 @@ import { MemberProfile } from './member-work'
 import { actorInitials } from './squad-actor-picker'
 import { isOpenTask, memberLabel } from './staffing-data'
 import { StaffingPanel } from './staffing-panel'
+import { computeActorWorkloads } from './workload-utils'
 import styles from './team-members.module.scss'
 
 export function MemberWorkInspector({ actor, headingRef, onClose, embedded = false }: {
@@ -32,10 +33,8 @@ export function MemberWorkInspector({ actor, headingRef, onClose, embedded = fal
   }, [actor.id])
 
   const metrics = useMemo(() => {
-    const openVersions = new Set((data?.versions ?? []).filter(v => v.state === 'open').map(v => v.id))
-    const load = (data?.planning?.assignments ?? [])
-      .filter(a => a.actorId === actor.id && openVersions.has(a.versionId))
-      .reduce((sum, a) => sum + a.percent, 0)
+    const wl = computeActorWorkloads(data).get(actor.id)
+    const load = wl?.percent ?? 0
     const openIssues = (data?.requirements ?? []).filter(r =>
       isOpenTask(r) && !r.parentId && (r.assigneeActorId === actor.id || (!r.assigneeActorId && r.assignee === actor.displayName)),
     ).length
@@ -43,7 +42,7 @@ export function MemberWorkInspector({ actor, headingRef, onClose, embedded = fal
       (h.status === 'product' && h.productActorId === actor.id)
       || ((h.status === 'confirmed' || h.status === 'returned') && h.engineerId === actor.id),
     ).length
-    return { load, openIssues, handoffs }
+    return { load, breakdown: wl?.breakdown ?? '', openIssues, handoffs }
   }, [data, actor.id, actor.displayName])
 
   const teamNames = squads.filter(s => s.actorIds.includes(actor.id)).map(s => s.name)
@@ -74,7 +73,7 @@ export function MemberWorkInspector({ actor, headingRef, onClose, embedded = fal
       <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.inspectorBody }}>
         {subtitle && <p title={subtitle} className="truncate text-xs text-muted">{subtitle}</p>}
         <div className={styles.kpiGrid}>
-          <div className={styles.kpiTile}>
+          <div className={styles.kpiTile} title={metrics.breakdown || undefined}>
             <span className={styles.kpiLabel}>{t('当前负荷')}</span>
             <strong className={styles.kpiValue} data-over={metrics.load > 100 || undefined}>{metrics.load}%</strong>
           </div>

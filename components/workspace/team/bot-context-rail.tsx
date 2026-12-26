@@ -82,18 +82,15 @@ export function BotContextRail({
   const activeGuardCount = shownGuards.filter(g => isGuardIncluded(prompt, g)).length
 
   return (
-    <ScrollArea role="complementary"
-      className={styles.contextRail}
+    <ScrollArea role="complementary" scrollbarSize="thin" className={styles.contextRail}
       data-skills-open={skillsOpen || undefined}
       aria-label={skillsOpen ? t('挂载 Skills 与社区检索') : t('Bot 关联上下文')}
-      viewportProps={{ className: styles.contextViewport, size: 6 }}
+      viewportProps={{ className: styles.contextViewport, size: 0 }}
       onKeyDown={event => {
         if (skillsOpen && event.key === 'Escape' && !event.nativeEvent.isComposing && !event.defaultPrevented) {
-          event.stopPropagation()
-          onCloseSkills()
+          event.stopPropagation(); onCloseSkills()
         }
-      }}
-    >
+      }}>
       {skillsOpen ? (
         <BotSkillPicker
           botRole={botRole} builtinSkillIds={builtinSkillIds} customSkills={customSkills}
@@ -114,15 +111,8 @@ export function BotContextRail({
                 <span className="tabular-nums">{totalSkills}</span>
               </span>
               {isAdmin ? (
-                <button
-                  ref={skillToggle}
-                  type="button"
-                  className={styles.pillBtn}
-                  style={{ height: 22, padding: '0 9px' }}
-                  onClick={onOpenSkills}
-                >
-                  <Plus className="size-3" aria-hidden="true" />
-                  <span>{t('挂载 / 市场')}</span>
+                <button ref={skillToggle} type="button" className={styles.pillBtn} style={{ height: 22, padding: '0 9px' }} onClick={onOpenSkills}>
+                  <Plus className="size-3" aria-hidden="true" /><span>{t('挂载 / 市场')}</span>
                 </button>
               ) : null}
             </div>

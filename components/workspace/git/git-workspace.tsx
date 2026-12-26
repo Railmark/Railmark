@@ -9,7 +9,7 @@ import { usePlatform } from '@/lib/platform'
 import type { GitRequest } from '@/lib/types'
 import { displayDate, localBranchName } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyPanel } from '../shared/empty-panel'
@@ -195,7 +195,7 @@ function GitRequirements({ request, branch, base, onOpen }: {
           </Button>
           <Popover.Content className={styles.popover} placement="bottom start">
             <Popover.Dialog aria-label={t('目录关联需求')}>
-              <ScrollViewport className={styles.linked}>
+              <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: styles.linked }}>
                 <Popover.Heading className="p-2 text-xs text-muted">{t('目录关联需求')}</Popover.Heading>
                 {linked.map(({ item, branches, version }) => (
                   <Button key={item.id} size="xs" variant="ghost" className="h-auto w-full justify-start rounded-xl py-2 text-start"
@@ -206,7 +206,7 @@ function GitRequirements({ request, branch, base, onOpen }: {
                     </span><ArrowUpRight aria-hidden />
                   </Button>
                 ))}
-              </ScrollViewport>
+              </ScrollArea>
             </Popover.Dialog>
           </Popover.Content>
         </Popover>

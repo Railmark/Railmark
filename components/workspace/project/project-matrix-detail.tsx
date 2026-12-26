@@ -59,6 +59,7 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
   return (
     <FloatingInspectorTray
       ariaLabel={t('{0} · {1} 未完成需求', project.name, version.name)}
+      flush
       header={(
         <div className={styles.inspHead}>
           <h2 aria-live="polite" className={styles.selection}>
@@ -81,40 +82,42 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
       )}
     >
       <div className={styles.inspBody}>
-        <div className={styles.actions}>
-          <Button id="matrix-version-link" size="xs" className="rounded-full" onClick={() => onVersion(version.id)}>
-            {t('查看版本看板')}<ArrowUpRight aria-hidden />
-          </Button>
-          {directory && directory.id > 0 && hasBoundLocalGit([directory]) ? (
-            <Button size="xs" type="button" variant="outline" className="rounded-full"
-              onClick={() => onGit({ projectId: project.id, name: project.name, directoryId: directory.id, path: directory.path })}>
-              <GitBranch aria-hidden />{t('查看 Git')}
+        <div className={styles.inspTop}>
+          <div className={styles.actions}>
+            <Button id="matrix-version-link" size="xs" className="rounded-full" onClick={() => onVersion(version.id)}>
+              {t('查看版本看板')}<ArrowUpRight aria-hidden />
             </Button>
-          ) : <span className="text-xs text-muted">{t('未连接本机')}</span>}
-          <Button size="xs" type="button" variant="ghost" className="rounded-full" onClick={() => onEdit(project)}>
-            <Settings2 aria-hidden />{t('项目设置')}
-          </Button>
-        </div>
-
-        {directories.length > 1 ? (
-          <Select aria-label={t('项目目录')} className="w-full" value={String(directory.id)}
-            onValueChange={value => (onDirectory ?? setLocalId)(Number(value))}>
-            <SelectTrigger title={directory.path} className={styles.dirSelect}>
-              <SelectValue className="truncate font-mono text-xs text-muted" />
-            </SelectTrigger>
-            <SelectContent align="end" className="max-w-[90vw]">
-              {directories.map(dir => (
-                <SelectItem key={dir.id} value={String(dir.id)} textValue={dir.path}>
-                  <span className="font-mono text-xs wrap-anywhere">{dir.path}</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : directory && (
-          <div className={styles.dirPill} title={directory.path}>
-            {directory.path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
+            {directory && directory.id > 0 && hasBoundLocalGit([directory]) ? (
+              <Button size="xs" type="button" variant="outline" className="rounded-full"
+                onClick={() => onGit({ projectId: project.id, name: project.name, directoryId: directory.id, path: directory.path })}>
+                <GitBranch aria-hidden />{t('查看 Git')}
+              </Button>
+            ) : <span className="text-xs text-muted">{t('未连接本机')}</span>}
+            <Button size="xs" type="button" variant="ghost" className="rounded-full" onClick={() => onEdit(project)}>
+              <Settings2 aria-hidden />{t('项目设置')}
+            </Button>
           </div>
-        )}
+
+          {directories.length > 1 ? (
+            <Select aria-label={t('项目目录')} className="w-full" value={String(directory.id)}
+              onValueChange={value => (onDirectory ?? setLocalId)(Number(value))}>
+              <SelectTrigger title={directory.path} className={styles.dirSelect}>
+                <SelectValue className="truncate font-mono text-xs text-muted" />
+              </SelectTrigger>
+              <SelectContent align="end" className="max-w-[90vw]">
+                {directories.map(dir => (
+                  <SelectItem key={dir.id} value={String(dir.id)} textValue={dir.path}>
+                    <span className="font-mono text-xs wrap-anywhere">{dir.path}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : directory && (
+            <div className={styles.dirPill} title={directory.path}>
+              {directory.path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
+            </div>
+          )}
+        </div>
 
         <div className={styles.reqSec}>
           <div className={styles.reqHead}>

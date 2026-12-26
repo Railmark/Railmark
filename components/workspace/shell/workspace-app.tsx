@@ -214,8 +214,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: inPool || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? 'h-full overflow-hidden' : 'h-auto [scrollbar-gutter:stable]',
-                style: { '--scroll-shadow-size': inPool || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? '0px' : view === 'dashboard' || view === 'version' || projectArea ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                className: inPool || projectView || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? 'h-full overflow-hidden' : 'h-auto',
+                style: { '--scroll-shadow-size': inPool || projectView || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? '0px' : view === 'dashboard' || view === 'version' ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}

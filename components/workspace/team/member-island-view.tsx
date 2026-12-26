@@ -223,7 +223,7 @@ export function MemberIslandView(props: MembersViewProps) {
   )
 
   const inspector = selected ? (
-    <FloatingInspectorTray ariaLabel={t('成员检视')} bodyClassName="p-0 flex flex-col min-h-0">
+    <FloatingInspectorTray ariaLabel={t('成员检视')} flush fillHeight>
       <MemberWorkInspector key={selected.id} actor={selected} headingRef={headingRef} onClose={props.onBack} embedded />
     </FloatingInspectorTray>
   ) : null

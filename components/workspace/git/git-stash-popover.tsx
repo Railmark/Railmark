@@ -1,4 +1,4 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { useReview } from './review-context'
@@ -77,7 +77,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
             <p className="py-1 text-muted-foreground">{t('当前没有储藏记录')}</p>
           )}
           {entries && entries.length > 0 && (
-            <ScrollViewport className="max-h-56">
+            <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-56' }}>
               <ul className="divide-y divide-border/70">
                 {entries.map(entry => (
                   <li key={entry.ref} className="flex items-start justify-between gap-2 py-1.5">
@@ -96,7 +96,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
                   </li>
                 ))}
               </ul>
-            </ScrollViewport>
+            </ScrollArea>
           )}
         </div>
       </PopoverContent>

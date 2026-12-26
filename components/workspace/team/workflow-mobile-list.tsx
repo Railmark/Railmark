@@ -10,6 +10,7 @@ import type { TeamActor, WorkflowEdge, WorkflowNode } from '@/lib/cloud/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotEngineIcon } from './bot-engine-avatar'
 import { WorkflowInspectorBody } from './workflow-inspector-body'
@@ -39,7 +40,7 @@ export function WorkflowMobileList({
   const nodeById = new Map(ordered.map(n => [n.id, n]))
 
   return (
-    <div className="space-y-2 md:hidden">
+    <ScrollArea className="min-h-0 flex-1 md:hidden" scrollbarSize="thin" viewportProps={{ size: 0, className: 'space-y-2 pb-4' }}>
       {ordered.map((node, index) => {
         const isTrigger = node.data.kind === 'trigger'
         const isReview = node.data.kind === 'review'
@@ -163,6 +164,6 @@ export function WorkflowMobileList({
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </ScrollArea>
   )
 }

@@ -38,7 +38,7 @@ export function SquadIslandInspector({
   return (
     <FloatingInspectorTray
       ariaLabel={t('小团队检视')}
-      bodyClassName="p-0"
+      flush
       header={
         <div className={styles.inspectorHead}>
           <div className={styles.inspectorTitleGroup}>
@@ -110,7 +110,19 @@ export function SquadIslandInspector({
           <span>{t('协同 Bot 编队')}</span>
           <span className="tabular-nums">{selected.bots.length}</span>
         </div>
-        {!selected.bots.length ? <p className={styles.emptyCell}>{t('暂未编入 Bot')}</p> : (
+        {!selected.bots.length ? <p className={styles.emptyCell}>{t('暂未编入 Bot')}</p> : selected.bots.length >= 4 ? (
+          <div className={styles.botCompactGrid}>
+            {selected.bots.map(bot => (
+              <div key={bot.id} className={styles.botCompactCard} title={`${bot.displayName} · ${bot.enabled ? t('已启用') : t('已停用')}`}>
+                <BotCharacterAvatar avatar={bot.botConfig?.avatar}
+                  seed={{ id: bot.id, name: bot.displayName, role: bot.botRole, slotKey: bot.botConfig?.slotKey }}
+                  size={20} disabled={!bot.enabled} />
+                <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{bot.displayName}</span>
+                <span className={styles.botStatusDot} data-enabled={bot.enabled ? 'true' : undefined} aria-hidden="true" />
+              </div>
+            ))}
+          </div>
+        ) : (
           <div className="space-y-1.5">
             {selected.bots.map(bot => (
               <div key={bot.id} className={styles.memberLoadRow}>
@@ -120,7 +132,7 @@ export function SquadIslandInspector({
                     size={22} disabled={!bot.enabled} />
                   <span className="truncate text-xs font-medium text-foreground">{bot.displayName}</span>
                 </div>
-                <span className={styles.statusPill} data-tone={bot.enabled ? 'ok' : undefined}>
+                <span className={styles.statusPill} data-tone={bot.enabled ? 'ok' : 'off'}>
                   {bot.enabled ? t('已启用') : t('已停用')}
                 </span>
               </div>

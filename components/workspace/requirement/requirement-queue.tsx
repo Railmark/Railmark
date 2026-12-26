@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowUpDown, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ListFilter } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -101,7 +101,7 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
       </div>
       {query !== undefined && <Input type="search" autoFocus fullWidth aria-label={t('搜索队列')} placeholder={t('标题、编号、负责人或业务线')}
         className="mt-2" value={query} onChange={e => setQuery(e.target.value)} />}
-      <ScrollViewport className={styles.queueList} ref={list}>
+      <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ ref: list, size: 0, className: styles.queueList }}>
         {!items.length && <p role="status" className="p-3 text-sm text-muted">{t('没有匹配的需求')}</p>}
         {groups.map(({ state, count, items: group }) => {
           const closed = collapsed.includes(state)
@@ -133,7 +133,7 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
             </div>
           )
         })}
-      </ScrollViewport>
+      </ScrollArea>
       {queue.pages > 1 && <div className="flex items-center justify-between gap-2 border-t border-separator pt-2 text-xs text-muted">
         <Button size="icon-sm" variant="ghost" aria-label={t('上一页需求')} disabled={!queue.page}
           onClick={() => queue.setPage(queue.page - 1)}><ChevronLeft /></Button>

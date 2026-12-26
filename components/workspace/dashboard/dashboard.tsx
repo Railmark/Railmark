@@ -85,7 +85,6 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
   const month = state.month || today.slice(0, 7)
   const [target, setTarget] = useState<Preview>()
   const [focusRequest, setFocusRequest] = useState(0)
-  const [manualExpand, setManualExpand] = useState(false)
   const board = useRef<HTMLDivElement>(null)
   const workspace = useRef<HTMLElement>(null)
   const catalog = useBusinessLines(s => s.catalog)
@@ -106,7 +105,6 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
   const riskCount = data.versions.filter(version => needsAttention({ version })).length
   const showRiskArea = riskCount > 0 && status !== 'released'
   const showRisks = showRiskArea && state.riskOpen
-  const effectiveExpanded = expanded && !(showRisks && model.risks.length === 1 && !manualExpand && selected === model.risks[0].version.id)
 
   useLayoutEffect(() => {
     if (session) session.current = state
@@ -156,7 +154,6 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
   function locate(id: number, next: BoardView = view) {
     // Empty versions have no business lane to focus.
     if (next === 'business' && !rows.find(row => row.version.id === id)?.total) next = 'list'
-    setManualExpand(true)
     changeView(next, id)
     setFocusRequest(n => n + 1)
   }
@@ -195,14 +192,11 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
             focusRequest={focusRequest} changeMonth={month => update({ month })}
             onSelect={id => update({ selected: id, selectedDirection: '' })} preview={preview} />}
           {view === 'list' && <div className={stream.layout}>
-            <DashboardVersions rows={rows} today={today} selected={selected} byDate={byDate} expanded={effectiveExpanded}
+            <DashboardVersions rows={rows} today={today} selected={selected} byDate={byDate} expanded={expanded}
               ongoing={state.ongoing} onOngoing={() => update({ ongoing: !state.ongoing })}
               archived={state.archived} showAll={status === 'all'} onArchive={() => update({ archived: !state.archived })}
               onSort={() => update({ byDate: !byDate })} onVersion={onVersion} preview={preview}
-              onToggle={id => {
-                setManualExpand(true)
-                update({ selected: id, selectedDirection: '', expanded: selected !== id || !effectiveExpanded })
-              }} />
+              onToggle={id => update({ selected: id, selectedDirection: '', expanded: selected !== id || !expanded })} />
             <DashboardContextRail groups={groups} projects={data.projects} rows={rows} choose={choose}
               onProject={onProject} onProjects={onProjects} onPickProject={onPickProject} onTeamSection={onTeamSection} />
           </div>}
