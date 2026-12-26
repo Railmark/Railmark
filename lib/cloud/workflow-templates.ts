@@ -41,6 +41,7 @@ export const BOT_ROLE_PRESETS: Record<BotRole, {
 }
 
 export const BOT_ENGINE_LABELS: Record<BotEngine, string> = {
+  pi: 'Pi',
   codex: 'Codex CLI',
   claude: 'Claude Code',
   opencode: 'OpenCode',

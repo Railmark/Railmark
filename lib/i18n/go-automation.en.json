@@ -223,5 +223,6 @@
   "非法副本标识": "Invalid copy ID",
   "无法访问桌面数据目录": "Cannot access the desktop data folder",
   "automation 根目录异常（符号链接或非目录）": "The automation root is not a normal folder or is a symbolic link",
-  "automation 根目录不可访问": "The automation root is inaccessible"
+  "automation 根目录不可访问": "The automation root is inaccessible",
+  "当前阶段暂不接收 Pi 指令，请等待 Pi 开始回复": "Wait for Pi to start responding before sending instructions."
 }

@@ -93,7 +93,7 @@ export function products(run: Run, repair = false) {
 
 // Retain old copies for repair, never their test receipts. A failed repository
 // must change digest, even if regenerated with a new artifact ID.
-export function requireRepair(run: Run, text: string, evidence?: Record<string, string>) {
+export function requireRepair(run: Run, text: string, evidence?: Record<string, string>, collabRetestHash?: string) {
   const index = run.log.findLastIndex(e => e.kind === 'reject' || e.kind === 'freeze')
   if (index < 0 || run.log[index].kind !== 'reject') return
   const log = run.log.slice(0, index)
@@ -120,6 +120,19 @@ export function requireRepair(run: Run, text: string, evidence?: Record<string, 
     if (nextDigest !== p.result.digest) changed = true
     else if (p.check?.status === 'failed' || failedArtifacts.has(p.result.artifact))
       throw Error(p.target.projectName + ' 验证失败，需提交修复后的变更')
+  }
+  if (!changed && cloud && collabRetestHash && /^[0-9a-f]{64}$/.test(collabRetestHash) &&
+      before.size && before.size === run.plan.targets?.length && after.size === before.size) {
+    const hashFor = (entries: Run['log'], id: string) => entries.findLast(e =>
+      e.kind === 'edit' && e.product && deliveryId(e.product.target, true) === id)?.collabInputHash
+    const revalidated = [...before].every(([id, p]) => {
+      const oldHash = hashFor(log, id)
+      // A manual check is still pending. Only an explicit re-test with a fresh
+      // edit for every target may keep its digest, and it must run verification again.
+      return (p.check?.status === 'passed' || p.check?.status === 'manual') && !!oldHash && oldHash !== collabRetestHash &&
+        hashFor(run.log.slice(index + 1), id) === collabRetestHash
+    })
+    if (revalidated) return
   }
   if (!changed) throw Error('退回后需提交修复后的变更或更新人工交付凭据')
 }

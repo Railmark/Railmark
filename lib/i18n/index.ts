@@ -8,7 +8,14 @@ import archetypePoolEnglish from './archetype-pool.en.json'
 import archetypeProjectsEnglish from './archetype-projects.en.json'
 import archetypeTeamEnglish from './archetype-team.en.json'
 
+import collabEnglish from './collab.en.json'
+import detailEnglish from './requirement-detail.en.json'
+import canvasEnglish from './canvas.en.json'
+
 const english = {
+  ...collabEnglish,
+  ...canvasEnglish,
+  ...detailEnglish,
   ...baseEnglish,
   ...workflowEnglish,
   ...archiveEnglish,

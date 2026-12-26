@@ -1,0 +1,82 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { diffLines } from 'diff'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import type { CollabDoc } from '@/lib/collab/types'
+import { t } from '@/lib/i18n'
+import { useSession } from './context'
+import { DocumentBody, type PendingComment } from './annotations'
+import styles from './canvas.module.scss'
+
+export function Reader({ doc, annotate, metadata, review }: { doc: CollabDoc, annotate: boolean, metadata: string[][], review: (draft: PendingComment) => void }) {
+  const { comparison, docAnchor } = useSession()
+  const viewport = useRef<HTMLDivElement>(null)
+  const toc = useRef<HTMLElement>(null)
+  const [open, setOpen] = useState(true)
+  const [chapter, setChapter] = useState(0)
+  const headings = useMemo(() => doc.markdown.split('\n').flatMap((line, i) => {
+    const heading = line.match(/^##+\s+(.+)/)
+    return heading ? [{ text: heading[1], line: i + 1 }] : []
+  }), [doc.markdown])
+
+  useLayoutEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    const target = Array.from(el.querySelectorAll<HTMLElement>('[data-anchor]')).find(item => item.dataset.anchor === docAnchor)
+    if (target) target.scrollIntoView({ block: 'center' })
+    else el.scrollTop = 0
+  }, [doc.id, docAnchor, comparison])
+
+  function updateHeading() {
+    const offset = toc.current?.getBoundingClientRect().bottom ?? 0
+    const matching = Array.from(viewport.current?.querySelectorAll<HTMLElement>('[data-heading]') ?? [])
+      .findLast(item => item.getBoundingClientRect().top <= offset + 12)
+    setChapter(Number(matching?.dataset.heading ?? 0))
+  }
+
+  function jump(line: number) {
+    const el = viewport.current
+    const target = el?.querySelector<HTMLElement>('[data-heading="' + line + '"]')
+    if (!target || !el) return
+    const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top - (toc.current?.offsetHeight ?? 0) - 12
+    el.scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
+
+  return <ScrollArea className="flex-1" viewportProps={{ ref: viewport, className: styles.scroll, onScroll: updateHeading }}>
+    <article className={styles.article}>
+      <dl className={styles.metadata}>
+        {metadata.map(([label, value]) => <div key={label}>
+          <dt>{label}</dt><dd>{value}</dd>
+        </div>)}
+      </dl>
+      {comparison ? <Difference before={comparison} current={doc} /> : <>
+        {headings.length > 0 && <nav className={styles.toc} ref={toc} aria-label={t('目录')}>
+          <Button variant="ghost" size="sm" className="w-full justify-between" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t('目录')}<ChevronDown size={14} />
+          </Button>
+          {open && <ScrollArea className="max-h-[20dvh]" viewportProps={{ className: 'max-h-[20dvh]' }}>
+            <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+              {headings.map(item => <Button key={item.line} size="xs" variant={chapter === item.line ? 'secondary' : 'ghost'}
+                aria-current={chapter === item.line ? 'location' : undefined} onClick={() => jump(item.line)}>
+                {item.text}
+              </Button>)}
+            </div>
+          </ScrollArea>}
+        </nav>}
+        <DocumentBody doc={doc} annotate={annotate} review={review} />
+      </>}
+    </article>
+  </ScrollArea>
+}
+
+function Difference({ before, current }: { before: CollabDoc, current: CollabDoc }) {
+  const changes = useMemo(() => diffLines(before.markdown, current.markdown, { maxEditLength: 4000 }), [before, current])
+  return <section className={styles.diff}>
+    <h2>v{before.version} → v{current.version}</h2>
+    {(changes ?? [{ value: before.markdown, removed: true }, { value: current.markdown, added: true }]).map((chunk, index) =>
+      <pre key={index} data-change={chunk.added ? 'insert' : chunk.removed ? 'delete' : undefined}>
+        {chunk.value}
+      </pre>)}
+  </section>
+}

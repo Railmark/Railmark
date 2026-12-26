@@ -5,7 +5,7 @@ import { t } from './i18n'
 
 export type PageArchetype = 'studio' | 'island'
 export type PageArchetypeOverride = 'inherit' | PageArchetype
-export type ArchetypeModuleId = 'pool' | 'workflows' | 'projects' | 'squads' | 'members' | 'staffing' | 'bots'
+export type ArchetypeModuleId = 'collab' | 'pool' | 'requirement' | 'workflows' | 'projects' | 'squads' | 'members' | 'staffing' | 'bots'
 
 export const ARCHETYPE_GLOBAL_KEY = 'railmark.page-archetype.v1'
 export const ARCHETYPE_OVERRIDES_KEY = 'railmark.page-archetype-overrides.v1'
@@ -14,7 +14,7 @@ const optionsChanged = 'railmark:appearance-options'
 const EMPTY_OVERRIDES: Partial<Record<ArchetypeModuleId, PageArchetypeOverride>> = {}
 
 const VALID_MODULES: readonly ArchetypeModuleId[] = [
-  'pool', 'workflows', 'projects', 'squads', 'members', 'staffing', 'bots',
+  'collab', 'pool', 'requirement', 'workflows', 'projects', 'squads', 'members', 'staffing', 'bots',
 ]
 
 export interface ArchetypeModuleInfo {
@@ -24,7 +24,9 @@ export interface ArchetypeModuleInfo {
 }
 
 export const ARCHETYPE_MODULES: readonly ArchetypeModuleInfo[] = [
+  { id: 'collab', get label() { return t('协作空间') }, get description() { return t('多角色接力与交付文档') } },
   { id: 'pool', get label() { return t('需求池') }, get description() { return t('浏览与筛选待办需求') } },
+  { id: 'requirement', get label() { return t('需求详情') }, get description() { return t('需求正文、交接与讨论') } },
   { id: 'workflows', get label() { return t('编排流') }, get description() { return t('管理交付流程与节点') } },
   { id: 'projects', get label() { return t('本地项目') }, get description() { return t('仓库目录、分支与健康状态') } },
   { id: 'squads', get label() { return t('小团队') }, get description() { return t('职责分工与协作配置') } },

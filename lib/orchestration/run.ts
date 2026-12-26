@@ -25,6 +25,7 @@ export interface Environment {
 export type Expert = keyof typeof experts | 'sre'
 export interface Entry {
   origin?: ContentOrigin
+  collabInputHash?: string
   output?: Output
   contracts?: Record<string, string>
   approvedBy?: number
@@ -46,6 +47,7 @@ export interface Entry {
 }
 export interface Run {
   runId?: string
+  collabSessionId?: string
   plan: Plan
   snapshot: string
   cursor: number
@@ -63,7 +65,7 @@ export function clauses(snapshot: string) {
     .map((text, i) => ({ id: ('id' in item ? item.id + '-' : '') + 'AC' + (i + 1), text })))
 }
 
-function signature(run: Run, env: Environment) {
+export function signature(run: Run, env: Environment) {
   const last = latestHandoff(env.history, run.plan.requirementId)
   const signed = last && env.history.findLast(h => h.requirementId === last.requirementId &&
     h.revision === last.revision && h.action === 'confirm')
@@ -134,7 +136,7 @@ type Action = { kind: 'freeze' }
   | { kind: 'edit', product: Product, text: string }
   | { kind: 'verify', check: Verification, text: string }
   | { kind: 'draft' | 'error', text: string, expert?: Expert, findings?: Finding[], items?: Output['items'] }
-  | { kind: 'reject' | 'pass', text: string, origin?: ContentOrigin, evidence?: Record<string, string>, resolutions?: Record<string, string>, contracts?: Record<string, string>, approvedBy?: number, trustedReceipts?: readonly TrustedReceipt[] }
+  | { kind: 'reject' | 'pass', text: string, origin?: ContentOrigin, evidence?: Record<string, string>, resolutions?: Record<string, string>, contracts?: Record<string, string>, approvedBy?: number, trustedReceipts?: readonly TrustedReceipt[], collabRetestHash?: string }
 
 export function advance(run: Run, env: Environment, action: Action): Run {
   const view = action.kind === 'edit' ? assignedRun(run, action.product.target) : run
@@ -241,7 +243,7 @@ export function advance(run: Run, env: Environment, action: Action): Run {
     entry.by = approver.displayName
   }
   if (step.slot === 'coder') {
-    requireRepair(run, entry.text, action.evidence)
+    requireRepair(run, entry.text, action.evidence, action.collabRetestHash)
     if (action.evidence) entry.evidence = action.evidence
   }
   if (run.plan.targets?.length > 1) {

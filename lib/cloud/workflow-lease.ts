@@ -1,4 +1,4 @@
-import type { WorkflowRecordResult } from '../orchestration/journal'
+import type { WorkflowRecordResult, WorkflowWriteIntent } from '../orchestration/journal'
 import { ensureCurrent, generation, subscribeScope } from './scope'
 import { getSupabase } from './supabase-client'
 
@@ -90,10 +90,16 @@ export async function cloudWorkflowDraftSave(
   expected: number,
   body: string,
   expectedToken?: number,
-  intent?: 'transition' | 'restart',
+  intent?: WorkflowWriteIntent,
 ): Promise<WorkflowRecordResult> {
-  const rpc = intent === 'transition' ? 'workflow_transition' : intent === 'restart' ? 'workflow_history_restart' : 'workflow_draft_save'
-  const row = await callRpc(rpc, { p_team_id: teamId, p_key: key, p_expected: expected, p_body: body }, expectedToken)
+  const rpc = typeof intent === 'object' ? 'workflow_collab_restart' :
+    intent === 'transition' ? 'workflow_transition' : intent === 'restart' ? 'workflow_history_restart' : 'workflow_draft_save'
+  const params = { p_team_id: teamId, p_key: key, p_expected: expected, p_body: body }
+  const row = await callRpc(rpc, typeof intent === 'object' ? {
+    ...params, p_session_revision: intent.sessionRevision, p_signoff_revision: intent.signoffRevision,
+    p_session_token: intent.leaseToken,
+  } : params, expectedToken)
+  if (typeof intent === 'object' && row.revision !== expected + 1) throw Error('云端未确认协作编排重启')
   return {
     locked: false,
     revision: Number(row.revision ?? 0),

@@ -1,3 +1,4 @@
+import { verifiedACs } from './workflow-ac'
 import type { Change, Verification } from '../mygo-automation'
 import type { Checkpoint } from '../orchestration/checkpoint'
 import type { ContentOrigin } from '../orchestration/content-origin'
@@ -139,7 +140,7 @@ export function sanitizeCloudVerificationReport(
       if (match[1]) redacted = true
       const passed = match[2] === 'ok' && !/\s+#\s+(?:SKIP|TODO)\b/i.test(match[4])
       const rawTitle = match[4].trim()
-      const id = /^((?:\d+-)?AC\d+)\b/.exec(rawTitle)?.[1]
+      const id = /^((?:\d+-)?AC\d+(?:V[1-9]\d{0,5})?)\b/.exec(rawTitle)?.[1]
       const title = id ?? `用例 ${seq}`
       if (title !== rawTitle) redacted = true
       cases.push({ ...(id ? { id } : {}), title, passed })
@@ -166,7 +167,8 @@ export function sanitizeCloudVerificationReport(
 
   const reason = detectMachineLeakReason(raw)
   const classifications = raw.replace(/^隔离 (?:node --test|go test -count=1)\n/, '').split('\n')
-  if (!raw || (classifications.length <= 8 && classifications.every(line => Object.hasOwn(verifierMessages, line.replace(/^包 [1-8] · /, ''))))) {
+  if (!raw || (classifications.length <= 8 && classifications.every(line => Object.hasOwn(verifierMessages, line.replace(/^包 [1-8] · /, '')) ||
+      (status === 'passed' && verifiedACs(line))))) {
     return { report: raw, structured: { status: normalizedStatus, redacted: false } }
   }
   return {

@@ -16,6 +16,7 @@ export function usePlatform() {
   const mac = useSyncExternalStore(subscribe, usesCommand, () => false)
   const native = useSyncExternalStore(subscribe, platform, () => 'web' as const)
   return {
+    native,
     chord: (key: string) => (mac ? '⌘' : 'Ctrl + ') + key,
     submit: mac ? 'Meta+Enter' : 'Control+Enter',
     openFolder: native === 'darwin' ? t('在 Finder 中打开') : native === 'win32' ? t('在文件资源管理器中打开') : t('打开所在文件夹'),

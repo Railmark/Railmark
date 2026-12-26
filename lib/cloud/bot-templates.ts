@@ -8,6 +8,7 @@ import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from './workflow-templates'
 export const BOT_ENGINE_ORDER: readonly BotEngine[] = [
   'claude',
   'codex',
+  'pi',
   'opencode',
   'gemini',
   'antigravity',
@@ -36,6 +37,13 @@ export const BOT_ENGINE_META: Record<BotEngine, {
     get summary() { return t('隔离 Worktree 最小化改码与自动修复，适合高确定性编码交付') },
     supportsLocalCli: true,
     get modelPlaceholder() { return t('留空沿用 ~/.codex/config.toml，如 gpt-5.4 / o3') },
+  },
+  pi: {
+    label: 'Pi',
+    get runtime() { return t('本机 CLI') },
+    get summary() { return t('多模型开源编码代理，通过 RPC 流式输出工具调用与思考过程') },
+    supportsLocalCli: true,
+    get modelPlaceholder() { return t('输入 provider/model，例如 anthropic/claude-sonnet-4-6') },
   },
   opencode: {
     label: BOT_ENGINE_LABELS.opencode,
@@ -104,6 +112,8 @@ export const BOT_ENGINE_MODELS: Record<BotEngine, readonly BotModelOption[]> = {
     { value: 'o3', label: 'o3', get tag() { return t('推理') } },
     { value: 'o4-mini', label: 'o4-mini', get tag() { return t('快速') } },
   ],
+  pi: ['anthropic/claude-sonnet-4-6', 'openai/gpt-5.4', 'google/gemini-2.5-pro',
+    'deepseek/deepseek-reasoner', 'openrouter/anthropic/claude-sonnet-4-6'].map(value => ({ value, label: value })),
   opencode: [
     { value: 'anthropic/claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
     { value: 'openai/gpt-5.4', label: 'GPT-5.4' },

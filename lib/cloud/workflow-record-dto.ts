@@ -196,6 +196,9 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined): CloudEntryDTO 
   if (entry.model) out.model = sanitizeSafeToken(entry.model, 128)
   if (entry.evidence) out.evidence = stringRecord(entry.evidence, sanitizeHumanText, true)
   if (posInt(entry.operatorId)) out.operatorId = entry.operatorId
+  if (kind === 'edit' && entry.collabInputHash && /^[a-f0-9]{64}$/.test(entry.collabInputHash)) {
+    out.collabInputHash = entry.collabInputHash
+  }
   return out
 }
 
@@ -246,6 +249,7 @@ function toCloudRunDTO(run: Run): CloudRunDTO {
   const snapshot = assertSafeSignedSnapshot(run.snapshot)
   return {
     ...(run.runId ? { runId: validateRunId(run.runId) } : {}),
+    ...(run.collabSessionId ? { collabSessionId: validateRunId(run.collabSessionId) } : {}),
     plan: toCloudPlanDTO(run.plan),
     snapshot,
     snapshotHash: sha256Hex(snapshot),
