@@ -1,5 +1,6 @@
 'use client'
 
+import { useCollabSync } from '@/lib/collab/store'
 import { t } from '@/lib/i18n'
 import { useLocale } from '@/lib/i18n/use-locale'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -72,11 +73,13 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const projects = useProjectSession(projectView || view === 'requirement' ? data : null)
   const directionView = view === 'direction'
   const teamOrganization = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
+  useCollabSync()
+  const collab = view === 'collab'
   const myWork = view === 'my-work'
   const teamView = teamOrganization || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
-  const { viewport, detailNavigation, workflowNavigation, showDashboard, showMyWork, showDirection, showVersion, showRequirement,
-    showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, fromPool, fromProjects } =
+  const { viewport, detailNavigation, workflowNavigation, showDashboard, showMyWork, showCollab, showDirection, showVersion, showRequirement,
+    showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, backToOrigin, fromPool, fromProjects, origin, openQueue, showSource } =
     useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
   useEffect(() => {
@@ -149,24 +152,28 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     setDirectionEditor({ open: true, editing: summary })
   }
 
+  const source = view === 'requirement' ? origin : undefined
+  const area = source?.view ?? view
+  const areaVersionId = source?.view === 'version' ? source.id : versionId
   const projectArea = projectView || (view === 'requirement' && fromProjects)
-  const poolArea = inPool || (view === 'requirement' && !projectArea && (fromPool || !versionId))
-  const breadcrumb = poolArea ? t('需求池') : myWork ? t('我的工作') : teamView ? t('组织与 Bot') : projectArea ? t('本地项目') : directionView ? t('业务线') : t('版本工作台')
+  const poolArea = inPool || (view === 'requirement' && (fromPool || (!source && !versionId)))
+  const breadcrumb = area === 'collab' ? t('协作空间') : poolArea ? t('需求池') : area === 'my-work' ? t('我的工作')
+    : area.startsWith('team-') ? t('组织与 Bot') : projectArea ? t('本地项目') : area === 'direction' ? t('业务线') : t('版本工作台')
   function goHome() {
-    if ((poolArea && fromPool) || (projectArea && !projectView)) back()
+    if (source) backToOrigin()
     else if (poolArea) showVersion(0)
+    else if (collab) showCollab()
     else if (myWork) showMyWork()
     else if (teamView) showTeam('team-squads')
     else if (projectView) showProjects()
     else showDashboard()
   }
 
-  const context = poolArea || myWork ? undefined : projectArea
-    ? (view === 'project' ? projects.project?.name : undefined)
-    : teamView
-      ? (teamOrganization ? t('团队与成员') : view === 'team-bots' ? t('Bot 机器') : t('编排流'))
-      : directionView ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
-        : (view === 'dashboard' ? undefined : version?.name ?? t('需求池'))
+  const context = view === 'requirement' && fromProjects ? projects.project?.name
+    : area === 'direction' ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
+      : area.startsWith('team-') ? (area === 'team-bots' ? t('Bot 机器') : area === 'team-workflow' ? t('编排流') : t('团队与成员'))
+        : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
+  const fullHeight = view === 'requirement' || inPool || projectView || teamView || collab || myWork
 
   return (
     <SidebarProvider className={styles.layout}>
@@ -175,27 +182,27 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           loading={!data && !error && !teamError}
           versions={data?.versions ?? []}
           requirements={data?.requirements ?? []}
-          versionId={poolArea ? 0 : versionId}
+          versionId={poolArea ? 0 : areaVersionId}
           activeDirection={activeDirection}
-          view={settingsOpen ? undefined : poolArea ? 'version' : projectArea ? 'projects' : view}
+          view={settingsOpen ? undefined : poolArea ? 'version' : projectArea ? 'projects' : area}
           selectedProjectId={projectArea ? (projects.project?.id ?? 0) : undefined}
           onSearch={() => setSearching(true)}
           onProject={id => showWorkspace(() => showProject(id))} onDashboard={() => showWorkspace(showDashboard)}
-          onMyWork={() => showWorkspace(showMyWork)} onDirection={dir => showWorkspace(() => showDirection(dir))}
+          onCollab={() => showWorkspace(showCollab)} onMyWork={() => showWorkspace(showMyWork)} onDirection={dir => showWorkspace(() => showDirection(dir))}
           onNewDirection={() => setDirectionEditor({ open: true })} onVersion={id => showWorkspace(() => showVersion(id))}
           onNewVersion={() => showWorkspace(() => editVersion(0))} onEditVersion={id => showWorkspace(() => editVersion(id))}
           onProjects={() => showWorkspace(showProjects)} onTeamSection={section => showWorkspace(() => showTeam(section))} />
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
           <WorkspaceMotionProvider>
           <WorkspaceHeaderProvider>
-          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || myWork) && !settingsOpen}>
+          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || collab || myWork) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
               area={settingsOpen ? t('工作区设置') : breadcrumb}
               context={settingsOpen ? undefined : context}
               details={!settingsOpen && view === 'requirement'}
               onHome={goHome}
-              onContext={settingsOpen ? undefined : (view === 'requirement' ? () => showVersion(versionId) : undefined)}
+              onContext={settingsOpen || view !== 'requirement' ? undefined : source ? backToOrigin : () => showVersion(versionId)}
               onSearch={() => setSearching(true)}
               loaded={!!data}
               settingsOpen={settingsOpen}
@@ -214,8 +221,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: inPool || projectView || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? 'h-full overflow-hidden' : 'h-auto',
-                style: { '--scroll-shadow-size': inPool || projectView || view === 'team-bots' || view === 'team-workflow' || teamOrganization || myWork ? '0px' : view === 'dashboard' || view === 'version' ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
+                className: fullHeight ? 'h-full overflow-hidden' : 'h-auto',
+                style: { '--scroll-shadow-size': fullHeight ? '0px' : view === 'dashboard' || view === 'version' ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent
                   poolRef={pool} fromPool={fromPool} onBrowserSettings={() => settings.openSection('browser')}
@@ -232,6 +239,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                   onEditDirection={openEditDirection}
                   onShowDirection={showDirection}
                   onShowVersion={showVersion} onMatrixBoard={showMatrixBoard} onShowRequirement={showRequirement}
+                  origin={origin} onOpenQueue={openQueue} onOpenSource={showSource}
                   onShowProjects={showProjects} onShowProject={showProject}
                   onPickProject={target => void pickProject(target)}
                   onEditProject={target => editProject({ kind: 'rename', project: target })}
@@ -278,6 +286,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           })
         }}
         onCloseSearch={() => setSearching(false)}
+        onShowVersion={showVersion} onShowMyWork={showMyWork} onShowTeam={section => showTeam(section, false)}
         onShowDirection={name => showWorkspace(() => showDirection(name))}
         onShowRequirement={item => showWorkspace(() => showRequirement(item))}
         onShowProject={id => showWorkspace(() => showProject(id))}

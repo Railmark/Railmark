@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { useSidebarCollapsible } from '@/components/ui/sidebar'
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-items'
 import { useSidebar } from '@/components/ui/sidebar-provider'
-import { Tooltip, TooltipContent } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import styles from './sidebar.module.scss'
 
 type TeamMenuView = Exclude<TeamView, 'team-members' | 'team-staffing'>
@@ -52,17 +52,19 @@ export function SidebarTeamMenu({ view, onSelect }: {
       <SidebarMenuItem>
         <Dropdown>
           <Tooltip>
-            <Button
-              type="button"
-              variant={activeTeamView ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              data-slot="sidebar-menu-button"
-              data-active={activeTeamView}
-              aria-label={t('组织与 Bot')}
-              className="justify-center [&>svg]:size-4"
-            >
-              <Network aria-hidden="true" />
-            </Button>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant={activeTeamView ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                data-slot="sidebar-menu-button"
+                data-active={activeTeamView}
+                aria-label={t('组织与 Bot')}
+                className="justify-center [&>svg]:size-4"
+              >
+                <Network aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
             <TooltipContent side="right">{t('组织与 Bot')}</TooltipContent>
           </Tooltip>
           <Dropdown.Popover

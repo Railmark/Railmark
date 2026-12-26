@@ -19,6 +19,14 @@
   --table-row-hover: #2a2f3a;
   --table-row-selected: color-mix(in oklab, var(--accent) 20%, var(--surface));
   --table-row-selected-hover: color-mix(in oklab, var(--accent) 26%, var(--surface));
+  --wb-stage: #171a20;
+  --wb-island: #1c2028;
+  --wb-shell: #21252e;
+  --wb-well: #1a1e26;
+  --wb-tray: #191d24;
+  --wb-card: #262b36;
+  --wb-border: #333a47;
+  --wb-divider: #2c323e;
   --overlay: #282d37;
   --workbench-panel: var(--surface);
   --workbench-card-edge: var(--border-subtle);

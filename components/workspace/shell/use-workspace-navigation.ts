@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import { useRef, useState } from 'react'
 import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import type { Requirement, Workspace } from '@/lib/mygo'
+import { requirementSource, type OpenSource, type RequirementSource } from '@/lib/requirement-source'
 import type { GitRequest, TeamView, View } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { RequirementNavigation } from '../requirement/requirement-detail'
@@ -15,12 +16,14 @@ type Location =
   | { view: 'direction', name: string }
   | { view: 'requirement', id: number }
   | { view: 'project', id: number }
-  | { view: 'dashboard' | 'my-work' | 'projects' | TeamView }
+  | { view: 'dashboard' | 'collab' | 'my-work' | 'projects' | TeamView }
 
 interface ReturnEntry {
   location: Location
   position: ViewPosition
   git?: GitRequest
+  source?: RequirementSource
+  onReturn?: (id: number) => void
   previous?: ReturnEntry
 }
 
@@ -63,6 +66,8 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   const location = locationKey(current)
   const entry = route?.destination === location ? route.entry : undefined
   const returnEntry = nextReturn(entry, data)
+  let origin = returnEntry
+  while (origin?.location.view === 'requirement') origin = nextReturn(origin.previous, data)
   const { viewport, capturePosition, restorePosition, rememberVersion } = useListReturn(location)
   const latestRef = useRef({ view, versionId, requirementId, projectId, current, entry })
   latestRef.current = { view, versionId, requirementId, projectId, current, entry }
@@ -78,14 +83,15 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     else run()
   }
 
-  function recordVisit(destination: Location, triggerId?: string, git?: GitRequest): void {
+  function recordVisit(destination: Location, triggerId?: string, git?: GitRequest, onReturn?: ReturnEntry['onReturn']): void {
     const latest = latestRef.current
     setRoute({ destination: locationKey(destination), entry: {
-      location: latest.current, position: capturePosition(triggerId), git, previous: latest.entry,
+      location: latest.current, position: capturePosition(triggerId), git, onReturn, previous: latest.entry,
+      source: latest.view === 'requirement' ? useWorkspace.getState().requirementSource : undefined,
     } })
   }
 
-  function showRequirement(item: Requirement, sourceGit?: GitRequest): void {
+  function showRequirement(item: Requirement, sourceGit?: GitRequest, source?: RequirementSource, onReturn?: ReturnEntry['onReturn']): void {
     const latest = latestRef.current
     if (latest.view === 'requirement' && item.id === latest.requirementId) return
     navigate(() => {
@@ -94,8 +100,25 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
         : activeView === 'version' ? `requirement-link-${sourceGit?.requirementId ?? item.id}`
         : activeView === 'dashboard' ? document.activeElement?.id || undefined
         : activeView === 'requirement' ? 'requirement-detail-title' : undefined
-      recordVisit({ view: 'requirement', id: item.id }, trigger, sourceGit)
-      useWorkspace.getState().openRequirement(item.id, item.versionId)
+      recordVisit({ view: 'requirement', id: item.id }, trigger, sourceGit, onReturn)
+      useWorkspace.getState().openRequirement(item.id, item.versionId, source)
+    }, 'requirement')
+  }
+
+  const showSource: OpenSource = (item, groups, onReturn) => {
+    const label = view === 'direction' ? t('业务线需求') : versionId ? t('版本需求') : t('需求池')
+    showRequirement(item, undefined, requirementSource(label, groups), onReturn)
+  }
+
+  function openQueue(item: Requirement): void {
+    if (item.id === requirementId) return
+    navigate(() => {
+      const store = useWorkspace.getState()
+      const source = store.requirementSource
+      const next = store.data?.requirements.find(row => row.id === item.id)
+      if (!next || !source?.groups.some(group => group.ids.includes(next.id))) return
+      setRoute({ destination: 'requirement:' + next.id, entry })
+      store.openRequirement(next.id, next.versionId, source)
     }, 'requirement')
   }
 
@@ -128,7 +151,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     navigate(() => {
       const { filters, setFilters } = useVersionLists.getState()
       setFilters(id, { ...(filters[id] ?? emptyVersionFilters), viewMode: 'board' })
-      recordVisit({ view: 'version', id }, 'matrix-version-link')
+      recordVisit({ view: 'version', id }, document.activeElement?.id || 'matrix-version-link')
       useWorkspace.getState().openVersion(id)
     }, 'version')
   }
@@ -145,11 +168,12 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     }, 'version')
   }
 
-  function showRoot(view: 'dashboard' | 'my-work' | 'projects' | TeamView): void {
+  function showRoot(view: 'dashboard' | 'collab' | 'my-work' | 'projects' | TeamView): void {
     navigate(() => {
       setRoute(undefined)
       const { openDashboard, openMyWork, openProjects, openTeam } = useWorkspace.getState()
       if (view === 'dashboard') openDashboard()
+      else if (view === 'collab') useWorkspace.getState().openCollab()
       else if (view === 'my-work') openMyWork()
       else if (view === 'projects') { enterProject(); openProjects() }
       else openTeam(view)
@@ -157,7 +181,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   }
 
   function showTeam(section = useWorkspace.getState().lastTeamView, resume = true): void {
-    if (resume && returnEntry?.location.view === section && section === 'team-squads') back()
+    if (resume && returnEntry?.location.view === section && section === 'team-squads') backTo(entry)
     else showRoot(section)
   }
 
@@ -168,11 +192,11 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
     }, section)
   }
 
-  function back(): void {
-    const backTarget = nextReturn(entry, useWorkspace.getState().data)?.location.view
+  function backTo(destinationEntry?: ReturnEntry): void {
+    const backTarget = nextReturn(destinationEntry, useWorkspace.getState().data)?.location.view
     navigate(() => {
       const store = useWorkspace.getState()
-      const backEntry = nextReturn(entry, store.data)
+      const backEntry = nextReturn(destinationEntry, store.data)
       if (!backEntry) {
         setRoute(undefined)
         if (view === 'project') store.openProjects()
@@ -184,11 +208,15 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
 
       const target = backEntry.location
       const destination = locationKey(target)
+      backEntry.onReturn?.(store.requirementId)
       setRoute({ destination, entry: backEntry.previous })
       if (destination !== location) restorePosition(destination, backEntry.position)
       switch (target.view) {
         case 'dashboard':
           store.openDashboard()
+          break
+        case 'collab':
+          store.openCollab()
           break
         case 'my-work':
           store.openMyWork()
@@ -214,7 +242,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
           break
         case 'requirement': {
           const requirement = store.data?.requirements.find(item => item.id === target.id)
-          if (requirement) store.openRequirement(requirement.id, requirement.versionId)
+          if (requirement) store.openRequirement(requirement.id, requirement.versionId, backEntry.source)
           break
         }
       }
@@ -226,6 +254,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
   const backLabel = target?.view === 'project' ? t('返回项目')
     : target?.view === 'requirement' ? view === 'requirement' ? t('返回原需求') : t('返回需求')
     : target?.view === 'dashboard' ? t('返回版本工作台')
+    : target?.view === 'collab' ? t('返回协作空间')
     : target?.view === 'my-work' ? t('返回我的工作')
     : target?.view === 'direction' ? t('返回 {0}', target.name === UNASSIGNED_DIRECTION ? t('未归属业务线') : target.name)
     : target?.view === 'projects' ? t('返回本地项目')
@@ -239,11 +268,14 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       : view === 'project' && !target ? t('返回本地项目') : t('返回版本')
 
   return {
-    fromProjects: target?.view === 'project' || target?.view === 'projects',
-    fromPool: target?.view === 'version' && !target.id,
-    viewport, detailNavigation, workflowNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, back, backLabel,
+    fromProjects: origin?.location.view === 'project' || origin?.location.view === 'projects',
+    fromPool: origin?.location.view === 'version' && !origin.location.id,
+    origin: origin?.location, showSource, openQueue,
+    back: () => backTo(entry), backToOrigin: () => backTo(origin),
+    viewport, detailNavigation, workflowNavigation, showDirection, showRequirement, showProject, showVersion, showMatrixBoard, backLabel,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
+    showCollab: () => showRoot('collab'),
     showMyWork: () => showRoot('my-work'),
     showTeam, showTeamDetail,
   }

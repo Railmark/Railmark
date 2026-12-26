@@ -91,7 +91,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await mistDark.click()
     await page.screenshot({ path: '../../.vitest/review/appearance-mist-dark.png' })
 
-    await page.getByRole('navigation', { name: '设置导航' }).getByRole('button', { name: 'AI 引擎与模型' }).click()
+    await page.getByRole('tab', { name: 'AI 引擎与模型' }).click()
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
     expect(window.location.hash).toBe('#/settings/ai')
 

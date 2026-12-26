@@ -2,7 +2,7 @@
 
 import { deriveBusinessLines, useBusinessLines, type BusinessLineSummary } from '@/lib/business-lines'
 import type { Requirement, Workspace } from '@/lib/mygo'
-import type { View } from '@/lib/types'
+import type { TeamView, View } from '@/lib/types'
 import { ProjectEditor, type ProjectEditorInput } from '@/components/editors/project-editor'
 import { RequirementEditor } from '@/components/editors/requirement-editor'
 import { VersionEditor } from '@/components/editors/version-editor'
@@ -32,6 +32,9 @@ interface WorkspaceModalsProps {
   onCloseProjectEditor: () => void
   onSavedProject: (id?: number) => void
   onCloseSearch: () => void
+  onShowVersion: (id: number) => void
+  onShowMyWork: () => void
+  onShowTeam: (section: TeamView) => void
   onShowDirection: (name: string) => void
   onShowRequirement: (requirement: Requirement) => void
   onShowProject: (id: number) => void
@@ -93,6 +96,9 @@ export function WorkspaceModals(props: WorkspaceModalsProps) {
         <SearchDialog
           data={data}
           onClose={onCloseSearch}
+          onVersion={props.onShowVersion}
+          onMyWork={props.onShowMyWork}
+          onTeam={props.onShowTeam}
           onRequirement={onShowRequirement}
           onDirection={onShowDirection}
           onProject={onShowProject}

@@ -13,7 +13,7 @@ import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { cn } from '@/lib/utils'
 import { matchesQuery, requirementMatches } from '@/lib/workspace-data'
-import { useWorkspace } from '@/lib/workspace-store'
+import type { TeamView } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
@@ -26,12 +26,15 @@ import { settingsTriggerId } from './use-ai-settings-route'
 type PaletteEntry = { key: string, run: () => void }
 
 export function SearchDialog({
-  data, onClose, onRequirement, onDirection, onProject, onCreateRequirement, onToggleBoard, onDashboard, onProjects,
+  data, onClose, onVersion, onMyWork, onTeam, onRequirement, onDirection, onProject, onCreateRequirement, onToggleBoard, onDashboard, onProjects,
 }: {
   data: Workspace
   onClose: () => void
   onRequirement: (requirement: Requirement) => void
   onDirection?: (direction: string) => void
+  onVersion: (id: number) => void
+  onMyWork: () => void
+  onTeam: (section: TeamView) => void
   onProject: (id: number) => void
   onCreateRequirement?: () => void
   onToggleBoard?: () => void
@@ -59,32 +62,31 @@ export function SearchDialog({
   const matchedBots = q ? actors.filter(a => a.kind === 'bot' && matchesQuery(query, a.displayName, a.botEngine ?? '', a.botConfig?.modelOverride ?? '', a.botConfig?.roleLabel ?? '')).slice(0, 6) : []
   const matchedWorkflows = q ? workflows.filter(w => matchesQuery(query, w.name, w.description ?? '')).slice(0, 6) : []
   const versionNames = new Map(data.versions.map(version => [version.id, version.name]))
-  const store = useWorkspace.getState()
 
   const actions = [
     onCreateRequirement && { id: 'cmd-new-req', label: t('新建需求'), shortcut: 'C', Icon: Plus, run: onCreateRequirement },
     onToggleBoard && { id: 'cmd-toggle-board', label: t('切换列表 / 看板视图'), shortcut: 'B', Icon: Kanban, run: onToggleBoard },
     onDashboard && { id: 'cmd-dashboard', label: t('前往版本工作台'), Icon: LayoutDashboard, run: onDashboard },
-    { id: 'cmd-my-work', label: t('前往我的工作'), Icon: UserCheck, run: () => store.openMyWork() },
-    { id: 'cmd-pool', label: t('前往需求池'), Icon: ListTodo, run: () => store.openVersion(0) },
+    { id: 'cmd-my-work', label: t('前往我的工作'), Icon: UserCheck, run: onMyWork },
+    { id: 'cmd-pool', label: t('前往需求池'), Icon: ListTodo, run: () => onVersion(0) },
     onProjects && { id: 'cmd-projects', label: t('前往本地项目'), Icon: FolderGit2, run: onProjects },
-    { id: 'cmd-team-members', label: t('前往团队与成员'), Icon: Users, run: () => store.openTeam('team-members') },
-    { id: 'cmd-team-workflow', label: t('前往编排流'), Icon: GitBranch, run: () => store.openTeam('team-workflow') },
-    { id: 'cmd-team-bots', label: t('前往 Bot 机器'), Icon: Bot, run: () => store.openTeam('team-bots') },
+    { id: 'cmd-team-members', label: t('前往团队与成员'), Icon: Users, run: () => onTeam('team-members') },
+    { id: 'cmd-team-workflow', label: t('前往编排流'), Icon: GitBranch, run: () => onTeam('team-workflow') },
+    { id: 'cmd-team-bots', label: t('前往 Bot 机器'), Icon: Bot, run: () => onTeam('team-bots') },
     { id: 'cmd-settings', label: t('打开工作区设置'), Icon: Settings, run: () => document.getElementById(settingsTriggerId)?.click() },
   ].filter((item): item is { id: string, label: string, shortcut?: string, Icon: typeof Plus, run: () => void } => Boolean(item))
     .filter(item => matchesQuery(query, item.label, item.shortcut ?? ''))
 
   const entries: PaletteEntry[] = [
     ...actions.map(action => ({ key: action.id, run: action.run })),
-    ...versions.map(v => ({ key: `ver-${v.id}`, run: () => store.openVersion(v.id) })),
+    ...versions.map(v => ({ key: `ver-${v.id}`, run: () => onVersion(v.id) })),
     ...businessLines.map(line => ({ key: `dir-${line.name}`, run: () => onDirection?.(line.name) })),
     ...requirements.map(req => ({ key: `req-${req.id}`, run: () => onRequirement(req) })),
     ...projects.map(project => ({ key: `project-${project.id}`, run: () => onProject(project.id) })),
-    ...matchedSquads.map(s => ({ key: `squad-${s.id}`, run: () => store.openTeam('team-members') })),
-    ...matchedMembers.map(m => ({ key: `member-${m.id}`, run: () => store.openTeam('team-members') })),
-    ...matchedBots.map(b => ({ key: `bot-${b.id}`, run: () => store.openTeam('team-bots') })),
-    ...matchedWorkflows.map(w => ({ key: `wf-${w.id}`, run: () => store.openTeam('team-workflow') })),
+    ...matchedSquads.map(s => ({ key: `squad-${s.id}`, run: () => onTeam('team-members') })),
+    ...matchedMembers.map(m => ({ key: `member-${m.id}`, run: () => onTeam('team-members') })),
+    ...matchedBots.map(b => ({ key: `bot-${b.id}`, run: () => onTeam('team-bots') })),
+    ...matchedWorkflows.map(w => ({ key: `wf-${w.id}`, run: () => onTeam('team-workflow') })),
   ]
   const clampedIndex = entries.length > 0 ? Math.min(activeIndex, entries.length - 1) : -1
   const activeKey = clampedIndex >= 0 ? entries[clampedIndex].key : ''
@@ -158,7 +160,7 @@ export function SearchDialog({
                 <ListBox.Section>
                   <Header>{t('版本')}</Header>
                   {versions.map(v => (
-                    <ListBox.Item key={`ver-${v.id}`} id={`ver-${v.id}`} textValue={v.name} {...itemProps(`ver-${v.id}`, () => store.openVersion(v.id))}>
+                    <ListBox.Item key={`ver-${v.id}`} id={`ver-${v.id}`} textValue={v.name} {...itemProps(`ver-${v.id}`, () => onVersion(v.id))}>
                       <Package aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                       <Label className="min-w-0 flex-1 truncate">{v.name}</Label>
                     </ListBox.Item>
@@ -210,7 +212,7 @@ export function SearchDialog({
                 <ListBox.Section>
                   <Header>{t('小团队')}</Header>
                   {matchedSquads.map(s => (
-                    <ListBox.Item key={`squad-${s.id}`} id={`squad-${s.id}`} textValue={`${s.issuePrefix} ${s.name}`} {...itemProps(`squad-${s.id}`, () => store.openTeam('team-members'))}>
+                    <ListBox.Item key={`squad-${s.id}`} id={`squad-${s.id}`} textValue={`${s.issuePrefix} ${s.name}`} {...itemProps(`squad-${s.id}`, () => onTeam('team-members'))}>
                       <Users aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                       <Label className="min-w-0 flex-1 truncate">{s.name}</Label>
                       <span className="font-mono text-[11px] text-muted">{s.issuePrefix}</span>
@@ -222,7 +224,7 @@ export function SearchDialog({
                 <ListBox.Section>
                   <Header>{t('成员')}</Header>
                   {matchedMembers.map(m => (
-                    <ListBox.Item key={`member-${m.id}`} id={`member-${m.id}`} textValue={m.displayName} {...itemProps(`member-${m.id}`, () => store.openTeam('team-members'))}>
+                    <ListBox.Item key={`member-${m.id}`} id={`member-${m.id}`} textValue={m.displayName} {...itemProps(`member-${m.id}`, () => onTeam('team-members'))}>
                       <User aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                       <Label className="min-w-0 flex-1 truncate">{m.displayName}</Label>
                     </ListBox.Item>
@@ -233,7 +235,7 @@ export function SearchDialog({
                 <ListBox.Section>
                   <Header>{t('Bot 机器')}</Header>
                   {matchedBots.map(b => (
-                    <ListBox.Item key={`bot-${b.id}`} id={`bot-${b.id}`} textValue={b.displayName} {...itemProps(`bot-${b.id}`, () => store.openTeam('team-bots'))}>
+                    <ListBox.Item key={`bot-${b.id}`} id={`bot-${b.id}`} textValue={b.displayName} {...itemProps(`bot-${b.id}`, () => onTeam('team-bots'))}>
                       <Bot aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                       <Label className="min-w-0 flex-1 truncate">{b.displayName}</Label>
                       <span className="truncate font-mono text-[11px] text-muted">{b.botEngine}</span>
@@ -245,7 +247,7 @@ export function SearchDialog({
                 <ListBox.Section>
                   <Header>{t('编排流')}</Header>
                   {matchedWorkflows.map(w => (
-                    <ListBox.Item key={`wf-${w.id}`} id={`wf-${w.id}`} textValue={w.name} {...itemProps(`wf-${w.id}`, () => store.openTeam('team-workflow'))}>
+                    <ListBox.Item key={`wf-${w.id}`} id={`wf-${w.id}`} textValue={w.name} {...itemProps(`wf-${w.id}`, () => onTeam('team-workflow'))}>
                       <GitBranch aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                       <Label className="min-w-0 flex-1 truncate">{w.name}</Label>
                     </ListBox.Item>

@@ -52,7 +52,7 @@
 }
 
 .stage { display: flow-root; position: relative; min-width: 0; }
-.stage:is([data-page=pool], [data-page=projects], [data-page=project], [data-page=team-bots], [data-page=team-squads], [data-page=team-members], [data-page=team-staffing], [data-page=team-workflow], [data-page=my-work]) {
+.stage:is([data-page=requirement], [data-page=pool], [data-page=projects], [data-page=project], [data-page=team-bots], [data-page=team-squads], [data-page=team-members], [data-page=team-staffing], [data-page=team-workflow], [data-page=collab], [data-page=my-work]) {
   display: flex;
   flex-direction: column;
   flex: 1;

@@ -159,12 +159,18 @@
   height: 26px;
   border-radius: 9999px;
   pointer-events: none;
-  background: color-mix(in oklab, var(--foreground) 20%, transparent);
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
   transition:
+    opacity var(--dur-micro) var(--ease-workspace),
     height var(--dur-micro) var(--ease-workspace),
     width var(--dur-micro) var(--ease-workspace),
     background-color var(--dur-micro) var(--ease-workspace),
     box-shadow var(--dur-micro) var(--ease-workspace);
+}
+
+.split > [data-list-pane]:has([data-scrolling='true'], [data-dragging='true'])
+  + .seamlessSeparator:not(:hover, :focus-visible, [data-separator='active'], [data-resize-handle-active]) .handlePill {
+  opacity: 0.32;
 }
 
 .seamlessSeparator:hover .handlePill {

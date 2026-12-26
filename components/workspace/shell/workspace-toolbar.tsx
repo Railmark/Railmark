@@ -3,7 +3,7 @@
 import { t } from '@/lib/i18n'
 import { usePlatform } from '@/lib/platform'
 import { ChevronRight, Search, Settings } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -102,25 +102,18 @@ function SettingsLink({ id, href, label, open, onToggle, children }: {
   onToggle: () => void
   children: ReactNode
 }) {
-  const [hovered, setHovered] = useState(false)
-  useEffect(() => { setHovered(false) }, [open])
   return (
-    <Tooltip isOpen={hovered && !open} onOpenChange={next => { if (!next) setHovered(false) }}>
+    <Tooltip delayDuration={450} isDisabled={open}>
       <TooltipTrigger asChild>
         <a id={id} href={href} aria-label={label} aria-current={open ? 'page' : undefined}
           className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })}
-          onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(true) }}
-          onPointerLeave={() => setHovered(false)}
-          onPointerDown={() => setHovered(false)}
-          onBlur={() => setHovered(false)}
           onClick={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
             event.preventDefault()
-            setHovered(false)
             onToggle()
           }}>{children}</a>
       </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
+      <TooltipContent className={styles.settingsHint} side="bottom">{label}</TooltipContent>
     </Tooltip>
   )
 }
