@@ -82,6 +82,9 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		}
 	}
 
+	if input.BodyDocument == "" {
+		input.BodyDocument = previous.BodyDocument
+	}
 	if err := preparePlanning(ctx, tx, &input, previous); err != nil {
 		return 0, err
 	}
@@ -144,23 +147,23 @@ func writeRequirement(ctx context.Context, tx *sql.Tx, input model.SaveRequireme
 			parent = input.ParentID
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO requirements
-            (version_id,issue_key,parent_id,title,category,direction,business_line_id,state,priority,assignee,assignee_actor_id,engineer_id,product_actor_id,planned_date,planned_start_time,planned_end_time,labels,squad_id,workflow_id,background,implementation,scope,acceptance,source_url,updated_at)
-            VALUES (NULLIF(?,0),?,?,?,?,?,NULLIF(?,0),?,?,?,NULLIF(?,0),NULLIF(?,0),NULLIF(?,0),NULLIF(?,''),NULLIF(?,''),NULLIF(?,''),?,?,?,?,?,?,?,?,?)`,
+            (version_id,issue_key,parent_id,title,category,direction,business_line_id,state,priority,assignee,assignee_actor_id,engineer_id,product_actor_id,planned_date,planned_start_time,planned_end_time,labels,squad_id,workflow_id,background,implementation,scope,acceptance,body_document,source_url,updated_at)
+            VALUES (NULLIF(?,0),?,?,?,?,?,NULLIF(?,0),?,?,?,NULLIF(?,0),NULLIF(?,0),NULLIF(?,0),NULLIF(?,''),NULLIF(?,''),NULLIF(?,''),?,?,?,?,?,?,?,?,?,?)`,
 			input.VersionID, key, parent, input.Title, input.Category, input.Direction, input.BusinessLineID, input.State,
 			input.Priority, input.Assignee, input.AssigneeActorID, input.EngineerID, input.ProductActorID, input.PlannedDate, input.PlannedStartTime, input.PlannedEndTime,
 			labelsJSON, input.SquadID, input.WorkflowID, input.Background, input.Implementation,
-			input.Scope, input.Acceptance, input.SourceURL, now)
+			input.Scope, input.Acceptance, input.BodyDocument, input.SourceURL, now)
 		if err != nil {
 			return 0, err
 		}
 		return res.LastInsertId()
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE requirements SET version_id=NULLIF(?,0), title=?, category=?, direction=?, business_line_id=NULLIF(?,0), state=?,
-        priority=?, assignee=?, assignee_actor_id=NULLIF(?,0), engineer_id=NULLIF(?,0), product_actor_id=NULLIF(?,0), planned_date=NULLIF(?,''), planned_start_time=NULLIF(?,''), planned_end_time=NULLIF(?,''), labels=?, squad_id=?, workflow_id=?, background=?, implementation=?, scope=?, acceptance=?, source_url=?, updated_at=? WHERE id=?`,
+        priority=?, assignee=?, assignee_actor_id=NULLIF(?,0), engineer_id=NULLIF(?,0), product_actor_id=NULLIF(?,0), planned_date=NULLIF(?,''), planned_start_time=NULLIF(?,''), planned_end_time=NULLIF(?,''), labels=?, squad_id=?, workflow_id=?, background=?, implementation=?, scope=?, acceptance=?, body_document=?, source_url=?, updated_at=? WHERE id=?`,
 		input.VersionID, input.Title, input.Category, input.Direction, input.BusinessLineID, input.State,
 		input.Priority, input.Assignee, input.AssigneeActorID, input.EngineerID, input.ProductActorID, input.PlannedDate, input.PlannedStartTime, input.PlannedEndTime,
 		labelsJSON, input.SquadID, input.WorkflowID, input.Background, input.Implementation,
-		input.Scope, input.Acceptance, input.SourceURL, now, input.ID)
+		input.Scope, input.Acceptance, input.BodyDocument, input.SourceURL, now, input.ID)
 	return input.ID, err
 }
 

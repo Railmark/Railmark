@@ -117,6 +117,11 @@ func summarizeChanges(old model.Requirement, input model.SaveRequirementInput, d
 		}
 	}
 
+	if old.BodyDocument != input.BodyDocument && old.Background == input.Background && old.Implementation == input.Implementation &&
+		old.Scope == input.Scope && old.Acceptance == input.Acceptance {
+		changes = append(changes, "更新需求内容")
+	}
+
 	previous := make(map[deliveryKey]model.Delivery)
 	for _, d := range old.Projects {
 		previous[deliveryKey{d.DirectoryID, d.Group}] = d

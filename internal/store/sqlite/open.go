@@ -13,6 +13,9 @@ import (
 //go:embed schema.sql
 var SchemaSQL string
 
+//go:embed collab.sql
+var collabSQL string
+
 type Queryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 	QueryRowContext(context.Context, string, ...any) *sql.Row
@@ -76,6 +79,11 @@ func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 		tx.Rollback()
 		db.Close()
 		return nil, i18n.Errorf("创建数据库表：%w", err)
+	}
+	if _, err := tx.Exec(collabSQL); err != nil {
+		tx.Rollback()
+		db.Close()
+		return nil, err
 	}
 	if err := migrateRequirementSchema(tx); err != nil {
 		tx.Rollback()

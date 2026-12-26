@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"railmark/internal/testcli"
+	"strings"
 	"testing"
 )
 
@@ -75,5 +76,19 @@ func TestWorkflowOutput(t *testing.T) {
 		if _, e := parseOutput([]byte(bad), required); e == nil {
 			t.Fatal(bad)
 		}
+	}
+}
+
+func TestWorkflowLongReply(t *testing.T) {
+	body := strings.Repeat("正文", 15000)
+	raw := []byte(`{"output":"` + body + `"}`)
+	reply, err := parseWorkflowDraft(raw)
+	if err != nil || reply.Output != body {
+		t.Fatal("long reply rejected", err)
+	}
+	raw = []byte(`{"items":[{"id":"AC1","text":"` + body + `"}]}`)
+	reply, err = parseOutput(raw, []string{"AC1"})
+	if err != nil || reply.Items[0].Text != body {
+		t.Fatal("long artifact rejected", err)
 	}
 }

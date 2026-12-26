@@ -108,6 +108,7 @@ export interface Requirement {
   implementation: string;
   scope: string;
   acceptance: string;
+  bodyDocument?: string;
   sourceUrl: string;
   updatedAt: string;
   latestLog: string;
@@ -139,6 +140,7 @@ export interface SaveRequirementInput {
   implementation: string;
   scope: string;
   acceptance: string;
+  bodyDocument?: string;
   sourceUrl: string;
   projects: ProjectLink[];
 }

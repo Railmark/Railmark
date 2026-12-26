@@ -144,7 +144,7 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 	if model != "" {
 		args = append(args, "-c", "model="+strconv.Quote(model))
 	}
-	args = append(args, "exec")
+	args = append(args, "exec", "--json")
 	if mode != AgentWeb {
 		args = append(args, "--ignore-user-config")
 	}
@@ -157,7 +157,8 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 		}
 		args = append(args, "--output-schema", schemaFile)
 	}
-	_, diagnostic, err := CommandWithStderr(ctx, path, stateDir, env, strings.NewReader(prompt), append(args, "-")...)
+	stream := cliStream{ctx: ctx, provider: "codex"}
+	diagnostic, err := CommandLines(ctx, path, stateDir, env, strings.NewReader(prompt), stream.consume, append(args, "-")...)
 	if err != nil {
 		return nil, ProviderFailure(ctx, "Codex", diagnostic)
 	}
@@ -182,18 +183,20 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 	}
 	args := []string{"--print", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
 		"--permission-prompts", "none", "--permission-mode", "acceptEdits", "--settings", string(inline),
-		"--tools", tools, "--max-turns", "32", "--output-format", "json"}
+		"--tools", tools, "--max-turns", "32", "--output-format", "stream-json", "--verbose", "--include-partial-messages"}
 	if mode == AgentWeb {
 		// 读取链接：加载用户的设置和 MCP 服务器，内置工具只开放 WebFetch、WebSearch。
 		// MCP 工具沿用用户 permissions.allow 的放行规则；没人应答权限，未放行的调用直接拒绝。
 		args = []string{"--print", "--no-session-persistence", "--permission-prompts", "none",
 			"--allowedTools", "WebFetch,WebSearch", "--settings", string(inline),
-			"--tools", "WebFetch,WebSearch", "--max-turns", "32", "--output-format", "json"}
+			"--tools", "WebFetch,WebSearch", "--max-turns", "32", "--output-format", "stream-json", "--verbose", "--include-partial-messages"}
 	}
 	if schema != "" {
 		args = append(args, "--json-schema", schema)
 	}
-	out, err := Command(ctx, path, dir, env, strings.NewReader(prompt), args...)
+	stream := cliStream{ctx: ctx, provider: "claude"}
+	_, err = CommandLines(ctx, path, dir, env, strings.NewReader(prompt), stream.consume, args...)
+	out := stream.final
 	if err != nil {
 		return nil, i18n.New("Claude Code 执行失败，请检查 CLI 登录、模型配置和版本")
 	}

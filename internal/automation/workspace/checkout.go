@@ -7,8 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"railmark/internal/automation/agent"
 	"railmark/internal/automation/cli"
+	"railmark/internal/automation/direct"
 	"railmark/internal/automation/evidence"
+	"railmark/internal/automation/pi"
 	"railmark/internal/gitops"
 	"railmark/internal/platform"
 	"railmark/lib/i18n"
@@ -43,16 +46,26 @@ type RunResult struct {
 }
 
 func RunCode(ctx context.Context, provider, location string, task Task, progress func(string)) (RunResult, error) {
+	notify := progress
+	progress = func(text string) {
+		agent.Send(ctx, "tool.update", agent.Payload{ToolName: "checkout", Summary: text})
+		notify(text)
+	}
 	bin := provider
+	directAPI := task.Workflow != nil && (strings.HasPrefix(provider, "api:") || provider == "grok" || provider == "custom")
 	if provider == "antigravity" && task.Workflow != nil {
 		bin = "agy"
-	} else if provider != "codex" && provider != "claude" {
+	} else if provider != "codex" && provider != "claude" && !(provider == "pi" && task.Workflow != nil) && !directAPI {
 		return RunResult{}, i18n.New("请选择 Codex 或 Claude Code")
 	}
 	home, _ := os.UserHomeDir()
-	binary, err := filepath.EvalSymlinks(cli.FindCLI(bin, home))
-	if err != nil || !filepath.IsAbs(binary) || !outside(binary, task.Directory) {
-		return RunResult{}, i18n.New("未找到所选 CLI，请安装后重试")
+	var binary string
+	if !directAPI {
+		var err error
+		binary, err = filepath.EvalSymlinks(cli.FindCLI(bin, home))
+		if err != nil || !filepath.IsAbs(binary) || !outside(binary, task.Directory) {
+			return RunResult{}, i18n.New("未找到所选 CLI，请安装后重试")
+		}
 	}
 	if !filepath.IsAbs(task.Directory) || len(task.Title)+len(task.Background)+len(task.Scope)+len(task.Acceptance) > cli.MaxDocument {
 		return RunResult{}, i18n.New("项目路径或需求内容无效")
@@ -101,6 +114,18 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 			}
 		}
 		edit = func(ctx context.Context, provider, dir, state, prompt, schema string, mode cli.AgentMode) ([]byte, error) {
+			files := controlledFiles(copy.root, true, func(c context.Context) error { return task.checkBase(c, base) })
+			if provider == "pi" {
+				return pi.Run(ctx, binary, state, w.Model, w.Thinking, prompt, files)
+			}
+			if directAPI {
+				resolved, err := direct.ResolveProvider(filepath.Join(filepath.Dir(location), "ai-providers.json"), provider, w.Model)
+				if err != nil {
+					return nil, err
+				}
+				text, err := direct.Stream(ctx, resolved, "在独立副本中按签署范围修改。只调用受控文件工具，完成后用中文说明改动和未核对项。", prompt, files)
+				return []byte(text), err
+			}
 			if provider == "antigravity" {
 				return editAntigravity(ctx, binary, copy.root, state, prompt, task)
 			}

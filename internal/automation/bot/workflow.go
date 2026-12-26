@@ -7,9 +7,11 @@ import (
 	"strings"
 	"time"
 
+	"railmark/internal/automation/agent"
 	"railmark/internal/automation/cli"
 	"railmark/internal/automation/direct"
 	"railmark/internal/automation/evidence"
+	"railmark/internal/automation/pi"
 	"railmark/lib/i18n"
 )
 
@@ -65,7 +67,7 @@ func WorkflowDraft(ctx context.Context, configPath, provider, model, input strin
 	var out []byte
 	var err error
 	switch provider {
-	case "codex", "claude", "antigravity":
+	case "codex", "claude", "antigravity", "pi":
 		home, _ := os.UserHomeDir()
 		bin := provider
 		if provider == "antigravity" {
@@ -81,21 +83,25 @@ func WorkflowDraft(ctx context.Context, configPath, provider, model, input strin
 		}
 		defer os.RemoveAll(dir)
 		prompt := system + "\n" + input
-		if provider == "codex" {
-			out, err = cli.RunAgentModel(ctx, provider, dir, dir, prompt, schema, cli.AgentText, model)
+		if provider == "pi" {
+			out, err = pi.Run(ctx, path, dir, model, "", prompt+"\n"+schema, agent.Files{})
 		} else if provider == "antigravity" {
 			out, err = cli.Antigravity(ctx, path, dir, model, prompt, schema)
 		} else {
-			out, err = runClaudeBotAssist(ctx, path, dir, cli.CLIEnv(home), home, model, prompt, schema)
+			out, err = cli.RunAgentModel(ctx, provider, dir, dir, prompt, schema, cli.AgentText, model)
 		}
-	case "grok":
-		resolved, e := direct.ResolveProvider(configPath, "api:grok", model)
+	case "grok", "api:openai", "api:anthropic", "api:gemini", "api:grok", "api:custom":
+		resolved, e := direct.ResolveProvider(configPath, provider, model)
 		if e != nil {
 			return WorkflowReply{}, e
 		}
-		out, err = direct.CompleteJSON(ctx, resolved, system, input, schema)
+		text, e := direct.Stream(ctx, resolved, system+"\n严格遵循 JSON Schema: "+schema, input, agent.Files{})
+		if e != nil {
+			return WorkflowReply{}, e
+		}
+		out, err = direct.ExtractJSONObject([]byte(text))
 	default:
-		return WorkflowReply{}, i18n.New("编排建议仅支持 Codex、Claude Code、Antigravity 和 Grok，可人工接管")
+		return WorkflowReply{}, i18n.New("当前引擎暂不支持编排建议，可人工接管")
 	}
 	if ctx.Err() != nil {
 		return WorkflowReply{}, cli.OperationError(ctx, "%s 编排节点", provider)
@@ -111,8 +117,8 @@ func WorkflowDraft(ctx context.Context, configPath, provider, model, input strin
 
 func parseWorkflowDraft(out []byte, ids ...string) (WorkflowReply, error) {
 	var reply WorkflowReply
-	if len(out) > 32768 || json.Unmarshal(out, &reply) != nil || strings.TrimSpace(reply.Output) == "" {
-		return WorkflowReply{}, i18n.New("Bot 输出为空、格式错误或超过 32 KiB")
+	if json.Unmarshal(out, &reply) != nil || strings.TrimSpace(reply.Output) == "" {
+		return WorkflowReply{}, i18n.New("Bot 输出为空或格式错误")
 	}
 	// Some structured-output runners wrap the prose in a second output object.
 	var nested map[string]string

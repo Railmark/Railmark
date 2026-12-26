@@ -18,6 +18,7 @@ import (
 )
 
 type WorkOrder struct {
+	Thinking                                         string
 	SignedRevision                                   int64
 	Target, Previous, Model, Context, Implementation string
 	Shared                                           bool

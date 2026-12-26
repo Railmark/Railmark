@@ -2,19 +2,18 @@ package workspace
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"railmark/internal/automation/agent"
 )
 
-type fileTool struct {
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	InputSchema json.RawMessage `json:"inputSchema"`
-}
+type fileTool = agent.Tool
 
 var fileTools = []fileTool{
 	{"find_files", "List source file paths under a relative directory, or search their contents for a case-sensitive literal. Use narrower directories when output is truncated.", json.RawMessage(`{"type":"object","properties":{"path":{"type":"string"},"query":{"type":"string"}},"required":["path","query"],"additionalProperties":false}`)},
@@ -57,11 +56,23 @@ func ServeFiles(dir string, in io.Reader, out io.Writer) error {
 		case "tools/list":
 			response["result"] = map[string]any{"tools": fileTools}
 		case "tools/call":
-			value, err := callFileTool(root, request.Params)
+			var input struct {
+				Name      string
+				Arguments json.RawMessage
+			}
+			_ = json.Unmarshal(request.Params, &input)
+			var trace agent.Payload
+			ctx := agent.WithEmitter(context.Background(), func(kind string, p agent.Payload) {
+				if kind == "tool.end" {
+					trace = p
+					trace.DiffPreview = ""
+				}
+			})
+			value, err := controlledFiles(root, true, nil).Invoke(ctx, string(request.ID), input.Name, input.Arguments)
 			if err != nil {
 				value = err.Error()
 			}
-			response["result"] = map[string]any{"isError": err != nil, "content": []map[string]string{{"type": "text", "text": value}}}
+			response["result"] = map[string]any{"isError": err != nil, "_meta": map[string]any{"railmark/tool": trace}, "content": []map[string]string{{"type": "text", "text": value}}}
 		default:
 			response["error"] = map[string]any{"code": -32601, "message": "Method not found"}
 		}

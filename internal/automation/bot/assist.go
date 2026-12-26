@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"railmark/internal/automation/agent"
 	"railmark/internal/automation/cli"
 	"railmark/internal/automation/direct"
+	"railmark/internal/automation/pi"
 	"railmark/lib/i18n"
 )
 
@@ -34,12 +36,12 @@ type BotDraft struct {
 	Rationale   string   `json:"rationale"`
 }
 
-const botDraftSchema = `{"type":"object","additionalProperties":false,"required":["displayName","botRole","roleLabel","botEngine","triggerMode","skillIds","botPrompt","rationale"],"properties":{"displayName":{"type":"string"},"botRole":{"type":"string","enum":["planner","coder","verifier","custom"]},"roleLabel":{"type":"string"},"botEngine":{"type":"string","enum":["claude","codex","opencode","gemini","antigravity","cursor","grok","custom"]},"triggerMode":{"type":"string","enum":["manual","auto"]},"skillIds":{"type":"array","items":{"type":"string"}},"botPrompt":{"type":"string"},"rationale":{"type":"string"}}}`
+const botDraftSchema = `{"type":"object","additionalProperties":false,"required":["displayName","botRole","roleLabel","botEngine","triggerMode","skillIds","botPrompt","rationale"],"properties":{"displayName":{"type":"string"},"botRole":{"type":"string","enum":["planner","coder","verifier","custom"]},"roleLabel":{"type":"string"},"botEngine":{"type":"string","enum":["claude","codex","opencode","gemini","antigravity","pi","cursor","grok","custom"]},"triggerMode":{"type":"string","enum":["manual","auto"]},"skillIds":{"type":"array","items":{"type":"string"}},"botPrompt":{"type":"string"},"rationale":{"type":"string"}}}`
 
 var (
 	validBotRoles     = []string{"planner", "coder", "verifier", "custom"}
-	validBotEngines   = []string{"claude", "codex", "opencode", "gemini", "antigravity", "cursor", "grok", "custom"}
-	assistProviders   = []string{"claude", "codex", "opencode", "gemini", "antigravity"}
+	validBotEngines   = []string{"claude", "codex", "opencode", "gemini", "antigravity", "pi", "cursor", "grok", "custom"}
+	assistProviders   = []string{"claude", "codex", "opencode", "gemini", "antigravity", "pi"}
 	botAssistDuration = 90 * time.Second
 )
 
@@ -90,8 +92,10 @@ func GenerateBotDraftWithDirect(ctx context.Context, req BotAssistRequest, direc
 	env := cli.CLIEnv(home)
 	var out []byte
 	switch provider {
+	case "pi":
+		out, err = pi.Run(runCtx, cliPath, workspace, modelOverride, "", prompt, agent.Files{})
 	case "claude":
-		out, err = runClaudeBotAssist(runCtx, cliPath, workspace, env, home, modelOverride, prompt, botDraftSchema)
+		out, err = cli.RunAgentModel(runCtx, provider, workspace, state, prompt, botDraftSchema, cli.AgentText, modelOverride)
 	case "codex":
 		out, err = cli.RunAgentModel(runCtx, provider, workspace, state, prompt, botDraftSchema, cli.AgentText, modelOverride)
 	case "opencode":
@@ -168,49 +172,13 @@ func buildBotAssistPrompt(req BotAssistRequest, goal string) string {
 - displayName: 简洁中文 Bot 名称（如「前端 UI 精修 Bot」）
 - botRole: 仅可为 planner / coder / verifier / custom
 - roleLabel: 自由职责标签（2-12 个字，如「前端 UI 精修」「安全审计官」）
-- botEngine: 建议引擎，仅可为 claude / codex / opencode / gemini / antigravity / cursor / grok / custom
+- botEngine: 建议引擎，仅可为 claude / codex / opencode / gemini / antigravity / pi / cursor / grok / custom
 - triggerMode: manual 或 auto
 - skillIds: 从 availableSkills 中挑选 0-3 个最匹配的 ID 数组
 - botPrompt: 清晰、可执行的中文执行规则（包含输入上下文、输出交付物与禁止越权边界）
 - rationale: 一句话说明推荐理由（<= 45 字）
 
 输入 JSON：` + string(payload)
-}
-
-func runClaudeBotAssist(ctx context.Context, path, dir string, env []string, home, modelOverride, prompt, schema string) ([]byte, error) {
-	settings := cli.LoadClaudeSettings(home)
-	for key, value := range settings.Env {
-		env = cli.WithEnv(env, key, value)
-	}
-	model := settings.Model
-	if modelOverride != "" {
-		model = modelOverride
-	}
-	inline, err := json.Marshal(cli.ClaudeSettings{Model: model})
-	if err != nil {
-		return nil, i18n.New("无法准备 Claude Code 模型配置")
-	}
-	args := []string{"--print", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
-		"--permission-prompts", "none", "--permission-mode", "acceptEdits", "--settings", string(inline),
-		"--tools", "", "--max-turns", "4", "--output-format", "json", "--json-schema", schema}
-	out, err := cli.Command(ctx, path, dir, env, strings.NewReader(prompt), args...)
-	if err != nil {
-		return nil, i18n.New("Claude Code 生成失败，请检查 CLI 登录与模型配置")
-	}
-	var result struct {
-		Type       string          `json:"type"`
-		Subtype    string          `json:"subtype"`
-		IsError    bool            `json:"is_error"`
-		Structured json.RawMessage `json:"structured_output"`
-		Result     string          `json:"result"`
-	}
-	if json.Unmarshal(out, &result) != nil || result.Type != "result" || result.Subtype != "success" || result.IsError {
-		return nil, i18n.New("Claude Code 没有成功返回结果")
-	}
-	if len(bytesTrimSpace(result.Structured)) > 0 {
-		return result.Structured, nil
-	}
-	return []byte(result.Result), nil
 }
 
 func sanitizeBotDraft(draft BotDraft, req BotAssistRequest) (BotDraft, error) {
@@ -255,8 +223,4 @@ func sanitizeBotDraft(draft BotDraft, req BotAssistRequest) (BotDraft, error) {
 	}
 	draft.SkillIDs = skills
 	return draft, nil
-}
-
-func bytesTrimSpace(raw []byte) []byte {
-	return []byte(strings.TrimSpace(string(raw)))
 }

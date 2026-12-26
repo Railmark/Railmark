@@ -2,214 +2,37 @@
 
 import { call, event, type Channel } from "mygo-runtime";
 
-// ---- Types ----
-
-/** ArtifactProbe describes the verified local state of a workflow delivery copy. */
-export interface ArtifactProbe {
-  artifact: string;
-  state: string;
-  reason?: string;
-}
-
-export interface BotAssistRequest {
-  provider: string;
-  modelOverride: string;
-  goal: string;
-  currentName: string;
-  currentPrompt: string;
-  availableSkills: string[];
-}
-
-export interface BotDraft {
-  displayName: string;
-  botRole: string;
-  roleLabel: string;
-  botEngine: string;
-  triggerMode: string;
-  skillIds: string[];
-  botPrompt: string;
-  rationale: string;
-}
-
-export interface BotRunnerInfo {
-  id: string;
-  available: boolean;
-  binaryPath: string;
-  detectedModel: string;
-  customGateway: boolean;
-  gatewayHost: string;
-  canAssist: boolean;
-}
-
-export interface Capabilities {
-  dingTalk: boolean;
-  ego: boolean;
-  providers: Provider[];
-}
-
-export interface Change {
-  path: string;
-  status: string;
-}
-
-/**
- * CloudSessionRequest delivers the in-memory short-lived Supabase session token
- * from the authenticated desktop renderer. Tokens are never persisted to disk
- * or forwarded to CLI, TokenSave, or Mem0.
- */
-export interface CloudSessionRequest {
-  gitScope: string;
-  cloudTeamId: number;
-  endpoint: string;
-  publishableKey: string;
-  accessToken: string;
-}
-
-export interface DirectProviderInput {
-  id: string;
-  apiKey: string;
-  clearKey: boolean;
-  baseUrl: string;
-  model: string;
-  default: boolean;
-}
-
-export interface DirectProviderStatus {
-  id: string;
-  label: string;
-  protocol: string;
-  configured: boolean;
-  fromEnv: boolean;
-  keyHint: string;
-  baseUrl: string;
-  model: string;
-  isDefault: boolean;
-}
-
-export interface Document {
-  title: string;
-  markdown: string;
-  sourceUrl: string;
-  via: string;
-}
-
-export interface Draft {
-  title: string;
-  background: string;
-  scope: string;
-  acceptance: string;
-}
-
-export interface Finding {
-  id: string;
-  verdict: string;
-  reason: string;
-}
-
-export interface OutputItem {
-  id: string;
-  text: string;
-}
-
-export interface Provider {
-  id: string;
-  available: boolean;
-  model: string;
-  customGateway: boolean;
-}
-
-export interface RunResult {
-  artifact: string;
-  digest: string;
-  directory: string;
-  branch: string;
-  baseCommit: string;
-  summary: string;
-  changes: Change[];
-  moreChanges: boolean;
-}
-
-export interface Verification {
-  artifact: string;
-  digest: string;
-  base: string;
-  status: string;
-  report: string;
-  diff: string;
-}
-
-export interface WorkflowDeliveryRef {
-  projectId?: number;
-  directoryId: number;
-  group: string;
-  branch: string;
-}
-
-export interface WorkflowDraftRequest {
-  mode: string;
-  spaceKey: string;
-  gitScope?: string;
-  cloudTeamId?: number;
-  jobId?: string;
-  runId?: string;
-  stepId?: string;
-  epoch?: number;
-  round?: number;
-  leaseId?: string;
-  leaseToken?: string;
-  requirementId: number;
-  revision: number;
-  snapshot: string;
-  targets?: WorkflowDeliveryRef[];
-  slot: string;
-  expert?: string;
-  provider: string;
-  model: string;
-  payload: string;
-}
-
-export interface WorkflowRecord {
-  locked: boolean;
-  revision: number;
-  body: string;
-}
-
-export interface WorkflowReply {
-  items?: OutputItem[];
-  output: string;
-  findings: Finding[];
-}
-
-export interface WorkflowTarget {
-  mode?: string;
-  spaceKey: string;
-  gitScope?: string;
-  cloudTeamId?: number;
-  jobId?: string;
-  runId?: string;
-  stepId?: string;
-  epoch?: number;
-  round?: number;
-  leaseId?: string;
-  leaseToken?: string;
-  projectId?: number;
-  projectName?: string;
-  requirementId: number;
-  directoryId: number;
-  group: string;
-  branch: string;
-  revision: number;
-  snapshot: string;
-  snapshotHash?: string;
-  artifact: string;
-  provider: string;
-  model: string;
-  context: string;
-}
+import type {
+  AgentEvent,
+  AgentRequest,
+  ArtifactProbe,
+  BotAssistRequest,
+  BotDraft,
+  BotRunnerInfo,
+  Capabilities,
+  CloudSessionRequest,
+  DirectProviderInput,
+  DirectProviderStatus,
+  Document,
+  Draft,
+  RunResult,
+  Verification,
+  WorkflowDraftRequest,
+  WorkflowRecord,
+  WorkflowReply,
+  WorkflowTarget,
+} from "./mygo-automation-types";
+export type * from "./mygo-automation-types";
 
 // ---- Services ----
 
 export const Automation = {
+  agentControl(spaceKey: string, sessionID: string, runID: string, action: string, text: string): Promise<void> {
+    return call("Automation.AgentControl", spaceKey, sessionID, runID, action, text);
+  },
+  agentEvents(spaceKey: string, sessionID: string, afterSeq: number): Promise<AgentEvent[]> {
+    return call("Automation.AgentEvents", spaceKey, sessionID, afterSeq);
+  },
   /**
    * CancelWorkflowJob cancels all in-flight operations (draft, edit, verify, TokenSave,
    * and concurrent multi-repo branches) bound to the exact (scope, jobID) pair.
@@ -219,6 +42,9 @@ export const Automation = {
   },
   capabilities(): Promise<Capabilities> {
     return call("Automation.Capabilities");
+  },
+  collabLedger(spaceKey: string, teamID: number, request: string): Promise<string> {
+    return call("Automation.CollabLedger", spaceKey, teamID, request);
   },
   /**
    * ConfigureCloudSession binds an in-memory Supabase user session to the active
@@ -240,6 +66,13 @@ export const Automation = {
   editWorkflow(req: WorkflowTarget, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.EditWorkflow", req, progress);
   },
+  /**
+   * FinishAgentTurn acknowledges the application result after parsing and saving
+   * the session. Only a successful structured model response may be completed.
+   */
+  finishAgentTurn(spaceKey: string, sessionID: string, runID: string, status: string, reason: string): Promise<void> {
+    return call("Automation.FinishAgentTurn", spaceKey, sessionID, runID, status, reason);
+  },
   generateBotDraft(req: BotAssistRequest, progress: Channel<string>): Promise<BotDraft> {
     return call("Automation.GenerateBotDraft", req, progress);
   },
@@ -260,8 +93,24 @@ export const Automation = {
   openAutomationDirectory(name: string): Promise<void> {
     return call("Automation.OpenAutomationDirectory", name);
   },
+  projectAgentJSON(text: string): Promise<string> {
+    return call("Automation.ProjectAgentJSON", text);
+  },
+  projectAgentText(text: string): Promise<string> {
+    return call("Automation.ProjectAgentText", text);
+  },
+  /**
+   * A blocked verifier may publish its report and gate, but no other artifact.
+   * The caller cannot select event visibility, timestamps, sequence or runner.
+   */
+  publishAgentMilestone(ev: AgentEvent): Promise<void> {
+    return call("Automation.PublishAgentMilestone", ev);
+  },
   readRequirementDocument(provider: string, source: string, progress: Channel<string>): Promise<Document> {
     return call("Automation.ReadRequirementDocument", provider, source, progress);
+  },
+  runAgent(req: AgentRequest, events: Channel<AgentEvent>): Promise<string> {
+    return call("Automation.RunAgent", req, events);
   },
   runRequirementAutomation(requirementID: number, directoryID: number, group: string, branch: string, provider: string, progress: Channel<string>): Promise<RunResult> {
     return call("Automation.RunRequirementAutomation", requirementID, directoryID, group, branch, provider, progress);

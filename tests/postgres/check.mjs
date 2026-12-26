@@ -30,8 +30,16 @@ try {
     await db.exec(sql('supabase/migrations/' + file))
     console.log(file, 'OK')
   }
-  await db.exec(sql('tests/postgres/acceptance.sql'))
+  const acceptance = sql('tests/postgres/acceptance.sql')
+  const signed = acceptance.indexOf("set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';\nselect workspace_command(1,7,'continue'")
+  const departure = acceptance.indexOf("select workspace_command(1,16,'leave'")
+  await db.exec(acceptance.slice(0, signed))
+  await db.exec(sql('tests/postgres/collab-restart.sql'))
+  await db.exec(acceptance.slice(signed, departure))
+  await db.exec(sql('tests/postgres/collab-ledger.sql'))
+  await db.exec(acceptance.slice(departure))
   await db.exec(sql('tests/postgres/git-remote.sql'))
+  await db.exec(sql('tests/postgres/requirement-document.sql'))
   console.log('Planning, roles, handoff and isolation passed')
 } catch (error) {
   console.error(error.message, error.detail, error.position, error.where)

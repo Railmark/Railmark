@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"railmark/internal/automation"
+	"railmark/internal/automation/agent"
 	"railmark/internal/automation/bot"
 	"railmark/internal/automation/workspace"
 	"railmark/internal/railmark"
@@ -66,6 +67,12 @@ func (a *Automation) WorkflowDraft(ctx context.Context, req WorkflowDraftRequest
 }
 
 type WorkflowTarget struct {
+	EventSpaceKey string `json:"eventSpaceKey,omitempty"`
+	EventRunID    string `json:"eventRunId,omitempty"`
+	SessionID     string `json:"sessionId,omitempty"`
+	ActorID       string `json:"actorId,omitempty"`
+	Stage         string `json:"stage,omitempty"`
+	Thinking      string `json:"thinking,omitempty"`
 	Mode          string `json:"mode,omitempty"`
 	SpaceKey      string `json:"spaceKey"`
 	GitScope      string `json:"gitScope,omitempty"`
@@ -92,6 +99,17 @@ type WorkflowTarget struct {
 	Context       string `json:"context"`
 }
 
+func (req WorkflowTarget) agentRequest() AgentRequest {
+	space, run := req.SpaceKey, req.RunID
+	if req.EventSpaceKey != "" {
+		space = req.EventSpaceKey
+	}
+	if req.EventRunID != "" {
+		run = req.EventRunID
+	}
+	return AgentRequest{SessionID: req.SessionID, RunID: run, ActorID: req.ActorID, Stage: req.Stage, Engine: req.Provider, SpaceKey: space, subtask: true}
+}
+
 func (req WorkflowTarget) targetID(c railmark.CodeSnapshot) string {
 	raw, _ := json.Marshal([]any{req.SpaceKey, req.RequirementID, req.DirectoryID, req.Group, req.Branch, req.Revision, c.Snapshot, c.Delivery.Path, c.Items})
 	return fmt.Sprintf("%x", sha256.Sum256(raw))
@@ -103,11 +121,25 @@ func (a *Automation) EditWorkflow(ctx context.Context, req WorkflowTarget, progr
 		return automation.RunResult{}, i18n.Display(err)
 	}
 	defer stopJob()
+	if req.SessionID != "" {
+		meta := req.agentRequest()
+		var result automation.RunResult
+		_, err := a.agentRound(ctx, meta, nil, func(c context.Context) (string, error) {
+			var e error
+			result, e = a.editWorkflow(c, req, progress)
+			return result.Summary, e
+		})
+		return i18n.Result(result, err)
+	}
 	release, err := a.enterWorkflow(ctx)
 	if err != nil {
 		return automation.RunResult{}, i18n.Display(err)
 	}
 	defer release()
+	return a.editWorkflow(ctx, req, progress)
+}
+
+func (a *Automation) editWorkflow(ctx context.Context, req WorkflowTarget, progress *mygo.Channel[string]) (automation.RunResult, error) {
 	if req.Mode == "cloud" {
 		return i18n.Result(a.editCloudWorkflow(ctx, req, progress))
 	}
@@ -132,11 +164,27 @@ func (a *Automation) VerifyWorkflow(ctx context.Context, req WorkflowTarget, tes
 		return workspace.Verification{}, i18n.Display(err)
 	}
 	defer stopJob()
+	if req.SessionID != "" {
+		var result workspace.Verification
+		meta := req.agentRequest()
+		meta.verification = true
+		_, err := a.agentRound(ctx, meta, nil, func(c context.Context) (string, error) {
+			var e error
+			result, e = a.verifyWorkflow(c, req, test)
+			agent.Send(c, "tool.update", agent.Payload{ToolName: "verify", Summary: result.Report, DiffPreview: result.Diff})
+			return result.Status, e
+		})
+		return i18n.Result(result, err)
+	}
 	release, err := a.enterWorkflow(ctx)
 	if err != nil {
 		return workspace.Verification{}, i18n.Display(err)
 	}
 	defer release()
+	return a.verifyWorkflow(ctx, req, test)
+}
+
+func (a *Automation) verifyWorkflow(ctx context.Context, req WorkflowTarget, test bool) (workspace.Verification, error) {
 	if req.Artifact == "" {
 		return workspace.Verification{}, i18n.Display(i18n.New("请选择交付副本"))
 	}

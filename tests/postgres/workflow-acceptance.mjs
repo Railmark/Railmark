@@ -42,9 +42,13 @@ export async function exerciseAcceptance({ db, rpc, draft, acquire, commit, auth
   }
   await assert.rejects(commit(1, reqKey, null, '', lease.leaseId, lease.leaseToken, 'release'), /CAS_INVALID/)
   const result = { artifact: '20261223-7', digest: 'a'.repeat(64), baseCommit: 'b'.repeat(40), directory: '', summary: '修复', branch: target.branch, changes: [{ status: 'M', path: 'src/file.ts' }], moreChanges: false }
-  const edit = entry(1, 'edit', { product: { target, result } })
+  const edit = entry(1, 'edit', { product: { target, result }, collabInputHash: 'c'.repeat(64) })
   await assert.rejects(machine(add(entry(1, 'edit', { product: { target, result: { ...result, changes: [{ status: 'M', path: '../priv' }] } } }))), /FORBIDDEN_LOCAL_FIELD/)
-  await machine(add(edit)); await machine(add(entry(1, 'pass'), true))
+  await machine(add(edit))
+  assert.equal(JSON.parse((await read(1, reqKey)).body).run.log.at(-1).collabInputHash, edit.collabInputHash)
+  const tampered = { ...run, log: run.log.map(e => e.kind === 'edit' ? { ...e, collabInputHash: 'd'.repeat(64) } : e) }
+  await assert.rejects(machine(tampered), /RECEIPT_TAMPER/)
+  await machine(add(entry(1, 'pass'), true))
   assert.equal((await worker('edit')).errorCode, 'STEP_MISMATCH')
   assert.equal((await worker('recheck')).authorized, true)
   const check = { artifact: result.artifact, digest: result.digest, base: result.baseCommit, diff: '', status: 'passed', report: '实测正常', structured: { status: 'passed', cases: [{ title: '覆盖 AC1', passed: true }], redacted: true } }
