@@ -4,10 +4,7 @@
   height: max(30rem, calc(100dvh - 8.5rem));
   container: project-git / inline-size;
   overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid var(--table-tray-border);
-  background: var(--table-tray-bg);
-  padding: 4px;
+  background: var(--wb-stage, var(--surface-canvas));
   display: flex;
   flex-direction: column;
   font-size: 0.75rem;

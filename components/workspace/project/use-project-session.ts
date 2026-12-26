@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import type { Workspace } from '@/lib/mygo'
 import { matchesProject, summarizeProjects, type ProjectFilter } from './project-summary'
 
-export const projectViews = { get directory() { return t('项目目录') }, get matrix() { return t('版本矩阵') }, get git() { return t('Git 工作区') } }
+export const projectViews = { get directory() { return t('项目目录') }, get git() { return t('Git 工作区') } }
 export type ProjectView = keyof typeof projectViews
 
 interface Selection {
@@ -12,13 +12,17 @@ interface Selection {
   directoryId?: number
   versionId?: number
   view: ProjectView
-  from: 'directory' | 'matrix'
+  from: 'directory'
   reading: boolean
   query: string
   filter: ProjectFilter
 }
 
 const initial: Selection = { view: 'directory', from: 'directory', reading: false, query: '', filter: 'all' }
+
+function normalizeView(view?: string): ProjectView {
+  return view === 'git' ? 'git' : 'directory'
+}
 
 // Owned by the workspace session. Opening a requirement and returning restores the same cell or directory.
 export function useProjectSession(data: Workspace | null) {
@@ -37,8 +41,16 @@ export function useProjectSession(data: Workspace | null) {
 
   function patch(next: Partial<Selection>) {
     set(prev => {
-      const reset = 'query' in next || 'filter' in next || ('projectId' in next && next.projectId !== prev.projectId)
-      return { ...prev, savedId: reset ? undefined : prev.savedId, ...next }
+      const switched = 'projectId' in next && next.projectId !== prev.projectId
+      const reset = 'query' in next || 'filter' in next || switched
+      const view = 'view' in next ? normalizeView(next.view) : prev.view
+      return {
+        ...prev,
+        savedId: reset ? undefined : prev.savedId,
+        versionId: switched && !('versionId' in next) ? undefined : prev.versionId,
+        ...next,
+        view,
+      }
     })
   }
   function retainSaved(id: number) {
@@ -49,12 +61,12 @@ export function useProjectSession(data: Workspace | null) {
   }
   function select(projectId: number, view: ProjectView, versionId?: number) {
     patch({
-      projectId, view, reading: true, directoryId: projectId === project?.id ? directoryId : undefined,
+      projectId, view: normalizeView(view), reading: true, directoryId: projectId === project?.id ? directoryId : undefined,
       versionId: versionId ?? (projectId === project?.id ? state.versionId : undefined),
     })
   }
   function git(id?: number) {
-    patch({ projectId: project?.id, from: state.view === 'matrix' ? 'matrix' : 'directory', view: 'git',
+    patch({ projectId: project?.id, from: 'directory', view: 'git',
       directoryId: id ?? directoryId, reading: true })
   }
   return { state, visible, choices, retained, retainSaved, stats, project, directoryId, enter, patch, select, git }

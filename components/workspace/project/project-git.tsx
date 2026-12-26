@@ -13,6 +13,8 @@ import styles from './project-git.module.scss'
 
 interface ProjectGitProps {
   project: Project
+  projects?: Project[]
+  onSelectProject?: (projectId: number) => void
   directoryId?: number
   onDirectory: (id: number) => void
   onEdit: () => void
@@ -21,7 +23,9 @@ interface ProjectGitProps {
   onBind?: () => void
 }
 
-export function ProjectGit({ project, directoryId, onClose, onBind = onClose, onDirectory, onEdit, onRequirement }: ProjectGitProps) {
+export function ProjectGit({
+  project, projects, onSelectProject, directoryId, onClose, onBind = onClose, onDirectory, onEdit, onRequirement,
+}: ProjectGitProps) {
   const desktop = isDesktopRuntime()
   const cloud = isCloudWorkspaceActive()
   const binding = project.gitBinding?.match
@@ -51,7 +55,7 @@ export function ProjectGit({ project, directoryId, onClose, onBind = onClose, on
     <section aria-label={t('Git 工作区')} className={styles.workspace}>
       <GitPanelContent key={JSON.stringify([project.id, id, path, binding?.identity, project.defaultBaseBranch])}
         request={{ projectId: project.id, directoryId: id, path, name: project.name }}
-        workspace={{ directories, onDirectory, onEdit, onRequirement, onBind }}
+        workspace={{ directories, onDirectory, onEdit, onRequirement, onBind, projects, onSelectProject }}
         onClose={onClose} onConflict={onRequirement} />
     </section>
   )

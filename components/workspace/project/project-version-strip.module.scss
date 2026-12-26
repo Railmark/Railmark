@@ -1,0 +1,151 @@
+@use '../../../styles/mixins';
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--wb-divider, var(--table-cell-divider));
+}
+
+.stripHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stripTitle {
+  font-size: var(--board-small);
+  font-weight: 620;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.allPill {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  border: 1px solid var(--wb-border, var(--table-cell-divider));
+  background: var(--wb-card, var(--surface));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  &[aria-pressed='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 42%, transparent); color: var(--accent-soft-foreground); font-weight: 600; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--wb-card, var(--surface));
+  border: 1px solid var(--wb-border, var(--table-cell-divider));
+  box-shadow: light-dark(0 1px 2px rgba(15, 23, 42, 0.04), none);
+  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+
+  &:hover { border-color: var(--border-hover); }
+  &[data-active='true'] {
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 7%, var(--wb-card, var(--surface)));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  &[data-complete='true'] { --board-accent: var(--success-soft-foreground); }
+}
+
+.cardMain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px 7px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  border-radius: 11px;
+  cursor: pointer;
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  strong { font-size: 12.5px; font-weight: 600; color: var(--foreground); min-width: 0; }
+}
+
+.stat {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.meterWrap { display: block; width: 100%; }
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.schedule { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.late { color: var(--danger-soft-foreground); font-weight: 540; white-space: nowrap; }
+.warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--warning-soft-foreground);
+  font-weight: 540;
+  white-space: nowrap;
+}
+
+.jumpBtn {
+  align-self: flex-end;
+  margin: 0 8px 7px auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  border: 0;
+  background: transparent;
+  color: var(--board-link);
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--accent-soft); }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .allPill, .card, .jumpBtn { transition: opacity var(--dur-reduced) ease-out; }
+}

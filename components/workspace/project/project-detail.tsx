@@ -3,16 +3,17 @@
 import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
-import { Check, Copy, Ellipsis, FolderGit2, FolderMinus, Settings2, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Ellipsis, FolderGit2, FolderMinus, GitBranch, Settings2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { displayRemote } from '@/lib/cloud/git-remote'
 import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
-import { isLocalGitAvailable } from '@/lib/workspace-adapter'
+import { hasBoundLocalGit, isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { Button } from '@/components/ui/button'
 import { ProjectDetailIsland } from './project-detail-island'
 import { ProjectDetailRequirements } from './project-detail-requirements'
+import { projectGroup } from './project-summary'
 import { RemoveProjectDialog, type RemoveTarget } from './remove-project-dialog'
 import styles from './project-detail.module.scss'
 
@@ -27,6 +28,10 @@ interface ProjectDetailProps {
   onAddDirectory: () => void
   onRequirement: (req: Requirement) => void
   onGit: (request: GitRequest) => void
+  onVersion?: (id: number) => void
+  selectedVersionId?: number
+  onSelectVersion?: (id?: number) => void
+  onOpenGitTab?: () => void
   importing: boolean
   listToggle?: ReactNode
 }
@@ -57,34 +62,49 @@ function ProjectRemote({ remote }: { remote: string }) {
   )
 }
 
-function ProjectActions({ project, onRename }: Pick<ProjectDetailProps, 'project' | 'onRename'>) {
+function ProjectActions({ project, onRename, onJumpGit }: Pick<ProjectDetailProps, 'project' | 'onRename'> & {
+  onJumpGit?: () => void
+}) {
   const [removing, setRemoving] = useState<RemoveTarget>()
   const opener = useRef<HTMLButtonElement>(null)
   const removable = isLocalGitAvailable() && project.directories.length > 1 ? project.directories : []
   return (
     <div role="group" aria-label={t('项目操作')} className="flex items-center gap-1 text-muted">
+      {onJumpGit && (
+        <Button type="button" size="xs" variant="ghost" className={styles.gitJumpBtn} onClick={onJumpGit}>
+          <GitBranch aria-hidden /><span>{t('Git 工作区')}</span><ArrowUpRight aria-hidden size={12} />
+        </Button>
+      )}
       <Button type="button" size="xs" variant="ghost" className="rounded-full text-muted hover:text-foreground" onClick={onRename}>
         <Settings2 aria-hidden />{t('项目设置')}
       </Button>
-      <Dropdown>
-        <Button ref={opener} type="button" size="icon-xs" variant="ghost" className="rounded-full" aria-label={t('更多项目操作')}>
-          <Ellipsis aria-hidden />
+      {removable.length === 0 ? (
+        <Button ref={opener} type="button" size="icon-xs" variant="ghost" tooltip={t('移除项目')}
+          className="rounded-full text-muted hover:bg-danger-soft hover:text-danger-soft-foreground focus-visible:text-danger-soft-foreground"
+          onClick={() => setRemoving({ project })}>
+          <Trash2 aria-hidden />
         </Button>
-        <Dropdown.Popover placement="bottom end" className="max-w-[min(90vw,26rem)]">
-          <Dropdown.Menu render={renderScrollViewport} aria-label={t('更多项目操作')}>
-            {removable.map(directory => (
-              <Dropdown.Item key={directory.id} id={directory.id} textValue={t('移除目录 ') + directory.path}
-                onAction={() => setRemoving({ project, directory })}>
-                <FolderMinus aria-hidden className="size-3.5 shrink-0" />
-                <span className="min-w-0 wrap-anywhere">{t('移除目录')} <span className="font-mono">{directory.path}</span></span>
+      ) : (
+        <Dropdown>
+          <Button ref={opener} type="button" size="icon-xs" variant="ghost" className="rounded-full" aria-label={t('更多项目操作')}>
+            <Ellipsis aria-hidden />
+          </Button>
+          <Dropdown.Popover placement="bottom end" className="max-w-[min(90vw,26rem)]">
+            <Dropdown.Menu render={renderScrollViewport} aria-label={t('更多项目操作')}>
+              {removable.map(directory => (
+                <Dropdown.Item key={directory.id} id={directory.id} textValue={t('移除目录 ') + directory.path}
+                  onAction={() => setRemoving({ project, directory })}>
+                  <FolderMinus aria-hidden className="size-3.5 shrink-0" />
+                  <span className="min-w-0 wrap-anywhere">{t('移除目录')} <span className="font-mono">{directory.path}</span></span>
+                </Dropdown.Item>
+              ))}
+              <Dropdown.Item id="remove" textValue={t('移除项目')} variant="danger" onAction={() => setRemoving({ project })}>
+                <Trash2 aria-hidden className="size-3.5" />{t('移除项目')}
               </Dropdown.Item>
-            ))}
-            <Dropdown.Item id="remove" textValue={t('移除项目')} variant="danger" onAction={() => setRemoving({ project })}>
-              <Trash2 aria-hidden className="size-3.5" />{t('移除项目')}
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      )}
       {removing && (
         <RemoveProjectDialog
           target={removing}
@@ -100,8 +120,18 @@ function ProjectActions({ project, onRename }: Pick<ProjectDetailProps, 'project
 }
 
 export function ProjectDetail(props: ProjectDetailProps) {
-  const { project, requirements, versions, activeDirectoryId, onRename, onAddDirectory, onRequirement, onGit, importing, listToggle } = props
+  const {
+    project, requirements, versions, activeDirectoryId, onRename, onAddDirectory,
+    onRequirement, onGit, onVersion, selectedVersionId, onSelectVersion, onOpenGitTab, importing, listToggle,
+  } = props
   const remote = displayRemote(project.canonicalRemote ?? project.directories[0]?.remote ?? '')
+  const boundDir = project.directories.find(dir => dir.id > 0 && hasBoundLocalGit([dir]))
+  const onJumpGit = onOpenGitTab
+    ? onOpenGitTab
+    : boundDir
+      ? () => onGit({ projectId: project.id, directoryId: boundDir.id, name: project.name, path: boundDir.path })
+      : undefined
+
   return (
     <article key={project.id} className={styles.detail} aria-labelledby="project-detail-heading">
       <header className={styles.heading}>
@@ -111,19 +141,28 @@ export function ProjectDetail(props: ProjectDetailProps) {
             <FolderGit2 size={15} />
           </span>
           <div className="min-w-0">
-            <h1 data-detail-heading id="project-detail-heading" tabIndex={-1}>{project.name}</h1>
+            <div className={styles.titleRow}>
+              <h1 data-detail-heading id="project-detail-heading" tabIndex={-1}>{project.name}</h1>
+              {project.defaultGroup && (
+                <span className={styles.groupPill}>{projectGroup(project.defaultGroup)}</span>
+              )}
+            </div>
             {remote && <ProjectRemote key={remote} remote={remote} />}
           </div>
         </div>
-        <ProjectActions project={project} onRename={onRename} />
+        <ProjectActions project={project} onRename={onRename} onJumpGit={onJumpGit} />
       </header>
       <div className={styles.studioBody}>
         <div className={styles.stream}>
           <ProjectDetailRequirements
             projectId={project.id}
+            directories={project.directories}
             requirements={requirements}
             versions={versions}
             onRequirement={onRequirement}
+            onVersion={onVersion}
+            selectedVersionId={selectedVersionId}
+            onSelectVersion={onSelectVersion}
           />
         </div>
         <ProjectDetailIsland

@@ -1,0 +1,110 @@
+.card {
+  container: studio-directory / inline-size;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--wb-card, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-cell-divider));
+
+  // HeroUI's default SVG margins would enlarge the title row and offset its icons.
+  button svg { margin: 0; }
+}
+.label, .actions, .title, .links {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+}
+.label {
+  align-items: flex-start;
+  margin-inline: -5px;
+  .name {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: 2px 5px;
+    padding: 4px 5px;
+    border-radius: var(--rm-radius-md);
+    text-align: start;
+    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    svg { color: var(--muted); }
+    &[aria-expanded=true] .title {
+      span { white-space: normal; overflow-wrap: anywhere; }
+      svg { transform: rotate(180deg); }
+    }
+    &:is([data-hovered=true], :focus-visible) .title svg { color: var(--board-link); }
+  }
+  .copy {
+    flex: none;
+    color: var(--muted);
+    border-radius: var(--rm-radius-md);
+    &:is([data-hovered=true], :focus-visible) { color: var(--board-link); }
+  }
+}
+.title > span, .parent {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parent, .full {
+  color: var(--muted);
+  font: 400 var(--board-small)/16px var(--font-mono, monospace);
+}
+.parent { grid-column: 2; }
+.full {
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: var(--surface-lane);
+  margin: 7px 0 6px;
+  padding: 7px;
+  border-radius: var(--rm-radius-md);
+}
+.actions {
+  margin-top: 4px;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.links {
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  button {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 28px;
+    margin: 0;
+    padding: 0 5px;
+    line-height: 16px;
+    color: var(--board-link);
+    border-radius: var(--rm-radius-md);
+  }
+}
+.actionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 16px;
+}
+.branch {
+  line-height: 16px;
+  > span[title] { gap: 5px; }
+  > span[title] > svg { width: 14px; height: 14px; }
+  flex: 1 1 max-content;
+  max-width: 100%;
+  min-width: 0;
+  font-size: var(--board-small);
+}
+@container studio-directory (max-width: 310px) {
+  [data-long=true] .openText { display: none; }
+}
+@container studio-directory (max-width: 232px) {
+  .openText { display: none; }
+}

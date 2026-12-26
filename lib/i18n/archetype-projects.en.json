@@ -1,4 +1,7 @@
 {
+  "复制路径": "Copy path",
+  "{0}，展开完整路径": "{0}, show full path",
+  "{0}，收起完整路径": "{0}, hide full path",
   "仓库与本机路径": "Repository & path",
   "当前分支与工作区": "Branch & worktree",
   "校验命令": "Verify command",
@@ -58,5 +61,13 @@
   "请填写项目显示名": "Enter a project display name",
   "查看全部 {0} 项（含 {1} 已取消）": "View all {0} ({1} canceled)",
   "校验": "Verify",
-  "{0} 版 · {1}": "{0} ver · {1}"
+  "{0} 条需求未绑分支": "Requirements without a branch: {0}",
+  "在访达中打开": "Open in Finder",
+  "搜索项目或路径": "Project or path",
+  "无法打开目录。{0}": "Could not open the folder. {0}",
+  "{0} 版 · {1}": "{0} ver · {1}",
+  "参与版本与交付进度": "Active versions & delivery",
+  "查看 {0} 版本看板": "Open {0} board",
+  "{0} 条未绑分支": "{0} unbound",
+  "该版本暂无未完成需求": "No pending items in this version"
 }

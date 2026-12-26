@@ -5,10 +5,11 @@ import { groupProjectsByParent } from '@/lib/project-directory-groups'
 import { readableError } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { Project } from '@/lib/mygo'
-import { ErrorLine } from '@/components/ui/form-parts'
 import { Toggle } from '@/components/ui/toggle'
 import { ProjectRow } from './project-library-row'
+import { ProjectSearch } from './project-search'
 import { ProjectSortableList } from './project-sortable-list'
+import { useInspectProjects } from './use-inspect-projects'
 import type { ProjectSession } from './use-project-session'
 import styles from './project-library.module.scss'
 
@@ -17,7 +18,7 @@ export function ProjectDirectoryHeader({ session, projects, grouped }: {
   projects: Project[]
   grouped: boolean
 }) {
-  const { visible } = session
+  const { state, stats, patch } = session
   const [saving, setSaving] = useState(false)
   const groups = groupProjectsByParent(projects)
 
@@ -35,10 +36,7 @@ export function ProjectDirectoryHeader({ session, projects, grouped }: {
 
   return (
     <div className={styles.seamlessListHead}>
-      <h2 className="truncate text-xs font-semibold text-muted">
-        {visible.length === projects.length ? t('全部项目') : t('匹配项目')}
-      </h2>
-      <span className="font-mono text-xs text-muted">{visible.length}</span>
+      <ProjectSearch layout="directory" projects={projects} stats={stats} query={state.query} filter={state.filter} patch={patch} />
       {groups.size > 0 && (
         <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
           aria-label={t('按目录分组')} title={t('按目录分组')}
@@ -51,13 +49,23 @@ export function ProjectDirectoryHeader({ session, projects, grouped }: {
   )
 }
 
-export function ProjectDirectory({ session, projects, grouped, hideHeading }: {
-  session: ProjectSession, projects: Project[], grouped: boolean, hideHeading?: boolean
+// Keep labels stable when a search temporarily hides a namesake.
+function folderLabel(path: string, paths: string[]) {
+  const parts = path.split('/')
+  for (let i = parts.length - 1; i > 0; i--) {
+    const suffix = parts.slice(i).join('/')
+    if (suffix && !paths.some(other => other !== path && other.endsWith('/' + suffix))) return suffix
+  }
+  return path
+}
+
+export function ProjectDirectory({ session, projects, grouped }: {
+  session: ProjectSession, projects: Project[], grouped: boolean
 }) {
+  useInspectProjects(projects)
   const { visible, stats, state, select, project } = session
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
   const groups = groupProjectsByParent(projects)
+  const paths = [...groups.keys()]
   const ids = new Set(visible.map(p => p.id))
   const folders = grouped ? [...groups].map(([path, items]) => ({
     path, rows: items.filter(p => ids.has(p.id)),
@@ -66,19 +74,6 @@ export function ProjectDirectory({ session, projects, grouped, hideHeading }: {
   const remaining = visible.filter(p => !groupedIds.has(p.id))
   const missing = visible.filter(p => !p.verifyCommand.trim()).length
   const canDrag = !state.query.trim() && state.filter === 'all'
-
-  async function changeGrouping(value: boolean) {
-    if (saving) return
-    setSaving(true)
-    setError('')
-    try {
-      await useWorkspace.getState().setProjectGrouping(value)
-    } catch (reason) {
-      setError(t('无法保存目录分组。{0}', readableError(reason)))
-    } finally {
-      setSaving(false)
-    }
-  }
 
   function list(label: string, rows: Project[]) {
     return (
@@ -91,27 +86,14 @@ export function ProjectDirectory({ session, projects, grouped, hideHeading }: {
 
   return (
     <aside aria-label={t('项目导航')} className={styles.directory}>
-      {!hideHeading && (
-        <div className={styles.heading}>
-          <h2>{visible.length === projects.length ? t('全部项目') : t('匹配项目')}</h2>
-          <span className="font-mono text-muted">{visible.length}</span>
-          {groups.size > 0 && (
-            <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
-              className="ms-auto gap-1.5 rounded-full text-xs" onPressedChange={value => void changeGrouping(value)}>
-              <FolderTree size={13} aria-hidden />{t('按目录分组')}
-            </Toggle>
-          )}
-        </div>
-      )}
-      <ErrorLine message={error} />
       {folders.map(({ path, rows }) => (
         <details className={styles.folder} key={path + ':' + state.query} open>
           <summary title={path}>
             <ChevronDown size={13} aria-hidden />
-            <span className="truncate font-mono">{path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}</span>
+            <span className="truncate font-mono">{folderLabel(path, paths)}</span>
             <span className="ms-auto font-mono">{rows.length}</span>
           </summary>
-          <div className={styles.children}>{list(path, rows)}</div>
+          {list(path, rows)}
         </details>
       ))}
       {remaining.length > 0 && list(t('项目列表'), remaining)}
