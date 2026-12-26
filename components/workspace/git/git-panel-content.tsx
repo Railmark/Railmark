@@ -141,7 +141,7 @@ export function GitPanelContent(props: GitPanelProps) {
         event.stopPropagation()
         panel.close()
       }}>
-      {(panel.actionError || panel.dataError) && (
+      {!workspace && (panel.actionError || panel.dataError) && (
         <div className="flex flex-wrap items-center gap-2 px-3 pt-2">
           <ErrorLine message={panel.actionError || panel.dataError || ''} />
           <Button size="xs" variant="outline" disabled={panel.loading} onClick={()=>{
@@ -151,7 +151,9 @@ export function GitPanelContent(props: GitPanelProps) {
       )}
       {workspace ? (
         <GitWorkspace request={request} options={workspace} panel={panel} dirtyCount={dirtyCount}
-          renderBranches={renderBranches} metadata={metadata} actions={actions} alerts={alerts} />
+          renderBranches={renderBranches} metadata={metadata}
+          abortReview={panel.abortReview} aborting={aborting}
+          onRequestAbort={setAbortReview} onOpenConflict={openConflict} />
       ) : <>
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden">
         {panel.snapshot ? (

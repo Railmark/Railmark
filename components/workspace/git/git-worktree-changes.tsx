@@ -29,16 +29,23 @@ function fileName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
-export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onSelect }: {
+export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, hideBar, onFilesLoaded, onSelectionChange, onSelect }: {
   directoryId: number
   refreshKey: number
   selectedPath?: string
+  hideBar?: boolean
+  onFilesLoaded?: (files: GitWorktreeFile[]) => void
+  onSelectionChange?: (paths: string[]) => void
   onSelect: (file: GitWorktreeFile, button: HTMLButtonElement, keyboard: boolean) => void
 }) {
   const [files, setFiles] = useState<GitWorktreeFile[]>()
-  const selection=useFileSelection(files)
+  const selection = useFileSelection(files)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    onSelectionChange?.(selection.selected)
+  }, [selection.selected, onSelectionChange])
 
   useEffect(() => {
     let active = true
@@ -53,7 +60,9 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
         grouped.set(item.path,prior?{...item,indexStatus:prior.indexStatus||item.indexStatus,
           worktreeStatus:prior.worktreeStatus||item.worktreeStatus,untracked:prior.untracked||item.untracked}:item)
       }
-      setFiles([...grouped.values()])
+      const list = [...grouped.values()]
+      setFiles(list)
+      onFilesLoaded?.(list)
     }).catch(problem => {
       if (active) setError(readableError(problem))
     })
@@ -83,7 +92,7 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, onS
   }
 
   return (
-    <>{selection.bar}<ul className="divide-y divide-border/60 px-1.5 py-1">
+    <>{!hideBar && selection.bar}<ul className="divide-y divide-border/60 px-1.5 py-1">
       {files.map(file => {
         const meta = worktreeStatusMeta(file)
         const selected = selectedPath === file.path

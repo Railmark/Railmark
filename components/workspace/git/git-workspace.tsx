@@ -1,21 +1,28 @@
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { Popover } from '@heroui/react/popover'
-import { ArrowUpRight, ChevronDown, Folder, FolderGit2, FolderOpen, GitBranch, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, Download, Folder, FolderGit2, FolderOpen, GitBranch, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { requirementStateLabel } from '@/lib/constants'
-import type { Directory, Requirement } from '@/lib/mygo'
+import type { Review } from '@/lib/git-operations'
+import type { Directory, Project, Requirement } from '@/lib/mygo'
 import { usePlatform } from '@/lib/platform'
 import type { GitRequest } from '@/lib/types'
-import { displayDate, localBranchName } from '@/lib/workspace-data'
+import { displayDate } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
+import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 import { EmptyPanel } from '../shared/empty-panel'
-import { StateGlyph } from '../shared/status'
+import { GitAlerts, gitInProgressLabels } from './git-branch-actions'
+import { GitAlertsPopover } from './git-branch-popovers'
 import { GitBranchRail } from './git-branch-rail'
+import { GitColumnHandle } from './git-column-handle'
+import { GitConflictLinks } from './git-conflict-links'
+import { GitProjectSwitcher } from './git-project-switcher'
 import { GitWorkspaceHistory } from './git-workspace-history'
+import { GitConflictCheckPopover, GitReviewedPushPopover, GitUnifiedStashPopover } from './git-workspace-popovers'
+import { GitRequirements } from './git-workspace-requirements'
 import type { useGitPanel } from './use-git-panel'
 import styles from './git-workspace.module.scss'
 
@@ -25,6 +32,8 @@ export interface GitWorkspaceOptions {
   onEdit: () => void
   onRequirement: (item: Requirement) => void
   onBind: () => void
+  projects?: Project[]
+  onSelectProject?: (projectId: number) => void
 }
 
 type GitWorkspaceProps = {
@@ -34,112 +43,237 @@ type GitWorkspaceProps = {
   dirtyCount: number
   renderBranches: (onSelect: (ref: string) => void) => ReactNode
   metadata: ReactNode
-  actions: ReactNode
-  alerts: ReactNode
+  abortReview?: Review
+  aborting: boolean
+  onRequestAbort: (review: Review) => void
+  onOpenConflict: (item: Requirement) => void
 }
 
-export function GitWorkspace({ options, request, panel, dirtyCount, renderBranches, metadata, actions, alerts }: GitWorkspaceProps) {
-  const [open, setOpen] = useState(false)
+export function GitWorkspace({
+  options, request, panel, dirtyCount, renderBranches, metadata,
+  abortReview, aborting, onRequestAbort, onOpenConflict,
+}: GitWorkspaceProps) {
+  const [branchPopOpen, setBranchPopOpen] = useState(false)
   const { openFolder } = usePlatform()
   const { snapshot, branch, branchLabel } = panel
-  const ready = snapshot && (!snapshot.issue || !!snapshot.head || snapshot.branches.length > 0)
-  const { directories, onDirectory, onEdit, onRequirement } = options
+  const status = panel.status ?? snapshot
+  const ready = Boolean(snapshot && (!snapshot.issue || !!snapshot.head || snapshot.branches.length > 0))
+  const { directories, onDirectory, onEdit, onRequirement, projects, onSelectProject } = options
   const current = snapshot?.branch || t('分离 HEAD')
+  const projectPrefix = useWorkspace(s => s.data?.projects.find(p => p.id === request.projectId)?.branchPrefix ?? '')
   const message = panel.footerStatus !== displayDate(snapshot?.checkedAt ?? '', 'time') ? panel.footerStatus : ''
+  const canPull = Boolean(status?.branch && status?.upstream)
+  const canStash = Boolean(status && (status.staged + status.unstaged + status.untracked) > 0 && !status.inProgressOp)
 
   return (
     <div className={styles.shell}>
-      <div className={styles.tools}>
-        <div className={styles.contextStrip}>
-          <div className={styles.stripLeft}>
-            <h2 ref={panel.heading} tabIndex={-1} aria-label={t('Git 工作区，{0}', request.name)} title={request.name}
-              className={styles.repoPill}>
-              <FolderGit2 size={14} aria-hidden /><span className="truncate">{request.name}</span>
-            </h2>
-            <div className={styles.dirPill}>
-              {directories.length > 1 ? (
-                <Select aria-label={t('选择本地目录')} value={String(request.directoryId)}
-                  onValueChange={id => onDirectory(Number(id))} disabled={!!panel.pending} className="min-w-0">
-                  <SelectTrigger className={styles.selector} title={request.path}>
-                    <Folder size={13} aria-hidden /><SelectValue className={styles.path}>{request.path}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent className={styles.directories}>
-                    {directories.map(dir => (
-                      <SelectItem key={dir.id} value={String(dir.id)} textValue={dir.path}>
-                        <code className="text-xs wrap-anywhere">{dir.path}</code>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <>
-                  <Folder size={13} aria-hidden />
-                  <code title={request.path} className="truncate select-text">
-                    {request.path.replace(/^\/(?:Users|home)\/[^/]+\//, '~/')}
-                  </code>
-                </>
-              )}
-            </div>
-            {ready && (
-              <Popover isOpen={open} onOpenChange={setOpen}>
-                <Button size="xs" variant="ghost" className={styles.branchPill} aria-label={t('浏览 Git 分支，{0}', branchLabel)}>
-                  <GitBranch aria-hidden /><code className="truncate">{branchLabel}</code><ChevronDown aria-hidden />
-                </Button>
-                <Popover.Content placement="bottom start" className={styles.popover}>
-                  <Popover.Dialog aria-label={t('分支与工作区状态')} className={styles.branchDialog}>
-                    {metadata}
-                    <div className="min-h-0 flex-1">
-                      {renderBranches(ref => { panel.showBranch(ref); setOpen(false) })}
-                    </div>
-                  </Popover.Dialog>
-                </Popover.Content>
-              </Popover>
-            )}
-            {ready && (
-              <GitRequirements request={request} branch={branch?.name || snapshot.branch} base={panel.base} onOpen={onRequirement} />
-            )}
-          </div>
-          <div className={styles.stripRight} role="group" aria-label={t('仓库操作')}>
-            {ready && (branch ? (
-              <Button size="xs" variant="outline" className="min-w-0 max-w-full rounded-full" onClick={() => panel.showBranch('')}>
-                <span className="truncate">{t('返回本地检出')} {current}</span>
-              </Button>
-            ) : <div className={styles.extraActions}>{actions}</div>)}
-            <Button size="xs" variant="ghost" className="rounded-full" aria-label={t('刷新 Git')}
-              disabled={panel.loading || !!panel.pending} onClick={ready ? panel.refreshGit : panel.bumpRefresh}>
-              <RefreshCw aria-hidden className={panel.loading ? 'motion-safe:animate-spin' : undefined} />
-              <span>{t('刷新')}</span>
-            </Button>
-            <Button size="xs" variant="ghost" className="rounded-full" aria-label={t('打开目录')} tooltip={openFolder}
-              onClick={panel.openDirectory}>
-              <FolderOpen aria-hidden /><span>{t('打开目录')}</span>
-            </Button>
-            <Button size="xs" variant="ghost" className="rounded-full" aria-label={t('项目设置')} onClick={onEdit}>
-              <SlidersHorizontal aria-hidden /><span>{t('项目设置')}</span>
-            </Button>
-          </div>
-        </div>
-        {message && !panel.checking && <p role="status" className="px-2 text-xs text-muted wrap-anywhere">{message}</p>}
-        {ready && alerts}
-      </div>
+      <h2 ref={panel.heading} tabIndex={-1} aria-label={t('Git 工作区，{0}', request.name)} className="sr-only">
+        {request.name}
+      </h2>
 
-      {ready ? (
-        <div className={styles.body}>
-          <GitBranchRail
-            directories={directories}
-            activeDirectoryId={request.directoryId}
-            onDirectory={onDirectory}
-            snapshot={snapshot}
-            selectedRef={panel.branch?.ref ?? ''}
-            boundRef={panel.boundRef}
-            onSelectBranch={panel.showBranch}
-            disabled={!!panel.pending}
-          />
-          <div className={styles.historySurface}>
-            <GitWorkspaceHistory key={branch?.ref ?? panel.currentRef} directoryId={request.directoryId} panel={panel}
-              dirtyCount={branch ? 0 : dirtyCount} />
-          </div>
+      {message && !panel.checking && (
+        <div role="status" aria-live="polite" className={styles.floatingToast}>
+          <span className="truncate">{message}</span>
         </div>
+      )}
+
+      {ready && snapshot && status ? (
+        <ResizablePanelGroup orientation="horizontal" className={styles.bodyGroup}>
+          <ResizablePanel id="project-git-rail" defaultSize="21%" minSize="13.75rem" maxSize="21rem"
+            className={styles.railPanel} style={{ overflow: 'hidden' }}>
+            <GitBranchRail
+              projectId={request.projectId}
+              projectName={request.name}
+              path={request.path}
+              remote={snapshot.remote}
+              dirtyCount={dirtyCount}
+              conflicted={Boolean(status.conflicted)}
+              projects={projects}
+              onSelectProject={onSelectProject}
+              directories={directories}
+              activeDirectoryId={request.directoryId}
+              onDirectory={onDirectory}
+              snapshot={snapshot}
+              selectedRef={panel.branch?.ref ?? ''}
+              boundRef={panel.boundRef}
+              branchPrefix={projectPrefix}
+              defaultStartRef={panel.mergeTarget?.ref ?? ''}
+              hasDirtyWorktree={Boolean((status.staged + status.unstaged) > 0)}
+              onSelectBranch={panel.showBranch}
+              onCheckoutBranch={b => panel.requestBranchAction({ kind: 'checkout', branch: b })}
+              onMergeBranch={b => void panel.runBranchAction({ kind: 'merge', branch: b }, snapshot.branch, '', panel.review)}
+              onBranchCreated={(name, switched) => {
+                panel.setNotice(switched ? t('已创建并切换到 {0}', name) : t('已创建分支 {0}', name))
+                panel.onMutated()
+              }}
+              disabled={!!panel.pending}
+              opsDisabled={panel.operationsDisabled}
+            />
+          </ResizablePanel>
+
+          <GitColumnHandle label={t('调整分支栏与工作区宽度')} className={styles.railHandle} />
+
+          <ResizablePanel id="project-git-studio" defaultSize="79%" minSize="30rem"
+            className={styles.studioPanel} style={{ overflow: 'hidden' }}>
+            <div className={styles.studioShell}>
+              <header className={styles.studioHeader}>
+                <div className={styles.headerLeft}>
+                  {projects && projects.length > 1 && onSelectProject && (
+                    <div className={styles.narrowProjectSelect}>
+                      <GitProjectSwitcher
+                        compact
+                        projectId={request.projectId}
+                        projectName={request.name}
+                        path={request.path}
+                        remote={snapshot.remote}
+                        dirtyCount={dirtyCount}
+                        conflicted={Boolean(status.conflicted)}
+                        projects={projects}
+                        onSelectProject={onSelectProject}
+                        directories={directories}
+                        activeDirectoryId={request.directoryId}
+                        onDirectory={onDirectory}
+                        disabled={!!panel.pending}
+                      />
+                    </div>
+                  )}
+                  {directories.length > 1 && (
+                    <div className={styles.narrowDirSelect}>
+                    <Select aria-label={t('选择本地目录')} value={String(request.directoryId)}
+                      onValueChange={id => onDirectory(Number(id))} disabled={!!panel.pending} className="w-full min-w-0">
+                      <SelectTrigger className={styles.selector} title={request.path}>
+                        <Folder size={13} aria-hidden className="shrink-0" />
+                        <SelectValue className={styles.path}>{request.path}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className={styles.directories}>
+                        {directories.map(dir => (
+                          <SelectItem key={dir.id} value={String(dir.id)} textValue={dir.path}>
+                            <code className="text-xs wrap-anywhere">{dir.path}</code>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                <Popover isOpen={branchPopOpen} onOpenChange={setBranchPopOpen}>
+                  <Button size="xs" variant="ghost" className={styles.branchPill} aria-label={t('浏览 Git 分支，{0}', branchLabel)}>
+                    <GitBranch aria-hidden className="size-3.5" />
+                    <code className="truncate">{branchLabel}</code>
+                    <ChevronDown aria-hidden className="size-3 opacity-70" />
+                  </Button>
+                  <Popover.Content placement="bottom start" className={styles.popover}>
+                    <Popover.Dialog aria-label={t('分支与工作区状态')} className={styles.branchDialog}>
+                      {metadata}
+                      <div className="min-h-0 flex-1">
+                        {renderBranches(ref => { panel.showBranch(ref); setBranchPopOpen(false) })}
+                      </div>
+                    </Popover.Dialog>
+                  </Popover.Content>
+                </Popover>
+
+                {branch && (
+                  <Button size="xs" variant="outline" className="h-7 max-w-44 shrink-0 rounded-full" onClick={() => panel.showBranch('')}>
+                    <span className="truncate">{t('返回本地检出')} {current}</span>
+                  </Button>
+                )}
+
+                {panel.base && panel.base !== (branch?.name || snapshot.branch) && (
+                  <span className={styles.basePill} title={panel.base}>
+                    <span aria-hidden>←</span>
+                    <code className="truncate">{panel.base}</code>
+                  </span>
+                )}
+
+                <GitRequirements request={request} branch={branch?.name || snapshot.branch} onOpen={onRequirement} />
+
+                <GitAlertsPopover
+                  request={request}
+                  panel={panel}
+                  abortReview={abortReview}
+                  aborting={aborting}
+                  onRequestAbort={onRequestAbort}
+                  onOpenConflict={onOpenConflict}
+                />
+              </div>
+
+              <div className={styles.headerRight} role="group" aria-label={t('仓库操作')}>
+                {!branch && (
+                  <>
+                    <GitConflictCheckPopover
+                      base={panel.base}
+                      targetBranch={panel.bound || snapshot.branch}
+                      disabled={panel.operationsDisabled}
+                      onError={panel.setActionError}
+                    />
+                    <GitUnifiedStashPopover
+                      directoryId={request.directoryId}
+                      stashCount={snapshot.stashCount}
+                      canStash={canStash}
+                      disabled={panel.operationsDisabled}
+                      onSuccess={panel.setNotice}
+                      onError={panel.setActionError}
+                      onMutated={panel.onMutated}
+                    />
+                    <Button type="button" size="xs" variant={status.behind > 0 ? 'secondary' : 'ghost'}
+                      className="shrink-0 rounded-full" disabled={panel.operationsDisabled || !canPull}
+                      onClick={() => panel.requestBranchAction({ kind: 'pull' })}>
+                      {panel.pending === 'pull' ? <Spinner aria-hidden="true" /> : <Download aria-hidden="true" className="size-3.5" />}
+                      <span>{t('拉取')}</span>
+                      {status.behind > 0 && <span className="font-mono tabular-nums">↓{status.behind}</span>}
+                    </Button>
+                    <GitReviewedPushPopover
+                      review={panel.review}
+                      status={status}
+                      remote={snapshot.remote}
+                      bound={request.delivery ? panel.bound : undefined}
+                      target={request.delivery?.pushTarget ?? ''}
+                      disabled={panel.operationsDisabled}
+                      onSuccess={panel.setNotice}
+                      onError={panel.setActionError}
+                      onRefresh={panel.onMutated}
+                    />
+                  </>
+                )}
+                <Button size="icon-xs" variant="ghost" className="shrink-0 rounded-full" aria-label={t('刷新 Git')} title={t('刷新')}
+                  disabled={panel.loading || !!panel.pending} onClick={panel.refreshGit}>
+                  <RefreshCw aria-hidden className={panel.loading ? 'size-3.5 motion-safe:animate-spin' : 'size-3.5'} />
+                </Button>
+                <Button size="icon-xs" variant="ghost" className="shrink-0 rounded-full" aria-label={t('打开目录')} tooltip={openFolder}
+                  onClick={panel.openDirectory}>
+                  <FolderOpen aria-hidden className="size-3.5" />
+                </Button>
+                <Button size="icon-xs" variant="ghost" className="shrink-0 rounded-full" aria-label={t('项目设置')} title={t('项目设置')}
+                  onClick={onEdit}>
+                  <SlidersHorizontal aria-hidden className="size-3.5" />
+                </Button>
+              </div>
+            </header>
+
+            <GitWorkspaceHistory
+              key={branch?.ref ?? panel.currentRef}
+              request={request}
+              directoryId={request.directoryId}
+              panel={panel}
+              dirtyCount={branch ? 0 : dirtyCount}
+            />
+
+            {status.inProgressOp && panel.issues.length > 0 && (
+              <div className={styles.floatingEmergencyAlert}>
+                <GitAlerts issues={panel.issues} notices={[]}>
+                  {abortReview && (
+                    <Button type="button" size="xs" variant="destructive" className="rounded-full" disabled={aborting}
+                      onClick={() => onRequestAbort(abortReview)}>
+                      {t('中止{0}', gitInProgressLabels[abortReview.snapshot.inProgressOp])}
+                    </Button>
+                  )}
+                  <GitConflictLinks request={request} onOpen={onOpenConflict} />
+                </GitAlerts>
+              </div>
+            )}
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       ) : panel.checking ? (
         <div className={styles.loadingSurface}>
           <ContentSkeleton rows={10} label={t('正在读取本地 Git 状态…')} />
@@ -148,74 +282,9 @@ export function GitWorkspace({ options, request, panel, dirtyCount, renderBranch
         <div className={styles.loadingSurface}>
           <EmptyPanel variant="inline" surface="outline" className="m-3" icon={<FolderGit2 size={16} />}
             title={t('无法打开本地 Git 仓库')}
-            body={snapshot?.issue || t('请检查本机目录是否可用，或返回项目目录重新绑定。')}
+            body={snapshot?.issue || panel.dataError || t('请检查本机目录是否可用，或返回项目目录重新绑定。')}
             action={<Button size="sm" variant="outline" className="rounded-full" onClick={options.onBind}>{t('返回项目目录')}</Button>} />
         </div>
-      )}
-    </div>
-  )
-}
-
-function GitRequirements({ request, branch, base, onOpen }: {
-  request: GitRequest
-  branch: string
-  base: string
-  onOpen: (r: Requirement) => void
-}) {
-  const data = useWorkspace(s => s.data)
-  const active = useWorkspace(s => s.requirementId)
-  const versions = new Map(data?.versions.map(v => [v.id, v]))
-  const linked = data?.requirements.flatMap(item => {
-    const links = item.projects.filter(link => link.projectId === request.projectId &&
-      link.directoryId === request.directoryId && link.path === request.path)
-    if (!links.length) return []
-    const matching = !!branch && links.some(link => localBranchName(link.branch) === branch)
-    const version = versions.get(item.versionId)
-    const ongoing = (!item.versionId || version?.state === 'open') && !['done', 'canceled'].includes(item.state)
-    const score = Number(matching) * 4 + Number(ongoing) * 2 + Number(active === item.id)
-    const branches = [...new Set(links.map(link => link.branch || t('分支待绑定')))].join('、')
-    return [{ item, matching, score, version: version?.name || t('待排期'), branches }]
-  }).sort((a, b) => b.score - a.score) ?? []
-  const primary = linked[0]?.matching ? linked[0] : undefined
-  return (
-    <div className={styles.requirements}>
-      {primary ? (
-        <Button variant="ghost" size="xs" className={styles.relatedPill} onClick={() => onOpen(primary.item)}>
-          <StateGlyph state={primary.item.state} />
-          <code>{primary.item.key}</code>
-          <span className="truncate">{primary.item.title}</span>
-          <span className="sr-only">{requirementStateLabel(primary.item.state)}</span>
-          <ArrowUpRight aria-hidden />
-        </Button>
-      ) : null}
-      {linked.length > Number(!!primary) && (
-        <Popover>
-          <Button variant="ghost" size="xs" className={styles.moreReqPill} aria-label={t('目录关联需求，共 {0} 条', linked.length)}>
-            {primary ? `+${linked.length - 1}` : t('目录需求 {0}', linked.length)}<ChevronDown aria-hidden />
-          </Button>
-          <Popover.Content className={styles.popover} placement="bottom start">
-            <Popover.Dialog aria-label={t('目录关联需求')}>
-              <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: styles.linked }}>
-                <Popover.Heading className="p-2 text-xs text-muted">{t('目录关联需求')}</Popover.Heading>
-                {linked.map(({ item, branches, version }) => (
-                  <Button key={item.id} size="xs" variant="ghost" className="h-auto w-full justify-start rounded-xl py-2 text-start"
-                    onClick={() => onOpen(item)}>
-                    <span className="min-w-0 flex-1 whitespace-normal wrap-anywhere">
-                      <span>{item.key} {item.title}</span>
-                      <span className="mt-1 block text-muted">{version} · {requirementStateLabel(item.state)} · {branches}</span>
-                    </span><ArrowUpRight aria-hidden />
-                  </Button>
-                ))}
-              </ScrollArea>
-            </Popover.Dialog>
-          </Popover.Content>
-        </Popover>
-      )}
-      {base && base !== branch && (
-        <span className={styles.basePill} title={base}>
-          <span className="shrink-0">{t('基准分支')}</span>
-          <code className="truncate">{base}</code>
-        </span>
       )}
     </div>
   )

@@ -1,0 +1,257 @@
+@use '../../../styles/mixins';
+
+/* Column 1: 01C Worktree & Branch Island */
+.branchRail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--wb-border, var(--table-cell-divider));
+  background: var(--wb-island, color-mix(in oklab, var(--surface-lane) 62%, var(--surface)));
+  overflow: hidden;
+}
+
+.railCompoundCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  border: 1px solid var(--wb-border, var(--border-subtle));
+  background: var(--wb-card, var(--surface));
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color var(--dur-press) var(--ease-workspace);
+  &:focus-within { border-color: var(--focus); }
+}
+
+.projectSwitcherCompound {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: auto !important;
+  min-height: 33px;
+  padding: 4px 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: start;
+  flex-shrink: 0;
+  cursor: pointer;
+  &:hover { background: var(--surface-row-hover) !important; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.projectSwitcher {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 5px 10px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--wb-border, var(--border-subtle)) !important;
+  background: var(--wb-card, var(--surface)) !important;
+  text-align: start;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color var(--dur-press) var(--ease-workspace), background-color var(--dur-press) var(--ease-workspace);
+  &:hover { border-color: var(--border-hover) !important; background: var(--wb-card, var(--surface)) !important; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.projectPillCompact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px !important;
+  max-width: 9rem;
+  padding-inline: 9px !important;
+  border-radius: 9999px !important;
+  border: 1px solid var(--wb-border, var(--border-subtle)) !important;
+  background: var(--wb-card, var(--surface)) !important;
+  text-align: start;
+  min-width: 0;
+  cursor: pointer;
+  &:hover { border-color: var(--border-hover) !important; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.wtCompoundList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 4px;
+  border-top: 1px solid var(--wb-divider, var(--border-subtle));
+  flex-shrink: 0;
+}
+
+.wtItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 27px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: start;
+  transition: background-color var(--dur-press) var(--ease-workspace), color var(--dur-press) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  &[data-active='true'] { background: var(--board-selected); color: var(--git-highlight); font-weight: 600; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.railFilterRow {
+  display: flex;
+  align-items: center;
+  height: 31px;
+  border-top: 1px solid var(--wb-divider, var(--border-subtle));
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.railFilterInput {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0%;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 10px 6px;
+  input {
+    width: 0; flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
+    font-size: 11.5px; color: var(--foreground);
+    &::placeholder { color: var(--muted); }
+  }
+}
+
+.railFilterDivider {
+  width: 1px;
+  height: 15px;
+  background: var(--wb-divider, var(--border-subtle));
+  flex-shrink: 0;
+}
+
+.railInner { display: flex; flex-direction: column; gap: 10px; padding-block: 2px; }
+.railGroup { display: flex; flex-direction: column; gap: 2px; }
+.railLabel { display: flex; align-items: center; justify-content: space-between; padding: 3px 6px 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+.branchRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 29px;
+  padding: 0 6px 0 8px;
+  border-radius: 10px;
+  transition: background-color var(--dur-press) var(--ease-workspace);
+  &:hover { background: color-mix(in oklab, var(--wb-card, var(--surface)) 72%, transparent); }
+  &[data-active='true'] { background: var(--wb-card, var(--surface)); box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-cell-divider)), var(--surface-shadow); }
+}
+
+.branchRowBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 11.5px;
+  color: var(--foreground);
+  text-align: start;
+  &:focus-visible { @include mixins.focus-ring(true); border-radius: 8px; }
+}
+
+.branchDot { width: 6px; height: 6px; border-radius: 9999px; background: var(--border-hover); flex-shrink: 0; }
+.branchDotHead { background: var(--success); }
+.headTag { padding: 1px 6px; border-radius: 9999px; background: var(--success-soft); color: var(--success-soft-foreground); font-size: 10.5px; font-weight: 600; flex-shrink: 0; }
+.boundTag { padding: 1px 5px; border-radius: 9999px; background: var(--accent-soft); color: var(--accent-soft-foreground); font-size: 10.5px; font-weight: 560; flex-shrink: 0; }
+.branchQuickOps {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline-start: 14px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--wb-card, var(--surface)) 24%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+.branchRow:hover .branchQuickOps,
+.branchRow:focus-within .branchQuickOps,
+.branchRow[data-active='true'] .branchQuickOps {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.railItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: start;
+  transition: background-color var(--dur-press) var(--ease-workspace);
+  &:hover { background: color-mix(in oklab, var(--wb-card, var(--surface)) 72%, transparent); color: var(--foreground); }
+  &[data-active='true'] { background: var(--wb-card, var(--surface)); box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-cell-divider)); color: var(--git-highlight); font-weight: 600; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+@container project-git (width < 60rem) {
+  .branchRail { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wtItem, .railItem, .branchRow, .branchQuickOps, .railCompoundCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 13px;
+  border: 1px solid var(--wb-border, var(--border-subtle));
+  background: var(--wb-card, var(--surface));
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color var(--dur-press) var(--ease-workspace);
+  &:focus-within { border-color: var(--focus); }
+}
+
+.projectSwitcherCompound {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: auto !important;
+  min-height: 33px;
+  padding: 4px 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  text-align: start;
+  flex-shrink: 0;
+  cursor: pointer;
+  &:hover { background: var(--surface-row-hover) !important; }
+  &:focus-visible { @include mixins.focus-ring(true); }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+.projectSwitcher { transition: opacity var(--dur-reduced) ease-out; }
+}
