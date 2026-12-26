@@ -122,6 +122,7 @@ type Requirement struct {
 	Implementation string     `json:"implementation"`
 	Scope          string     `json:"scope"`
 	Acceptance     string     `json:"acceptance"`
+	BodyDocument   string     `json:"bodyDocument,omitempty"`
 	SourceURL      string     `json:"sourceUrl"`
 	UpdatedAt      string     `json:"updatedAt"`
 	LatestLog      string     `json:"latestLog"`
@@ -167,6 +168,7 @@ type SaveRequirementInput struct {
 	Implementation string        `json:"implementation"`
 	Scope          string        `json:"scope"`
 	Acceptance     string        `json:"acceptance"`
+	BodyDocument   string        `json:"bodyDocument,omitempty"`
 	SourceURL      string        `json:"sourceUrl"`
 	Projects       []ProjectLink `json:"projects"`
 }

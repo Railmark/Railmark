@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { RequirementDetail } from '@/components/workspace/requirement/requirement-detail'
 import { useWorkspace } from '@/lib/workspace-store'
+import { requirementSource } from '@/lib/requirement-source'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
 
@@ -75,18 +76,20 @@ it('keeps the product signature separate from engineering, including on a narrow
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
 })
 
-it('filters siblings in the current version and opens only the selected requirement', async () => {
+it('filters the source queue and opens only the selected requirement', async () => {
   await page.viewport(1440, 900)
   await seed()
   const data = useWorkspace.getState().data!
   const r = data.requirements[0]
   const other = { ...r, id: r.id + 1, title: '跨日对账' }
   const open = vi.fn()
+  const source = requirementSource('需求池', [{ key: 'todo', label: '待开始', items: [r, other] }])
+  useWorkspace.getState().openRequirement(r.id, r.versionId, source)
   await render(<RequirementDetail requirement={r} requirements={[r, other,
     { ...r, id: r.id + 2, title: '另一版本', versionId: 22 },
     { ...r, id: r.id + 3, title: '属于其他需求', parentId: other.id }]}
     versions={data.versions} projects={[]} onBack={vi.fn()} backLabel="返回" onChanged={vi.fn()}
-    onOpenRequirement={open} onGit={vi.fn()} onProject={vi.fn()} />)
+    onOpenRequirement={vi.fn()} onOpenQueue={open} onGit={vi.fn()} onProject={vi.fn()} />)
   const queue = page.getByRole('navigation', { name: '需求队列' })
   await expect.element(queue, { timeout: 1000 }).toBeVisible()
   await expect.element(queue.getByText('另一版本')).not.toBeInTheDocument()
@@ -134,6 +137,8 @@ it('limits large queues without losing the selected requirement or search matche
   const list = Array.from({ length: 132 }, (_, i) => ({
     ...data.requirements[0], id: 100 + i, key: 'RM-' + (100 + i), title: '对账批次 ' + (100 + i),
   }))
+  const source = requirementSource('需求池', [{ key: 'todo', label: '待开始', items: list }])
+  useWorkspace.getState().openRequirement(list[110].id, 0, source)
   await render(<RequirementDetail requirement={list[110]} requirements={list} versions={[]} projects={[]}
     onBack={vi.fn()} backLabel="返回" onChanged={vi.fn()} onOpenRequirement={vi.fn()} onGit={vi.fn()} onProject={vi.fn()} />)
   const queue = page.getByRole('navigation', { name: '需求队列' })
@@ -157,6 +162,7 @@ it('keeps the latest step in view when many rounds reflow to a narrow viewport',
   useWorkspace.setState({ data: { ...saved, planning: { ...planning, handoffs } } })
   await render(<Detail />)
   await page.viewport(390, 844)
+  await page.getByRole('button', { name: /交接详情/ }).click()
   const track = page.getByRole('list', { name: '交接时间线' })
   const inView = () => {
     const step = button('查看第 12 版').element().getBoundingClientRect()

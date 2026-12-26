@@ -1,8 +1,8 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { CircleCheck, History, MessagesSquare } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, CircleCheck, Clock3 } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement } from '@/lib/mygo'
 import { goToSource, useInbox } from '@/lib/discussion/inbox'
@@ -11,7 +11,11 @@ import { handoffTask } from '@/lib/planning/handoff-tasks'
 import { displayDate } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
-import { SectionHeader } from '../shared/section-header'
+import { plan } from '@/lib/planning/actions'
+import { RequirementSaveError } from '@/components/editors/requirement-conflict'
+import { useAsyncAction } from '../shared/use-async-action'
+import { HandoffHistory } from './handoff-history'
+import styles from './handoff.module.scss'
 import { HandoffDiff } from './handoff-diff'
 import { HandoffSnapshot, HandoffTimeline, handoffRounds } from './handoff-timeline'
 import { HandoffReview } from './handoff-review'
@@ -22,9 +26,10 @@ const labels = {
   get continued() { return t('研发已继续') }, get canceled() { return t('已取消') }, get transfer() { return t('待转交') },
 }
 
-export function HandoffPanel({ requirement, readOnly, onDirty }: {
+export function HandoffPanel({ requirement, readOnly, onDirty, island = false }: {
   requirement: Requirement
   readOnly?: boolean
+  island?: boolean
   onDirty: (dirty: boolean) => void
 }) {
   const data = useWorkspace(s => s.data)
@@ -40,9 +45,15 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
   const latest = planning && latestHandoff(planning.handoffs, requirement.id)
   const section = useRef<HTMLElement>(null)
   const [viewed, setViewed] = useState<number>()
+  const [expanded, setExpanded] = useState(false)
+  const [answering, setAnswering] = useState(false)
+  const detailId = useId()
+  const { busy, error, run, clearError } = useAsyncAction()
   const target=useInbox(s=>s.target)
   useEffect(()=>{
     if (target?.requirementId!==requirement.id || !target.revision || editor) return
+    setExpanded(true)
+    if (target.revision === latest?.revision && latest.status === 'product') setAnswering(true)
     setViewed(target.revision)
     const frame=requestAnimationFrame(()=>{
       const node=section.current
@@ -55,7 +66,7 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
       goToSource(undefined)
     })
     return ()=>cancelAnimationFrame(frame)
-  },[target,requirement.id,editor,viewed])
+  },[target,requirement.id,editor,viewed,latest?.revision,latest?.status])
   const [dirtyRound, setDirtyRound] = useState(false)
   useEffect(() => { onDirty(!!editor || dirtyRound) }, [editor, dirtyRound, onDirty])
   if (!planning || requirement.parentId) return null
@@ -77,6 +88,12 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
   const canAnswer = canEdit && task?.state === 'product' && (!cloud || task.ownerId === me)
   const canContinue = canEdit && task?.state === 'confirmed' && (!cloud || task.ownerId === me)
   const signed = latest?.status === 'confirmed' || latest?.status === 'continued' || latest?.resumeStatus === 'confirmed'
+  const valid = signed && !stale && task?.state !== 'transfer' && requirement.state !== 'canceled'
+  const status = requirement.state === 'canceled' ? labels.canceled
+    : historical ? t('历史结论 · 研发已继续')
+    : task?.label ?? (latest ? labels[latest.status] : t('尚未发起确认'))
+  const visible = island || expanded
+  const review = canAnswer && answering
   function revealResult() {
     requestAnimationFrame(() => {
       const node = section.current
@@ -88,61 +105,111 @@ export function HandoffPanel({ requirement, readOnly, onDirty }: {
   }
   const person = (id: number) => id ? (actors.find(a => a.id === id)?.displayName || t('待核对')) + ' #' + id : t('待转交')
 
-  const actions = <>
-    {canTransfer && <Button type="button" size="sm" variant="outline" onClick={() => setEditor('transfer')}>{t('转交')}</Button>}
-    {canSubmit && <Button type="button" size="sm" variant="outline" onClick={() => setEditor('submit')}>
+  async function continueWork() {
+    if (!latest || !canContinue) return
+    const saved = await run(() => plan({
+      kind: 'handoff', action: 'continue', expectedRound: latest.revision,
+      requirementId: latest.requirementId, questions: latest.questions,
+    }, planning!.revision))
+    setExpanded(true)
+    if (saved) revealResult()
+  }
+
+  const title = historical && !editor ? t('历史结论') : valid && !editor ? t('产品结论') : t('待确认事项')
+  const variant = island ? 'default' : 'ghost'
+  const primary = canSubmit ? (
+    <Button type="button" size="xs" variant={variant} onClick={() => setEditor('submit')}>
       {round ? t('补充并重新提交') : t('发给产品确认')}
-    </Button>}
-  </>
-  const title = historical && !editor ? t('历史结论') : signed && !stale && !editor ? t('产品结论') : t('待确认事项')
+    </Button>
+  ) : canAnswer && !review ? (
+    <Button type="button" size="xs" variant={variant} onClick={() => {
+      setExpanded(true)
+      setAnswering(true)
+      requestAnimationFrame(() => section.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus())
+    }}>{t('产品确认')}</Button>
+  ) : canContinue && !dirtyRound ? (
+    <Button type="button" size="xs" variant={variant} isPending={busy} onClick={() => void continueWork()}>{t('继续研发')}</Button>
+  ) : null
+  const transfer = canTransfer && (
+    <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={() => setEditor('transfer')}>{t('转交')}</Button>
+  )
+  const quick = primary || (!visible && transfer)
+  const StatusIcon = valid ? CircleCheck : Clock3
+
   return (
     <section ref={section} tabIndex={-1} data-workspace-dirty={!!editor || dirtyRound} aria-label={title}
-      className="@container min-w-0 scroll-mt-12 wrap-anywhere focus-visible:outline-focus">
-      <SectionHeader title={latest && !editor ? t('交接时间线') : title}
-        icon={latest ? <History aria-hidden="true" className="size-4 text-muted" /> : <MessagesSquare aria-hidden="true" className="size-4 text-muted" />}
-        meta={latest?.local && <span className="ms-1 text-xs font-normal text-muted">{t('本地记录')}</span>}
-        actions={!latest && !editor && actions} />
-      {task?.frozen && <p role="status" className="my-2 text-sm text-muted">
-        {t('版本已发布，交接已冻结。请由版本管理员重新打开版本后继续处理。')}
-      </p>}
-      {latest && !editor && <HandoffTimeline rounds={rounds} selected={past?.revision ?? latest.revision}
-        stale={stale} engineer={person(latest.engineerId)}
-        onSelect={r => setViewed(r === latest.revision ? undefined : r)} />}
-      {past && latest && !editor && <HandoffSnapshot round={past} latest={latest.revision} onReturn={() => {
-        setViewed(undefined)
-        section.current?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true })
-      }} />}
-      {latest && (
-        <div hidden={!!editor || !!past}>
-          <HandoffReview round={latest} previous={previous} signature={signature} revision={planning.revision}
-            canAnswer={canAnswer} stale={stale} canContinue={canContinue} onDirty={setDirtyRound} onSaved={revealResult}
-            actions={canTransfer || canSubmit ? actions : null}
-            heading={<div className="min-w-0 space-y-1">
-              <p className="flex items-center gap-2 text-base font-semibold">
-                {signed && !stale && task?.state !== 'transfer' && <CircleCheck aria-hidden="true" className="size-4.5 text-success" />}
-                {historical ? t('历史结论 · 研发已继续') : task?.label ?? labels[latest.status]}
-              </p>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                {signed && signature ? <>
-                  <span>{t('产品 ·')} {signature.actorName} #{signature.actorId} {t('于')} {displayDate(signature.createdAt, 'time')} {t('最终确认')}</span>
-                  {latest.status === 'continued' && <span>{t('研发 ·')} {latest.actorName} #{latest.actorId} {t('已接收')}</span>}
-                </> : <>
-                  <span>{t('产品')} {person(latest.productActorId)}</span>
-                  <span>{t('研发')} {person(latest.engineerId)}</span>
-                </>}
-              </div>
+      data-handoff-collapsed={!visible && !editor} data-island={island} className={styles.panel}>
+      {!editor && !island && <div className={styles.strip}>
+        <h2 aria-label={title}>
+          <button type="button" aria-expanded={visible} aria-controls={detailId} onClick={() => setExpanded(!visible)}>
+            <StatusIcon aria-hidden="true" className={valid ? 'size-4 shrink-0 text-success' : 'size-4 shrink-0 text-warning-soft-foreground'} />
+            <span>{status}</span>
+            {latest && <span className={styles.version}>{t('第 {0} 版', latest.revision)}
+              {valid ? ' · ' + t('产品已确认') : stale ? ' · ' + t('依据已变更') : ''}
+            </span>}
+            <span className={styles.link}>{visible ? t('收起交接') : t('交接详情')}</span>
+            <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+          </button>
+        </h2>
+        {!past && quick && <div className={styles.quick}>{quick}</div>}
+      </div>}
+      {island && !editor && <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-semibold">{status}</h2>
+        {latest?.local && <span className="ms-auto text-xs text-muted">{t('本地记录')}</span>}
+      </div>}
+      <div id={detailId} hidden={!visible || !!editor} className={styles.details}>
+        {released && <p role="status" className="text-xs text-muted">
+          {t('版本已发布，交接已冻结。请由版本管理员重新打开版本后继续处理。')}
+        </p>}
+        {latest && rounds.length > 1 && <HandoffTimeline rounds={rounds} selected={past?.revision ?? latest.revision}
+          stale={stale} onSelect={r => setViewed(r === latest.revision ? undefined : r)} />}
+        {past && latest && !editor && <HandoffSnapshot round={past} latest={latest.revision} onReturn={() => {
+          setViewed(undefined)
+          section.current?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true })
+        }} />}
+        {latest && <div hidden={!!past}>
+          <div className={styles.people}>
+            {valid && <div className={styles.progress}>
+              <CircleCheck aria-hidden="true" className="size-3.5 text-success" />
+              {t('第 {0} 版已确认', latest.revision)}
+              <span />
+              {latest.status === 'continued' ? <CircleCheck aria-hidden="true" className="size-3.5 text-success" />
+                : <Clock3 aria-hidden="true" className="size-3.5 text-muted" />}
+              {latest.status === 'continued' ? t('研发已接收') : t('待研发继续')}
             </div>}
+            {signed && signature ? <>
+              <span>{t('产品 ·')} {signature.actorName} #{signature.actorId} {displayDate(signature.createdAt, 'time')}</span>
+              {latest.status === 'continued' && <span>{t('研发 ·')} {latest.actorName} #{latest.actorId} {displayDate(latest.createdAt, 'time')}</span>}
+            </> : <>
+              <span>{t('产品')} {person(latest.productActorId)}</span>
+              <span>{t('研发')} {person(latest.engineerId)}</span>
+            </>}
+          </div>
+          <HandoffReview round={latest} previous={previous} signature={signature} revision={planning.revision}
+            canAnswer={review} stale={stale} onDirty={setDirtyRound} onSaved={() => {
+              setAnswering(false)
+              revealResult()
+            }}
             notice={historical
               ? <HandoffDiff round={signature ?? latest} snapshot={snapshot} stale={false} historical />
               : round && stale && <HandoffDiff round={round} snapshot={snapshot} stale />} />
-        </div>
-      )}
-      {editor && (
-        <div className="mt-3" hidden={!canEdit}>
-          <HandoffEditor requirement={requirement} cloud={cloud} me={me} round={round} priorRevision={latest?.revision ?? 0}
-            transfer={editor === 'transfer'} onClose={() => { setEditor(undefined); revealResult() }} />
-        </div>
-      )}
+        </div>}
+        {visible && !past && (transfer || (island && primary)) && <div className={styles.actions}>
+          {transfer}
+          {island && primary}
+        </div>}
+        <RequirementSaveError message={error} onRefresh={clearError} />
+        {island && <HandoffHistory history={history} />}
+      </div>
+      {editor && <div className="pt-2">
+        <HandoffEditor requirement={requirement} cloud={cloud} me={me} round={round} priorRevision={latest?.revision ?? 0} readOnly={!canEdit}
+          transfer={editor === 'transfer'} onClose={() => {
+            setEditor(undefined)
+            setExpanded(true)
+            setAnswering(true)
+            revealResult()
+          }} />
+      </div>}
     </section>
   )
 }

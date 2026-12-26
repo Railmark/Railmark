@@ -1,0 +1,23 @@
+// The thumb overlays the permanent space between a row and the next surface.
+// Keep the pointer target inside that space, away from Studio's resize handle.
+@mixin thumb($offset, $hit) {
+  &[data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'][data-overflow] {
+    inset-inline-end: $offset;
+    width: 2.5px;
+    padding-inline: 0;
+
+    > [data-slot='scroll-area-thumb']::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: $hit;
+    }
+  }
+  @media (hover: hover) and (prefers-contrast: no-preference) {
+    &:hover:not([data-scrolling], [data-dragging]) {
+      --scrollbar-thumb: color-mix(in oklab, var(--muted) 16%, transparent);
+    }
+  }
+}

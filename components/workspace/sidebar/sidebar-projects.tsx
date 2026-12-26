@@ -29,7 +29,7 @@ export function SidebarProjects({ projects, current, active, tree, onOpen, onPro
   return (
     <SidebarMenuItem>
       <div className={styles.projectRoot}>
-        <SidebarMenuButton isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
+        <SidebarMenuButton tooltip={t('本地项目')} isActive={active} aria-current={active && !(showTree && current && expanded) ? 'page' : undefined}
           aria-label={t('本地项目')} className={showTree ? 'pe-8' : undefined} onClick={onProjects}>
           <FolderGit2 /><span>{t('本地项目')}</span>
           <span className={styles.counter} title={t('{0} 个项目', projects.length)}>{projects.length}</span>
@@ -95,7 +95,7 @@ function ProjectFolder({ parent, label, defaultExpanded = false, projects, curre
 function ProjectLeaf({ project, active, onOpen }: { project: Project, active: boolean, onOpen: (id: number) => void }) {
   return (
     <li>
-      <SidebarMenuButton isActive={active} aria-label={t('打开项目 {0}', project.name)} aria-current={active ? 'page' : undefined}
+      <SidebarMenuButton tooltip={t('本地项目')} isActive={active} aria-label={t('打开项目 {0}', project.name)} aria-current={active ? 'page' : undefined}
         onClick={() => onOpen(project.id)}>
         <span className="truncate" title={project.name}>{project.name}</span>
         <span className={styles.counter} title={t('目录数')}>{project.directories.length}</span>

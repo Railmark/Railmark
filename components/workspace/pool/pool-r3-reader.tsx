@@ -22,6 +22,7 @@ import { adjustment, type Result } from './pool-result'
 import { views, type View } from './pool-toolbar'
 import { ConflictLink, DateConflict, Timeline } from './timeline'
 import styles from './pool-r3.module.scss'
+import reader from './pool-r3-reader.module.scss'
 
 export function PoolR3Reader({
   data,
@@ -109,7 +110,7 @@ export function PoolR3Reader({
                 <h3>{t('子任务')} · {childrenItems.length}</h3>
                 <div className="flex flex-col gap-1">
                   {childrenItems.map(child => (
-                    <div key={child.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[var(--table-row-hover)]">
+                    <div key={child.id} className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[var(--table-row-hover)]">
                       <Button size="xs" variant="ghost" className="me-auto max-w-full" onClick={() => onOpen(child)}>
                         <span className="font-mono text-muted">{child.key}</span><span className="truncate">{child.title}</span>
                       </Button>
@@ -129,8 +130,8 @@ export function PoolR3Reader({
           </ScrollArea>
         </div>
 
-        <aside className={styles.r3Rail} aria-label={t('属性与排期')}>
-          <ScrollArea className={styles.r3RailScroll} viewportProps={{ size: 0, className: styles.r3RailBody }}>
+        <aside className={`${styles.r3Rail} ${reader.rail}`} aria-label={t('属性与排期')}>
+          <ScrollArea className={reader.scroll} viewportProps={{ size: 0, className: styles.r3RailBody }}>
             <span className={styles.r3RailTitle}>{t('属性')}</span>
             <div className={styles.r3KvList}>
               <div className={styles.r3Kv}><span>{t('状态')}</span>{readOnly ? <StateLabel state={item.state} plain /> : <RequirementStatusPicker requirement={item} plain />}</div>
@@ -146,8 +147,7 @@ export function PoolR3Reader({
 
             {!readOnly ? (
               <>
-                <span className={`${styles.r3RailTitle} mt-1`}>{t('入版排期')}</span>
-                <Timeline versions={data.versions} value={plan.value} plans={plan.details.map(d => d.req.plannedDate || '')}
+                <Timeline reader versions={data.versions} value={plan.value} plans={plan.details.map(d => d.req.plannedDate || '')}
                   onChange={plan.changeValue} disabled={plan.busy}
                   reset={!!item.versionId && (
                     <Button type="button" size="xs" variant={plan.value === 0 ? 'secondary' : 'ghost'} disabled={plan.busy}

@@ -169,6 +169,7 @@ export function saveWebRequirement(input: SaveRequirementInput): number {
   const id = input.id || snap.nextId++
   const next: Requirement = {
     key: 'RM-' + id, latestLog: '', sortOrder: snap.requirements.length + 1, ...prev, ...input,
+    bodyDocument: input.bodyDocument || prev?.bodyDocument,
     id, title: input.title.trim(), revision: (prev?.revision ?? 0) + 1,
     projects: buildWebDeliveries(snap, input), updatedAt: new Date().toISOString(),
   }

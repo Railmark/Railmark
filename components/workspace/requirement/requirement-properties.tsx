@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { priorityLabel } from '@/lib/constants'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Version } from '@/lib/mygo'
@@ -23,17 +23,18 @@ import { RequirementCategory, Status } from '../shared/status'
 import { useAsyncAction } from '../shared/use-async-action'
 import styles from './requirement-detail.module.scss'
 
-export function RequirementProperties({ requirement, version, editing, onEdit }: {
+export function RequirementProperties({ requirement, version, editing, onEdit, toggle }: {
   requirement: Requirement
   version?: Version
   editing?: boolean
+  toggle?: ReactNode
   onEdit?: () => void
 }) {
   const plannedDateId = useId()
   const squads = useTeamStore(state => state.squads)
   const edit = useWorkspace(s => s.saveRequirementEdit)
   const actors = useTeamStore(s => s.actors)
-  const display = (id?: number) => id ? (actors.find(a => a.id === id)?.displayName ?? t('待核对')) + ' #' + id : t('未指定')
+  const display = (id?: number) => id ? (actors.find(a => a.id === id)?.displayName ?? t('待核对')) : t('未指定')
   const assigned = actors.find(a => a.id === requirement.assigneeActorId && a.kind === 'human')
   const [newLabel, setNewLabel] = useState('')
   const [addingLabel, setAddingLabel] = useState(false)
@@ -58,12 +59,12 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
   }
 
   return (
-    <section aria-label={t('需求属性')} className="space-y-3 pb-3">
-      <SectionHeader title={t('属性')} actions={onEdit && (
+    <section aria-label={t('需求属性')} className="space-y-1">
+      <SectionHeader title={t('属性')} actions={<div className="flex items-center">{onEdit && !locked && (
         <Button type="button" size="xs" variant="ghost" disabled={busy || locked} onClick={onEdit}>
           <Pencil />{t('编辑属性')}
         </Button>
-      )} icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
+      )}{toggle}</div>} icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
       <dl className={styles.propertyGrid}>
         <dt className="text-muted">{t('状态')}</dt>
         <dd className="min-w-0">
@@ -75,6 +76,21 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
           {locked ? priorityLabel(requirement.priority)
             : <PriorityPicker requirement={requirement} className="h-auto px-1 py-0.5" />}
         </dd>
+        <dt className="text-muted">{t('负责人')}</dt>
+        <dd className="min-w-0">
+          <ActorPicker actorId={requirement.assigneeActorId} value={requirement.assignee ?? ''} squadId={requirement.squadId ?? 0} disabled={busy || locked}
+            onChange={(assignee, assigneeActorId) => void save({ assignee, assigneeActorId })} />
+          {requirement.assignee && !requirement.assigneeActorId && <p className="text-xs text-warning">{t('待认领关联')}</p>}
+        </dd>
+        <dt className="text-muted">{t('版本')}</dt>
+        <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('待排期'))}</dd>
+        <dt className="text-muted">{t('计划日')}</dt>
+        <dd className="min-w-0">
+          {locked ? requirement.plannedDate || t('未定日期') :
+            <VersionDatePicker id={plannedDateId} value={requirement.plannedDate || ''} label={t('计划日')}
+              emptyLabel={t('未定日期')} compact disabled={busy} onChange={plannedDate => void save({ plannedDate })} />}
+        </dd>
+        <div className="col-span-2 my-1.5 border-t border-separator" />
         {squads.length > 0 && (
           <>
             <dt className="text-muted">{t('归属小队')}</dt>
@@ -87,26 +103,12 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
             </dd>
           </>
         )}
-        <dt className="text-muted">{t('负责人')}</dt>
-        <dd className="min-w-0">
-          <ActorPicker actorId={requirement.assigneeActorId} value={requirement.assignee ?? ''} squadId={requirement.squadId ?? 0} disabled={busy || locked}
-            onChange={(assignee, assigneeActorId) => void save({ assignee, assigneeActorId })} />
-          {requirement.assignee && !requirement.assigneeActorId && <p className="text-xs text-warning">{t('待认领关联')}</p>}
-        </dd>
         {!requirement.parentId && <>
           <dt className="text-muted">{t('产品确认人')}</dt>
           <dd className="truncate">{display(requirement.productActorId)}</dd>
           <dt className="text-muted">{t('研发接收人')}</dt>
           <dd className="truncate">{display(requirement.engineerId || assigned?.id)}</dd>
         </>}
-        <dt className="text-muted">{t('版本')}</dt>
-        <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('待排期'))}</dd>
-        <dt className="text-muted">{t('计划日')}</dt>
-        <dd className="min-w-0">
-          {locked ? requirement.plannedDate || t('未定日期') :
-            <VersionDatePicker id={plannedDateId} value={requirement.plannedDate || ''} label={t('计划日')}
-              emptyLabel={t('未定日期')} compact disabled={busy} onChange={plannedDate => void save({ plannedDate })} />}
-        </dd>
         <dt className="text-muted">{t('类型')}</dt>
         <dd><RequirementCategory category={requirement.category} /></dd>
         <dt className="text-muted">{t('业务线')}</dt>
@@ -163,7 +165,7 @@ export function RequirementProperties({ requirement, version, editing, onEdit }:
           )}
         </dd>
         <dt className="text-muted">{t('更新时间')}</dt>
-        <dd><time className="text-xs tabular-nums text-muted" dateTime={requirement.updatedAt}>{displayDate(requirement.updatedAt, 'time')}</time></dd>
+        <dd><time className="text-xs tabular-nums text-muted" dateTime={requirement.updatedAt}>{displayDate(requirement.updatedAt, 'time') || '—'}</time></dd>
       </dl>
       <ErrorLine message={error} />
     </section>

@@ -17,7 +17,7 @@ type OutputItem struct {
 func parseOutput(raw []byte, required []string) (WorkflowReply, error) {
 	var result struct{ Items []OutputItem }
 	invalid := i18n.New("节点产物缺项、重复或超限，请重试")
-	if len(raw) > 32768 || json.Unmarshal(raw, &result) != nil || len(result.Items) != len(required) || len(required) == 0 {
+	if json.Unmarshal(raw, &result) != nil || len(result.Items) != len(required) || len(required) == 0 {
 		return WorkflowReply{}, invalid
 	}
 	values := map[string]string{}

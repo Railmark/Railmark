@@ -7,7 +7,7 @@ import { displayDate } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { commitGraph } from './git-graph'
-import { GraphCells, GraphHeader, graphStyle, type GraphLabels } from './git-graph-row'
+import { CompactGraphCells, GraphCells, GraphHeader, graphStyle, type GraphLabels } from './git-graph-row'
 import styles from './git-graph.module.scss'
 
 export interface GitCommitGroup {
@@ -20,11 +20,12 @@ export interface GitCommitGroup {
   more?: boolean
 }
 
-export function CommitList({ directoryId, group, selectedHash, graph, onSelect }: {
+export function CommitList({ directoryId, group, selectedHash, graph, compact = false, onSelect }: {
   directoryId: number
   group: GitCommitGroup
   selectedHash?: string
   graph?: GraphLabels
+  compact?: boolean
   onSelect: (commit: GitCommit, button: HTMLButtonElement, keyboard: boolean) => void
 }) {
   const { title, head, exclude = '', commits, empty = t('暂无提交'), error, more } = group
@@ -45,7 +46,7 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
     const index = focusIndex.current
     focusIndex.current = null
     if (index !== null && (document.activeElement === pageTrigger.current || document.activeElement === document.body)) {
-      list.current?.querySelectorAll('button')[index]?.focus()
+      list.current?.querySelectorAll<HTMLButtonElement>('button[data-commit-row]')[index]?.focus()
     }
   }, [older])
 
@@ -65,18 +66,19 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
   }
 
   return (
-    <section aria-label={title} className="group/commits" style={layout ? graphStyle(layout.width) : undefined}>
-      {graph ? <GraphHeader /> :
+    <section aria-label={title} className="group/commits" style={layout && !compact ? graphStyle(layout.width) : undefined}>
+      {graph ? (!compact && <GraphHeader />) :
         <h3 className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0"
           title={title}>{title}</h3>}
       {error && <div className="p-2"><ErrorLine message={error} /></div>}
       {!commits ? (
         !error && <ContentSkeleton rows={3} label={t('正在读取分支提交…')} />
       ) : items.length ? (
-        <ul ref={list} className={graph ? undefined : 'divide-y divide-border/70 px-1.5'} onKeyDown={event => {
+        <ul ref={list} className={graph ? (compact ? styles.compactList : undefined) : 'divide-y divide-border/70 px-1.5'} onKeyDown={event => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return
           if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-          const buttons = [...event.currentTarget.querySelectorAll('button')]
+          if (!(event.target instanceof HTMLElement) || !event.target.matches('button[data-commit-row]')) return
+          const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-commit-row]')]
           const index = buttons.findIndex(button => button === event.target)
           if (index < 0) return
           const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: buttons.length - 1 }[event.key]
@@ -88,17 +90,19 @@ export function CommitList({ directoryId, group, selectedHash, graph, onSelect }
             const commit = row.commit
             const selected = selectedHash === commit.fullHash
             return <li key={commit.fullHash}>
-              <button type="button" className={styles.row} aria-pressed={selected}
+              <button type="button" data-commit-row className={compact ? styles.compactRow : styles.row} aria-pressed={selected}
                 tabIndex={tabHash === commit.fullHash ? 0 : -1} onFocus={() => setActiveHash(commit.fullHash)}
                 onClick={event => onSelect(commit, event.currentTarget, event.detail === 0)}>
-                <GraphCells row={row} labels={graph} width={layout.width} selected={selected} />
+                {compact
+                  ? <CompactGraphCells row={row} labels={graph} width={layout.width} selected={selected} />
+                  : <GraphCells row={row} labels={graph} width={layout.width} selected={selected} />}
               </button>
             </li>
           }) : items.map(commit => {
             const selected = selectedHash === commit.fullHash
             return (
               <li key={commit.fullHash} className="py-0.5">
-                <Button type="button" variant={selected ? 'secondary' : 'ghost'} size="sm"
+                <Button type="button" data-commit-row variant={selected ? 'secondary' : 'ghost'} size="sm"
                   className="h-auto min-h-10 w-full justify-start px-2 py-1 text-start text-sm leading-4"
                   tabIndex={tabHash === commit.fullHash ? 0 : -1} onFocus={() => setActiveHash(commit.fullHash)}
                   aria-pressed={selected} onClick={event => onSelect(commit, event.currentTarget, event.detail === 0)}>

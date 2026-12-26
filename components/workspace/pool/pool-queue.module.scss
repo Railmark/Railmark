@@ -1,90 +1,92 @@
 @use '../../../styles/mixins';
+@use 'queue-scroll';
+
+.queueTools {
+  padding-inline: var(--workspace-pad-x) 12px;
+  &[data-floating] {
+    padding-inline: 2px;
+    margin-bottom: 4px;
+    .queueHead { height: 38px; }
+  }
+}
 
 .queueHead {
-  position: relative;
-  height: 44px;
-  padding: 0 8px 0 var(--workspace-pad-x);
   display: flex;
   align-items: center;
-  overflow: hidden;
+  gap: 3px;
+  height: 44px;
 }
-.queueHeadRow {
+
+.searchField {
   display: flex;
   align-items: center;
   gap: 5px;
-  width: 100%;
   min-width: 0;
-  transition: opacity var(--dur-micro) var(--ease-workspace), transform var(--dur-panel) var(--ease-workspace);
-}
-.queueHead[data-searching='true'] .queueHeadRow { opacity: 0; transform: translateX(-8px); pointer-events: none; }
-.queueHeadIcons { margin-left: auto; display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-
-.searchTrigger {
-  width: 28px;
-  height: 28px;
+  flex: 1;
+  height: 30px;
+  padding: 0 2px 0 9px;
   border-radius: 9999px;
   border: 1px solid var(--border-subtle);
-  background: color-mix(in oklab, var(--foreground) 3%, var(--surface));
-  color: var(--foreground);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-  &:focus-visible { @include mixins.focus-ring(true); }
-  @media (hover: hover) { &:hover { border-color: var(--board-selected-edge); background: var(--board-selected); color: var(--board-link); } }
-}
-.compactFilter {
-  height: 28px;
-  min-height: 28px;
-  min-width: 0;
-  max-width: 98px;
-  width: auto;
-  padding: 0 8px 0 10px;
-  gap: 3px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
-  box-shadow: none;
-  font-size: var(--board-small);
+  background: var(--surface-row-hover);
   color: var(--muted);
-  :global(.select__indicator) { position: static; margin-inline-start: 0; flex-shrink: 0; width: 12px; }
-  &[data-active='true'] { background: var(--board-selected); border-color: var(--board-selected-edge); color: var(--board-link); }
-  @media (hover: hover) { &:hover { border-color: var(--border-hover); color: var(--foreground); background: var(--board-hover); } }
+  transition: border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+  &:focus-within { @include mixins.field-focus; background: var(--surface); }
+  > svg { flex: none; }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: var(--board-body);
+    color: var(--foreground);
+    &::placeholder { color: var(--muted); }
+  }
+  .divider { flex: 0 0 1px; height: 14px; background: var(--border-subtle); }
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 25px;
+    min-width: 0;
+    height: 25px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 9999px;
+    color: var(--muted);
+    &:hover { color: var(--foreground); background: var(--surface-row-hover); }
+    &:focus-visible { @include mixins.focus-ring(true); }
+    &[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-soft-foreground); }
+  }
+  .searchClose { height: 18px; width: 18px; }
 }
-.compactFilterValue { font-size: var(--board-small); font-weight: 500; min-width: 0; }
-.searchDrawer {
-  position: absolute;
-  inset: 7px 8px 7px var(--workspace-pad-x);
+.conditions {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 6px 0 11px;
-  border-radius: 9999px;
-  background: var(--field-well, var(--surface-canvas));
-  border: 1px solid var(--board-selected-edge);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 14%, transparent);
-  clip-path: inset(0 calc(100% - 28px) 0 0 round 9999px);
-  opacity: 0;
-  pointer-events: none;
-  transition: clip-path 220ms var(--ease-workspace), opacity 140ms var(--ease-workspace);
-  &[data-open='true'] { clip-path: inset(0 0 0 0 round 9999px); opacity: 1; pointer-events: auto; }
-  input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--foreground); font-size: var(--board-body); }
-  input::placeholder { color: var(--muted); }
+  gap: 4px;
+  padding-bottom: 5px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 24px;
+    padding: 0 7px;
+    font-size: var(--board-small);
+    border-radius: 9999px;
+    background: var(--table-row-selected);
+    color: var(--accent-soft-foreground);
+    svg { flex: none; }
+    &:focus-visible { @include mixins.focus-ring(true); }
+    &:hover { background: var(--board-selected); }
+  }
+  .more { flex: none; }
 }
-.searchClose {
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  flex-shrink: 0;
-  &:focus-visible { @include mixins.focus-ring(true); }
-  @media (hover: hover) { &:hover { background: var(--board-hover); color: var(--foreground); } }
+@media (pointer: coarse) {
+  .searchField input { font-size: 16px; &::placeholder { font-size: var(--board-body); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .queueHeadRow, .searchDrawer { transform: none; clip-path: none; transition: opacity var(--dur-reduced) ease-out; }
-  .searchTrigger, .row { transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
+  .searchField, .row { transition: none; }
 }
 
 .group, .group > button, .row, .child, .batchBar {
@@ -94,6 +96,7 @@
   gap: var(--workspace-gap);
 }
 .queue {
+  @include queue-scroll.thumb(3.25px, 9px);
   height: 100%;
   background: var(--surface-canvas);
 }
@@ -149,13 +152,14 @@
 .row {
   position: relative;
   margin-block: 3px;
+  margin-inline-end: 4px;
   border-radius: var(--rm-radius-xl);
   border: 1px solid transparent;
   scroll-margin-top: 40px;
   transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
   > :is(label, button:first-child) { padding-inline-start: 11px; }
   > button:first-of-type {
-    flex: 1; min-width: 0; padding-inline-end: 11px; text-align: left; border-radius: inherit; scroll-margin-top: 40px;
+    flex: 1; min-width: 0; padding-inline-end: 7px; text-align: left; border-radius: inherit; scroll-margin-top: 40px;
     &:active { background-color: transparent; }
     &:disabled { opacity: 0.55; }
   }

@@ -15,6 +15,7 @@ import { syncCatalog } from './planning/catalog'
 import { resetDeliveryGit } from './delivery-git'
 import { useVersionLists } from '../components/workspace/version/version-list-state'
 import type { Command } from './planning/types'
+import type { RequirementSource } from './requirement-source'
 
 interface WorkspaceState {
   plan: (command: Command, expectedRevision: number, key?: string) => Promise<void>
@@ -22,6 +23,7 @@ interface WorkspaceState {
   error: string
   versionId: number
   requirementId: number
+  requirementSource?: RequirementSource
   projectId: number
   newRequirementId: number
   activeDirection: string
@@ -47,10 +49,11 @@ interface WorkspaceState {
   removeProject: (id: number) => Promise<void>
   removeDirectory: (id: number) => Promise<void>
   openDashboard: () => void
+  openCollab: () => void
   openMyWork: () => void
   openDirection: (direction: string) => void
   openVersion: (id: number, newRequirementId?: number) => void
-  openRequirement: (id: number, versionId: number) => void
+  openRequirement: (id: number, versionId: number, requirementSource?: RequirementSource) => void
   openProjects: () => void
   openProject: (id: number) => void
   openTeam: (section?: TeamView) => void
@@ -65,7 +68,7 @@ function writeAndSet(set: (partial: Partial<WorkspaceState>) => void, run: () =>
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
-  data: null, error: '', versionId: 0, requirementId: 0, projectId: 0, newRequirementId: 0,
+  data: null, error: '', versionId: 0, requirementId: 0, requirementSource: undefined, projectId: 0, newRequirementId: 0,
   activeDirection: '', view: 'dashboard', lastTeamView: 'team-squads',
   setGit: git => set({ git }),
   setProjectGrouping(projectGrouping) {
@@ -129,7 +132,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
           const verMissing = state.view === 'version' && state.versionId && !data.versions.some(v => v.id === state.versionId)
           const projMissing = state.view === 'project' && !data.projects.some(p => p.id === state.projectId)
           if (reqMissing || verMissing) {
-            return { data, versionId, view: 'dashboard', requirementId: 0, newRequirementId: 0, git: undefined, error: '' }
+            return { data, versionId, view: 'dashboard', requirementId: 0, requirementSource: undefined, newRequirementId: 0, git: undefined, error: '' }
           }
           if (projMissing) {
             return { data, versionId, view: 'projects', projectId: 0, git: undefined, error: '' }
@@ -202,7 +205,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         const fallback = data.lastVersionId || data.versions[0]?.id || 0
         const inVersion = state.view === 'version' || state.view === 'requirement'
         return {
-          data, error: '', versionId: fallback, requirementId: 0, newRequirementId: 0,
+          data, error: '', versionId: fallback, requirementId: 0, requirementSource: undefined, newRequirementId: 0,
           ...(inVersion && { view: 'dashboard', git: undefined }),
         }
       })
@@ -216,7 +219,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       const data = await WorkspaceAdapter.loadWorkspace()
       guard()
       set(state => state.view === 'requirement' && state.requirementId === requirement.id
-        ? { data, error: '', view: 'version', versionId: requirement.versionId, requirementId: 0, newRequirementId: 0, git: undefined }
+        ? { data, error: '', view: 'version', versionId: requirement.versionId, requirementId: 0, requirementSource: undefined, newRequirementId: 0, git: undefined }
         : { data, error: '' })
     })
   },
@@ -246,22 +249,23 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       })
     })
   },
-  openDashboard() { set({ view: 'dashboard', git: undefined }) },
-  openMyWork() { set({ view: 'my-work', git: undefined }) },
-  openDirection(direction) { set({ view: 'direction', activeDirection: direction, git: undefined }) },
+  openDashboard() { set({ requirementSource: undefined, view: 'dashboard', git: undefined }) },
+  openCollab() { set({ requirementSource: undefined, view: 'collab', git: undefined }) },
+  openMyWork() { set({ requirementSource: undefined, view: 'my-work', git: undefined }) },
+  openDirection(direction) { set({ requirementSource: undefined, view: 'direction', activeDirection: direction, git: undefined }) },
   openVersion(id, newRequirementId = 0) {
-    set({ versionId: id, view: 'version', newRequirementId, git: undefined })
+    set({ requirementSource: undefined, versionId: id, view: 'version', newRequirementId, git: undefined })
     persistVersion(id, error => set({ error }))
   },
-  openRequirement(id, versionId) {
-    set({ requirementId: id, versionId, newRequirementId: 0, view: 'requirement', git: undefined })
+  openRequirement(id, versionId, requirementSource) {
+    set({ requirementId: id, versionId, requirementSource, newRequirementId: 0, view: 'requirement', git: undefined })
     persistVersion(versionId, error => set({ error }))
   },
-  openProjects() { set({ view: 'projects', git: undefined }) },
-  openProject(id) { set({ projectId: id, view: 'project', git: undefined }) },
+  openProjects() { set({ requirementSource: undefined, view: 'projects', git: undefined }) },
+  openProject(id) { set({ requirementSource: undefined, projectId: id, view: 'project', git: undefined }) },
   openTeam(section) {
     const target = section ?? get().lastTeamView
-    set({ view: target, lastTeamView: target, git: undefined })
+    set({ requirementSource: undefined, view: target, lastTeamView: target, git: undefined })
   },
 }))
 

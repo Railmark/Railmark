@@ -1,6 +1,6 @@
 import { t } from '@/lib/i18n'
 import { ArrowDownWideNarrow, CalendarDays, ChevronDown, ChevronRight, LockKeyhole } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Requirement, Version } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -10,6 +10,8 @@ import { Direction, Person } from '../dashboard/dashboard-parts'
 import { groupRequirements } from '../requirement/requirement-list'
 import { RequirementSelection, type Selection } from '../requirement/requirement-selection'
 import { PriorityLabel } from '../shared/priority-picker'
+import type { VersionFilters } from '../version/version-list-state'
+import { useQueuePosition } from './use-queue-position'
 import styles from './pool-queue.module.scss'
 
 export function PoolSort({ byDate, onSort }: { byDate: boolean, onSort: (value: boolean) => void }) {
@@ -42,22 +44,19 @@ export function Ticket({ item, version, compact, today }: {
   </span>
 }
 
-export function PoolQueue({ groups, versions, childrenById, selection, onSelectAll, selected, onRead, onOpen,
+export function PoolQueue({ filters, groups, versions, childrenById, selection, onSelectAll, selected, onRead, onOpen,
   byDate, onSort, showSort = true, onClear, empty }: {
-  groups: ReturnType<typeof groupRequirements>, versions: Map<number, Version>, childrenById: Map<number, Requirement[]>,
+  filters: VersionFilters, groups: ReturnType<typeof groupRequirements>, versions: Map<number, Version>, childrenById: Map<number, Requirement[]>,
   selection?: Selection, onSelectAll: (ids: number[]) => void, selected: number, onRead: (item: Requirement) => void,
   onOpen: (item: Requirement) => void, byDate: boolean, onSort: (value: boolean) => void, showSort?: boolean, onClear: () => void, empty: boolean
 }) {
   const [limit, setLimit] = useState(50)
   const [folded, setFolded] = useState(new Set<string>())
-  const container = useRef<HTMLDivElement>(null)
   const visible = groups.filter(g => !folded.has(g.key)).flatMap(g => g.items)
   const all = groups.flatMap(g => g.items).filter(r => versions.get(r.versionId)?.state !== 'released')
   const current = visible.findIndex(r => r.id === selected)
   let remaining = Math.max(limit, current + 1)
-  useLayoutEffect(() => {
-    if (selected) container.current?.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' })
-  }, [selected, current])
+  const { ref, onScroll, onWheel } = useQueuePosition(filters, selected, current)
   const checked = all.length > 0 && all.every(i => selection?.ids.has(i.id))
   const toggleAll = () => {
     const next = new Set(selection?.ids)
@@ -67,7 +66,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     }
     onSelectAll([...next])
   }
-  return <ScrollArea className={styles.queue} viewportProps={{ ref: container, role: 'region', 'aria-label': t('需求队列'),
+  return <ScrollArea className={styles.queue} onWheel={onWheel} viewportProps={{ ref, onScroll, role: 'region', 'aria-label': t('需求队列'),
     size: 0, className: styles.queueViewport }}>
     {selection && <div className={styles.batchBar}>
       <span className="me-auto">{t('已选择 {0} 条', selection.ids.size)}</span>
@@ -124,7 +123,7 @@ export function PoolQueue({ groups, versions, childrenById, selection, onSelectA
     {remaining === 0 && visible.length > Math.max(limit, current + 1) &&
       <Button size="xs" variant="ghost" onClick={() => setLimit(Math.max(limit, current + 1) + 50)}>{t('显示更多需求')}</Button>}
     {!groups.length && <div className={styles.empty}>
-      {empty ? t('需求池还是空的') : <>{t('没有符合条件的需求')}<Button size="xs" variant="outline" onClick={onClear}>{t('清除筛选')}</Button></>}
+      {empty ? t('需求池还是空的') : <><span>{t('没有符合条件的需求')}</span><Button size="xs" variant="outline" onClick={onClear}>{t('清除筛选')}</Button></>}
     </div>}
   </ScrollArea>
 }

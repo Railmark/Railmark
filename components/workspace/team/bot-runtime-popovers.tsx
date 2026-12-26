@@ -10,6 +10,8 @@ import type { BotEngine, BotReasoningEffort, TeamSquad } from '@/lib/cloud/types
 import { t } from '@/lib/i18n'
 import { BotAnchoredPopover } from './bot-anchored-popover'
 import { BotEngineIcon } from './bot-engine-avatar'
+import { BotModelFields } from './bot-model-select'
+import { PiInstall } from './pi-install'
 import { BotReasoningSlider } from './bot-reasoning-slider'
 import styles from './team-bots-popovers.module.scss'
 
@@ -75,7 +77,7 @@ export function BotEngineConfigPopover({
             {BOT_ENGINE_ORDER.map(engine => {
               const meta = BOT_ENGINE_META[engine]
               const runner = runnerSnapshot.runners.find(r => r.id === engine)
-              const ok = Boolean(runner?.available || engine === 'grok' || engine === 'custom' || runnerSnapshot.runtime !== 'desktop')
+              const ok = Boolean(runner?.available || engine === 'grok' || engine === 'custom' )
               return (
                 <button key={engine} type="button" aria-selected={botEngine === engine} className={styles.engineOption} onClick={() => onSelectEngine(engine)}>
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -98,6 +100,13 @@ export function BotEngineConfigPopover({
           ) : null}
         </div>
 
+        {botEngine === 'pi' ? <>
+          {!detected?.available && <PiInstall refresh={runnerSnapshot.refresh} />}
+          <BotModelFields botEngine={botEngine} modelOverride={modelOverride} reasoningEffort={reasoningEffort}
+            detectedModel={detected?.detectedModel || ''} detectedModels={detected?.detectedModels}
+            isDesktop={runnerSnapshot.runtime === 'desktop'} refreshingRunners={false} onRefreshRunners={runnerSnapshot.refresh}
+            onChangeModelOverride={onChangeModelOverride} onChangeReasoningEffort={onChangeReasoningEffort} />
+        </> : <>
         <div className="space-y-1.5">
           <div className={styles.cfgSectionLabel}>{t('模型选择')}</div>
           {models.length > 0 ? (
@@ -121,6 +130,7 @@ export function BotEngineConfigPopover({
 
         <BotReasoningSlider engine={botEngine} modelId={modelOverride}
           effort={reasoningEffort} onChange={onChangeReasoningEffort} />
+        </>}
 
         {botEngine === 'custom' ? (
           <div className="space-y-1">

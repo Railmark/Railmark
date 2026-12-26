@@ -9,12 +9,18 @@ import { Detail, seed } from './handoff-fixture'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 
 afterEach(() => vi.restoreAllMocks())
-it('keeps mixed text readable and an idle classic scrollbar visible', async () => {
+it('keeps mixed text readable and reveals an overlay scrollbar without shifting content', async () => {
   await render(<ScrollArea className="h-24 w-64"><div className="h-80">支付 / v1.24</div></ScrollArea>)
   const view = document.querySelector<HTMLElement>('[data-slot=scroll-area-viewport]')!
   expect(view.scrollHeight).toBeGreaterThan(view.clientHeight)
   expect(getComputedStyle(view).fontFamily).toContain('Microsoft YaHei UI')
-  expect(getComputedStyle(view).scrollbarColor).not.toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+  const track = document.querySelector<HTMLElement>('[data-slot=scroll-area-scrollbar][data-orientation=vertical]')!
+  const width = view.clientWidth
+  await userEvent.hover(document.body)
+  await expect.poll(() => getComputedStyle(track).opacity).toBe('0')
+  await userEvent.hover(view)
+  await expect.poll(() => getComputedStyle(track).opacity).toBe('1')
+  expect(view.clientWidth).toBe(width)
   expect(view.scrollWidth).toBe(view.clientWidth)
 })
 

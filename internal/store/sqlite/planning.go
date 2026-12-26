@@ -56,7 +56,7 @@ func migratePlanning(tx *sql.Tx) error {
 	if err != nil {
 		return err
 	}
-	for table, fields := range map[string][]string{"versions": {"owner_id INTEGER", "revision INTEGER DEFAULT 0"}, "requirements": {"business_line_id INTEGER REFERENCES business_lines(id)", "assignee_actor_id INTEGER", "engineer_id INTEGER", "product_actor_id INTEGER", "planned_date TEXT", "planned_start_time TEXT", "planned_end_time TEXT", "revision INTEGER NOT NULL DEFAULT 1"}} {
+	for table, fields := range map[string][]string{"versions": {"owner_id INTEGER", "revision INTEGER DEFAULT 0"}, "requirements": {"body_document TEXT NOT NULL DEFAULT ''", "business_line_id INTEGER REFERENCES business_lines(id)", "assignee_actor_id INTEGER", "engineer_id INTEGER", "product_actor_id INTEGER", "planned_date TEXT", "planned_start_time TEXT", "planned_end_time TEXT", "revision INTEGER NOT NULL DEFAULT 1"}} {
 		cols, err := tableColumns(tx, table)
 		if err != nil {
 			return err
@@ -90,7 +90,7 @@ func migratePlanning(tx *sql.Tx) error {
   new.version_id IS NOT old.version_id OR new.title IS NOT old.title OR new.category IS NOT old.category OR
   new.direction IS NOT old.direction OR new.business_line_id IS NOT old.business_line_id OR new.state IS NOT old.state OR
   new.background IS NOT old.background OR new.implementation IS NOT old.implementation OR new.scope IS NOT old.scope OR
-  new.acceptance IS NOT old.acceptance OR new.source_url IS NOT old.source_url OR new.issue_key IS NOT old.issue_key OR
+  new.body_document IS NOT old.body_document OR new.acceptance IS NOT old.acceptance OR new.source_url IS NOT old.source_url OR new.issue_key IS NOT old.issue_key OR
   new.parent_id IS NOT old.parent_id OR new.priority IS NOT old.priority OR new.assignee IS NOT old.assignee OR
   new.assignee_actor_id IS NOT old.assignee_actor_id OR new.engineer_id IS NOT old.engineer_id OR
   new.product_actor_id IS NOT old.product_actor_id OR new.planned_date IS NOT old.planned_date OR

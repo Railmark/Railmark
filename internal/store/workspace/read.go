@@ -21,7 +21,7 @@ const (
 )
 
 const RequirementSelect = `SELECT id, COALESCE(version_id,0), issue_key, COALESCE(parent_id, 0), title, category, coalesce((select name from business_lines where id=requirements.business_line_id),direction), state,
-    priority, assignee, labels, sort_order, squad_id, workflow_id, background, implementation, scope, acceptance,
+    priority, assignee, labels, sort_order, squad_id, workflow_id, background, implementation, scope, acceptance, body_document,
     source_url, updated_at, COALESCE((SELECT text FROM logs
     WHERE requirement_id=requirements.id ORDER BY id DESC LIMIT 1), ''),coalesce(business_line_id,0),coalesce(assignee_actor_id,0),
  coalesce(engineer_id,0),coalesce(product_actor_id,0),coalesce(planned_date,''),coalesce(planned_start_time,''),coalesce(planned_end_time,''),revision FROM requirements`
@@ -72,7 +72,7 @@ func ScanRequirement(row sqlite.Scanner) (model.Requirement, error) {
 	var labelsJSON string
 	err := row.Scan(&r.ID, &r.VersionID, &r.Key, &r.ParentID, &r.Title, &r.Category, &r.Direction, &r.State,
 		&r.Priority, &r.Assignee, &labelsJSON, &r.SortOrder, &r.SquadID, &r.WorkflowID, &r.Background, &r.Implementation,
-		&r.Scope, &r.Acceptance, &r.SourceURL, &r.UpdatedAt, &r.LatestLog, &r.BusinessLineID, &r.AssigneeActorID, &r.EngineerID, &r.ProductActorID, &r.PlannedDate, &r.PlannedStartTime, &r.PlannedEndTime, &r.Revision)
+		&r.Scope, &r.Acceptance, &r.BodyDocument, &r.SourceURL, &r.UpdatedAt, &r.LatestLog, &r.BusinessLineID, &r.AssigneeActorID, &r.EngineerID, &r.ProductActorID, &r.PlannedDate, &r.PlannedStartTime, &r.PlannedEndTime, &r.Revision)
 	r.Labels = DecodeLabels(labelsJSON)
 	return r, err
 }

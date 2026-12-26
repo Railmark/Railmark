@@ -40,7 +40,14 @@ func (l *verificationLog) append(raw []byte) {
 // Classify events locally. No test name, path, stdout, or stderr is copied.
 func sharedGoReport(raw []byte, status string) string {
 	if status == "passed" {
-		return "GO_TEST_PASSED · 隔离行为测试通过"
+		var cases passedACs
+		for line := range bytes.SplitSeq(raw, []byte{'\n'}) {
+			var event struct{ Action, Test string }
+			if json.Unmarshal(line, &event) == nil && event.Action == "pass" {
+				cases.add(goAC, event.Test)
+			}
+		}
+		return cases.summary("GO_TEST_PASSED · 隔离行为测试通过")
 	}
 	if bytes.Contains(raw, []byte("cannot find package")) || bytes.Contains(raw, []byte("is not in std")) {
 		return "GO_DEPENDENCY · 隔离环境缺少依赖，请在本机核对依赖"

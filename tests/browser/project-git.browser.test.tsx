@@ -151,3 +151,95 @@ it('does not inspect an invalid directory, web session or disconnected cloud bin
   expect(props.onClose).toHaveBeenCalled()
   expect(GitOps.reviewGit).not.toHaveBeenCalled()
 })
+
+it('preserves 0px width and height layout shift across commits, tabs, Escape, and anchored popovers', async () => {
+  vi.spyOn(GitOps, 'worktreeFiles').mockResolvedValue([
+    { path: 'src/app.ts', conflicted: false, untracked: false, indexStatus: 'M', worktreeStatus: '' },
+    { path: 'src/extra.ts', conflicted: false, untracked: true, indexStatus: '', worktreeStatus: '?' },
+  ])
+  vi.spyOn(GitOps, 'worktreeFilePatch').mockResolvedValue({
+    patch: 'diff --git a/src/app.ts b/src/app.ts\n--- a/src/app.ts\n+++ b/src/app.ts\n@@ -1 +1 @@\n-a\n+b\n',
+    issue: '',
+  })
+  vi.spyOn(GitOps, 'checkConflict').mockResolvedValue({
+    clean: true, targetRef: 'feat/ui', baseRef: 'main', conflictingFiles: [], issue: '',
+  })
+  vi.spyOn(GitOps, 'listStashes').mockResolvedValue([])
+
+  await render(<ProjectGit {...props} />)
+  await expect.element(button(/合并设置项/)).toHaveAttribute('aria-pressed', 'true')
+
+  const workspaceEl = document.querySelector('section[aria-label="Git 工作区"]')!
+  const headerEl = workspaceEl.querySelector('header')!
+  const snapRect = () => ({
+    w: Math.round(workspaceEl.getBoundingClientRect().width),
+    h: Math.round(workspaceEl.getBoundingClientRect().height),
+    hh: Math.round(headerEl.getBoundingClientRect().height),
+  })
+  const baseRect = snapRect()
+
+  // Switch commit -> 0px shift
+  await button(/新增主题入口/).click()
+  expect(snapRect()).toEqual(baseRect)
+
+  // Press Escape to clear diff preview -> right stage stays mounted, 0px shift
+  await userEvent.keyboard('{Escape}')
+  await expect.element(page.getByRole('region', { name: '选中提交的详情' })).not.toBeInTheDocument()
+  await expect.element(page.getByText('选择提交或文件以预览差异')).toBeVisible()
+  expect(snapRect()).toEqual(baseRect)
+
+  // Toggle 提交历史 -> 未提交改动 -> 0px shift
+  await page.getByRole('tab', { name: /未提交改动/ }).click()
+  await expect.element(page.getByText('已暂存 1 / 2')).toBeVisible()
+  expect(snapRect()).toEqual(baseRect)
+
+  // Open anchored 冲突预演 & 储藏 popovers -> 0px shift
+  await button(/冲突预演/).click()
+  await expect.element(page.getByText('无冲突')).toBeVisible()
+  expect(snapRect()).toEqual(baseRect)
+  await userEvent.keyboard('{Escape}')
+
+  await button(/储藏/).click()
+  await expect.element(page.getByText('当前没有储藏记录')).toBeVisible()
+  expect(snapRect()).toEqual(baseRect)
+})
+
+it('renders P3 compound top dock, searchable changed-files popover, and 2 transparent 50%-centered pill handles', async () => {
+  const other = makeProject(2, 'merchant-web')
+  const onSelectProject = vi.fn()
+  await render(<ProjectGit {...props} projects={[project, other]} onSelectProject={onSelectProject} />)
+  await expect.element(button(/合并设置项/)).toHaveAttribute('aria-pressed', 'true')
+
+  // Compound top dock contains project switcher, branch filter, and compact '+' create branch trigger
+  const switcher = button('切换本地项目')
+  await expect.element(switcher).toBeVisible()
+  expect(switcher.element().textContent).toContain('desktop')
+  expect(switcher.element().textContent).toContain('1 改动')
+  await expect.element(page.getByRole('searchbox', { name: '筛选分支…' })).toBeVisible()
+  await expect.element(button('新建分支')).toBeVisible()
+
+  await switcher.click()
+  const dialog = page.getByRole('dialog', { name: '切换本地项目' })
+  await expect.element(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: /merchant-web/ }).click()
+  expect(onSelectProject).toHaveBeenCalledWith(2)
+
+  // Searchable all-changed-files popover filters and switches files cleanly
+  await button('浏览全部改动文件').click()
+  const filesDialog = page.getByRole('dialog', { name: '浏览全部改动文件' })
+  await expect.element(filesDialog).toBeVisible()
+  await filesDialog.getByRole('searchbox', { name: '搜索改动文件…' }).fill('ui.ts')
+  await filesDialog.getByRole('button', { name: /ui\.ts/ }).click()
+  await expect.poll(() => vi.mocked(GitOps.gitFilePatch).mock.lastCall).toEqual([10, commits[0].fullHash, 1])
+
+  // 2 handles total: 1 vertical column handle + 1 horizontal row handle, both transparent & dead-centered at 50%
+  const handles = [...document.querySelectorAll<HTMLElement>('[data-slot="resizable-handle"]')]
+  expect(handles.map(h => h.getAttribute('aria-label'))).toEqual(['调整分支栏与工作区宽度', '调整提交区与差异区高度'])
+  for (const handle of handles) {
+    expect(getComputedStyle(handle).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    const hr = handle.getBoundingClientRect()
+    const pr = handle.firstElementChild!.getBoundingClientRect()
+    expect(Math.abs((pr.top + pr.bottom) / 2 - (hr.top + hr.bottom) / 2)).toBeLessThanOrEqual(2)
+    expect(Math.abs((pr.left + pr.right) / 2 - (hr.left + hr.right) / 2)).toBeLessThanOrEqual(2)
+  }
+})

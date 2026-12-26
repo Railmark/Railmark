@@ -9,7 +9,6 @@ import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { BotEngine, TeamActor } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
-import { usePageArchetype } from '@/lib/page-archetype'
 import { readableError } from '@/lib/utils'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Button } from '@/components/ui/button'
@@ -18,7 +17,6 @@ import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-h
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { BotCreatePane } from './bot-create-pane'
 import { BotDirectory } from './bot-directory'
-import { BotIslandView } from './bot-island-view'
 import { BotRunnerHealthPopover } from './bot-runtime-popovers'
 import { BotStudioPane } from './bot-studio-pane'
 import { RemoveBotDialog } from './remove-bot-dialog'
@@ -27,11 +25,11 @@ import styles from './team-bots-studio.module.scss'
 
 const STARTER_BLUEPRINT_IDS = ['planner', 'coder', 'verifier', 'frontend-ui'] as const
 
-export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
+export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
+  botTarget?: { id?: number, visit: number }
   onOpenWorkflow: (id: number, triggerId: string) => void
   onOpenSquads?: (id?: number) => void
 }) {
-  const archetype = usePageArchetype('bots')
   const { teams, activeTeamId, actors, squads, workflows, saveBot, toggleBot, removeActor, toggleSquadActor } = useTeamStore()
   const activeTeam = teams.find(team => team.id === activeTeamId)
   const isAdmin = isTeamAdminRole(activeTeam?.role)
@@ -54,7 +52,7 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
 
   const refreshRunners = useCallback(async () => {
     setRefreshingRunners(true)
-    try { setRunnerSnapshot(await detectBotRunnersClient()) } finally { setRefreshingRunners(false) }
+    try { setRunnerSnapshot({ ...await detectBotRunnersClient(), refresh: refreshRunners }) } finally { setRefreshingRunners(false) }
   }, [])
   useEffect(() => { void refreshRunners() }, [refreshRunners])
 
@@ -79,6 +77,15 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
   })
   const pane = useListPane('bots', Boolean(activeBot || studio.composingCreate))
   const pendingSquads = activeBot ? studio.pendingSquads[activeBot.id]?.length ?? 0 : 0
+
+  useEffect(() => {
+    if (botTarget?.id === undefined) return
+    if (studio.composingCreate) studio.pauseCreate()
+    setQuery('')
+    setEngineFilter('all')
+    setSelectedBotId(botTarget.id)
+    setMobileDetail(true)
+  }, [botTarget?.id, botTarget?.visit])
 
   async function handleToggleBot(botId: number, enabled: boolean): Promise<void> {
     if (togglingId === botId) return
@@ -185,33 +192,8 @@ export function TeamBotsPage({ onOpenWorkflow, onOpenSquads }: {
             </div>
           ) : null}
         </div>
-      ) : archetype === 'island' && !studio.composingCreate ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <BotIslandView
-            bots={visibleBots} activeBot={activeBot} draft={activeBot ? studio.getDraftFor(activeBot) : undefined} isAdmin={isAdmin}
-            isDirty={activeBot ? studio.dirtyBotIds.has(activeBot.id) : false} dirtyBotIds={studio.dirtyBotIds}
-            saving={studio.saving} togglingId={togglingId} runnerSnapshot={runnerSnapshot}
-            squads={squads} workflows={workflows} query={query} engineFilter={engineFilter}
-            busySquadId={busySquadId} polishState={studio.polishState}
-            onQueryChange={setQuery} onEngineFilterChange={setEngineFilter}
-            onResetFilters={() => { setEngineFilter('all'); setQuery('') }}
-            onSelectBot={id => { setSelectedBotId(id); setMobileDetail(true) }}
-            onPatchDraft={patch => activeBot && studio.patchBotDraft(activeBot, patch)}
-            onSaveActive={() => activeBot && void studio.saveBotDraft(activeBot)}
-            onSaveAll={() => void studio.saveAllDrafts()}
-            onDiscardActive={() => activeBot && studio.discardBotDraft(activeBot.id)}
-            onDiscardAll={studio.discardAllDrafts}
-            onToggleEnabled={() => activeBot && void handleToggleBot(activeBot.id, !activeBot.enabled)}
-            onDuplicate={() => activeBot && void studio.duplicateBot(activeBot)}
-            onOpenRemove={trigger => { if (activeBot) { removeTriggerRef.current = trigger; setRemovingTarget(activeBot) } }}
-            onToggleSquad={sqId => activeBot && void handleToggleSquad(activeBot.id, sqId)}
-            onRunAiPolish={() => activeBot && void studio.runAiPolish(activeBot)}
-            onApplyPolish={() => activeBot && studio.applyPolish(activeBot)}
-            onDismissPolish={studio.dismissPolish}
-          />
-        </div>
       ) : (
-        <div className="min-h-0 flex-1">
+        <div className={styles.splitStage}>
           <ListDetailSplit pane={pane} flush seamless mobileDetail={mobileDetail} list={
             <BotDirectory
               pane={pane} allBots={bots} visibleBots={visibleBots} workflows={workflows} activeBotId={activeBot?.id}

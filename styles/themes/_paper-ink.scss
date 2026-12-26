@@ -18,6 +18,14 @@
   --table-row-hover: light-dark(#f4f1ea, #31302c);
   --table-row-selected: light-dark(color-mix(in oklab, var(--accent) 10%, var(--surface)), color-mix(in oklab, var(--accent) 20%, var(--surface)));
   --table-row-selected-hover: light-dark(color-mix(in oklab, var(--accent) 14%, var(--surface)), color-mix(in oklab, var(--accent) 26%, var(--surface)));
+  --wb-stage: light-dark(#f4f1eb, #1b1a18);
+  --wb-island: light-dark(#ebe7de, #21201d);
+  --wb-shell: light-dark(#fcfbf8, #262522);
+  --wb-well: light-dark(#f3f0e9, #1e1d1b);
+  --wb-tray: light-dark(#ebe7de, #1d1c1a);
+  --wb-card: light-dark(#ffffff, #2c2a27);
+  --wb-border: light-dark(#ded9ce, #3a3833);
+  --wb-divider: light-dark(#e6e1d7, #33312c);
   --overlay: light-dark(#fffefb, #302e2b);
   --workbench-hover: var(--surface-row-hover);
   --workbench-rail: light-dark(#dcd8ce, #4d4a43);

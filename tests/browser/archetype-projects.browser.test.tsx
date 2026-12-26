@@ -27,7 +27,7 @@ const versions = [
   makeVersion({ id: 2, name: 'v2.5', sortOrder: 1 }),
 ]
 const requirements = [
-  makeReq({ id: 1, versionId: 1, title: '支付对账', projects: [makeDelivery(1, 'alpha-api')] }),
+  makeReq({ id: 1, versionId: 1, title: '支付对账', projects: [{ ...makeDelivery(1, 'alpha-api'), branch: '' }] }),
   makeReq({ id: 2, versionId: 1, title: '订单导出', projects: [makeDelivery(2, 'zeta-web')] }),
   makeReq({ id: 3, versionId: 2, title: '风控规则', projects: [makeDelivery(1, 'alpha-api')], state: 'done' }),
 ]
@@ -41,21 +41,23 @@ const data: Workspace = {
 }
 
 function Harness({
+  workspace = data,
   onImport = vi.fn(),
   onEdit = vi.fn(),
   onRequirement = vi.fn(),
   onVersion = vi.fn(),
 }: {
+  workspace?: Workspace
   onImport?: () => void
   onEdit?: () => void
   onRequirement?: () => void
   onVersion?: (id: number) => void
 }) {
-  const session = useProjectSession(data)
+  const session = useProjectSession(workspace)
   return (
     <div className="h-dvh p-3">
       <ProjectLibrary
-        data={data}
+        data={workspace}
         session={session}
         onImport={onImport}
         importing={false}
@@ -97,44 +99,116 @@ it('Studio (P1) uses seamless split with collapsible left directory and right co
   await render(<Harness />)
   await expect.element(page.getByRole('heading', { name: 'alpha-api', exact: true })).toBeVisible()
   expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
+  await expect.element(page.getByRole('tab', { name: '项目目录' })).toBeVisible()
+  await expect.element(page.getByRole('tab', { name: 'Git 工作区' })).toBeVisible()
+  await expect.element(page.getByRole('tab', { name: '版本矩阵' })).not.toBeInTheDocument()
   await expect.element(page.getByRole('complementary', { name: '项目信息' })).toBeVisible()
-  await expect.element(page.getByText('feat/api-v2', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('feat/api-v2', { exact: true }).first()).toBeVisible()
+  await expect.element(page.getByText('2 项变更').first()).toBeVisible()
+  await expect.element(page.getByRole('region', { name: '参与版本与交付进度' })).toBeVisible()
+
+  const handle = page.getByRole('separator', { name: '调整列表与详情宽度' }).element()
+  const nav = page.getByRole('complementary', { name: '项目导航' }).element()
+  expect(handle.clientHeight).toBeGreaterThan(nav.clientHeight)
+  const handleRect = handle.getBoundingClientRect()
+  const pillRect = handle.firstElementChild!.getBoundingClientRect()
+  expect(Math.abs((pillRect.top + pillRect.bottom) / 2 - (handleRect.top + handleRect.bottom) / 2)).toBeLessThanOrEqual(2)
+  const search = page.getByRole('textbox', { name: '搜索项目' })
+  const filter = page.getByRole('button', { name: /按项目状态筛选/ })
+  const pane = nav.closest('[data-list-pane]')!
+  expect(pane.contains(search.element())).toBe(true)
+  expect(pane.contains(filter.element())).toBe(true)
+  expect(filter.element().getBoundingClientRect().width).toBeLessThanOrEqual(30)
+  expect(filter.element().querySelector('.select__indicator')!.getBoundingClientRect().width).toBe(0)
+  await expect.element(page.getByRole('heading', { name: '全部项目' })).not.toBeInTheDocument()
+  await page.screenshot({ path: '../../.vitest/review/project-dir-studio.png' })
+  await search.fill('alpha')
+  await filter.click()
+  await page.getByRole('option', { name: /待绑定分支/ }).click()
+  await expect.element(search).toHaveValue('alpha')
+  await expect.element(page.getByRole('option', { name: /zeta-web/ })).not.toBeInTheDocument()
 
   await page.getByRole('button', { name: '收起左侧列表' }).click()
   await expect.element(page.getByRole('button', { name: '展开左侧列表' })).toBeVisible()
   await page.getByRole('button', { name: '展开左侧列表' }).click()
   await expect.element(page.getByRole('button', { name: '收起左侧列表' })).toBeVisible()
+  await expect.element(search).toHaveValue('alpha')
 })
 
-it('Island (P3) renders sortable HeroUI Table with live FloatingInspectorTray and matrix tray', async () => {
+it('栏内搜索与分组项目左边缘对齐，零匹配保留输入焦点，窄屏可恢复', async () => {
+  await page.viewport(1174, 904)
+  const parent = '/Users/demo/Library/Application Support/Railmark-Mock-W1tYQM'
+  const projects = ['merchant-web', 'settlement-api', 'dispatch-service', 'merchant-api', 'railmark-risk'].map((name, i) => ({
+    ...makeProject(i + 1, name), verifyCommand: '',
+    directories: [{ id: 10 + i, projectId: i + 1, remote: 'origin', path: parent + '/' + name }],
+  }))
+  await render(<Harness workspace={{ ...data, projects, projectGrouping: true }} />)
+  const search = page.getByRole('textbox', { name: '搜索项目' })
+  const first = page.getByRole('option', { name: /merchant-web/ })
+  await expect.element(first).toBeVisible()
+  const pane = first.element().closest('[data-list-pane]')!
+  const left = () => pane.getBoundingClientRect().left
+  const field = search.element().closest('label')!.parentElement!
+  await expect.poll(() => Math.round(field.getBoundingClientRect().left - left())).toBe(10)
+  expect(Math.round(first.element().getBoundingClientRect().left - left())).toBe(10)
+  const summary = pane.querySelector('summary')!
+  const folder = page.getByText('Railmark-Mock-W1tYQM', { exact: true })
+  expect(summary.title).toBe(parent)
+  await expect.element(page.getByRole('button', { name: '按目录分组' })).toBeVisible()
+  const gap = () => first.element().getBoundingClientRect().top - summary.getBoundingClientRect().bottom
+  expect(gap()).toBe(4)
+  await folder.hover()
+  expect(summary.matches(':hover')).toBe(true)
+  await expect.element(first).toHaveAttribute('data-current', 'true')
+  expect(gap()).toBe(4)
+  await page.screenshot({ path: '../../.vitest/review/project-dir-search.png' })
+  await folder.click()
+  expect(summary.closest('details')?.open).toBe(false)
+  expect(getComputedStyle(summary).marginBlockEnd).toBe('0px')
+  await folder.click()
+  await expect.element(first).toBeVisible()
+  expect(gap()).toBe(4)
+  await search.fill('no-result')
+  await expect.element(page.getByText('没有匹配的项目')).toBeVisible()
+  await expect.element(search).toHaveFocus()
+  await search.fill('merchant')
+  await expect.element(first).toBeVisible()
+  await expect.element(search).toHaveFocus()
+  await page.viewport(390, 844)
+  await search.fill('no-result')
+  await page.getByRole('button', { name: '清除筛选' }).click()
+  await expect.element(search).toHaveValue('')
+  await expect.element(first).toBeVisible()
+  await first.click()
+  await page.getByRole('button', { name: '返回项目列表' }).click()
+  await expect.element(search).toBeVisible()
+})
+
+it('Unified 03A embeds ProjectVersionStrip filtering, board jump, and ignores legacy island override', async () => {
   setModuleArchetypeOverride('projects', 'island')
-  await render(<Harness />)
+  const onVersion = vi.fn()
+  await render(<Harness workspace={{ ...data, projects: [api, web] }} onVersion={onVersion} />)
 
-  const grid = page.getByRole('grid', { name: '本地项目列表' })
-  await expect.element(grid).toBeVisible()
-  const scrollWrap = grid.element().parentElement!
-  expect(scrollWrap.scrollWidth).toBeLessThanOrEqual(scrollWrap.clientWidth)
-  await expect.element(page.getByRole('complementary', { name: '项目检视' })).toBeVisible()
-  expect(document.querySelector('[data-floating-island-split]')).not.toBeNull()
-  expect(document.querySelector('[data-floating-inspector-tray]')).not.toBeNull()
+  expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
+  expect(document.querySelector('[data-floating-island-split]')).toBeNull()
+  await expect.element(page.getByRole('tab', { name: '版本矩阵' })).not.toBeInTheDocument()
 
-  const nameCol = page.getByRole('columnheader', { name: '项目' })
-  await expect.element(nameCol).toHaveAttribute('aria-sort', 'ascending')
-  await nameCol.click()
-  await expect.element(nameCol).toHaveAttribute('aria-sort', 'descending')
+  const strip = page.getByRole('region', { name: '参与版本与交付进度' })
+  await expect.element(strip).toBeVisible()
+  await expect.element(strip.getByText('1 条未绑分支')).toBeVisible()
 
-  const verifyCol = page.getByRole('columnheader', { name: '校验' })
-  await verifyCol.click()
-  await expect.element(verifyCol).toHaveAttribute('aria-sort', 'ascending')
+  const v24Card = strip.getByRole('button', { name: /v2\.4/ }).first()
+  await v24Card.click()
+  await expect.element(v24Card).toHaveAttribute('aria-pressed', 'true')
+  await expect.element(page.getByRole('button', { name: /支付对账/ })).toBeVisible()
 
-  const inspector = page.getByRole('complementary', { name: '项目检视' })
-  await expect.element(grid.getByText('2 项变更')).toBeVisible()
-  await expect.element(inspector.getByText('2 项变更')).toBeVisible()
-  await page.getByRole('row', { name: /zeta-web/ }).click()
-  await expect.element(inspector.getByRole('heading', { name: 'zeta-web' })).toBeVisible()
-  await expect.element(inspector.getByText('订单导出')).toBeVisible()
+  await strip.getByRole('button', { name: '查看 v2.4 版本看板' }).click()
+  expect(onVersion).toHaveBeenCalledWith(1)
 
-  await page.getByRole('tab', { name: '版本矩阵' }).click()
-  await expect.element(page.getByRole('table', { name: '仓库在各进行中版本的需求完成进度' })).toBeVisible()
-  expect(document.querySelector('[data-floating-inspector-tray]')).not.toBeNull()
+  await strip.getByRole('button', { name: /全部版本/ }).click()
+  await expect.element(strip.getByRole('button', { name: /全部版本/ })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('option', { name: /zeta-web/ }).click()
+  await expect.element(page.getByRole('heading', { name: 'zeta-web', exact: true })).toBeVisible()
+  await expect.element(page.getByText('订单导出')).toBeVisible()
 })

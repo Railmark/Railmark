@@ -85,5 +85,76 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row { transition-duration: var(--dur-reduced); }
+  .row, .compactRow { transition-duration: var(--dur-reduced); }
+}
+
+.compactList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-block: 1px;
+}
+
+.compactRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border-radius: 9px;
+  text-align: start;
+  cursor: pointer;
+  background: transparent;
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  @media (hover: hover) {
+    &:hover { background: color-mix(in oklab, var(--wb-card, var(--surface)) 78%, transparent); }
+  }
+  &[aria-pressed='true'] {
+    background: var(--git-selected);
+    .compactHash { color: var(--git-highlight); opacity: 1; }
+  }
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.compactGraph { flex: none; height: 32px; }
+
+.compactSubject {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.3;
+  color: var(--foreground);
+}
+
+.compactRef {
+  flex-shrink: 0;
+  max-width: 8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  background: var(--wb-card, var(--surface));
+  border: 1px solid var(--wb-border, var(--border-subtle));
+  font-size: 10.5px;
+  font-weight: 560;
+  > svg { flex: none; }
+}
+
+.compactHash { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; color: var(--muted); opacity: 0.9; }
+.compactAuthor { flex-shrink: 0; max-width: 7.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; color: var(--muted); }
+.compactDate { flex-shrink: 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@container git-history (width < 34rem) {
+  .compactAuthor { display: none; }
+}
+
+@container git-history (width < 26rem) {
+  .compactDate { display: none; }
 }

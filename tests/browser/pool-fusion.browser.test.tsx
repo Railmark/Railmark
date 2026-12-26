@@ -124,7 +124,6 @@ test('批量安排切换日历能继续，计划日处理仅作用于已选范�
   await expect.element(button('确认调整')).toBeEnabled()
   await button(/^切换选择 RM-2/).click()
   await expect.element(button('确认调整')).toBeDisabled()
-  await button('搜索需求池').click()
   await page.getByRole('textbox', { name: '搜索需求池' }).fill('渠道')
   await expect.element(page.getByText(/有 1 条已选需求不在筛选范围内/)).toBeVisible()
   await button('保留并标记').click()
@@ -231,8 +230,10 @@ test('保存失败保留草稿，修复前不会报成功或自动关闭', async
 
 test('筛入已发布版本能查阅已完成内容，版本和需求只读', async () => {
   await mount()
+  await button('更多筛选与分组').click()
   await button(/按版本筛选/).click()
   await page.getByRole('option', { name: 'v2.7 已发' }).click()
+  await page.getByRole('button', { name: '完成', exact: true }).click()
   await expect.element(page.getByRole('heading', { name: '发货通知' })).toBeVisible()
   expect(button(/选择 v2|新建需求|批量调整|修改优先级|修改「发货通知」/).elements()).toHaveLength(0)
   await tab('状态看板').click()
@@ -243,7 +244,6 @@ test('筛入已发布版本能查阅已完成内容，版本和需求只读', as
 test('窄屏新建收起多余工具保留唯一返回入口，切回队列保留关键词和草稿', async () => {
   await page.viewport(390, 844)
   await mount()
-  await button('搜索需求池').click()
   const search = page.getByRole('textbox', { name: '搜索需求池' })
   await search.fill('退款')
   await button('新建需求').click()

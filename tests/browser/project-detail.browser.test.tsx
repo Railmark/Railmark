@@ -52,11 +52,17 @@ beforeEach(() => {
 
 it('按目录独立读取当前分支，保留查看 Git、设置、添加、复制与移除确认', async () => {
   const copy = vi.spyOn(Desk, 'copyText').mockResolvedValue()
+  const open = vi.spyOn(Desk, 'openDirectory').mockRejectedValueOnce(new Error('目录不存在')).mockResolvedValue()
   await page.viewport(838, 900)
   await render(<ProjectDetail {...props} />)
   await expect.element(page.getByText('release', { exact: true })).toBeVisible()
   await expect.element(page.getByText('dev', { exact: true })).toBeVisible()
   expect(GitOps.inspectGit).toHaveBeenCalledWith(expect.any(String), 1, 11, '/repo/service-dev')
+  await button('打开所在文件夹').nth(1).click()
+  expect(open).toHaveBeenCalledWith(11)
+  await expect.element(page.getByText(/无法打开目录.*目录不存在/)).toBeVisible()
+  await button('打开所在文件夹').nth(1).click()
+  await expect.element(page.getByText(/无法打开目录/)).not.toBeInTheDocument()
   await button('查看 Git').nth(1).click()
   expect(props.onGit).toHaveBeenCalledWith({ directoryId: 11, path: '/repo/service-dev', projectId: 1, name: 'service' })
   await button('项目设置').click()
@@ -75,6 +81,21 @@ it('按目录独立读取当前分支，保留查看 Git、设置、添加、复
   await page.getByRole('menuitem', { name: '移除项目' }).click()
   await expect.element(page.getByRole('alertdialog').getByText('移除项目「service」？')).toBeVisible()
   await page.getByText('取消', { exact: true }).click()
+})
+
+it('单目录直接进入移除确认，取消后焦点回到移除按钮', async () => {
+  await render(<ProjectDetail {...props} project={{ ...project, directories: project.directories.slice(0, 1) }} />)
+  await expect.element(button('更多项目操作')).not.toBeInTheDocument()
+  await button('移除项目').click()
+  await expect.element(page.getByRole('alertdialog').getByText('移除项目「service」？')).toBeVisible()
+  await page.getByRole('alertdialog').getByText('取消', { exact: true }).click()
+  await expect.element(button('移除项目')).toHaveFocus()
+})
+
+it('不向未绑定本机目录的项目提供文件夹入口', async () => {
+  const unbound = { ...project, directories: [{ ...project.directories[0], id: 0, path: remote }] }
+  await render(<ProjectDetail {...props} project={unbound} />)
+  await expect.element(button('打开所在文件夹')).not.toBeInTheDocument()
 })
 
 it('项目仍在使用时列出关联需求，不提供移除确认', async () => {
@@ -136,4 +157,88 @@ it('窄容器容纳长路径、命令、分支和需求标题，读取异常不�
   expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
   await button(/RM-7/).click()
   expect(props.onRequirement).toHaveBeenCalledWith(item)
+})
+
+it('工作台 292px 目录卡显示名称与父目录，展开和复制使用原始路径，交付约定逐行对齐', async () => {
+  vi.stubGlobal('mygo', { platform: 'darwin' })
+  const copy = vi.spyOn(Desk, 'copyText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('denied'))
+  const path = '/Users/demo/Library/Application Support/Railmark-Mock-W1tYQM/merchant-web'
+  const item = makeProject(1, 'merchant-web')
+  item.branchPrefix = 'feature/'
+  item.directories[0].path = path
+  vi.mocked(GitOps.inspectGit).mockResolvedValue({ directoryId: 10, branch: 'main', issue: '' } as GitSnapshot)
+  try {
+    await page.viewport(1100, 840)
+    await render(<ProjectDetail {...props} project={item} />)
+    const inspector = page.getByRole('complementary', { name: '项目信息' })
+    const toggle = button('merchant-web，展开完整路径')
+    const finder = button('在访达中打开')
+    const git = button('查看 Git')
+    await expect.element(inspector.getByText('…/Railmark-Mock-W1tYQM/')).toBeVisible()
+    await expect.element(inspector.getByText(path)).not.toBeVisible()
+    await expect.element(finder).toBeVisible()
+    await expect.element(inspector.getByText('main', { exact: true }).first()).toBeVisible()
+    await document.fonts.ready
+    const card = inspector.element()
+    expect(card.clientWidth).toBe(292)
+    expect(card.scrollWidth).toBe(card.clientWidth)
+    expect(card.clientHeight).toBeLessThan(310)
+    const branch = inspector.getByText('main', { exact: true }).first().element()
+    const icon = (el: Element) => el.querySelector('svg')!
+    const center = (el: Element) => {
+      const { top, height } = el.getBoundingClientRect()
+      return top + height / 2
+    }
+    const checkAlignment = () => {
+      const repo = icon(toggle.element())
+      const checkout = icon(branch.parentElement!)
+      expect(repo.getBoundingClientRect().left).toBeCloseTo(checkout.getBoundingClientRect().left, 0)
+      expect(center(repo)).toBeCloseTo(center(icon(button('复制路径').element())), 0)
+      const row = [checkout, icon(finder.element()), icon(git.element()), finder.getByText('在访达中打开').element(),
+        git.getByText('查看 Git').element(), branch].map(center)
+      expect(Math.max(...row) - Math.min(...row)).toBeLessThanOrEqual(0.5)
+    }
+    checkAlignment()
+    const values = Array.from(card.querySelectorAll('dd'))
+    expect(values).toHaveLength(4)
+    for (const value of values) {
+      const rect = value.getBoundingClientRect()
+      expect(rect.right).toBeCloseTo(values[0].getBoundingClientRect().right, 0)
+      expect(Math.abs(rect.top - value.previousElementSibling!.getBoundingClientRect().top)).toBeLessThan(4)
+    }
+    await inspector.screenshot({ path: '../../.vitest/review/studio-directory.png' })
+    await finder.hover()
+    checkAlignment()
+    await git.hover()
+    checkAlignment()
+    await toggle.hover()
+    await inspector.screenshot({ path: '../../.vitest/review/studio-directory-hover.png' })
+    await toggle.click()
+    await expect.element(inspector.getByText(path)).toBeVisible()
+    await button('merchant-web，收起完整路径').click()
+    await button('复制路径').click()
+    expect(copy).toHaveBeenCalledWith(path)
+    await button('复制路径').click()
+    await expect.element(inspector.getByText('复制失败，请手动复制')).toBeVisible()
+    await expect.element(inspector.getByText(path)).toBeVisible()
+    document.documentElement.classList.add('dark')
+    await inspector.screenshot({ path: '../../.vitest/review/studio-directory-fallback.png' })
+  } finally {
+    document.documentElement.classList.remove('dark')
+    vi.unstubAllGlobals()
+  }
+})
+
+it('长分支独占一行，查看 Git 与文件夹操作保持同行', async () => {
+  const branch = 'feature/refund-confirmation'
+  vi.mocked(GitOps.inspectGit).mockResolvedValue({ directoryId: 10, branch, issue: '' } as GitSnapshot)
+  await page.viewport(1110, 800)
+  await render(<ProjectDetail {...props} project={makeProject(1, 'merchant-web')} />)
+  const label = page.getByText(branch, { exact: true })
+  await expect.element(label).toBeVisible()
+  expect(label.element().scrollWidth).toBeLessThanOrEqual(label.element().clientWidth)
+  const git = button('查看 Git').element().getBoundingClientRect()
+  expect(label.element().getBoundingClientRect().bottom).toBeLessThan(git.top)
+  expect(button('打开所在文件夹').element().getBoundingClientRect().top).toBeCloseTo(git.top, 0)
+  await page.getByRole('complementary', { name: '项目信息' }).screenshot({ path: '../../.vitest/review/studio-directory-branch.png' })
 })

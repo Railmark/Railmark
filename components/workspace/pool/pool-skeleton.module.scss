@@ -58,31 +58,22 @@
   gap: 5px;
   height: 44px;
   min-height: 44px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 12px 0 var(--workspace-pad-x);
   flex-shrink: 0;
 }
-.searchBtn {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in oklab, var(--foreground) 2.5%, var(--surface));
-  flex-shrink: 0;
-}
-.filterChip {
-  display: inline-flex;
+.searchField {
+  display: flex;
   align-items: center;
-  height: 28px;
-  padding-inline: 10px;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding-inline: 9px;
   border-radius: 9999px;
   border: 1px solid var(--border-subtle);
-  background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
-  flex-shrink: 0;
+  background: var(--surface-row-hover);
 }
-.headerIcons { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-right: 3px; flex-shrink: 0; }
+.headerIcons { display: flex; align-items: center; gap: 16px; padding-inline: 6px; flex-shrink: 0; }
 .queueList { flex: 1; min-height: 0; overflow: hidden; padding: 0 8px 12px; }
 .groupHeader { display: flex; align-items: center; gap: 6px; height: 38px; padding: 4px 6px 0; }
 .ticketRow {

@@ -4,11 +4,12 @@ import { t } from '@/lib/i18n'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
+  validPiModel,
   BOT_REASONING_META,
   getSupportedReasoningEfforts,
   type BotReasoningChoice,
 } from '@/lib/cloud/bot-model-options'
-import { BOT_ENGINE_MODELS } from '@/lib/cloud/bot-templates'
+import { BOT_ENGINE_META, BOT_ENGINE_MODELS } from '@/lib/cloud/bot-templates'
 import type { BotEngine, BotReasoningEffort } from '@/lib/cloud/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,7 @@ export function BotModelFields({
   modelOverride,
   reasoningEffort,
   detectedModel,
+  detectedModels = [],
   isDesktop,
   refreshingRunners,
   onChangeModelOverride,
@@ -46,14 +48,17 @@ export function BotModelFields({
   modelOverride: string
   reasoningEffort?: BotReasoningEffort
   detectedModel: string
+  detectedModels?: string[]
   isDesktop: boolean
   refreshingRunners: boolean
   onChangeModelOverride: (value: string) => void
   onChangeReasoningEffort: (value: BotReasoningEffort | undefined) => void
   onRefreshRunners?: () => void
 }) {
-  const presets = BOT_ENGINE_MODELS[botEngine]
+  const local = botEngine === 'pi' && isDesktop ? [...new Set([detectedModel, ...detectedModels].filter(Boolean))] : []
+  const presets = BOT_ENGINE_MODELS[botEngine].filter(item => !local.includes(item.value))
   const knownValues = new Set<string>([
+    ...local,
     ...presets.map(item => item.value),
     ...(detectedModel ? [detectedModel] : []),
   ])
@@ -73,7 +78,8 @@ export function BotModelFields({
     }
   }, [botEngine, isUnknownOverride])
 
-  const defaultLabel = botEngine === 'grok'
+  const defaultLabel = botEngine === 'pi' ? [t('沿用 Pi 默认'), detectedModel].filter(Boolean).join(' · ')
+    : botEngine === 'grok'
     ? t('默认模型')
     : detectedModel
       ? t('沿用 CLI 默认 ({0})', detectedModel)
@@ -92,7 +98,8 @@ export function BotModelFields({
 
   const modelOptions: ModelListItem[] = [
     { value: DEFAULT_MODEL_KEY, label: defaultLabel },
-    ...(detectedModel && !presets.some(p => p.value === detectedModel)
+    ...local.map(value => ({ value, label: value, tag: t('本机已配'), tagSuccess: true, mono: true })),
+    ...(botEngine !== 'pi' && detectedModel && !presets.some(p => p.value === detectedModel)
       ? [{ value: detectedModel, label: detectedModel, tag: t('本机检测'), mono: true, tagSuccess: true }]
       : []),
     ...presets.map(item => ({ value: item.value, label: item.label, tag: item.tag })),
@@ -185,11 +192,13 @@ export function BotModelFields({
             <Input
               id="bot-model-custom"
               className="font-mono text-xs"
-              placeholder={t('输入完整模型 ID，如 deepseek-reasoner')}
+              placeholder={botEngine === 'pi' ? BOT_ENGINE_META.pi.modelPlaceholder : t('输入完整模型 ID，如 deepseek-reasoner')}
               value={modelOverride}
               onChange={e => onChangeModelOverride(e.target.value)}
             />
           </Field>
+          {botEngine === 'pi' && trimmed && !validPiModel(trimmed) &&
+            <p role="alert" className="text-xs text-danger">{t('请输入有效的 provider/model')}</p>}
         </div>
       ) : null}
 

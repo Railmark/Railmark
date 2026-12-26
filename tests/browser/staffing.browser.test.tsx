@@ -101,8 +101,8 @@ describe('Version staffing (browser)', () => {
   it('opens a namesake’s personal page and edits the same schedule without changing the other person', async () => {
     seed([{ id: 25, versionId: 1, actorId: 11, role: '研发', squadId: 0, revision: 3,
       startDate: '2027-01-04', endDate: '2027-01-15', percent: 60 }])
-    await render(<div className="p-4"><TeamMembersPage /></div>)
-    await page.getByRole('button', { name: /查看 小林 · #11/ }).click()
+    await render(<div className="h-[780px] p-4"><TeamMembersPage /></div>)
+    await page.getByRole('grid', { name: '成员名册' }).getByRole('row', { name: /小林.*#11/ }).click()
     await expect.element(page.getByText(/待我确认/)).toBeVisible()
     await page.getByRole('button', { name: /编辑.*60%/ }).click()
     const dialog = page.getByRole('dialog')
@@ -111,10 +111,11 @@ describe('Version staffing (browser)', () => {
     expect(save).toHaveBeenCalledWith({
       kind: 'assign', remove: [], save: [expect.objectContaining({ actorId: 11, id: 25, revision: 3, percent: 45 })],
     }, 7)
-    await page.getByRole('button', { name: '编辑资料' }).click()
-    await page.getByLabelText(/成员姓名/).fill('林测试')
-    await page.getByLabelText('岗位').fill('测试、产品、测试')
-    await page.getByRole('button', { name: '保存资料' }).click()
+    await page.getByRole('complementary', { name: '成员检视' }).getByRole('button', { name: '编辑资料' }).click()
+    const profileDialog = page.getByRole('dialog', { name: '编辑资料' })
+    await profileDialog.getByLabelText(/成员姓名/).fill('林测试')
+    await profileDialog.getByLabelText('岗位').fill('测试、产品、测试')
+    await profileDialog.getByRole('button', { name: '保存资料' }).click()
     expect(save).toHaveBeenLastCalledWith({
       kind: 'profile', actorId: 11, displayName: '林测试', jobs: ['测试', '产品'],
     }, 7)
@@ -123,9 +124,9 @@ describe('Version staffing (browser)', () => {
   it('previews a departure without touching the roster until confirmation', async () => {
     seed([{ id: 25, versionId: 1, actorId: 11, role: '研发', squadId: 0, revision: 3,
       startDate: '2099-01-04', endDate: '2099-01-15', percent: 60 }])
-    await render(<div className="p-4"><TeamMembersPage /></div>)
-    await page.getByRole('button', { name: /查看 小林 · #11/ }).click()
-    await page.getByRole('button', { name: /移除 小林/ }).click()
+    await render(<div className="h-[780px] p-4"><TeamMembersPage /></div>)
+    await page.getByRole('grid', { name: '成员名册' }).getByRole('row', { name: /小林.*#11/ }).click()
+    await page.getByRole('complementary', { name: '成员检视' }).getByRole('button', { name: /移除 小林/ }).click()
     const dialog = page.getByRole('alertdialog')
     await expect.element(dialog.getByText(/V1.*60%/)).toBeVisible()
     await dialog.getByRole('button', { name: /接替成员/ }).click()
@@ -143,8 +144,7 @@ describe('Version staffing (browser)', () => {
       { id: 21, versionId: 1, actorId: 11, role: '研发', squadId: 1, revision: 3, startDate: '2027-01-04', endDate: '2027-01-15', percent: 60 },
       { id: 22, versionId: 2, actorId: 11, role: '测试', squadId: 0, revision: 1, startDate: '2027-01-11', endDate: '2027-01-22', percent: 50 },
     ])
-    await render(<div className="p-4"><TeamMembersPage /></div>)
-    await page.getByRole('button', { name: '人员与版本' }).click()
+    await render(<div className="p-4"><StaffingPanel /></div>)
     const table = page.getByRole('table', { name: '成员与版本投入' })
     await expect.element(table.getByRole('button', { name: /#11.*V1/ }).getByText(/60%/)).toBeVisible()
     await table.getByRole('button', { name: /#11.*V2/ }).click()

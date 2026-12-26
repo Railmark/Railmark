@@ -59,7 +59,7 @@ export function BotContextRail({
   onNavigateSquad?: (squadId?: number) => void
   onOpenWorkflow?: (id: number, triggerId: string) => void
 }) {
-  const [showAllGuards, setShowAllGuards] = useState(false)
+  const [guardsExpanded, setGuardsExpanded] = useState(false)
   const skillToggle = useRef<HTMLButtonElement>(null)
   const skillSearch = useRef<HTMLInputElement>(null)
   const restoreSkillFocus = useRef(false)
@@ -78,8 +78,8 @@ export function BotContextRail({
     .map(id => findBuiltinSkill(id))
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
   const totalSkills = mountedBuiltins.length + customSkills.length
-  const shownGuards = showAllGuards ? PROMPT_GUARD_PRESETS : PROMPT_GUARD_PRESETS.slice(0, 4)
-  const activeGuardCount = shownGuards.filter(g => isGuardIncluded(prompt, g)).length
+  const activeGuardCount = PROMPT_GUARD_PRESETS.filter(g => isGuardIncluded(prompt, g)).length
+  const visibleGuards = guardsExpanded ? PROMPT_GUARD_PRESETS : PROMPT_GUARD_PRESETS.slice(0, 4)
 
   return (
     <ScrollArea role="complementary" scrollbarSize="thin" className={styles.contextRail}
@@ -92,92 +92,104 @@ export function BotContextRail({
         }
       }}>
       {skillsOpen ? (
-        <BotSkillPicker
-          botRole={botRole} builtinSkillIds={builtinSkillIds} customSkills={customSkills}
-          onToggleBuiltin={onToggleBuiltinSkill} onAddCustom={onAddCustomSkill} onRemoveCustom={onRemoveCustomSkill}
-          searchRef={skillSearch}
-          closeAction={
-            <button ref={skillToggle} type="button" className={styles.iconPill} aria-label={t('收起')} title={t('收起')} onClick={onCloseSkills}>
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          }
-        />
+        <div className={styles.skillsTray} data-expanded="true">
+          <div className={styles.skillsTraySurface} data-expanded="true">
+            <BotSkillPicker
+              botRole={botRole} builtinSkillIds={builtinSkillIds} customSkills={customSkills}
+              onToggleBuiltin={onToggleBuiltinSkill} onAddCustom={onAddCustomSkill} onRemoveCustom={onRemoveCustomSkill}
+              searchRef={skillSearch}
+              closeAction={
+                <button ref={skillToggle} type="button" className={styles.iconPill} aria-label={t('收起')} title={t('收起')} onClick={onCloseSkills}>
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              }
+            />
+          </div>
+        </div>
       ) : (
         <>
-          <div className={styles.railSec}>
-            <div className={styles.railHead}>
+          <section className={styles.skillsTray} aria-label={t('挂载 Skills')}>
+            <div className={styles.skillsTrayHead}>
               <span>
-                {mode === 'create' ? t('推荐挂载 Skills') : t('挂载 Skills')}{' '}
+                {mode === 'create' ? t('推荐装备 Skills') : t('已装备 Skills')}{' '}
                 <span className="tabular-nums">{totalSkills}</span>
               </span>
               {isAdmin ? (
-                <button ref={skillToggle} type="button" className={styles.pillBtn} style={{ height: 22, padding: '0 9px' }} onClick={onOpenSkills}>
+                <button ref={skillToggle} type="button" className={styles.pillBtn} style={{ height: 22, padding: '0 8px' }} onClick={onOpenSkills}>
                   <Plus className="size-3" aria-hidden="true" /><span>{t('挂载 / 市场')}</span>
                 </button>
               ) : null}
             </div>
-            {totalSkills === 0 ? (
-              <div className={styles.railCard}>
-                <span className="text-[11.5px] text-muted">{t('未挂载额外 Skill，直接按执行规则运行')}</span>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1.5">
-                {mountedBuiltins.map(skill => (
-                  <div key={skill.id} className={styles.railCard}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium text-foreground">
-                        <Sparkles className="size-3 shrink-0 text-accent" aria-hidden="true" />
-                        <span className="truncate">{skill.shortName}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted">{skill.repo}</span>
+            <div className={styles.skillsTraySurface}>
+              {totalSkills === 0 ? (
+                <div className={styles.skillRow}>
+                  <span className="text-[11.5px] text-muted">{t('未挂载额外 Skill，直接按执行规则运行')}</span>
+                </div>
+              ) : (
+                <>
+                  {mountedBuiltins.map(skill => (
+                    <div key={skill.id} className={styles.skillRow}>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium text-foreground">
+                          <Sparkles className="size-3 shrink-0 text-accent" aria-hidden="true" />
+                          <span className="truncate">{skill.shortName}</span>
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="max-w-[82px] truncate font-mono text-[10.5px] text-muted">{skill.repo}</span>
+                          {isAdmin ? (
+                            <button type="button" className={styles.skillCardRemove}
+                              aria-label={t('移除 Skill {0}', skill.shortName)} title={t('移除 Skill {0}', skill.shortName)}
+                              onClick={() => onToggleBuiltinSkill(skill.id)}>
+                              <X className="size-3" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <span className="truncate text-[11px] text-muted">{skill.summary}</span>
                     </div>
-                    <span className="line-clamp-2 text-[11px] text-muted">{skill.summary}</span>
-                  </div>
-                ))}
-                {customSkills.map(skill => (
-                  <div key={skill.id} className={styles.railCard}>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium text-foreground">
-                        <Sparkles className="size-3 shrink-0 text-accent" aria-hidden="true" />
-                        <span className="truncate">{skill.name}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted">
-                        {skill.repo ?? (skill.source === 'markdown' ? 'SKILL.md' : t('自定义'))}
-                      </span>
+                  ))}
+                  {customSkills.map(skill => (
+                    <div key={skill.id} className={styles.skillRow}>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium text-foreground">
+                          <Sparkles className="size-3 shrink-0 text-accent" aria-hidden="true" />
+                          <span className="truncate">{skill.name}</span>
+                        </span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="max-w-[82px] truncate font-mono text-[10.5px] text-muted">
+                            {skill.repo ?? (skill.source === 'markdown' ? 'SKILL.md' : t('自定义'))}
+                          </span>
+                          {isAdmin ? (
+                            <button type="button" className={styles.skillCardRemove}
+                              aria-label={t('移除 Skill {0}', skill.name)} title={t('移除 Skill {0}', skill.name)}
+                              onClick={() => onRemoveCustomSkill(skill.id)}>
+                              <X className="size-3" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      {skill.summary ? <span className="truncate text-[11px] text-muted">{skill.summary}</span> : null}
                     </div>
-                    {skill.summary ? <span className="line-clamp-2 text-[11px] text-muted">{skill.summary}</span> : null}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  ))}
+                </>
+              )}
+            </div>
+          </section>
 
-          <div className={styles.railSec}>
+          <section className={styles.railSec} aria-label={t('常用约束')}>
             <div className={styles.railHead}>
-              <span>{t('常用约束')} <span className="tabular-nums">{activeGuardCount}/{shownGuards.length}</span></span>
-              {PROMPT_GUARD_PRESETS.length > 4 ? (
-                <button
-                  type="button"
-                  className={styles.pillBtn}
-                  style={{ height: 22, padding: '0 8px' }}
-                  onClick={() => setShowAllGuards(prev => !prev)}
-                >
-                  {showAllGuards ? t('收起') : t('展开全部 ({0})', PROMPT_GUARD_PRESETS.length)}
-                </button>
-              ) : null}
+              <span>{t('常用约束')} <span className="tabular-nums">{activeGuardCount}/{PROMPT_GUARD_PRESETS.length}</span></span>
+              <button type="button" className={styles.railGhostBtn}
+                aria-expanded={guardsExpanded} onClick={() => setGuardsExpanded(prev => !prev)}>
+                {guardsExpanded ? t('收起') : t('全部 ({0})', PROMPT_GUARD_PRESETS.length)}
+              </button>
             </div>
             <div className={styles.railGuardList}>
-              {shownGuards.map(guard => {
+              {visibleGuards.map(guard => {
                 const included = isGuardIncluded(prompt, guard)
                 return (
-                  <button
-                    key={guard.id}
-                    type="button"
-                    disabled={!isAdmin}
-                    aria-pressed={included}
-                    className={styles.railGuardItem}
-                    onClick={() => onToggleGuard(guard)}
-                  >
+                  <button key={guard.id} type="button" disabled={!isAdmin} aria-pressed={included}
+                    className={styles.railGuardItem} title={guard.text} onClick={() => onToggleGuard(guard)}>
                     <span className={styles.railGuardCheck} aria-hidden="true">
                       {included ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}
                     </span>
@@ -186,29 +198,23 @@ export function BotContextRail({
                 )
               })}
             </div>
-          </div>
+          </section>
 
           {mode === 'create' ? (
-            <div className={styles.railSec}>
+            <section className={styles.railSec} aria-label={t('编入团队')}>
               <div className={styles.railHead}>
                 <span>{t('创建后编入小团队')} <span className="tabular-nums">{selectedSquadIds?.length ?? 0}</span></span>
               </div>
               {!allSquads?.length ? (
                 <span className="text-[11.5px] text-muted">{t('暂无小团队可绑定')}</span>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <div className={styles.attrCapsules}>
                   {allSquads.map(sq => {
                     const selected = Boolean(selectedSquadIds?.includes(sq.id))
                     return (
-                      <button
-                        key={sq.id}
-                        type="button"
-                        className={styles.pillBtn}
-                        style={{ height: 24 }}
-                        data-active={selected ? 'true' : undefined}
-                        aria-pressed={selected}
-                        onClick={() => onToggleInitialSquad?.(sq.id)}
-                      >
+                      <button key={sq.id} type="button" className={styles.pillBtn} style={{ height: 24 }}
+                        data-active={selected ? 'true' : undefined} aria-pressed={selected}
+                        onClick={() => onToggleInitialSquad?.(sq.id)}>
                         <span className="font-mono font-semibold">{selected ? '✓ ' : '+ '}{sq.issuePrefix}</span>
                         <span>{sq.name}</span>
                       </button>
@@ -216,72 +222,31 @@ export function BotContextRail({
                   })}
                 </div>
               )}
-            </div>
+            </section>
           ) : (
-            <>
-              <div className={styles.railSec}>
-                <div className={styles.railHead}>
-                  <span>{t('所属小团队')} <span className="tabular-nums">{botSquads.length}</span></span>
-                  {isAdmin && onOpenSquadsPopover ? (
-                    <button
-                      type="button"
-                      className={styles.pillBtn}
-                      style={{ height: 22, padding: '0 8px' }}
-                      onClick={e => onOpenSquadsPopover(e.currentTarget)}
-                    >
-                      {t('调整')}
-                    </button>
-                  ) : null}
-                </div>
-                {botSquads.length === 0 ? (
-                  <span className="text-[11.5px] text-muted">{t('暂未归属任何小团队')}</span>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {botSquads.map(sq => (
-                      <button
-                        key={sq.id}
-                        type="button"
-                        className={styles.pillBtn}
-                        style={{ height: 24 }}
-                        onClick={() => onNavigateSquad?.(sq.id)}
-                      >
-                        <span className="font-mono font-semibold text-foreground">{sq.issuePrefix}</span>
-                        <span>{sq.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.railSec}>
-                <div className={styles.railHead}>
-                  <span>{t('引用编排流')} <span className="tabular-nums">{botWorkflows.length}</span></span>
-                </div>
-                {botWorkflows.length === 0 ? (
-                  <div className={styles.railCard}>
-                    <span className="text-[11.5px] text-muted">{t('尚未被任何编排流节点引用')}</span>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-1">
-                    {botWorkflows.map(wf => (
-                      <button
-                        key={wf.id}
-                        id={`bot-workflow-${wf.id}`}
-                        type="button"
-                        className={styles.workflowRow}
-                        onClick={event => onOpenWorkflow?.(wf.id, event.currentTarget.id)}
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5 truncate text-foreground">
-                          <GitFork className="size-3 shrink-0 text-muted" aria-hidden="true" />
-                          <span className="truncate">{wf.name}</span>
-                        </span>
-                        <ArrowUpRight className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
+            <section className={styles.attrCapsules} aria-label={t('归属')}>
+              {botSquads.map(sq => (
+                <button key={sq.id} type="button" className={styles.pillBtn} style={{ height: 24 }}
+                  onClick={() => onNavigateSquad?.(sq.id)}>
+                  <span className="font-mono font-semibold text-foreground">{sq.issuePrefix}</span>
+                  <span>{sq.name}</span>
+                </button>
+              ))}
+              {isAdmin && onOpenSquadsPopover ? (
+                <button type="button" className={styles.pillBtn} style={{ height: 24 }}
+                  aria-label={t('调整所属小团队')} onClick={e => onOpenSquadsPopover(e.currentTarget)}>
+                  <Plus className="size-3" aria-hidden="true" /><span>{t('团队')}</span>
+                </button>
+              ) : null}
+              {botWorkflows.map(wf => (
+                <button key={wf.id} id={`bot-workflow-${wf.id}`} type="button" className={styles.pillBtn} style={{ height: 24 }}
+                  onClick={event => onOpenWorkflow?.(wf.id, event.currentTarget.id)}>
+                  <GitFork className="size-3 shrink-0 text-muted" aria-hidden="true" />
+                  <span className="max-w-[140px] truncate text-foreground">{wf.name}</span>
+                  <ArrowUpRight className="size-3 shrink-0 text-muted" aria-hidden="true" />
+                </button>
+              ))}
+            </section>
           )}
         </>
       )}

@@ -7,6 +7,8 @@ import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { TeamActor } from '@/lib/cloud/types'
 import { ROLE_LABELS } from '@/lib/cloud/workflow-templates'
 import { priorityRank, requirementStateLabel } from '@/lib/constants'
+import { useCollabList, decisions } from '@/lib/collab/store'
+import { DecisionInbox } from './decision-inbox'
 import { t } from '@/lib/i18n'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
@@ -80,7 +82,8 @@ export function MyWorkPage({
   const joinedSquads = useMemo(() => myActor ? squads.filter(sq => sq.actorIds.includes(myActor.id)) : [], [squads, myActor])
   const versionNameById = useMemo(() => new Map(data.versions.map(v => [v.id, v.name])), [data.versions])
 
-  const pendingHandoffCount = useMemo(() => {
+  const pending = decisions(useCollabList(), myActor?.id)
+  const pendingHandoffCount = pending.length + useMemo(() => {
     if (!myActor || !data.planning) return 0
     return handoffTasks(data, eligibleRecipients(actors))
       .filter(task => !task.frozen && task.ownerId === myActor.id).length
@@ -149,16 +152,17 @@ export function MyWorkPage({
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHead}>
                   <div className="flex items-center gap-2">
-                    <h2>{t('待接交接')}</h2>
+                    <h2>{t('待接交接')}{pending.length > 0 && ' / ' + t('待我拍板')}</h2>
                     <span className={styles.countChip}>{pendingHandoffCount}</span>
                   </div>
                 </div>
+                <DecisionInbox sessions={pending} />
                 {pendingHandoffCount === 0 ? (
                   <EmptyPanel variant="inline" className="border-0 bg-transparent py-5 shadow-none"
                     icon={<Inbox className="size-4" />} title={t('暂无待处理的交接')}
                     body={t('有新移交或退回确认的需求时，会第一时间出现在这里。')}
                     action={<Button type="button" size="xs" variant="secondary" className="rounded-full" onClick={() => openVersion(0)}>{t('前往需求池')}</Button>} />
-                ) : <HandoffInbox actorId={myActor.id} />}
+                ) : pendingHandoffCount > pending.length && <HandoffInbox actorId={myActor.id} />}
               </div>
             </div>
           ) : null}

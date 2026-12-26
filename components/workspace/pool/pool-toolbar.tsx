@@ -1,7 +1,8 @@
 import { ScrollViewport } from '@/components/ui/scroll-area'
+import { QueueSearch } from './queue-search'
 import { t } from '@/lib/i18n'
 import { ArrowDownWideNarrow, ChevronLeft, Layers, ListChecks, Package, Plus, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { priorityLabel, requirementCategoryLabel, requirementStateLabel } from '@/lib/constants'
@@ -15,7 +16,6 @@ import { directions } from '../version/requirement-filters'
 import { dateOptions, VersionExtraFilters } from '../version/version-extra-filters'
 import { poolFilters, type VersionFilters } from '../version/version-list-state'
 import styles from './pool.module.scss'
-import queueStyles from './pool-queue.module.scss'
 
 export const views = { get list() { return t('评审队列') }, get board() { return t('状态看板') }, get calendar() { return t('日历') } }
 export type View = keyof typeof views
@@ -66,108 +66,35 @@ function PoolExtraChips({ extras, filters, onFilter, compact, reading }: {
   )
 }
 
-export function PoolQueueHeader({ data, filters, onFilter, summary, attention, hasIssues, reading, byDate, onSort, showSort, listToggle }: FilterContext & {
-  reading: boolean, byDate: boolean, onSort: (value: boolean) => void, showSort?: boolean, listToggle?: ReactNode
+export function PoolQueueHeader({ reading, byDate, onSort, showSort, listToggle, floating, ...context }: FilterContext & {
+  reading?: boolean, byDate: boolean, onSort: (value: boolean) => void, showSort?: boolean, listToggle?: ReactNode, floating?: boolean
 }) {
-  const { actors, squads, extras, lines, versions, version, targetVersionId, direction } = usePoolFilterModel({ data, filters, onFilter, summary, attention, hasIssues })
-  const [expanded, setExpanded] = useState(Boolean(filters.query))
-  const inputRef = useRef<HTMLInputElement>(null)
-  const open = expanded || Boolean(filters.query)
-  const lineName = direction === 'all' ? t('业务线') : (lines.find(l => l.key === direction)?.name || direction)
-  const versionLabel = targetVersionId < 0 ? t('版本') : version && version.id === 0 ? version.name : version?.name.split(' ')[0] || t('待核对')
-  // Direction already renders inline in the 44px queue header pill; count only popover-level filters in the icon badge.
-  const popoverExtras = extras.filter(([, patch]) => !('direction' in patch))
-  const activeSummary = popoverExtras.map(([name]) => name).join(' · ')
-
-  useEffect(() => {
-    if (expanded) requestAnimationFrame(() => inputRef.current?.focus())
-  }, [expanded])
-
-  function closeSearch() {
-    if (filters.query) onFilter({ query: '' })
-    setExpanded(false)
-  }
+  const { filters, onFilter, data, summary, attention, hasIssues } = context
+  const { actors, squads, extras, lines, versions, version, targetVersionId, direction } = usePoolFilterModel(context)
+  const [open, setOpen] = useState(false)
+  const anchor = useRef<HTMLDivElement>(null)
+  const active = extras.filter(([, patch]) => !('direction' in patch))
+  if (direction !== 'all') active.unshift([lines.find(l => l.key === direction)?.name || direction, { direction: 'all' }])
+  if (targetVersionId >= 0) active.unshift([version?.name || t('待核对'), { targetVersionId: -1 }])
 
   return (
     <div className={styles.queueTop} data-reading={reading}>
-      <div className={queueStyles.queueHead} data-searching={open || undefined}>
-        <div className={queueStyles.queueHeadRow}>
-          <button
-            type="button"
-            className={queueStyles.searchTrigger}
-            aria-label={t('搜索需求池')}
-            aria-expanded={open}
-            title={t('搜索需求池')}
-            onClick={() => setExpanded(true)}
-          >
-            <Search size={13} aria-hidden="true" />
-          </button>
-          <Select aria-label={t('按版本筛选')} value={String(targetVersionId)} onValueChange={id => onFilter({ targetVersionId: +id })}>
-            <SelectTrigger className={queueStyles.compactFilter} data-active={targetVersionId >= 0}>
-              <SelectValue className={queueStyles.compactFilterValue}>
-                <span className="truncate" title={version?.name}>{versionLabel}</span>
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent className={ui.options}>{versions.map(v => <SelectItem value={String(v.id)} key={v.id} textValue={v.name}>{v.name}</SelectItem>)}</SelectContent>
-          </Select>
-          <Select aria-label={t('按业务线筛选')} value={direction} onValueChange={dir => onFilter({ direction: dir })}>
-            <SelectTrigger className={queueStyles.compactFilter} data-active={direction !== 'all'}>
-              <SelectValue className={queueStyles.compactFilterValue}>
-                <span className="truncate" title={lines.find(l => l.key === direction)?.name}>{lineName}</span>
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent className={ui.options}>{lines.map(l => <SelectItem value={l.key} key={l.key} textValue={l.name}>{l.name}</SelectItem>)}</SelectContent>
-          </Select>
-          <div className={queueStyles.queueHeadIcons}>
-            <VersionExtraFilters pool iconOnly activeSummary={activeSummary} directions={summary.list} hasUnassignedDirection={summary.hasUnassigned}
-              attentionCount={attention} hasGitErrors={hasIssues} actors={actors} squads={squads} filters={filters}
-              projects={data.projects} onFilter={onFilter} activeExtrasCount={popoverExtras.length} mobileExtraCount={popoverExtras.length} />
-            {showSort && (
-              <Button
-                type="button"
-                size="icon-xs"
-                variant={byDate ? 'secondary' : 'ghost'}
-                className="size-7 rounded-full"
-                aria-label={t('排序')}
-                title={byDate ? t('按计划日排序（点击切换按优先级）') : t('按优先级排序（点击切换按计划日）')}
-                onClick={() => onSort(!byDate)}
-              >
-                <ArrowDownWideNarrow aria-hidden="true" className="size-3.5" />
-              </Button>
-            )}
-            {listToggle}
-          </div>
-        </div>
-
-        <div className={queueStyles.searchDrawer} data-open={open || undefined} aria-hidden={!open || undefined}>
-          <Search size={13} aria-hidden="true" className="shrink-0 text-accent-soft-foreground" />
-          <input
-            ref={inputRef}
-            type="text"
-            tabIndex={open ? 0 : -1}
-            aria-label={t('搜索需求池')}
-            placeholder={t('搜索编号、需求或经办人')}
-            value={filters.query}
-            onChange={e => onFilter({ query: e.target.value })}
-            onKeyDown={e => {
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                closeSearch()
-              }
-            }}
-          />
-          <button
-            type="button"
-            tabIndex={open ? 0 : -1}
-            className={queueStyles.searchClose}
-            aria-label={filters.query ? t('清空搜索') : t('收起搜索')}
-            title={filters.query ? t('清空搜索') : t('收起搜索')}
-            onClick={closeSearch}
-          >
-            <X size={12} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      <QueueSearch anchor={anchor} floating={floating} query={filters.query} onFilter={onFilter} active={active} onMore={() => setOpen(true)}
+        controls={<>
+          {showSort && <Button type="button" size="icon-xs" variant={byDate ? 'secondary' : 'ghost'}
+            className="size-7 rounded-full" aria-label={t('排序')} aria-pressed={byDate}
+            title={byDate ? t('按计划日排序（点击切换按优先级）') : t('按优先级排序（点击切换按计划日）')}
+            onClick={() => onSort(!byDate)}>
+            <ArrowDownWideNarrow aria-hidden className="size-3.5" />
+          </Button>}
+          {listToggle}
+        </>}>
+        <VersionExtraFilters pool iconOnly queue={{ versions, lines, open, setOpen, anchor }}
+          activeSummary={active.map(([name]) => name).join(' · ')}
+          directions={summary.list} hasUnassignedDirection={summary.hasUnassigned}
+          attentionCount={attention} hasGitErrors={hasIssues} actors={actors} squads={squads} filters={filters}
+          projects={data.projects} onFilter={onFilter} activeExtrasCount={active.length} mobileExtraCount={active.length} />
+      </QueueSearch>
     </div>
   )
 }

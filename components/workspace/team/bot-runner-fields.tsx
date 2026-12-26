@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BotEngineIcon } from './bot-engine-avatar'
+import { PiInstall } from './pi-install'
 import { BotModelFields } from './bot-model-select'
 
 const ROLE_OPTIONS: { value: BotRole; label: string }[] = [
@@ -173,6 +174,7 @@ export function BotRunnerFields({
           botEngine={botEngine}
           modelOverride={modelOverride}
           reasoningEffort={reasoningEffort}
+          detectedModels={detected?.detectedModels}
           detectedModel={detected?.detectedModel?.trim() || ''}
           isDesktop={runnerSnapshot.runtime === 'desktop'}
           refreshingRunners={refreshingRunners}
@@ -182,6 +184,7 @@ export function BotRunnerFields({
         />
       </div>
 
+      {botEngine === 'pi' && !detected?.available && <PiInstall refresh={onRefreshRunners} />}
       {botEngine === 'custom' && (
         <Field id="bot-custom-cmd" label={t('自定义 CLI 命令')}>
           <Input

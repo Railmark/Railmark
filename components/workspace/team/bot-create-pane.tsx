@@ -1,16 +1,15 @@
 'use client'
 
-import { Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BotRunnerSnapshot } from '@/lib/bot-assist-client'
 import { formatReasoningEffortBadge, normalizeReasoningEffortForModel } from '@/lib/cloud/bot-model-options'
-import { BOT_BLUEPRINTS, type BotBlueprint } from '@/lib/cloud/bot-templates'
+import { composeBotEffectivePrompt, findBuiltinSkill } from '@/lib/cloud/bot-skills-catalog'
+import type { BotBlueprint } from '@/lib/cloud/bot-templates'
 import type { TeamSquad } from '@/lib/cloud/types'
-import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
 import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { BotAvatarPopover } from './bot-avatar-popover'
 import { BotCharacterAvatar } from './bot-character-avatar'
@@ -19,10 +18,8 @@ import { BotEditorWell } from './bot-editor-well'
 import { BotIdentity } from './bot-identity'
 import { toggleGuardInPrompt } from './bot-prompt-guards'
 import { BotEngineConfigPopover } from './bot-runtime-popovers'
-import type { BotStudioDraft } from './bot-studio-drafts'
+import { draftToBotConfig, type BotStudioDraft } from './bot-studio-drafts'
 import styles from './team-bots-studio.module.scss'
-
-const QUICK_BLUEPRINTS = BOT_BLUEPRINTS.filter(bp => !bp.slotKey)
 
 export function BotCreatePane({
   pane, draft, activeBlueprintId, initialSquadIds, allSquads, runnerSnapshot,
@@ -58,6 +55,15 @@ export function BotCreatePane({
   const avatarTriggerRef = useRef<HTMLButtonElement>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
   const engineTriggerRef = useRef<HTMLElement | null>(null)
+  const draftConfig = useMemo(() => draftToBotConfig(draft), [draft])
+  const composedPrompt = useMemo(() => composeBotEffectivePrompt(draft.prompt, draftConfig), [draft.prompt, draftConfig])
+  const mountedSkills = useMemo(() => [
+    ...draft.builtinSkillIds
+      .map(id => findBuiltinSkill(id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      .map(s => ({ id: s.id, name: s.shortName, summary: s.summary })),
+    ...draft.customSkills.map(s => ({ id: s.id, name: s.name, summary: s.summary })),
+  ], [draft.builtinSkillIds, draft.customSkills])
   const modelBadge = [draft.modelOverride.trim() || t('默认模型'), formatReasoningEffortBadge(draft.reasoningEffort)]
     .filter(Boolean).join(' · ')
   const canSubmit = !saving && !aiBusy && Boolean(draft.name.trim())
@@ -93,7 +99,7 @@ export function BotCreatePane({
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}
           >
-            <BotCharacterAvatar avatar={draft.avatar} seed={{ name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={30} />
+            <BotCharacterAvatar avatar={draft.avatar} seed={{ name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={40} />
           </button>
           <BotIdentity
             alwaysEditable
@@ -102,89 +108,50 @@ export function BotCreatePane({
                 const name = event.currentTarget.value
                 onChangeDraft(prev => ({ ...prev, name }))
               } }}
-            role={draft.botRole} roleLabel={draft.roleLabel || BOT_ROLE_PRESETS[draft.botRole].label} roleDisabled={saving || aiBusy}
-            onRoleChange={botRole => onChangeDraft(prev => ({ ...prev, botRole, roleLabel: BOT_ROLE_PRESETS[botRole].label }))}
           />
         </div>
-        <span className="hidden text-[11.5px] text-muted md:inline">{t('可切到左侧其他 Bot 对照配置，草稿在此页保留')}</span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button type="button" disabled={saving} className={styles.pillBtn} onClick={() => changeDraft('discard')}>{t('放弃草稿')}</button>
+          <button type="button" disabled={!canSubmit} aria-busy={saving || undefined} className={styles.primaryPill} onClick={onSubmit}>
+            {t('创建并启用 Bot')}
+          </button>
+        </div>
       </div>
 
-      <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.createSheet }}>
-        <div className={styles.blueprintBar}>
-          <span className="text-[11.5px] text-muted">{t('快速模板：')}</span>
-          {QUICK_BLUEPRINTS.map(bp => (
-            <button key={bp.id} type="button" className={styles.pillBtn} style={{ height: 25 }}
-              disabled={saving || aiBusy} aria-pressed={activeBlueprintId === bp.id}
-              data-active={activeBlueprintId === bp.id ? 'true' : undefined} onClick={() => changeDraft(bp)}>
-              {bp.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.workSheet} data-entering="true">
-          <div className={styles.aiAssistBand}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--accent-soft-foreground)]">✦ {t('AI 一句话草拟角色、挂载 Skills 与结构化红线')}</span>
-              {canUndoAi ? (
-                <button type="button" className="text-[11px] text-[var(--accent-soft-foreground)] underline" onClick={onUndoAiDraft}>{t('撤销填充')}</button>
-              ) : null}
-            </div>
-            <textarea
-              aria-label={t('用自然语言描述 Bot 职责')}
-              rows={2}
-              className="w-full resize-none border-0 bg-transparent text-xs leading-relaxed text-foreground outline-none placeholder:text-muted"
-              placeholder={t('例如：创建一个审查 Go 并发锁竞争与慢查询红线的只读审计 Bot…')}
-              value={aiGoal}
-              onChange={e => onChangeAiGoal(e.target.value)}
-              onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); onRunAiDraft() } }}
+      <div className={styles.workSheet} data-entering="true">
+        <ScrollViewport size={0} className={styles.studioGrid}>
+          <ScrollArea className="flex-1 min-w-0 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.promptCol }}>
+            <BotEditorWell
+              mode="create" isAdmin prompt={draft.prompt} composedPrompt={composedPrompt} mountedSkills={mountedSkills}
+              botEngine={draft.botEngine} modelBadge={modelBadge} triggerMode={draft.triggerMode}
+              engineCfgOpen={engineCfgOpen} activeBlueprintId={activeBlueprintId}
+              aiGoal={aiGoal} aiBusy={aiBusy} canUndoAi={canUndoAi}
+              onChangePrompt={prompt => onChangeDraft(prev => ({ ...prev, prompt }))}
+              onChangeAiGoal={onChangeAiGoal} onRunAiDraft={onRunAiDraft} onUndoAiDraft={onUndoAiDraft}
+              onApplyBlueprint={bp => changeDraft(bp)}
+              onOpenEngineCfg={trigger => { engineTriggerRef.current = trigger; setEngineCfgOpen(prev => !prev) }}
+              onChangeTriggerMode={triggerMode => onChangeDraft(prev => ({ ...prev, triggerMode }))}
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-muted">{t('支持角色身份、推荐 Skills 与结构化红线一键推演')}</span>
-              <button type="button" disabled={aiBusy || !aiGoal.trim()} className={styles.pillBtn} data-active="true" style={{ height: 26 }} onClick={onRunAiDraft}>
-                <Sparkles className="size-3" aria-hidden="true" />
-                <span>{aiBusy ? t('正在推演…') : t('智能推演配置')}</span>
-              </button>
-            </div>
-          </div>
+          </ScrollArea>
 
-          <div className={styles.studioGrid}>
-            <ScrollArea className="flex-1 min-w-0 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.promptCol }}>
-              <BotEditorWell
-                mode="create" isAdmin prompt={draft.prompt} botEngine={draft.botEngine}
-                modelBadge={modelBadge} triggerMode={draft.triggerMode} engineCfgOpen={engineCfgOpen}
-                onChangePrompt={prompt => onChangeDraft(prev => ({ ...prev, prompt }))}
-                onOpenEngineCfg={trigger => { engineTriggerRef.current = trigger; setEngineCfgOpen(prev => !prev) }}
-                onChangeTriggerMode={triggerMode => onChangeDraft(prev => ({ ...prev, triggerMode }))}
-              />
-            </ScrollArea>
-
-            <BotContextRail
-              mode="create" isAdmin botRole={draft.botRole} prompt={draft.prompt}
-              builtinSkillIds={draft.builtinSkillIds} customSkills={draft.customSkills} skillsOpen={skillsOpen}
-              botSquads={[]} allSquads={allSquads} selectedSquadIds={initialSquadIds} botWorkflows={[]}
-              onOpenSkills={() => setSkillsOpen(true)}
-              onCloseSkills={() => setSkillsOpen(false)}
-              onToggleBuiltinSkill={id => onChangeDraft(prev => ({
-                ...prev,
-                builtinSkillIds: prev.builtinSkillIds.includes(id)
-                  ? prev.builtinSkillIds.filter(x => x !== id) : [...prev.builtinSkillIds, id],
-              }))}
-              onAddCustomSkill={skill => onChangeDraft(prev => ({ ...prev, customSkills: [...prev.customSkills, skill] }))}
-              onRemoveCustomSkill={id => onChangeDraft(prev => ({ ...prev, customSkills: prev.customSkills.filter(s => s.id !== id) }))}
-              onToggleGuard={guard => onChangeDraft(prev => ({ ...prev, prompt: toggleGuardInPrompt(prev.prompt, guard) }))}
-              onToggleInitialSquad={onToggleInitialSquad}
-            />
-          </div>
-        </div>
-      </ScrollArea>
-
-      <footer className={styles.bottomBar}>
-        <span className="text-[11.5px] text-muted">{t('新建完成后将自动启用并可立即在编排流节点中指派')}</span>
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={saving} className={styles.pillBtn} onClick={() => changeDraft('discard')}>{t('放弃草稿')}</button>
-          <Button type="button" disabled={!canSubmit} isPending={saving} onClick={onSubmit}>{t('创建并启用 Bot')}</Button>
-        </div>
-      </footer>
+          <BotContextRail
+            mode="create" isAdmin botRole={draft.botRole} prompt={draft.prompt}
+            builtinSkillIds={draft.builtinSkillIds} customSkills={draft.customSkills} skillsOpen={skillsOpen}
+            botSquads={[]} allSquads={allSquads} selectedSquadIds={initialSquadIds} botWorkflows={[]}
+            onOpenSkills={() => setSkillsOpen(true)}
+            onCloseSkills={() => setSkillsOpen(false)}
+            onToggleBuiltinSkill={id => onChangeDraft(prev => ({
+              ...prev,
+              builtinSkillIds: prev.builtinSkillIds.includes(id)
+                ? prev.builtinSkillIds.filter(x => x !== id) : [...prev.builtinSkillIds, id],
+            }))}
+            onAddCustomSkill={skill => onChangeDraft(prev => ({ ...prev, customSkills: [...prev.customSkills, skill] }))}
+            onRemoveCustomSkill={id => onChangeDraft(prev => ({ ...prev, customSkills: prev.customSkills.filter(s => s.id !== id) }))}
+            onToggleGuard={guard => onChangeDraft(prev => ({ ...prev, prompt: toggleGuardInPrompt(prev.prompt, guard) }))}
+            onToggleInitialSquad={onToggleInitialSquad}
+          />
+        </ScrollViewport>
+      </div>
 
       <BotAvatarPopover
         open={avatarOpen} anchor={avatarTriggerRef} botName={draft.name.trim() || t('新建 Bot')} avatar={draft.avatar}

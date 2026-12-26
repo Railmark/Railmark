@@ -12,6 +12,7 @@ import { Automation } from './mygo-automation'
 import type { BotDraft, BotRunnerInfo, DirectProviderStatus } from './mygo-automation'
 
 export interface BotRunnerSnapshot {
+  refresh?: () => Promise<void>
   runtime: 'desktop' | 'web'
   runners: BotRunnerInfo[]
   directProviders?: DirectProviderStatus[]

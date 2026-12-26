@@ -3,8 +3,8 @@ import { t } from '../i18n'
 import { commitLocal, desktopProfile, rememberSpace } from './desktop-profile'
 import { create } from 'zustand'
 import { readableError } from '../utils'
-import {
-  addLocalMember, loadLocalTeamSnapshot, createInviteToken, createLocalInvite, createLocalTeam, createLocalWorkflow,
+import { validPiModel } from './bot-model-options'
+import { addLocalMember, loadLocalTeamSnapshot, createInviteToken, createLocalInvite, createLocalTeam, createLocalWorkflow,
   removeLocalActor, removeLocalSquad, saveLocalBot, saveLocalSquad,
   saveLocalWorkflow, selectLocalTeam, sliceLocalSnapshot, toggleLocalBot,
   toggleLocalSquadActor, updateLocalMemberRole,
@@ -173,6 +173,8 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
     return teamId
   },
   async saveBot(input) {
+    if (input.botEngine === 'pi' && input.botConfig?.modelOverride && !validPiModel(input.botConfig.modelOverride))
+      throw Error(t('请输入有效的 provider/model'))
     if (!input.displayName.trim()) throw new Error(t('请填写 Bot 名称'))
     const team = get().teams.find(t => t.id === input.teamId)
     if (team?.source === 'cloud') {

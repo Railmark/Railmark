@@ -1,6 +1,10 @@
 import { t } from '../i18n'
 import type { BotEngine, BotReasoningEffort } from './types'
 
+export function validPiModel(id: string) {
+  return id.length <= 128 && /^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.:/@+\[\]-]*$/i.test(id)
+}
+
 export type BotReasoningChoice = 'default' | BotReasoningEffort
 
 export const VALID_REASONING_EFFORTS: readonly BotReasoningEffort[] = [
@@ -62,6 +66,7 @@ export function getSupportedReasoningEfforts(engine: BotEngine, modelId?: string
       return ['default', 'off', 'low', 'medium', 'high']
     case 'grok':
       return ['default', 'low', 'medium', 'high']
+    case 'pi':
     case 'opencode':
     case 'cursor':
     case 'custom':

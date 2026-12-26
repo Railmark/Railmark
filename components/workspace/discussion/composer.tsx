@@ -204,7 +204,7 @@ export function Composer({ thread }: { thread: Thread }) {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <Button size="icon-sm" aria-label={translate('提及成员')} variant="ghost" type="button" disabled={busy} onClick={() => insert()}>
+        <Button size="icon-xs" aria-label={translate('提及成员')} variant="ghost" type="button" disabled={busy} onClick={() => insert()}>
           <AtSign />
         </Button>
         {!cloud && <span>{translate('本地记录')}{draft.tags.length ? translate(' · 不发送提醒') : ''}</span>}
@@ -215,12 +215,12 @@ export function Composer({ thread }: { thread: Thread }) {
           tooltip={sendLabel + ' (' + chord('Enter') + ')'}
           aria-keyshortcuts={submit}
           className="ms-auto"
-          size="sm"
+          size="xs"
           isPending={busy}
           disabled={busy || !draft.body.trim() || (!!thread.reply && !target)}
         >
           <Send />
-          {sendLabel}
+          {error || target ? sendLabel : translate('发送')}
         </Button>
       </div>
     </form>

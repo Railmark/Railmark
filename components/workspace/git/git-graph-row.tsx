@@ -16,24 +16,29 @@ export interface GraphLabels {
 const colors = ['var(--git-highlight)', 'var(--success-soft-foreground)', 'var(--warning-soft-foreground)', 'var(--muted)']
 const color = (lane: number) => colors[lane % colors.length]
 
-function GraphLines({ row, width, selected }: { row: GraphRow, width: number, selected: boolean }) {
-  const step = Math.min(21, 104 / Math.max(width - 1, 1))
-  const x = (lane: number) => 10 + lane * step
+function GraphLines({ row, width, selected, height = 36, compact = false }: {
+  row: GraphRow, width: number, selected: boolean, height?: number, compact?: boolean,
+}) {
+  const step = compact ? Math.min(14, 56 / Math.max(width - 1, 1)) : Math.min(21, 104 / Math.max(width - 1, 1))
+  const pad = compact ? 8 : 10
+  const x = (lane: number) => pad + lane * step
+  const mid = height / 2
   const center = x(row.lane)
   const ink = color(row.lane)
+  const svgWidth = x(width - 1) + pad
   return (
-    <svg aria-hidden="true" width={x(width - 1) + 10} height={36} viewBox={`0 0 ${x(width - 1) + 10} 36`}
-      preserveAspectRatio="none" className={styles.graph}>
+    <svg aria-hidden="true" width={svgWidth} height={height} viewBox={`0 0 ${svgWidth} ${height}`}
+      preserveAspectRatio="none" className={compact ? styles.compactGraph : styles.graph}>
       <g strokeWidth={1.75} fill="none">
-        {row.through.map(lane => <path key={lane} d={`M${x(lane)} 0 V36`} stroke={color(lane)} />)}
-        {row.incoming && <path d={`M${center} 0 V18`} stroke={ink} />}
+        {row.through.map(lane => <path key={lane} d={`M${x(lane)} 0 V${height}`} stroke={color(lane)} />)}
+        {row.incoming && <path d={`M${center} 0 V${mid}`} stroke={ink} />}
         {row.parents.map((lane, i) => (
-          <path key={i} d={`M${center} 18 C${center} 28 ${x(lane)} 26 ${x(lane)} 36`}
+          <path key={i} d={`M${center} ${mid} C${center} ${mid + (compact ? 6 : 10)} ${x(lane)} ${mid + (compact ? 5 : 8)} ${x(lane)} ${height}`}
             stroke={row.through.includes(lane) ? ink : color(lane)} />
         ))}
       </g>
-      {selected && <circle cx={center} cy={18} r={8} fill="none" stroke={ink} strokeWidth={1.5} />}
-      <circle cx={center} cy={18} r={selected ? 5 : 4} fill={row.parents.length > 1 ? 'var(--surface)' : ink}
+      {selected && <circle cx={center} cy={mid} r={compact ? 7 : 8} fill="none" stroke={ink} strokeWidth={1.5} />}
+      <circle cx={center} cy={mid} r={selected ? 4.5 : 3.75} fill={row.parents.length > 1 ? 'var(--surface)' : ink}
         stroke={row.parents.length > 1 ? ink : 'var(--surface)'} strokeWidth={row.parents.length > 1 ? 2 : 1} />
     </svg>
   )
@@ -72,5 +77,30 @@ export function GraphCells({ row, labels, selected, width }: {
     </span>
     <time className={styles.date} dateTime={commit.date} title={commit.date}>{displayDate(commit.date, 'time')}</time>
     <code title={commit.fullHash} className="truncate">{commit.hash}</code>
+  </>
+}
+
+export function CompactGraphCells({ row, labels, selected, width }: {
+  row: GraphRow, labels: GraphLabels, selected: boolean, width: number,
+}) {
+  const { commit } = row
+  const tip = commit.fullHash === labels.head
+  const branch = tip ? labels.branch : commit.fullHash === labels.baseHash ? labels.base : ''
+  const Icon = (tip ? labels.remote : branch.startsWith('origin/')) ? Cloud : GitBranch
+  return <>
+    <GraphLines row={row} selected={selected} width={width} height={32} compact />
+    <span className={styles.compactSubject} title={commit.subject}>
+      {commit.subject || t('无提交说明')}
+      {commit.parents.includes(' ') && <span className="sr-only">{t('，合并提交')}</span>}
+    </span>
+    {branch && (
+      <span className={styles.compactRef} style={{ color: color(row.lane) }} title={branch}>
+        <Icon size={11} aria-hidden="true" />
+        <code className="truncate">{branch}</code>
+      </span>
+    )}
+    <code title={commit.fullHash} className={styles.compactHash}>{commit.hash}</code>
+    {commit.author && <span className={styles.compactAuthor} title={commit.author}>{commit.author}</span>}
+    <time className={styles.compactDate} dateTime={commit.date} title={commit.date}>{displayDate(commit.date, 'time')}</time>
   </>
 }

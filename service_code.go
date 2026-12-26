@@ -123,7 +123,7 @@ func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64
 			return zero, err
 		}
 		task.Children = children
-		task.Workflow = &workspace.WorkOrder{SignedRevision: req.Revision, Implementation: implementation, Target: req.targetID(first), Previous: req.Artifact, Model: req.Model, Context: strings.TrimSpace(req.Context)}
+		task.Workflow = &workspace.WorkOrder{SignedRevision: req.Revision, Implementation: implementation, Target: req.targetID(first), Previous: req.Artifact, Model: req.Model, Thinking: req.Thinking, Context: strings.TrimSpace(req.Context)}
 	}
 	return run(ctx, filepath.Join(dir, "automation"), task)
 }

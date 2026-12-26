@@ -59,6 +59,7 @@ export function fromCloudRunDTO(dto: CloudRunDTO): Run {
   }
   return {
     ...(dto.runId ? { runId: dto.runId } : {}),
+    ...(dto.collabSessionId ? { collabSessionId: dto.collabSessionId } : {}),
     plan: { ...dto.plan, pool: dto.plan.pool },
     snapshot: dto.snapshot,
     cursor: dto.cursor,

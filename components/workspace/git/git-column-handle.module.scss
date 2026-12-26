@@ -1,0 +1,85 @@
+@use '../../../styles/mixins';
+
+.handle,
+.rowHandle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  z-index: 10;
+
+  &:hover,
+  &:focus-visible,
+  &[data-separator='active'] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  &:focus-visible { z-index: 20; }
+}
+
+.handle {
+  width: 12px !important;
+  min-width: 12px;
+  cursor: col-resize;
+
+  &:hover .pill,
+  &:focus-visible .pill {
+    height: 30px;
+    background: var(--board-accent, var(--accent));
+  }
+  &:focus-visible .pill { @include mixins.focus-ring(true); }
+  &[data-separator='active'] .pill {
+    width: 4px;
+    height: 32px;
+    background: var(--board-accent, var(--accent));
+  }
+}
+
+.rowHandle {
+  height: 12px !important;
+  min-height: 12px;
+  width: 100% !important;
+  cursor: row-resize;
+
+  &:hover .rowPill,
+  &:focus-visible .rowPill {
+    width: 34px;
+    background: var(--board-accent, var(--accent));
+  }
+  &:focus-visible .rowPill { @include mixins.focus-ring(true); }
+  &[data-separator='active'] .rowPill {
+    width: 36px;
+    height: 4px;
+    background: var(--board-accent, var(--accent));
+  }
+}
+
+.pill,
+.rowPill {
+  pointer-events: none;
+  display: block;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  transition:
+    height var(--dur-press, 160ms) var(--ease-workspace),
+    width var(--dur-press, 160ms) var(--ease-workspace),
+    background-color var(--dur-press, 160ms) var(--ease-workspace);
+}
+
+.pill { width: 3.5px; height: 26px; }
+.rowPill { width: 28px; height: 3.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .rowPill {
+    transition: background-color var(--dur-reduced, 100ms) ease-out;
+  }
+}

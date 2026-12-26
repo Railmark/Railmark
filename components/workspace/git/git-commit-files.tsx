@@ -63,9 +63,11 @@ export function GitFileList({ files, index, onSelect, counts }: FileSelection & 
   )
 }
 
-export function GitFilePicker({ files, index, onSelect }: FileSelection) {
+export function GitFilePicker({ files, index, onSelect, inline = false }: FileSelection & { inline?: boolean }) {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b px-2 py-1 @min-[36rem]/git-details:hidden">
+    <div className={inline
+      ? 'flex min-w-0 flex-1 items-center gap-1.5'
+      : 'flex shrink-0 items-center gap-2 border-b px-2 py-1 @min-[36rem]/git-details:hidden'}>
       <span className="shrink-0 text-muted-foreground">{t('文件')} {files.length}</span>
       <Select data-git-files aria-label={t('改动文件')} value={String(index)} className="min-w-0 flex-1" onValueChange={value => onSelect(Number(value))}>
         <SelectTrigger size="sm" className="w-full [&_[data-slot=select-value]]:min-w-0"

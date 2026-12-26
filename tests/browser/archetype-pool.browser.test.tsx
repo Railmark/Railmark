@@ -86,7 +86,7 @@ test('切换全局母版与按模块例外覆盖，实时切换 P1 同底工作�
   await expect.element(page.getByText('网关超时后需支持自动重试与资金核对。')).toBeVisible()
   expect(document.querySelector('[data-seamless="true"]')).toBeNull()
 
-  // Collapse and expand the 240px R3 queue index
+  // Collapse and expand the R3 queue index
   await button('收起左侧列表').click()
   await expect.element(page.getByRole('complementary', { name: '需求队列' })).not.toBeInTheDocument()
   await button('展开左侧列表').click()
@@ -136,4 +136,125 @@ test('Island 模式下点击批量调整切换为可排序 HeroUI Table，勾选
   // Exit batch mode returns cleanly to R3 Spec Reading Island
   await button('退出批量调整').click()
   await expect.element(page.getByRole('complementary', { name: '属性与排期' })).toBeVisible()
+})
+
+test.each(['studio', 'island'] as const)('%s 搜索无结果时保留输入，Esc 仅移走焦点', async mode => {
+  setGlobalArchetype(mode)
+  await render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
+  const search = page.getByRole('textbox', { name: '搜索需求池' })
+  const input = search.element()
+  await search.fill('no match here')
+  await expect.element(page.getByText('没有符合条件的需求')).toBeVisible()
+  expect(search.element()).toBe(input)
+  await expect.element(search).toHaveFocus()
+  await search.fill('退款')
+  await userEvent.keyboard('{Escape}')
+  await expect.element(search).toBeVisible()
+  await expect.element(search).not.toHaveFocus()
+  await expect.element(button('更多筛选与分组')).toBeVisible()
+  await expect.element(search).toHaveValue('退款')
+  await button('清空搜索').click()
+  await expect.element(search).toHaveValue('')
+  await expect.element(search).toHaveFocus()
+})
+
+test.each(['studio', 'island'] as const)('%s 叠加搜索、版本和业务线后，可逐项移除条件并恢复对应需求', async mode => {
+  setGlobalArchetype(mode)
+  const filteredData = {
+    ...data,
+    requirements: [
+      { ...requirements[0], direction: '支付' },
+      makeReq({ id: 2, versionId: 0, direction: '交易', title: '退款通知' }),
+      makeReq({ id: 3, versionId: 1, direction: '支付', title: '退款明细' }),
+      makeReq({ id: 4, versionId: 0, direction: '支付', title: '收款明细' }),
+    ],
+  }
+  await render(<div className="h-dvh"><RequirementPool data={filteredData} onOpen={vi.fn()} /></div>)
+  const search = page.getByRole('textbox', { name: '搜索需求池' })
+  const more = button('更多筛选与分组')
+  const rowCount = () => document.querySelectorAll('[id^="requirement-link-"]').length
+  await search.fill('退款')
+  await expect.poll(rowCount).toBe(3)
+  await more.click()
+  await expect.element(button(/按业务线筛选/)).toBeVisible()
+  await button(/按版本筛选/).click()
+  await page.getByRole('option', { name: '待排期' }).click()
+  await expect.poll(rowCount).toBe(2)
+  await button(/按业务线筛选/).click()
+  await page.getByRole('option', { name: '支付', exact: true }).click()
+  await expect.poll(rowCount).toBe(1)
+  await button('完成').click()
+  await expect.element(button(/审阅 RM-1 /)).toBeVisible()
+
+  await button('清空搜索').click()
+  await expect.poll(rowCount).toBe(2)
+  await expect.element(button(/审阅 RM-4 /)).toBeVisible()
+  await button('移除筛选：待排期').click()
+  await expect.poll(rowCount).toBe(3)
+  await expect.element(button(/审阅 RM-3 /)).toBeVisible()
+  await button('移除筛选：支付').click()
+  await expect.poll(rowCount).toBe(4)
+})
+
+test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间距稳定，清空检索恢复位置', async mode => {
+  setGlobalArchetype(mode)
+  const longData = {
+    ...data,
+    requirements: Array.from({ length: 40 }, (_, index) =>
+      makeReq({ id: index + 1, versionId: 0, title: `需求 ${index + 1}` })),
+  }
+  await render(<div className="h-dvh"><RequirementPool data={longData} onOpen={vi.fn()} /></div>)
+  const island = mode === 'island'
+  const queue = page.getByRole(island ? 'complementary' : 'region', { name: '需求队列' })
+  const row = queue.getByRole('button', { name: /审阅 RM-1 / })
+  await expect.element(row).toHaveAttribute('aria-current', 'true')
+  const viewport = (island ? queue.element().querySelector('[data-scroll-viewport]') : queue.element()) as HTMLElement
+  const track = viewport.parentElement!.querySelector<HTMLElement>('[data-slot="scroll-area-scrollbar"]')!
+  const thumb = track.querySelector<HTMLElement>('[data-slot="scroll-area-thumb"]')!
+  await expect.poll(() => track.dataset.overflow).toBe('true')
+  await userEvent.hover(document.body)
+  await expect.poll(() => getComputedStyle(track).opacity).toBe('0')
+  const surface = island ? row.element() : row.element().parentElement!
+  const before = surface.getBoundingClientRect()
+  await row.hover()
+  await expect.poll(() => getComputedStyle(track).opacity).toBe('1')
+  const after = surface.getBoundingClientRect()
+  const slider = thumb.getBoundingClientRect()
+  if (island) expect(after.width).toBeCloseTo(249)
+  expect(after.left).toBeCloseTo(before.left)
+  expect(after.right).toBeCloseTo(before.right)
+  expect(slider.width).toBeCloseTo(2.5)
+  expect(slider.left - after.right).toBeCloseTo(6.25)
+  const edge = island ? page.getByRole('region', { name: '需求审阅' }).element() : document.querySelector('[data-slot="resizable-handle"]')!
+  expect(edge.getBoundingClientRect().left - slider.right).toBeCloseTo(island ? 6.25 : 3.25, 1)
+  expect(parseFloat(getComputedStyle(thumb, '::before').width)).toBeCloseTo(island ? 12 : 9)
+  const center = slider.left + slider.width / 2
+  const y = slider.top + 12
+  expect(document.elementFromPoint(center - 3, y)).toBe(thumb)
+  if (!island) expect(document.elementFromPoint(center + 8, y)).toBe(edge)
+  thumb.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: center, clientY: y }))
+  window.dispatchEvent(new PointerEvent('pointermove', { clientX: center, clientY: y + 80 }))
+  window.dispatchEvent(new PointerEvent('pointerup', { clientX: center, clientY: y + 80 }))
+  await expect.poll(() => viewport.scrollTop).toBeGreaterThan(80)
+  const top = viewport.scrollTop
+  await new Promise(resolve => requestAnimationFrame(resolve))
+
+  await page.getByRole('textbox', { name: '搜索需求池' }).fill('RM-40')
+  await expect.poll(() => track.dataset.overflow).toBe('false')
+  await button(/审阅 RM-40 /).hover()
+  await expect.poll(() => getComputedStyle(track).opacity).toBe('0')
+  await button('清空搜索').click()
+  await expect.poll(() => viewport.scrollTop).toBe(top)
+})
+
+test('窄浮岛切换队列和审阅区，返回时保留选中需求', async () => {
+  setGlobalArchetype('island')
+  await page.viewport(540, 650)
+  await render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
+  const row = button(/审阅 RM-2/)
+  await row.click()
+  await expect.element(page.getByRole('complementary', { name: '属性与排期' })).toBeVisible()
+  await expect.element(page.getByText('运营按渠道维度快速过滤并导出结果。')).toBeVisible()
+  await button('返回队列').click()
+  await expect.element(row).toHaveAttribute('aria-current', 'true')
 })

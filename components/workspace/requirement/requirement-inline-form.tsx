@@ -6,7 +6,9 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import { useWorkspace } from '@/lib/workspace-store'
 import { ProjectFieldset } from '@/components/editors/project-fieldset'
 import { RequirementConflict, RequirementSaveError } from '@/components/editors/requirement-conflict'
-import { RequirementContentFields } from '@/components/editors/requirement-extra-fields'
+import { RequirementSourceField } from '@/components/editors/requirement-extra-fields'
+import { canSaveDocument, mergeDocument } from '@/lib/requirement-document'
+import { RequirementComposer } from './requirement-composer'
 import { RequirementFields } from '@/components/editors/requirement-fields'
 import type { RequirementFieldsDraft, useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
@@ -35,6 +37,8 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
   const changes = Object.fromEntries(Object.entries(draft)
     .filter(([key, value]) => value !== initial.draft[key as keyof RequirementFieldsDraft]))
   const stale = current && current.revision !== initial.draft.revision
+  const canSave = dirty && !busy && !stale && (target !== 'request-background'
+    || canSaveDocument(draft) || draft.bodyDocument === initial.draft.bodyDocument)
   const newVersion = versions.find(item => item.id === draft.versionId)
   const outside = draft.plannedDate && newVersion && ((newVersion.startDate && draft.plannedDate < newVersion.startDate)
     || (newVersion.releaseDate && draft.plannedDate > newVersion.releaseDate))
@@ -42,18 +46,21 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
   function rebase() {
     if (!current) return
     editor.reset(current)
-    update(changes)
+    if (target === 'request-background' && draft.bodyDocument !== initial.draft.bodyDocument) {
+      update({ ...changes, ...mergeDocument(initial.draft, draft, current) })
+    } else update(changes)
     if (target === 'request-projects') setProjects(links)
   }
 
   const { submit: submitKeys } = usePlatform()
   useLayoutEffect(() => {
+    if (target === 'request-background') return
     document.getElementById(target)?.focus()
   }, [target])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!dirty || busy || stale) return
+    if (!canSave) return
     const id = await save(input => commit(input.id, {
       ...changes,
       revision: initial.draft.revision,
@@ -62,14 +69,27 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
     if (id) onSaved()
   }
 
+  const actions = <>
+    <Button type="button" variant="outline" size={target === 'request-background' ? 'xs' : 'sm'} onClick={onCancel} disabled={busy}>{t('取消')}</Button>
+    <Button type="submit" size={target === 'request-background' ? 'xs' : 'sm'} disabled={!canSave} isPending={busy} aria-keyshortcuts={submitKeys}>
+      {t('保存需求')}
+    </Button>
+  </>
+
   return (
-    <form data-workspace-dirty={dirty} aria-label={editLabels[target]} className="@container rm-enter space-y-4"
+    <form data-workspace-dirty={dirty} aria-label={editLabels[target]} className={target === 'request-background' ? '@container space-y-2' : '@container rm-enter space-y-4'}
       onSubmit={submit}
       onKeyDown={event => {
         if (event.key === 'Escape' && !busy && !event.defaultPrevented && !event.nativeEvent.isComposing
           && !(event.target instanceof Element && event.target.closest('[role="menu"], [role="dialog"], [role="listbox"], [data-slot="popover-content"]'))) {
           event.preventDefault()
           onCancel()
+          return
+        }
+        if (target === 'request-background' && primaryKey(event.nativeEvent) && event.key.toLowerCase() === 's'
+          && !event.nativeEvent.isComposing && !event.defaultPrevented) {
+          event.preventDefault()
+          if (!busy && !event.repeat) event.currentTarget.requestSubmit()
           return
         }
         if (busy || event.defaultPrevented || event.nativeEvent.isComposing || event.repeat || event.key !== 'Enter'
@@ -85,7 +105,13 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
             <Button type="button" size="xs" variant="outline" onClick={() => update({ plannedDate: '' })}>{t('清空计划日')}</Button>
           </div>
         )}
-        {target === 'request-background' && <RequirementContentFields draft={draft} onChange={update} />}
+        {target === 'request-background' && <>
+          <RequirementComposer key={initial.draft.revision} initial={initial.draft} draft={draft} busy={busy} onChange={update} actions={actions} />
+          <details className="text-xs text-muted">
+            <summary className="cursor-pointer">{t('原始需求链接')}</summary>
+            <RequirementSourceField value={draft.sourceUrl} onChange={sourceUrl => update({ sourceUrl })} />
+          </details>
+        </>}
         {target === 'request-projects' && (
           <ProjectFieldset projects={projects} requirements={requirements} links={links} onChange={setProjects} error={error} />
         )}
@@ -98,12 +124,7 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
         </div>
       )}
       {!stale && <RequirementSaveError message={error} />}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>{t('取消')}</Button>
-        <Button type="submit" size="sm" disabled={busy || !dirty || stale} isPending={busy} aria-keyshortcuts={submitKeys}>
-          {t('保存需求')}
-        </Button>
-      </div>
+      {target !== 'request-background' && <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
     </form>
   )
 }

@@ -39,10 +39,26 @@ export function DeliveryGroups({ scope, requirementId, requirementRevision, deli
   })).filter(group => group.projects.length > 0)
   if (!groups.length) return null
   const grouped = groups.length > 1
+  if (scope === 'requirement') return (
+    <div className="@container/deliveries min-w-0" role="group" aria-label={t('关联项目')}>
+      {groups.map(group => {
+        const labels = deliveryDirectoryLabels(group.projects)
+        return (
+          <div key={group.id}>
+            {grouped && <p className="px-2 py-1 text-xs text-muted">{group.label}</p>}
+            {group.projects.map(delivery => (
+              <DeliveryRow key={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} scope={scope}
+                requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery} editable={editable}
+                directoryLabel={labels.get(delivery.directoryId)} onProject={onProject} onGit={onGit} versionId={versionId} />
+            ))}
+          </div>
+        )
+      })}
+    </div>
+  )
 
   const tableNode = (
-    <Table variant={scope === 'version' ? 'secondary' : 'primary'}
-      className={cn('@container/deliveries min-w-0', styles.reqTable, scope === 'version' && styles.versionTable)}>
+    <Table variant="secondary" className={cn('@container/deliveries min-w-0', styles.reqTable, styles.versionTable)}>
       <Table.ScrollContainer render={props => <ScrollViewport {...props} orientation="horizontal" />}>
         <Table.Content aria-label={t('关联项目')} className="min-w-[30rem] table-fixed">
           <Table.Header>
@@ -72,8 +88,6 @@ export function DeliveryGroups({ scope, requirementId, requirementRevision, deli
       </Table.ScrollContainer>
     </Table>
   )
-
-  if (scope !== 'version') return tableNode
 
   return (
     <div className="@container/deliveries min-w-0">
@@ -127,12 +141,14 @@ function DeliveryGitButton({ delivery, scope, statusIssues, issues, notices, dir
   return (
     <ProjectIconAction
       label={delivery.directoryId <= 0 ? t('云端仓库「{0}」尚未绑定本机目录', delivery.projectName) : t('核对 {0} 的 Git 状态{1}{2}', delivery.projectName, issues.length ? t('（{0} 项异常）', issues.length) : notices.length ? t('（提示：{0}）', notices.join('；')) : '', directoryHint)}
-      size="icon-sm" disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
+      size={scope === 'requirement' ? 'xs' : 'icon-sm'} disabled={delivery.directoryId <= 0 || (scope === 'requirement' && statusIssues === notGitRepository)}
       aria-description={[directoryLabel ? delivery.path : '', ...issues, ...notices].filter(Boolean).join('；') || undefined}
-      className={issues.length ? 'relative text-danger' : 'text-muted'}
+      className={cn(issues.length ? 'relative text-danger' : scope === 'requirement' ? 'text-accent' : 'text-muted',
+        scope === 'requirement' && 'ps-2 pe-[9px]')}
       onClick={event => { event.currentTarget.focus({ preventScroll: true }); openGit() }}>
       {issues.length ? <><AlertTriangle aria-hidden="true" /><span className="absolute -end-0.5 -top-0.5 min-w-3.5 rounded-full bg-danger px-0.5 text-center text-[10px] font-medium leading-3.5 tabular-nums text-[var(--danger-foreground)]">{issues.length}</span></>
-        : notices.length ? <Info aria-hidden="true" /> : <GitCompareArrows aria-hidden="true" />}
+        : notices.length ? <Info aria-hidden="true" /> : scope === 'requirement' ? <GitBranch aria-hidden="true" /> : <GitCompareArrows aria-hidden="true" />}
+      {scope === 'requirement' && <span>Git</span>}
     </ProjectIconAction>
   )
 }
@@ -191,22 +207,23 @@ function DeliveryRow({ scope, requirementId, requirementRevision, delivery, dire
   delivery: Delivery, directoryLabel?: string,
 }) {
   const meta = useDeliveryRowMeta({ scope, requirementId, delivery, directoryLabel, onGit })
+  const compact = scope === 'requirement'
+  const Cell = compact ? 'div' : Table.Cell
   const projectLabel = (
     <>
-      <FolderGit2 aria-hidden="true" className="mx-0 size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 wrap-anywhere">{delivery.projectName}</span>
+      {!compact && <FolderGit2 aria-hidden="true" className="mx-0 size-3.5 shrink-0 text-muted-foreground" />}
+      <span className={compact ? 'truncate text-[13px]' : 'min-w-0 wrap-anywhere'}>{delivery.projectName}</span>
     </>
   )
-  return (
-    <Table.Row id={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} textValue={delivery.projectName}
-      className={editable || onProject || onGit ? styles.actionRow : undefined}>
-      <Table.Cell>
+  const cells = (
+    <>
+      <Cell className={compact ? 'min-w-0' : undefined}>
         <div className="flex items-center gap-1">
           {onProject ? (
             <Button id={meta.projectLinkId} type="button" variant="ghost" size="xs"
               aria-label={t('打开项目 {0}{1}', delivery.projectName, meta.directoryHint)}
               aria-description={meta.showPath ? delivery.path : undefined}
-              className={cn(styles.projectLink, '-ms-1 h-auto min-h-7 min-w-0 justify-start px-2 py-1 text-start whitespace-normal')}
+              className={cn(styles.projectLink, 'h-auto min-h-7 min-w-0 justify-start px-2 py-1 text-start whitespace-normal', !compact && '-ms-1')}
               onClick={() => onProject(delivery.projectId, meta.projectLinkId)}>{projectLabel}</Button>
           ) : <span className="inline-flex min-h-6 items-center gap-1 px-1 text-xs font-medium">{projectLabel}</span>}
           {!onGit && meta.issues.length > 0 && (
@@ -222,7 +239,7 @@ function DeliveryRow({ scope, requirementId, requirementRevision, delivery, dire
         </div>
         {delivery.bindingState && <p className="px-1 text-xs text-muted">{bindingLabels[delivery.bindingState]}</p>}
         {meta.unresolvedPush && <p className="px-1 text-xs text-danger">{t('推送目标待确认')}</p>}
-        {meta.showPath && (
+        {meta.showPath && (!compact || directoryLabel) && (
           <Tooltip delayDuration={300}>
             <TooltipTrigger asChild>
               <p tabIndex={0} className="truncate rounded-sm px-1 text-xs text-muted-foreground focus-visible:outline-ring">
@@ -232,14 +249,15 @@ function DeliveryRow({ scope, requirementId, requirementRevision, delivery, dire
             <TooltipContent className="max-w-80 wrap-anywhere">{delivery.path}</TooltipContent>
           </Tooltip>
         )}
-      </Table.Cell>
-      <Table.Cell className="[&_[data-slot=button]]:px-1">
+      </Cell>
+      <Cell className={compact ? 'min-w-0 text-muted' : '[&_[data-slot=button]]:px-1'}>
         {editable ? (
-          <InlineStatus label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
+          <InlineStatus plain={compact} label={t('修改 {0} 的交付状态{1}', delivery.projectName, meta.directoryHint)} state={delivery.state}
+            className={compact ? 'px-1' : undefined}
             onSave={value => meta.update(requirementId, delivery, 'state', value, requirementRevision)} />
-        ) : <span className="px-1 text-xs"><StateLabel state={delivery.state} /></span>}
-      </Table.Cell>
-      <Table.Cell>
+        ) : <span className="px-1 text-xs"><StateLabel plain={compact} state={delivery.state} /></span>}
+      </Cell>
+      <Cell className={compact ? 'col-span-full min-w-0 @min-[29rem]/deliveries:col-span-1 @min-[29rem]/deliveries:col-start-2 @min-[29rem]/deliveries:row-start-1 @min-[29rem]/deliveries:text-end' : undefined}>
         {editable ? (
           <DeliveryBranchEditor requirementId={requirementId} requirementRevision={requirementRevision} delivery={delivery}
             currentBranch={meta.status?.branch} directoryHint={meta.directoryHint} />
@@ -252,14 +270,25 @@ function DeliveryRow({ scope, requirementId, requirementRevision, delivery, dire
         {scope === 'requirement' && versionId !== undefined && (
           <DeliveryGitSummary requirementId={requirementId} versionId={versionId} delivery={delivery} status={meta.status} />
         )}
-      </Table.Cell>
+      </Cell>
       {onGit && (
-        <Table.Cell className="text-end">
+        <Cell className={compact ? 'col-start-3 row-start-1 text-end @min-[29rem]/deliveries:col-start-4' : 'text-end'}>
           <DeliveryGitButton delivery={delivery} scope={scope} statusIssues={meta.status?.issue}
             issues={meta.issues} notices={meta.notices} directoryHint={meta.directoryHint}
             directoryLabel={directoryLabel} openGit={meta.openGit} />
-        </Table.Cell>
+        </Cell>
       )}
+    </>
+  )
+  if (compact) return (
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 py-1.5 @min-[29rem]/deliveries:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
+      {cells}
+    </div>
+  )
+  return (
+    <Table.Row id={`${delivery.group}-${delivery.projectId}-${delivery.directoryId}`} textValue={delivery.projectName}
+      className={editable || onProject || onGit ? styles.actionRow : undefined}>
+      {cells}
     </Table.Row>
   )
 }

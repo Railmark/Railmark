@@ -219,6 +219,7 @@ func withCloudCodeTask[T any](
 			Target:         req.cloudTargetID(verified.repo, snap.marshal()),
 			Previous:       req.Artifact,
 			Model:          req.Model,
+			Thinking:       req.Thinking,
 			Context:        sanitizedContext,
 		},
 	}

@@ -68,6 +68,7 @@ type WorkflowNodePayload struct {
 }
 
 type WorkflowEnvelope struct {
+	Collaboration   *EditCollaboration         `json:"collaboration,omitempty"`
 	Intent          string                     `json:"intent"`
 	RequiredOutputs []string                   `json:"requiredOutputs,omitempty"`
 	Clauses         []WorkflowClause           `json:"clauses,omitempty"`

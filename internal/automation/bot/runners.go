@@ -17,13 +17,14 @@ import (
 const maxRunnerConfigBytes = 256 << 10
 
 type BotRunnerInfo struct {
-	ID            string `json:"id"`
-	Available     bool   `json:"available"`
-	BinaryPath    string `json:"binaryPath"`
-	DetectedModel string `json:"detectedModel"`
-	CustomGateway bool   `json:"customGateway"`
-	GatewayHost   string `json:"gatewayHost"`
-	CanAssist     bool   `json:"canAssist"`
+	ID             string   `json:"id"`
+	Available      bool     `json:"available"`
+	BinaryPath     string   `json:"binaryPath"`
+	DetectedModels []string `json:"detectedModels,omitempty"`
+	DetectedModel  string   `json:"detectedModel"`
+	CustomGateway  bool     `json:"customGateway"`
+	GatewayHost    string   `json:"gatewayHost"`
+	CanAssist      bool     `json:"canAssist"`
 }
 
 var (
@@ -40,6 +41,7 @@ func DetectBotRunners() []BotRunnerInfo {
 		detectGeminiRunner(home),
 		detectAntigravityRunner(home),
 		detectCursorRunner(home),
+		detectPiRunner(home),
 	}
 }
 

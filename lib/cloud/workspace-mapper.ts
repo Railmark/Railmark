@@ -132,6 +132,7 @@ export function mapCloudRequirement(
     implementation: String(row.implementation ?? ''),
     scope: String(row.scope ?? ''),
     acceptance: String(row.acceptance ?? ''),
+    ...(row.body_document ? { bodyDocument: String(row.body_document) } : {}),
     sourceUrl: String(row.source_url ?? ''),
     updatedAt: String(row.updated_at ?? ''),
     latestLog: String(row.latest_log ?? latestLog ?? ''),

@@ -4,6 +4,8 @@ import { t } from '@/lib/i18n'
 import { Activity, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Project, Requirement, Version, Workspace } from '@/lib/mygo'
+import type { OpenSource } from '@/lib/requirement-source'
+import type { useWorkspaceNavigation } from './use-workspace-navigation'
 import type { GitRequest, TeamView, View } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
@@ -15,6 +17,7 @@ import { DirectionView } from '../direction/direction-view'
 import type { ProjectSession } from '../project/use-project-session'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
+import { CollabRoute } from './collab-route'
 import { MyWorkPage } from '../team/my-work-page'
 import { TeamBotsPage } from '../team/team-bots-panel'
 import { TeamOrganization } from '../team/team-organization'
@@ -55,6 +58,9 @@ interface WorkspaceContentProps {
   onShowVersion: (id: number, highlightId?: number) => void
   onMatrixBoard: (id: number) => void
   onShowRequirement: (requirement: Requirement) => void
+  origin?: ReturnType<typeof useWorkspaceNavigation>['origin']
+  onOpenQueue: (requirement: Requirement) => void
+  onOpenSource: OpenSource
   onShowProjects: () => void
   onShowProject: (id: number, triggerId?: string) => void
   onPickProject: (target?: Project) => void
@@ -68,6 +74,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const dashboardSession = useRef<DashboardSession | null>(null)
   const [workflowTarget, setWorkflowTarget] = useState<number>()
   const [squadTarget, setSquadTarget] = useState<{ id?: number, visit: number }>()
+  const [botTarget, setBotTarget] = useState<{ id?: number, visit: number }>()
   const {
     data, error, actionError, view, activeDirection, version, requirement, newRequirementId,
     picking, detailNavigation, backLabel, onBack, onReload, onSettings, onChanged, onCreateVersion,
@@ -78,11 +85,15 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const projectsOpen = view === 'projects' || view === 'project'
   const organizing = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
   const pool = view === 'version' && !props.versionId
-  const fullSplit = pool || projectsOpen || view === 'team-bots' || organizing || view === 'my-work' || view === 'team-workflow'
+  const fullSplit = view === 'requirement' || view === 'collab' || pool || projectsOpen || view === 'team-bots' || organizing || view === 'my-work' || view === 'team-workflow'
+  const origin = view === 'requirement' ? props.origin : undefined
+  const sourceDirection = origin?.view === 'direction' ? origin.name : activeDirection
+  const sourceVersion = origin?.view === 'version' ? data?.versions.find(item => item.id === origin.id) : version
   useEffect(() => {
     if (view !== 'team-workflow') setWorkflowTarget(undefined)
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })
-  }, [view, squadTarget])
+    if (view === 'team-bots' && botTarget?.id !== undefined) setBotTarget({ visit: botTarget.visit })
+  }, [view, squadTarget, botTarget])
   return (
     <div className={fullSplit ? styles.poolContent
       : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
@@ -121,41 +132,46 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
           )}
           {data && view !== 'dashboard' && (
             <div className={fullSplit ? 'h-full min-h-0 min-w-0 text-sm' : 'text-sm'}>
-              {view === 'direction' && (
-                <ViewTransition transitionKey={`route:direction:${activeDirection}`}>
-                  <DirectionView
-                    direction={activeDirection}
-                    versions={data.versions}
-                    versionSortMode={data.versionSortMode}
-                    requirements={data.requirements}
-                    projects={data.projects}
-                    onCreateRequirement={onCreateRequirement}
-                    onEditDirection={onEditDirection}
-                    onOpenRequirement={onShowRequirement}
-                    onOpenVersion={id => onShowVersion(id)}
-                    onSelectDirection={onShowDirection}
-                    onProject={onShowProject}
-                    onGit={onGit}
-                  />
-                </ViewTransition>
+              {(view === 'direction' || origin?.view === 'direction') && (
+                <Activity mode={view === 'direction' ? 'visible' : 'hidden'}>
+                  <ViewTransition transitionKey={`route:direction:${sourceDirection}`}>
+                    <DirectionView
+                      direction={sourceDirection}
+                      versions={data.versions}
+                      versionSortMode={data.versionSortMode}
+                      requirements={data.requirements}
+                      projects={data.projects}
+                      onCreateRequirement={onCreateRequirement}
+                      onEditDirection={onEditDirection}
+                      onOpenRequirement={onShowRequirement}
+                      onOpenSource={props.onOpenSource}
+                      onOpenVersion={id => onShowVersion(id)}
+                      onSelectDirection={onShowDirection}
+                      onProject={onShowProject}
+                      onGit={onGit}
+                    />
+                  </ViewTransition>
+                </Activity>
               )}
               {(pool || (view === 'requirement' && props.fromPool)) && (
                 <Activity mode={pool ? 'visible' : 'hidden'}>
-                  <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings} onOpen={onShowRequirement} />
+                  <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings}
+                    onOpen={onShowRequirement} onOpenSource={props.onOpenSource} />
                 </Activity>
               )}
-              {(view === 'version' || view === 'requirement') && version && !props.fromPool && !(view === 'requirement' && props.fromProjects) && (
-                <Activity key={`version:${version.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
+              {(view === 'version' || origin?.view === 'version') && sourceVersion && (
+                <Activity key={`version:${sourceVersion.id}`} mode={view === 'version' ? 'visible' : 'hidden'}>
                   <VersionView
                     active={view === 'version'}
-                    version={version}
+                    version={sourceVersion}
                     onBackToMatrix={props.fromProjects ? onBack : undefined}
-                    requirements={data.requirements.filter(item => item.versionId === version.id)}
+                    requirements={data.requirements.filter(item => item.versionId === sourceVersion.id)}
                     projects={data.projects}
                     newRequirementId={newRequirementId}
-                    onEdit={() => onEditVersion(version.id)}
+                    onEdit={() => onEditVersion(sourceVersion.id)}
                     onCreate={onCreateRequirement}
                     onOpen={onShowRequirement}
+                    onOpenSource={props.onOpenSource}
                     onDirection={onShowDirection}
                     onProject={onShowProject}
                     onGit={onGit}
@@ -163,7 +179,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 </Activity>
               )}
               {view === 'requirement' && requirement && (
-                <ViewTransition transitionKey={`route:requirement:${requirement.id}`}>
+                <ViewTransition transitionKey="route:requirement" className="h-full min-h-0">
                   <RequirementDetail
                     ref={detailNavigation}
                     requirement={requirement}
@@ -174,6 +190,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     backLabel={backLabel}
                     onChanged={onChanged}
                     onOpenRequirement={onShowRequirement}
+                    onOpenQueue={props.onOpenQueue}
                     onProject={onShowProject}
                     onGit={onGit}
                   />
@@ -185,6 +202,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
                 </Activity>
               )}
+              {view === 'collab' && <CollabRoute onRequirement={onShowRequirement} />}
               {view === 'my-work' && (
                 <ViewTransition transitionKey="route:my-work" className="h-full min-h-0">
                   <MyWorkPage
@@ -202,7 +220,10 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                 <Activity mode={organizing ? 'visible' : 'hidden'}>
                   <TeamOrganization section={organizing ? view : 'team-squads'} onSectionChange={onTeamSection}
                     squadTarget={squadTarget}
-                    onOpenBots={triggerId => onTeamDetail('team-bots', triggerId)}
+                    onOpenBots={(triggerId, botId) => {
+                      if (botId !== undefined) setBotTarget(prev => ({ id: botId, visit: (prev?.visit ?? 0) + 1 }))
+                      onTeamDetail('team-bots', triggerId)
+                    }}
                     onOpenWorkflow={(id, triggerId) => {
                       setWorkflowTarget(id)
                       onTeamDetail('team-workflow', triggerId)
@@ -211,6 +232,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               )}
               {view === 'team-bots' && (
                 <TeamBotsPage
+                  botTarget={botTarget}
                   onOpenSquads={id => {
                     if (id !== undefined) setSquadTarget(previous => ({ id, visit: (previous?.visit ?? 0) + 1 }))
                     onTeamSection('team-squads', id === undefined)

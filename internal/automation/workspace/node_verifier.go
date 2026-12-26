@@ -102,7 +102,7 @@ func verifyNodeDir(ctx context.Context, root *os.Root, pkg, binary string, local
 		if !passedTests.Match(out) {
 			return "manual", "NODE_NO_TEST · 未执行有效测试，请补充实测证据"
 		}
-		return "passed", "NODE_TEST_PASSED · Node 行为测试通过"
+		return "passed", sharedNodeReport(out)
 	}
 	var lines []string
 	for line := range strings.SplitSeq(string(out), "\n") {

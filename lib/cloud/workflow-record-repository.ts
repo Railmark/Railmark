@@ -2,7 +2,7 @@ import type { Delivery } from '../mygo'
 import { executionGrantSink } from '../orchestration/execution-lease'
 import { readCheckpoint, type Checkpoint } from '../orchestration/checkpoint'
 import { sha256Hex } from '../orchestration/hash'
-import type { WorkflowRecordBackend, WorkflowRecordResult } from '../orchestration/journal'
+import type { WorkflowRecordBackend, WorkflowRecordResult, WorkflowWriteIntent } from '../orchestration/journal'
 import type { Policy } from '../orchestration/plan'
 import { ensureCurrent, generation } from './scope'
 import { cloudWorkflowHistory } from './workflow-history-client'
@@ -155,7 +155,7 @@ export function createCloudWorkflowBackend(
       discard: () => vault.delete(owner) })
   }
 
-  async function command(expected: number, body: string, owner: string, intent?: 'transition' | 'restart'): Promise<WorkflowRecordResult> {
+  async function command(expected: number, body: string, owner: string, intent?: WorkflowWriteIntent): Promise<WorkflowRecordResult> {
     const started = performance.now()
     ensureCurrent(token)
     if (!owner) {

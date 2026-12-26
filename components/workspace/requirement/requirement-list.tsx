@@ -8,6 +8,7 @@ import type { TeamSquad } from '@/lib/cloud/types'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { PRIORITIES, REQUIREMENT_STATES, priorityRank } from '@/lib/constants'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Requirement } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,7 @@ interface ListProps {
   expandMatches?: boolean
   checks: GitChecksByDirectory
   onCreate?: (direction?: string, squadId?: number) => void
+  onOpenSource?: OpenSource
   onOpen: (requirement: Requirement) => void
   onProject: (id: number, triggerId: string) => void
   onGit: (request: GitRequest) => void
@@ -71,7 +73,7 @@ export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy,
   }))
 }
 
-export function RequirementList({ versionId, requirements, subIssuesByParent, groupBy, selectedId, selection, versionNames, expandMatches, checks, onCreate, onOpen, onProject, onGit, onDirection }: ListProps) {
+export function RequirementList({ versionId, requirements, subIssuesByParent, groupBy, selectedId, selection, versionNames, expandMatches, checks, onCreate, onOpen, onOpenSource, onProject, onGit, onDirection }: ListProps) {
   const openRows = useVersionLists(state => state.openRows[versionId] ?? emptyOpenRows)
   const setOpen = useVersionLists(state => state.setOpen)
   const collapsedGroups = useVersionLists(state => state.collapsedGroups[versionId] ?? emptyCollapsedGroups)
@@ -140,7 +142,7 @@ export function RequirementList({ versionId, requirements, subIssuesByParent, gr
                     open={open}
                     checks={checks}
                     onToggleOpen={value => setOpen(versionId, item.id, value)}
-                    onOpen={onOpen}
+                    onOpen={row => row.parentId || !onOpenSource ? onOpen(row) : onOpenSource(row, groups)}
                     onProject={onProject}
                     onGit={onGit}
                     onDirection={onDirection}

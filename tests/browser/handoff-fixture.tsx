@@ -8,7 +8,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 export function Detail() {
   const data = useWorkspace(s => s.data)!
   return (
-    <div className="p-4">
+    <div className="h-dvh min-h-0 p-4">
       <RequirementDetail requirement={data.requirements[0]} requirements={data.requirements} projects={data.projects}
         versions={data.versions} onBack={vi.fn()} backLabel="返回需求池" onChanged={vi.fn()} onOpenRequirement={vi.fn()}
         onProject={vi.fn()} onGit={vi.fn()} />
@@ -34,8 +34,11 @@ export async function seed() {
 }
 
 export async function submitQuestions() {
-  await expect.element(page.getByRole('button', { name: '发给产品确认' }), { timeout: 1500 }).toBeVisible()
-  await page.getByRole('button', { name: '发给产品确认' }).click()
+  // Narrow Studio keeps the action inside the expanded handoff.
+  const submit = page.getByRole('button', { name: '发给产品确认' })
+  if (!submit.query()) await page.getByRole('button', { name: /交接详情/ }).click()
+  await expect.element(submit, { timeout: 1500 }).toBeVisible()
+  await submit.click()
   await page.getByLabelText('拆分摘要').fill('重试入口与重复提交保护')
   await page.getByLabelText('问题 1').fill('重试次数上限是多少？')
   await page.getByLabelText('研发建议 1').fill('最多 3 次')

@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { REQUIREMENT_STATES } from '@/lib/constants'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Requirement } from '@/lib/mygo'
 import { cn, readableError } from '@/lib/utils'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
@@ -31,12 +32,13 @@ interface BoardProps {
   readOnly?: boolean
   versionNamesById?: ReadonlyMap<number, string>
   onQuickCreate?: (state: string) => void
+  onOpenSource?: OpenSource
   onOpen: (requirement: Requirement) => void
 }
 
 export function RequirementBoard({
   versionId, requirements, subIssuesByParent, checks, showAllColumns = false, hideStates,
-  defaultDirection = '', defaultSquadId = 0, readOnly = false, versionNamesById, onQuickCreate, onOpen,
+  defaultDirection = '', defaultSquadId = 0, readOnly = false, versionNamesById, onQuickCreate, onOpen, onOpenSource,
 }: BoardProps) {
   const data = useWorkspace(state => state.data)
   const moveRequirementState = useWorkspace(state => state.moveRequirementState)
@@ -54,6 +56,13 @@ export function RequirementBoard({
   const populated = new Set(requirements.map(req => req.state))
   const columns = REQUIREMENT_STATES.filter(col =>
     (!hideStates?.[col.id] || populated.has(col.id)) && (showAllColumns || CORE_LANE_IDS.has(col.id) || populated.has(col.id)))
+
+  function openCard(item: Requirement) {
+    if (!onOpenSource) return onOpen(item)
+    onOpenSource(item, columns.map(col => ({
+      key: col.id, label: col.label, state: col.id, items: requirements.filter(row => row.state === col.id),
+    })))
+  }
 
   async function handleDrop(targetState: string): Promise<void> {
     const id = draggingId
@@ -167,7 +176,7 @@ export function RequirementBoard({
                       setDraggingId(undefined)
                       setDropState(undefined)
                     }}
-                    onOpen={onOpen}
+                    onOpen={openCard}
                   />
                 ))}
                 {cards.length > limit && (

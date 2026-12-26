@@ -128,6 +128,7 @@ export interface CloudFindingDTO {
 }
 
 export interface CloudEntryDTO {
+  collabInputHash?: string
   step: CloudStepDTO
   round: number
   at: string
@@ -150,6 +151,7 @@ export interface CloudEntryDTO {
 
 export interface CloudRunDTO {
   runId?: string
+  collabSessionId?: string
   plan: CloudPlanDTO
   snapshot: string
   snapshotHash: string

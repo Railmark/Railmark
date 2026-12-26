@@ -31,6 +31,8 @@
   }
 
   :global([role='tablist']) {
+    position: relative;
+    z-index: 0;
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -46,16 +48,17 @@
     min-height: 24px;
     padding: 0 10px !important;
     border-radius: 9999px;
+    background: transparent;
     font-size: var(--board-small) !important;
     font-weight: 500;
     color: var(--muted);
-    transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+    transition: color var(--dur-micro) var(--ease-workspace);
 
     &::after { display: none !important; }
-    :global(.tabs__indicator),
-    [data-slot='tabs-indicator'] { display: none !important; }
 
-    > span {
+    > :not(:global(.tabs__indicator)):not([data-slot='tabs-indicator']) {
+      position: relative;
+      z-index: 1;
       padding: 0 !important;
       background: transparent !important;
       border-radius: 0;
@@ -63,18 +66,47 @@
 
     &:hover:not([aria-disabled='true']) {
       color: var(--foreground);
+      background: transparent;
     }
 
     &[aria-selected='true'],
     &[data-selected='true'] {
-      background: var(--surface);
       color: var(--foreground);
       font-weight: 600;
-      box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+
+      &:not(:has(:global(.tabs__indicator), [data-slot='tabs-indicator'])) {
+        background: var(--surface);
+        box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+      }
     }
 
     &:is([data-focus-visible='true'], :focus-visible:not([data-focused])) {
       @include mixins.focus-ring(true);
+    }
+  }
+
+  // Higher specificity than HeroUI .tabs--secondary[data-orientation='horizontal'] without !important,
+  // so React Aria's inline FLIP style (translate/width/height) glides & morphs smoothly between tabs.
+  :global(.tabs) :global(.tabs__list-container) :global([role='tab']) :global(.tabs__indicator),
+  :global(.tabs) :global(.tabs__list-container) :global([role='tab']) [data-slot='tabs-indicator'] {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
+    z-index: 0;
+    pointer-events: none;
+    transition-property: translate, width, height, opacity;
+    transition-duration: 190ms;
+    transition-timing-function: var(--ease-workspace);
+
+    &[data-animation-ready='false'] {
+      transition: none;
     }
   }
 }
@@ -171,4 +203,18 @@
   }
 
   .actionsSlot::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabsSlot :global([role='tab']) {
+    transition: color var(--dur-reduced) ease, opacity var(--dur-reduced) ease;
+  }
+
+  .tabsSlot :global(.tabs) :global(.tabs__list-container) :global([role='tab']) :global(.tabs__indicator),
+  .tabsSlot :global(.tabs) :global(.tabs__list-container) :global([role='tab']) [data-slot='tabs-indicator'] {
+    transition: none !important;
+    scale: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
 }

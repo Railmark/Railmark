@@ -1,4 +1,5 @@
 @use '../../../styles/mixins';
+@use 'queue-scroll';
 
 .r3Container {
   container-type: inline-size;
@@ -31,78 +32,9 @@
   transition: opacity var(--dur-micro) var(--ease-workspace);
 }
 
-.r3QueueHead {
-  position: relative;
-  height: 38px;
-  margin-bottom: 4px;
-  padding-inline: 2px;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.r3QueueHeadRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  transition: opacity var(--dur-micro) var(--ease-workspace), transform var(--dur-panel) var(--ease-workspace);
-}
-
-.r3QueueHead[data-searching='true'] .r3QueueHeadRow {
-  opacity: 0;
-  transform: translateX(-8px);
-  pointer-events: none;
-}
-
-.r3HeadIcons {
-  margin-inline-start: auto;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  flex-shrink: 0;
-}
-
-.r3SearchTrigger {
-  width: 27px;
-  height: 27px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-row-hover);
-  color: var(--muted);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-  &:focus-visible { @include mixins.focus-ring(true); }
-  @media (hover: hover) { &:hover { color: var(--foreground); border-color: var(--border-hover); background: var(--surface-card-hover); } }
-}
-
-.r3FilterPill {
-  height: 27px;
-  min-height: 27px;
-  min-width: 0;
-  max-width: 78px;
-  padding: 0 6px 0 8px;
-  gap: 2px;
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-row-hover);
-  box-shadow: none;
-  font-size: var(--board-small);
-  color: var(--muted);
-  &[data-kind='line'] { max-width: 82px; }
-  :global(.select__indicator) { position: static; margin-inline-start: 0; width: 11px; flex-shrink: 0; }
-  &[data-active='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 34%, transparent); color: var(--accent-soft-foreground); }
-  @media (hover: hover) { &:hover { color: var(--foreground); border-color: var(--border-hover); } }
-}
-
 .r3CollapseBtn {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;
@@ -121,42 +53,18 @@
   }
 }
 
-.r3SearchDrawer {
-  position: absolute;
-  inset: 5px 2px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 5px 0 10px;
-  border-radius: 9999px;
-  background: var(--field-well, var(--surface));
-  border: 1px solid var(--board-selected-edge);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 14%, transparent);
-  clip-path: inset(0 calc(100% - 28px) 0 0 round 9999px);
-  opacity: 0;
-  pointer-events: none;
-  transition: clip-path 220ms var(--ease-workspace), opacity 140ms var(--ease-workspace);
-  &[data-open='true'] { clip-path: inset(0 0 0 0 round 9999px); opacity: 1; pointer-events: auto; }
-  input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--foreground); font-size: var(--board-body); }
-  input::placeholder { color: var(--muted); }
+// 5px row inset + 10px shell gap. Center the 2.5px thumb in those 15px.
+.r3QueueScroll {
+  flex: 1;
+  min-height: 0;
+  @include queue-scroll.thumb(-3.75px, 12px);
 }
-
-.r3SearchClose {
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 9999px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
-  &:focus-visible { @include mixins.focus-ring(true); }
+.r3QueueViewport {
+  overscroll-behavior: contain;
+  scroll-padding-top: 30px;
+  padding: 0 5px 12px 2px;
+  > section + section { margin-top: 8px; }
 }
-
-.r3QueueScroll { flex: 1; min-height: 0; }
-.r3QueueViewport { overscroll-behavior: contain; padding: 0 5px 12px 2px; }
 
 .r3Group {
   position: sticky;
@@ -164,7 +72,8 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  width: 100%;
   gap: 6px;
   height: 30px;
   padding: 2px 6px 0;
@@ -214,7 +123,7 @@
 .r3RowKey { font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .r3RowTitle { font-size: 0.78125rem; font-weight: 500; color: var(--foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 20px outer tray wrapping 16px surface split ~72% pure doc + ~28% inline tonal rail */
+/* 20px outer tray wrapping 16px surface with document and planning rail */
 .r3Tray {
   display: flex;
   flex: 1;
@@ -229,7 +138,7 @@
 
 .r3Card { display: flex; flex: 1; min-width: 0; min-height: 0; border-radius: 16px; background: var(--surface); overflow: hidden; }
 .r3Main { flex: 1 1 0%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.r3DocBar { display: flex; align-items: center; gap: 6px; height: 44px; flex-shrink: 0; padding-inline: 22px 16px; }
+.r3DocBar { display: flex; align-items: center; gap: 6px; min-height: 44px; flex-shrink: 0; flex-wrap: wrap; padding: 6px 14px; overflow-wrap: anywhere; }
 .r3DocScroll { flex: 1; min-height: 0; }
 .r3DocBody { padding: 8px 32px 32px 26px; overscroll-behavior: contain; }
 .r3DocTitle { font-size: 1.375rem; font-weight: 660; line-height: 1.35; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 18px; overflow-wrap: anywhere; }
@@ -252,11 +161,11 @@
   overflow: hidden;
 }
 
-.r3RailScroll { flex: 1; min-height: 0; }
 .r3RailBody { padding: 14px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
 .r3RailTitle { font-size: 0.6875rem; font-weight: 620; color: var(--muted); letter-spacing: 0.02em; }
 .r3KvList { display: flex; flex-direction: column; gap: 8px; }
 .r3Kv {
+  > :last-child { min-width: 0; overflow-wrap: anywhere; }
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -266,6 +175,7 @@
   > span:first-child { color: var(--muted); flex-shrink: 0; }
 }
 .r3RailFoot {
+  > button { white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 32px; }
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -276,16 +186,22 @@
 
 .r3BatchShell { display: flex; flex: 1; min-width: 0; min-height: 0; padding: 10px var(--island-pad-x, 14px) 12px; }
 
-@container r3 (max-width: 767px) {
-  .r3Shell { flex-direction: column; }
-  .r3Queue { flex: 0 0 auto; width: 100%; max-height: 240px; }
-  .r3Tray { flex: 1 1 auto; min-height: 360px; }
-  .r3Card { flex-direction: column; overflow-y: auto; }
-  .r3Main { flex: none; }
-  .r3Rail { margin: 0 10px 10px; width: auto; max-width: none; min-width: 0; flex: none; }
+@container pool (width >= 54rem) {
+  .r3Shell[data-folded='true'] .r3Queue { display: none; }
+}
+@container pool (width < 54rem) {
+  .r3Shell[data-reading='true'] .r3Queue,
+  .r3Shell[data-reading='false'] .r3Tray,
+  .r3CollapseBtn { display: none; }
+  .r3Queue { width: 100%; }
+}
+@container r3 (max-width: 619px) {
+  .r3Card { flex-direction: column; }
+  .r3Main { flex: 1; }
+  .r3Rail { margin: 0 10px 10px; width: auto; min-width: 0; flex: 1; }
+  .r3DocBody { padding: 8px 14px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .r3QueueHeadRow, .r3SearchDrawer { transform: none; clip-path: none; transition: opacity var(--dur-reduced) ease-out; }
-  .r3Queue, .r3CollapseBtn, .r3SearchTrigger, .r3Row { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
+  .r3Queue, .r3CollapseBtn, .r3Row { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
 }

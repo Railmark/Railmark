@@ -7,6 +7,7 @@ import { BatchPlanning } from './batch-planning'
 import { directions, filterRequirements } from './requirement-filters'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useDeliveryGit } from '@/lib/delivery-git'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { hasBoundLocalGit } from '@/lib/workspace-adapter'
@@ -36,6 +37,7 @@ interface VersionProps {
   onEdit?: () => void
   onBackToMatrix?: () => void
   onCreate: (direction?: string, versionId?: number, squadId?: number) => void
+  onOpenSource?: OpenSource
   onOpen: (requirement: Requirement) => void
   onDirection?: (direction: string) => void
   onProject: (id: number, triggerId: string) => void
@@ -120,7 +122,7 @@ export function VersionView(props: VersionProps) {
     <>
       {props.onBackToMatrix ? (
         <Button type="button" variant={secondaryVariant} size="xs" onClick={props.onBackToMatrix}>
-          <ArrowLeft aria-hidden />{t('返回版本矩阵')}
+          <ArrowLeft aria-hidden />{t('返回本地项目')}
         </Button>
       ) : versionProjects.size > 0 && (
         <Button type="button" variant={secondaryVariant} size="xs" onClick={openProjects}>
@@ -255,12 +257,12 @@ export function VersionView(props: VersionProps) {
               checks={checks}
               showAllColumns={filters.showAllBoardColumns}
               defaultDirection={defaultDirection}
-              onOpen={onOpen}
+              onOpen={onOpen} onOpenSource={props.onOpenSource}
             />
           ) : viewMode === 'calendar' ? (
             <RequirementCalendar version={version}
               requirements={calendar} checks={checks}
-              onCreate={readOnly ? undefined : () => create()} readOnly={readOnly} onOpen={onOpen} />
+              onCreate={readOnly ? undefined : () => create()} readOnly={readOnly} onOpen={onOpen} onOpenSource={props.onOpenSource} />
           ) : (
             <RequirementList versionId={viewId} requirements={filtered} subIssuesByParent={subIssuesByParent}
               selection={batching && selected ? { ids: selected, toggle: (id, checked) => {
@@ -271,7 +273,7 @@ export function VersionView(props: VersionProps) {
               } } : undefined}
               groupBy={groupBy} checks={checks} selectedId={newRequirementId}
               expandMatches={!!query || !!filters.actorId || filters.waiting || filters.dateStatus !== 'all'}
-              onCreate={readOnly ? undefined : create} onOpen={onOpen} onProject={onProject} onGit={onGit} onDirection={onDirection} />
+              onCreate={readOnly ? undefined : create} onOpen={onOpen} onOpenSource={props.onOpenSource} onProject={onProject} onGit={onGit} onDirection={onDirection} />
           )
         ) : (
           <EmptyPanel variant="page" icon={<FilePlus2 aria-hidden="true" className="size-4.5" />}

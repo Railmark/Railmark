@@ -11,6 +11,7 @@ import styles from './list-detail-split.module.scss'
 
 // Each directory keeps its existing default proportions and mobile breakpoint.
 const dimensions = {
+  collab: { breakpoint: 720, min: 208, max: 380, defaultMax: 248, ratio: 0.34, detailMin: 460 },
   pool: { breakpoint: 864, min: 272, max: 560, defaultMax: 450, ratio: 0.31, detailMin: 480 },
   squads: { breakpoint: 672, min: 208, max: 440, defaultMax: 300, ratio: 0.25, detailMin: 400 },
   projects: { breakpoint: 848, min: 242, max: 500, defaultMax: 360, ratio: 0.25, detailMin: 455 },

@@ -4,7 +4,7 @@ import type { GitSnapshot } from './mygo-git'
 
 export type Group = typeof GROUPS[number]['id']
 export type TeamView = 'team-squads' | 'team-members' | 'team-staffing' | 'team-bots' | 'team-workflow'
-export type View = 'dashboard' | 'my-work' | 'direction' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
+export type View = 'dashboard' | 'collab' | 'my-work' | 'direction' | 'version' | 'requirement' | 'projects' | 'project' | TeamView
 
 export interface GitRequest {
   projectId?:number

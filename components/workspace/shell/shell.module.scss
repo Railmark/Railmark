@@ -280,3 +280,15 @@
     animation: canvasExpandFade var(--dur-reduced) ease-out both;
   }
 }
+
+.settingsHint[data-exiting] {
+  animation: hint-out 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hint-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settingsHint[data-exiting] { animation: none; scale: none; transform: none; }
+}

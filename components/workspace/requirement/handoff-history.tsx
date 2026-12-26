@@ -1,8 +1,8 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { ChevronDown, ChevronRight, History } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronRight, History } from 'lucide-react'
+import { useId, useState } from 'react'
 import type { Handoff } from '@/lib/planning/types'
 import { displayDate } from '@/lib/workspace-data'
 import { HandoffQuestions } from './handoff-review'
@@ -43,13 +43,13 @@ function HistoryEvent({ event }: { event: Handoff }) {
     <li data-action={event.action}>
       <details onToggle={e => setOpen(e.currentTarget.open)}>
         <summary>
-          <span className="flex items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1">
             <span className="font-medium">{handoffActions[event.action] ?? t('更新记录')}</span>
             <time className="ms-auto text-xs text-muted" dateTime={event.createdAt}>{displayDate(event.createdAt, 'time')}</time>
-            <ChevronRight aria-hidden="true" className="size-3.5 text-muted" />
           </span>
-          <span className="mt-1 block text-xs text-muted">
-            {handoffActor(event)} {t('· 第 {0} 版', event.revision)}
+          <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>{handoffActor(event)} {t('· 第 {0} 版', event.revision)}</span>
+            <span className="text-accent-soft-foreground">{open ? t('收起') : t('查看记录')}</span>
           </span>
         </summary>
         {open && <div className="mt-2 space-y-2 rounded-2xl bg-surface-secondary p-3 text-xs">
@@ -63,18 +63,22 @@ function HistoryEvent({ event }: { event: Handoff }) {
 }
 
 export function HandoffHistory({ history }: { history: Handoff[] }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(!!history.length)
+  const id = useId()
   return (
     <section className={styles.records} aria-label={t('交接记录')}>
-      <button type="button" className="flex w-full items-center gap-2 py-2 text-sm font-semibold"
+      <button type="button" className={styles.toggle} aria-controls={id}
         aria-expanded={open} onClick={() => setOpen(!open)}>
         <History aria-hidden="true" className="size-4" />
-        {t('交接记录 ·')} {history.length}
-        <ChevronDown aria-hidden="true" className={open ? 'ms-auto size-4' : 'ms-auto size-4 -rotate-90'} />
+        {t('交接记录 ·')} <span className="text-xs font-normal text-muted">{history.length}</span>
+        <ChevronRight aria-hidden="true" className="ms-auto size-4 shrink-0" />
       </button>
-      {open && <ol>{history.map((event, index) => (
-        <HistoryEvent key={event.createdAt + ':' + index} event={event} />
-      )).reverse()}</ol>}
+      <div hidden={!open} id={id}>
+        {!history.length && <p className="py-2 text-xs text-muted">{t('暂无交接记录')}</p>}
+        <ol>{history.map((event, index) => (
+          <HistoryEvent key={event.createdAt + ':' + index} event={event} />
+        )).reverse()}</ol>
+      </div>
     </section>
   )
 }

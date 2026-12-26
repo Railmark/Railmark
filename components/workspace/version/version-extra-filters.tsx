@@ -25,6 +25,13 @@ interface VersionExtraFiltersProps extends Pick<VersionControlBarProps, 'directi
   | 'onFilter' | 'attentionCount' | 'hasGitErrors' | 'filters'> {
   pool?: boolean
   iconOnly?: boolean
+  queue?: {
+    versions: { id: number; name: string }[]
+    lines: { key: string; name: string }[]
+    anchor: React.RefObject<HTMLDivElement | null>
+    open: boolean
+    setOpen: (open: boolean) => void
+  }
   activeSummary?: string
   actors: TeamActor[]
   activeExtrasCount: number
@@ -55,12 +62,12 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
     { value: 'direction', label: t('按业务线分组') },
     { value: 'squad', label: t('按小队分组') },
   ]
-  const canReset = mobileExtraCount > 0 || Boolean(props.filters.query) || props.filters.targetVersionId >= 0
+  const canReset = mobileExtraCount > 0 || (!props.queue && Boolean(props.filters.query)) || props.filters.targetVersionId >= 0
   const showDirectionField = !props.iconOnly && (directions.length > 0 || direction !== 'all' || hasUnassignedDirection)
   const showGitToggle = attentionCount > 0 || showIssues
 
   return (
-    <Popover>
+    <Popover open={props.queue?.open} onOpenChange={props.queue?.setOpen}>
       <PopoverTrigger asChild>
         <Button type="button" size={props.iconOnly ? 'icon-xs' : 'xs'} variant={activeExtrasCount || mobileExtraCount ? 'secondary' : props.iconOnly ? 'ghost' : 'outline'}
           aria-label={t('更多筛选与分组')}
@@ -70,7 +77,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
           {!props.iconOnly && <span>{t('筛选')}</span>}
           {!props.iconOnly && activeExtrasCount > 0 && <span className="hidden font-mono tabular-nums sm:inline">({activeExtrasCount})</span>}
           {!props.iconOnly && mobileExtraCount > 0 && <span className="font-mono tabular-nums sm:hidden">({mobileExtraCount})</span>}
-          {props.iconOnly && activeExtrasCount > 0 && (
+          {props.iconOnly && !props.queue && activeExtrasCount > 0 && (
             <span className="absolute -top-1 -right-1 grid min-w-4 h-4 place-items-center rounded-full bg-accent px-1 font-mono text-[10px] font-semibold leading-none text-accent-foreground tabular-nums" aria-hidden="true">
               {activeExtrasCount}
             </span>
@@ -78,6 +85,7 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        {...(props.queue && { triggerRef: props.queue.anchor, sideOffset: 6 })}
         align={props.iconOnly ? 'start' : props.pool ? 'end' : 'start'}
         className="w-[min(22.5rem,calc(100vw-24px))] overflow-hidden rounded-[var(--rm-radius-xl)] border border-border/80 p-0 [&_[data-slot=popover-dialog]]:p-0"
         viewportClassName="max-h-[min(70dvh,var(--available-height,70dvh))]"
@@ -91,12 +99,17 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
               </span>
             )}
           </div>
-          {canReset && (
-            <Button type="button" size="xs" variant="ghost" className="h-6 px-2 text-[11px] text-muted"
-              onClick={() => onFilter({ ...(props.pool ? poolFilters : emptyVersionFilters), viewMode, groupBy })}>
-              <RotateCcw aria-hidden="true" className="size-3" />{t('清除筛选')}
-            </Button>
-          )}
+          <div className="flex items-center gap-1">
+            {canReset && (
+              <Button type="button" size="xs" variant="ghost" className="h-6 px-2 text-[11px] text-muted"
+                onClick={() => onFilter({ ...(props.pool ? poolFilters : emptyVersionFilters), viewMode, groupBy,
+                  query: props.queue ? props.filters.query : '' })}>
+                <RotateCcw aria-hidden="true" className="size-3" />{t('清除筛选')}
+              </Button>
+            )}
+            {props.queue && <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs text-accent-soft-foreground"
+              onClick={() => props.queue?.setOpen(false)}>{t('完成')}</Button>}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 border-b border-border/50 bg-[var(--surface-lane)]/45 px-3.5 py-2.5">
@@ -119,6 +132,17 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
         </div>
 
         <div className="grid grid-cols-2 gap-x-2.5 gap-y-3 p-3.5 [&_.select__trigger]:h-8 [&_.select__trigger]:min-h-8 [&_.select__trigger]:rounded-full [&_.select__trigger]:px-3 [&_.select__value]:text-xs">
+          {props.queue && <>
+            <FilterField label={t('版本')}>
+              <OptionSelect label={t('按版本筛选')} value={String(props.filters.targetVersionId)}
+                onChange={value => onFilter({ targetVersionId: Number(value) })}
+                options={props.queue.versions.map(v => ({ value: String(v.id), label: v.name }))} />
+            </FilterField>
+            <FilterField label={t('业务线')}>
+              <OptionSelect label={t('按业务线筛选')} value={direction} onChange={direction => onFilter({ direction })}
+                options={props.queue.lines.map(line => ({ value: line.key, label: line.name }))} />
+            </FilterField>
+          </>}
           <FilterField label={t('状态')}>
             <OptionSelect label={t('按状态筛选')} value={state} onChange={state => onFilter({ state })}
               options={[...(props.pool ? [{ value: 'open', label: t('未完成') }] : []), { value: 'all', label: t('全部状态') }, ...REQUIREMENT_STATES.map(item => ({

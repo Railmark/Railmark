@@ -1,8 +1,9 @@
 'use client'
 
+import { useCollabList, decisions } from '@/lib/collab/store'
 import { t } from '@/lib/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { LayoutDashboard, ListTodo, Plus, Search, UserCheck } from 'lucide-react'
+import { LayoutDashboard, ListTodo, MessagesSquare, Plus, Search, UserCheck } from 'lucide-react'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
 import { handoffTasks } from '@/lib/planning/handoff-tasks'
@@ -42,6 +43,7 @@ interface SidebarProps {
   view?: View
   selectedProjectId?: number
   onDashboard: () => void
+  onCollab?: () => void
   onMyWork?: () => void
   onDirection: (direction: string) => void
   onNewDirection: () => void
@@ -56,7 +58,7 @@ interface SidebarProps {
 
 export function Sidebar({
   loading = false, versions, requirements = [], versionId, activeDirection = '', view, selectedProjectId,
-  onDashboard, onMyWork, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
+  onDashboard, onMyWork, onCollab, onDirection, onNewDirection, onVersion, onNewVersion, onEditVersion, onProjects,
   onProject, onSearch, onTeamSection,
 }: SidebarProps) {
   const layout = useSidebarLayout()
@@ -91,7 +93,10 @@ export function Sidebar({
     && (r.assigneeActorId === myActor.id || (!r.assigneeActorId && r.assignee === myActor.displayName))).length : 0
   const myPendingHandoffs = myActor && data?.planning
     ? handoffTasks(data, eligibleRecipients(actors)).filter(task => !task.frozen && task.ownerId === myActor.id).length : 0
-  const myWorkCount = myOpenReqs + myPendingHandoffs
+  const sessions = useCollabList()
+  const waiting = decisions(sessions, myActor?.id).length
+  const active = sessions.filter(item => item.status === 'running').length + waiting
+  const myWorkCount = myOpenReqs + myPendingHandoffs + waiting
   const pending = requirements.filter(item => !item.parentId && item.state !== 'done' && item.state !== 'canceled').length
   const activity = useSidebarActivity(layout === 'pulse', requirements)
   const context = activeVersion ? 'versions' : view === 'direction' ? 'directions' : 'projects'
@@ -148,21 +153,29 @@ export function Sidebar({
           <nav aria-label={t('工作区')} className={motion.primary}>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton ref={dashboard} isActive={view === 'dashboard'} aria-label={t('版本工作台')}
+                <SidebarMenuButton ref={dashboard} tooltip={t('版本工作台')} isActive={view === 'dashboard'} aria-label={t('版本工作台')}
                   aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
                   <LayoutDashboard /><span>{t('版本工作台')}</span>
                   <span className={styles.counter} title={t('进行中版本')}>{openVersions.length}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton isActive={view === 'my-work'} aria-label={t('我的工作')}
+                <SidebarMenuButton tooltip={t('我的工作')} isActive={view === 'my-work'} aria-label={t('我的工作')}
                   aria-current={view === 'my-work' ? 'page' : undefined} onClick={() => onMyWork && navigate(onMyWork)}>
                   <UserCheck /><span>{t('我的工作')}</span>
                   <span className={styles.counter} title={t('待处理工作')}>{myWorkCount}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
+                <SidebarMenuButton className="relative" isActive={view === 'collab'} aria-label={t('协作空间')}
+                  tooltip={t('协作空间 · {0} 个活跃', active)} aria-current={view === 'collab' ? 'page' : undefined}
+                  onClick={() => navigate(onCollab ?? useWorkspace.getState().openCollab)}>
+                  <MessagesSquare /><span>{t('协作空间')}</span>
+                  {active > 0 && <span className={styles.counter}>{active}</span>}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip={t('需求池')} isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
                   onClick={() => openVersion(0)}>
                   <ListTodo /><span>{t('需求池')}</span>
                   <span className={styles.counter} title={t('未完成主需求')}>{pending}</span>

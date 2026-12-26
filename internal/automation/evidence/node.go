@@ -23,6 +23,10 @@ func sanitizeAcceptance(s string) string {
 // Scope and acceptance stay in evidence, never duplicated as client clauses.
 // The clause IDs refer to non-empty acceptance lines (including child IDs).
 func nodeEnvelope(payload WorkflowNodePayload, p Packet, limit int) (string, error) {
+	return envelopeWithCollaboration(payload, p, limit, nil)
+}
+
+func envelopeWithCollaboration(payload WorkflowNodePayload, p Packet, limit int, collaboration *EditCollaboration) (string, error) {
 	if size(p) > Budget {
 		return "", i18n.New("当前范围或验收条件超过证据预算，无法完整传入")
 	}
@@ -34,6 +38,7 @@ func nodeEnvelope(payload WorkflowNodePayload, p Packet, limit int) (string, err
 		clauses[i].Text = ""
 	}
 	env := WorkflowEnvelope{Intent: payload.Intent, RequiredOutputs: payload.RequiredOutputs, Clauses: clauses, Role: sanitizeText(payload.Role), Node: sanitizeText(payload.Node), Instructions: sanitizeText(payload.Instructions), OutputFormat: sanitizeText(payload.OutputFormat), Evidence: p}
+	env.Collaboration = collaboration
 	dedupNode(&payload, p)
 	// Account for the actual serialized skeleton, including its assembled packet.
 	// Leave room for JSON property names, commas and the omitted count.
@@ -134,17 +139,14 @@ func EditPrompt(r Request, items []Item, rank []int, code []Location, raw string
 		b, _ := json.Marshal(p)
 		return Instructions + string(b), nil
 	}
-	var node struct {
-		WorkflowNodePayload
-		PreviousTest string `json:"previousTest"`
-	}
-	if len(raw) > MaxPayloadJSON || json.Unmarshal([]byte(raw), &node) != nil {
+	var node editPayload
+	if len(raw) > MaxPayloadJSON || json.Unmarshal([]byte(raw), &node) != nil || !node.normalize() {
 		return "", i18n.New("编排资料格式无效或超过上限")
 	}
 	if node.PreviousTest != "" {
 		node.Advice = append(node.Advice, WorkflowAdvice{Expert: "上轮验证", Text: node.PreviousTest})
 	}
-	out, err := nodeEnvelope(node.WorkflowNodePayload, p, NodeBudget-len(Instructions))
+	out, err := envelopeWithCollaboration(node.WorkflowNodePayload, p, NodeBudget-len(Instructions), node.Collaboration)
 	if err != nil {
 		return "", err
 	}

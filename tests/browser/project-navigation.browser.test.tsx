@@ -24,24 +24,20 @@ beforeEach(async () => {
   await expect.element(heading('order-service')).toBeVisible()
 })
 
-test('从矩阵进入选中的版本看板，返回时保留搜索、单元格和焦点', async () => {
+test('从项目目录版本条进入选中的版本看板，返回时保留搜索、选中版本和焦点', async () => {
   const search = page.getByRole('textbox', { name: '搜索项目' })
   await search.fill('order')
-  await page.getByRole('tab', { name: '版本矩阵' }).click()
-  const cell = button(/order-service · 订单修复/)
-  await cell.click()
-  await button('查看版本看板').click()
+  const strip = page.getByRole('region', { name: '参与版本与交付进度' })
+  const versionCard = strip.getByRole('button', { name: /订单修复/ }).first()
+  await versionCard.click()
+  await expect.element(versionCard).toHaveAttribute('aria-pressed', 'true')
+  await strip.getByRole('button', { name: '查看 订单修复 版本看板' }).click()
   await expect.element(heading('订单修复')).toBeVisible()
   await expect.element(page.getByRole('tab', { name: '看板视图' })).toHaveAttribute('aria-selected', 'true')
-  await button('返回版本矩阵').click()
-  await expect.element(cell).toHaveAttribute('aria-pressed', 'true')
+  await button('返回本地项目').click()
+  await expect.element(versionCard).toHaveAttribute('aria-pressed', 'true')
   await expect.element(search).toHaveValue('order')
-  await expect.element(button('查看版本看板')).toHaveFocus()
-  await page.viewport(390, 844)
-  const frame = page.getByRole('table').element().parentElement!
-  await expect.poll(() => cell.element().getBoundingClientRect().right <= frame.getBoundingClientRect().right).toBe(true)
-  expect(cell.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(
-    button('查看项目 order-service').element().getBoundingClientRect().right - 1)
+  await expect.element(strip.getByRole('button', { name: '查看 订单修复 版本看板' })).toHaveFocus()
 })
 
 test('补齐校验命令后保留当前项目，清除筛选后仍能核对保存结果', async () => {

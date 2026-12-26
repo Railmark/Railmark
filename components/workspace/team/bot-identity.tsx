@@ -86,7 +86,7 @@ export function BotIdentity({ nameInput, alwaysEditable, onRevertName, role, rol
             <SelectValue><span className="truncate">{visibleRole}</span></SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {roles.map(choice => <SelectItem key={choice} value={choice}>{BOT_ROLE_PRESETS[choice].label}</SelectItem>)}
+            {roles.map(choice => <SelectItem key={choice} value={choice} textValue={BOT_ROLE_PRESETS[choice].label}>{BOT_ROLE_PRESETS[choice].label}</SelectItem>)}
           </SelectContent>
         </Select>
       ) : null}

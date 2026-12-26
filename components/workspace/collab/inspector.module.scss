@@ -1,0 +1,95 @@
+@use '../../../styles/mixins';
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  font-size: 13px;
+  animation: enter 180ms var(--ease-workspace);
+}
+
+@keyframes enter {
+  from { opacity: 0; }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--border-subtle);
+  > :first-child { min-width: 0; }
+  .inspector[data-floating-inspector-tray] & { width: 100%; padding: 0; border: 0; min-height: 32px; }
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  .list { padding: 0; }
+}
+
+.heading {
+  display: flex;
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 550;
+  border-radius: 14px;
+  &::-webkit-details-marker { display: none; }
+  &:hover { background: var(--table-row-hover); }
+  &:focus-visible { @include mixins.focus-ring(true); }
+  svg { flex-shrink: 0; }
+  svg { transition: transform var(--dur-micro) var(--ease-workspace); }
+  details[open] > & > svg:last-child, details[open] > & > svg:first-child:not(:has(~ svg)) { transform: rotate(90deg); }
+  time { margin-left: auto; font-size: 11px; color: var(--muted); }
+}
+
+.event, .item {
+  padding: 9px 11px;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  font-size: 12.5px;
+  time { font-size: 11px; color: var(--muted); }
+}
+
+.event {
+  &:has(summary) { padding: 0; }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0 10px 10px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: var(--background);
+    font-size: 11px;
+    font-family: var(--font-mono);
+    line-height: 1.55;
+  }
+}
+
+.item {
+  height: auto;
+  width: 100%;
+  text-align: start;
+  justify-content: start;
+  gap: 10px;
+}
+
+.lightbox {
+  width: min(96vw, 1100px);
+  max-width: 96vw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspector { animation-duration: var(--dur-reduced); }
+  .heading svg { transition: none; transform: none; scale: none; }
+}

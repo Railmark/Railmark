@@ -45,6 +45,11 @@ export default defineConfig({
       '@heroui/react/tabs',
       '@heroui/react/tooltip',
       '@xyflow/react',
+      '@tiptap/core',
+      '@tiptap/pm/state',
+      '@tiptap/pm/view',
+      '@tiptap/react',
+      '@tiptap/starter-kit',
     ],
   },
   define: {

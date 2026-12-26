@@ -53,8 +53,6 @@ describe('Bot Studio local search & skills.sh registry (browser)', () => {
     const prompt = page.getByRole('textbox', { name: '新建 Bot 执行规则草案' })
     await name.fill('我手写的专项 Bot')
     await prompt.fill('绝不自动覆盖我输入的规则')
-    await page.getByRole('button', { name: /阶段角色/ }).click()
-    await page.getByRole('option', { name: '自定义 Bot' }).click()
     await expect.element(name).toHaveValue('我手写的专项 Bot')
     await expect.element(prompt).toHaveValue('绝不自动覆盖我输入的规则')
 

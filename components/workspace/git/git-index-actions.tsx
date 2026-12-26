@@ -293,5 +293,5 @@ export function useFileSelection(files: GitWorktreeFile[] | undefined) {
       </>
     )
   }
-  return { bar, checkbox, tools }
+  return { bar, checkbox, tools, selected }
 }

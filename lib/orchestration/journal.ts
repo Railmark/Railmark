@@ -26,11 +26,18 @@ export interface WorkflowMigrationOutcome {
   confirmable?: boolean
 }
 
+interface CollabRestart {
+  sessionRevision: number
+  signoffRevision: number
+  leaseToken: string
+}
+export type WorkflowWriteIntent = 'transition' | 'restart' | CollabRestart
+
 export interface WorkflowRecordBackend {
   key: string
   cloudTeamId?: number
   archives?: WorkflowArchiveClient
-  command: (expected: number, body: string, owner: string, intent?: 'transition' | 'restart') => Promise<WorkflowRecordResult>
+  command: (expected: number, body: string, owner: string, intent?: WorkflowWriteIntent) => Promise<WorkflowRecordResult>
   serialize?: (record: Checkpoint, line: boolean) => string
   deserialize?: (raw: string, line: boolean) => Checkpoint
   migrate?: (raw: string, record: Checkpoint, meta: { line: boolean, fromLocalCache: boolean }) => WorkflowMigrationOutcome
@@ -50,6 +57,7 @@ export function createLocalWorkflowBackend(space: string, key: string, bridge: B
 
 export interface JournalSaveOptions {
   debounceMs?: number
+  collabRestart?: CollabRestart
 }
 
 export interface Journal {
@@ -107,7 +115,7 @@ export async function openJournal(
   type PendingDebounce = { timer: ReturnType<typeof setTimeout>, value: string, waiters: Waiter[] }
   let writes = Promise.resolve()
   let debounced: PendingDebounce | undefined
-  function enqueueWrite(value: string, owner: string, intent?: 'transition'|'restart'): Promise<void> {
+  function enqueueWrite(value: string, owner: string, intent?: WorkflowWriteIntent): Promise<void> {
     writes = writes.then(async () => {
       if (remote) state.revision = (await (intent ? remote.command(state.revision, value, owner, intent) : remote.command(state.revision, value, owner))).revision
       else {
@@ -139,6 +147,11 @@ export async function openJournal(
       !next.job && !next.previous && !next.pending
     if (state.readOnly && !restart) throw Error(state.notice || '当前编排记录为只读历史，无法写入')
     const value = encode(next)
+    if (options?.collabRestart) {
+      if (!remote?.cloudTeamId || owner || !expected.run || !next.run?.collabSessionId || next.run.cursor ||
+          next.run.log.length || next.pending || next.job || debounced) throw Error('无法重启当前协作编排')
+      return enqueueWrite(value, '', options.collabRestart).then(() => { state.record = next })
+    }
     if (restart) {
       // The archive stays accessible until the authoritative clean start succeeds.
       return remote!.command(state.revision, value, '', state.revision ? 'restart' : undefined).then(row => {

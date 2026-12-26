@@ -18,8 +18,8 @@ export function Jump({ thread }: { thread: Thread }) {
   return (
     <Button
       type="button"
-      size="sm"
-      variant="outline"
+      size="xs"
+      variant="ghost"
       className={styles.jump}
       onClick={() => thread.jump(thread.unread.at(-1)?.id)}
     >
@@ -32,7 +32,7 @@ export function Jump({ thread }: { thread: Thread }) {
   )
 }
 
-export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: boolean; root: Requirement }) {
+export function Discussion({ thread, frozen, root, island }: { thread: Thread; frozen: boolean; root: Requirement; island?: boolean }) {
   const [quoting, quote] = useState('')
   const data = useWorkspace((s) => s.data)
   const { teams, user, actors, activeTeamId: t } = useTeamStore()
@@ -69,9 +69,9 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
   }
   return (
     <section id="discussion" tabIndex={-1} aria-label={translate('讨论')} className={styles.section}>
-      <div className="flex items-center gap-2 border-b border-separator pb-2">
+      {!island && <div className="flex flex-wrap items-center gap-2">
         <MessagesSquare className="size-4 text-muted" />
-        <h2 className="text-sm font-semibold">{translate('讨论')}</h2>
+        <h2 className="text-[13px] font-semibold">{translate('讨论')}</h2>
         <span className="text-xs text-muted">{rows.length}</span>
         <Button
           type="button"
@@ -83,18 +83,18 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
           <ArrowUp />
           {translate('回到需求')}
         </Button>
-      </div>
+      </div>}
       {!!thread.related.length && (
-        <div className="flex items-center gap-3 border-b border-separator text-xs">
+        <div className={styles.filters}>
           <button
-            className="py-2 aria-pressed:text-accent-soft-foreground"
+            type="button"
             aria-pressed={!thread.mine}
             onClick={() => thread.setMine(false)}
           >
             {translate('全部')}
           </button>
           <button
-            className="py-2 aria-pressed:text-accent-soft-foreground"
+            type="button"
             aria-pressed={thread.mine}
             onClick={() => thread.setMine(true)}
           >
@@ -102,6 +102,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
           </button>
           {!!thread.unread.length && (
             <button
+              type="button"
               className="ms-auto text-accent-soft-foreground"
               onClick={() => void refreshInbox(thread.unread.map((n) => n.id))}
             >
@@ -153,7 +154,7 @@ export function Discussion({ thread, frozen, root }: { thread: Thread; frozen: b
                     {translate('回复')} {parent.authorName} · {parent.body.slice(0, 90)}
                   </button>
                 )}
-                <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
+                <p className="mt-0.5 text-[13px] leading-relaxed whitespace-pre-wrap">
                   <CommentText row={row} />
                 </p>
                 <div className="flex flex-wrap gap-x-3">
