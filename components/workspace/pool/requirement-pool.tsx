@@ -3,11 +3,11 @@
 import { Checkbox } from '@heroui/react/checkbox'
 import { ArrowLeft, ArrowRight, Inbox } from 'lucide-react'
 import { Activity, useImperativeHandle, useMemo, useState, type Ref } from 'react'
-import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { priorityRank } from '@/lib/constants'
 import { useGitChecks } from '@/lib/git-checks'
 import { appLocale, t } from '@/lib/i18n'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { usePageArchetype } from '@/lib/page-archetype'
 import { buildSubIssueMap, deliveryIssues, topLevelRequirements } from '@/lib/workspace-data'
@@ -34,7 +34,7 @@ import { PoolQueueHeader, PoolToolbar, type View } from './pool-toolbar'
 import styles from './pool.module.scss'
 
 export interface PoolActions { create: () => void }
-interface Props { data: Workspace; ref?: Ref<PoolActions>; onOpen: (item: Requirement) => void; onBrowserSettings?: () => void }
+interface Props { data: Workspace; ref?: Ref<PoolActions>; onOpen: (item: Requirement) => void; onOpenSource?: OpenSource; onBrowserSettings?: () => void }
 const CLOSED_STATES: Readonly<Record<string, true>> = { done: true, canceled: true }
 
 function useRows(data: Workspace, filters: VersionFilters, byDate: boolean) {
@@ -62,7 +62,7 @@ function useRows(data: Workspace, filters: VersionFilters, byDate: boolean) {
   }, [data, filters, byDate, actors, squads, checks, appLocale])
 }
 
-export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props) {
+export function RequirementPool({ data, ref, onOpen, onOpenSource, onBrowserSettings }: Props) {
   const archetype = usePageArchetype('pool')
   const filters = useVersionLists(s => s.filters[0] ?? poolFilters)
   const setFilters = useVersionLists(s => s.setFilters)
@@ -99,6 +99,10 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
     if (!checked.size) setBatchFrom(undefined)
     setAdjusting(false); compose(false); setSource(undefined); showDetail(false); filter({ viewMode: next })
   }
+  function openDetail(item: Requirement) {
+    if (item.parentId || !onOpenSource) return onOpen(item)
+    onOpenSource(item, groups, select)
+  }
   function review(item: Requirement) {
     if (item.parentId) { onOpen(item); return }
     compose(false); setAdjusting(false)
@@ -130,12 +134,9 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
     setMessage(result)
   }
   const clear = () => setFilters(0, { ...poolFilters, state: 'all', viewMode: view })
-  const reset = !current && (data.requirements.length > 0 || readOnly)
+  const keepQueue = !!current || data.requirements.length > 0 || !!filters.query || readOnly
   const active = !composing && !batch ? current?.id : 0
   const reading = queue && (composing || (detail && !!current && !batch))
-  const filterVersions = [{ id: -1, name: t('全部版本') }, { id: 0, name: t('待排期') }, ...data.versions]
-  const filterLines = [{ key: 'all', name: t('全部业务线') }, ...summary.list,
-    ...(summary.hasUnassigned ? [{ key: UNASSIGNED_DIRECTION, name: t('未归属业务线') }] : [])]
   const toggleBtn = listPane.collapsed ? <SeamlessPaneToggle pane={listPane} /> : undefined
   const noticeBanner = message && <PoolResult key={message.revision + ':' + message.text} data={data} result={message}
     outside={!!message.created && !rows.some(r => r.id === message.created)} onClear={clear} onClose={() => setMessage(undefined)}
@@ -162,49 +163,48 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
       <div className={styles.unifiedFrame}>
         <PoolToolbar data={data} filters={filters} onFilter={filter} onView={switchTo} summary={summary} attention={attention} hasIssues={hasIssues}
           reading={reading} batch={batch} composing={composing} draft={!!draft && !draft.saved} selected={checked.size} canBatch={eligible} readOnly={readOnly}
-          showFilterBar={!queue || (!current && !composing && !batch) || (island && batch)}
+          showFilterBar={!queue || (!keepQueue && !composing && !batch) || (island && batch)}
           onCreate={() => composing ? closeDraft() : start()}
           onBatch={() => { if (batch) return endBatch(); setBatchFrom(batchFrom || view); setAdjusting(true); filter({ viewMode: 'list' }); showDetail(false) }} />
         {noticeBanner && <div className={styles.frameBanner}>{noticeBanner}</div>}
         {queue && batch && hidden > 0 && <div className={styles.frameNotice}>{t('有')} {hidden} {t('条已选需求不在筛选范围内，仍会参与调整。')}
           <Button variant="ghost" size="xs" onClick={() => setChecked(new Set())}>{t('清空选择')}</Button></div>}
-        {queue && !current && !composing && !batch && <div className={styles.frameEmpty}>
-          <EmptyPanel icon={<Inbox />} title={reset ? t('没有符合条件的需求') : t('需求池还是空的')}
-            body={reset ? t('请调整筛选条件') : t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
-            action={reset ? <Button size="sm" variant="outline" onClick={clear}>{t('清除筛选')}</Button>
-              : !draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
+        {queue && !keepQueue && !composing && !batch && <div className={styles.frameEmpty}>
+          <EmptyPanel icon={<Inbox />} title={t('需求池还是空的')}
+            body={t('只需标题就能记录需求，版本和负责人可以稍后安排。')}
+            action={!draft && <Button size="sm" onClick={() => start()}>{t('创建第一条需求')}</Button>} />
         </div>}
 
-        {queue && (current || composing || batch) && island && (batch ? (
+        {queue && (keepQueue || composing || batch) && island && (batch ? (
           <div className={r3Styles.r3BatchShell}>
             <PoolBatchTable data={data} rows={rows} versions={versions} checked={checked}
               onCheckedChange={setChecked} inspector={batchPlannerNode} />
           </div>
         ) : composing ? (
           <div className={r3Styles.r3BatchShell}><div className={r3Styles.r3Tray}><div className={r3Styles.r3Card}>{composeNode}</div></div></div>
-        ) : current ? (
+        ) : (
           <div className={r3Styles.r3Container}>
-            <div className={r3Styles.r3Shell}>
-              {!r3Collapsed && <PoolR3Queue data={data} groups={groups} selected={active || 0} versions={filterVersions} lines={filterLines}
+            <div className={r3Styles.r3Shell} data-reading={reading} data-folded={r3Collapsed && !!current}>
+              <PoolR3Queue data={data} groups={groups} selected={active || 0}
                 summary={summary} attention={attention} hasIssues={hasIssues} byDate={byDate} onSort={sort} hasRows={!!rows.length}
-                filters={filters} onFilter={filter} onRead={review} onCollapse={() => setR3Collapsed(true)} onClear={clear} empty={!data.requirements.length} />}
-              <PoolR3Reader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
+                filters={filters} onFilter={filter} onRead={review} onCollapse={() => setR3Collapsed(true)} onClear={clear} empty={!data.requirements.length} />
+              {current && <PoolR3Reader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
                 childrenItems={children.get(current.id) ?? []} source={source}
                 expandToggle={r3Collapsed ? <PoolR3CollapseButton collapsed onToggle={() => setR3Collapsed(false)} /> : undefined}
-                onBack={() => switchTo(source || 'list')} onRead={review} onOpen={onOpen} onSaved={singleSaved} />
+                onBack={() => switchTo(source || 'list')} onRead={review} onOpen={openDetail} onSaved={singleSaved} />}
             </div>
           </div>
-        ) : null)}
+        ))}
 
-        {!island && <div className={styles.splitStage} hidden={!queue || (!current && !composing && !batch)}>
+        {!island && <div className={styles.splitStage} hidden={!queue || (!keepQueue && !composing && !batch)}>
           <ListDetailSplit pane={listPane} seamless mobileDetail={detail && (!!current || composing || batch)}
-            list={(current || batch || composing) && <div className={styles.queueColumn}>
+            list={(keepQueue || batch || composing) && <div className={styles.queueColumn}>
               <PoolQueueHeader data={data} filters={filters} onFilter={filter} summary={summary} attention={attention} hasIssues={hasIssues}
                 reading={reading} byDate={byDate} onSort={sort} showSort={!batch && !!rows.length}
                 listToggle={(current || composing || (batch && pending)) ? <SeamlessPaneToggle pane={listPane} /> : undefined} />
               <div className={styles.queueBody}>
-                <PoolQueue selected={active || 0} groups={groups} versions={versions} childrenById={children} empty={!data.requirements.length}
-                  showSort={false} onClear={clear} onRead={review} onOpen={onOpen} byDate={byDate} onSort={sort}
+                <PoolQueue filters={filters} selected={active || 0} groups={groups} versions={versions} childrenById={children} empty={!data.requirements.length}
+                  showSort={false} onClear={clear} onRead={review} onOpen={openDetail} byDate={byDate} onSort={sort}
                   onSelectAll={ids => setChecked(new Set(ids))}
                   selection={batch ? { ids: checked, toggle: (itemId, value) => {
                     const next = new Set(checked); if (value) next.add(itemId); else next.delete(itemId); setChecked(next)
@@ -215,7 +215,7 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
             {batchFrom && <div className={styles.batch} hidden={!batch}>{batchPlannerNode}</div>}
             {queue && !composing && !batch && current && <PoolReader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
               childrenItems={children.get(current.id) ?? []} source={source} paneToggle={toggleBtn}
-              onBack={() => switchTo(source || 'list')} onRead={review} onOpen={onOpen} onSaved={singleSaved} />}
+              onBack={() => switchTo(source || 'list')} onRead={review} onOpen={openDetail} onSaved={singleSaved} />}
           </ListDetailSplit>
         </div>}
 

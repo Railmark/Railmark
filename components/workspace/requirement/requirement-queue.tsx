@@ -4,9 +4,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowUpDown, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ListFilter } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { requirementStateLabel } from '@/lib/constants'
 import type { Requirement } from '@/lib/mygo'
 import { matchesQuery } from '@/lib/workspace-data'
+import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DirectionDot } from '../shared/direction-badge'
@@ -15,14 +15,13 @@ import { StateGlyph } from '../shared/status'
 import styles from './requirement-detail.module.scss'
 
 const pageSize = 50
-const order = ['in_progress', 'in_review', 'testing', 'todo', 'backlog', 'done', 'canceled']
 
 export function useDetailQueue(requirements: Requirement[], current: Requirement, teamId: number) {
   const [query, updateQuery] = useState<string>()
   const [reverse, updateReverse] = useState(false)
   const [page, setPage] = useState<number>()
   const [collapsed, setCollapsed] = useState<string[]>([])
-  const { versionId, parentId } = current
+  const source = useWorkspace(s => s.requirementSource)
   function setQuery(value?: string) {
     updateQuery(value)
     setPage(undefined)
@@ -35,20 +34,21 @@ export function useDetailQueue(requirements: Requirement[], current: Requirement
   useLayoutEffect(() => {
     setQuery(undefined)
     setReverse(false)
-  }, [teamId, versionId, parentId])
-  const siblings = useMemo(() => requirements.filter(r =>
-    r.versionId === versionId && r.parentId === parentId), [requirements, versionId, parentId])
-  const groups = useMemo(() => {
-    const byState = new Map<string, Requirement[]>()
-    for (const item of siblings) {
-      if (query && !matchesQuery(query, item.key, item.title, item.assignee, item.direction)) continue
-      const group = byState.get(item.state) ?? []
-      group.push(item)
-      byState.set(item.state, group)
-    }
-    return [...byState].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
-      .map(([state, items]) => ({ state, items: reverse ? items.reverse() : items }))
-  }, [siblings, query, reverse])
+  }, [teamId, source])
+  const rows = useMemo(() => {
+    if (!source) return []
+    const byId = new Map(requirements.map(item => [item.id, item]))
+    return source.groups.map(group => ({
+      ...group,
+      items: group.ids.flatMap(id => byId.get(id) ?? []),
+    }))
+  }, [requirements, source])
+  const available = rows.some(group => group.items.some(item => item.id === current.id))
+    && rows.some(group => group.items.some(item => item.id !== current.id))
+  const groups = useMemo(() => rows.map(group => {
+    const items = group.items.filter(item => !query || matchesQuery(query, item.key, item.title, item.assignee, item.direction))
+    return { ...group, items: reverse ? items.reverse() : items }
+  }), [rows, query, reverse])
   const items = useMemo(() => groups.flatMap(group => group.items), [groups])
   const index = items.findIndex(item => item.id === current.id)
   const pages = Math.ceil(items.length / pageSize)
@@ -63,11 +63,11 @@ export function useDetailQueue(requirements: Requirement[], current: Requirement
   }).filter(group => group.items.length)
   useLayoutEffect(() => {
     setPage(undefined)
-    setCollapsed(currentGroups => currentGroups.filter(s => s !== current.state))
-  }, [current.id, current.state])
+    setCollapsed(currentGroups => currentGroups.filter(key => !source?.groups.find(group => group.key === key)?.ids.includes(current.id)))
+  }, [current.id, source])
   return {
     current, groups: visible, items, index, pages, page: currentPage, setPage,
-    available: siblings.length > 1, query, setQuery, reverse, setReverse, collapsed, setCollapsed,
+    label: source?.label, available, query, setQuery, reverse, setReverse, collapsed, setCollapsed,
   }
 }
 
@@ -91,7 +91,7 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
     <nav aria-label={t('需求队列')} className={styles.queue}>
       <div className="flex items-center gap-1 px-2">
         <h2 className="me-auto text-sm font-semibold">
-          {current.parentId ? t('同级子任务') : current.versionId ? t('版本需求') : t('待排期需求')}
+          {queue.label}
           <span className="ms-2 font-normal text-muted">{items.length}</span>
         </h2>
         <Button type="button" variant="ghost" size="icon-xs" data-queue-filter aria-label={t('筛选需求队列')} aria-expanded={query !== undefined}
@@ -103,14 +103,14 @@ export function RequirementQueue({ queue, onOpen }: { queue: Queue, onOpen: Open
         className="mt-2" value={query} onChange={e => setQuery(e.target.value)} />}
       <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ ref: list, size: 0, className: styles.queueList }}>
         {!items.length && <p role="status" className="p-3 text-sm text-muted">{t('没有匹配的需求')}</p>}
-        {groups.map(({ state, count, items: group }) => {
-          const closed = collapsed.includes(state)
+        {groups.map(({ key, label, state, count, items: group }) => {
+          const closed = collapsed.includes(key)
           return (
-            <div key={state} className="mb-3">
+            <div key={key} className="mb-3">
               <Button type="button" variant="ghost" size="sm" aria-expanded={!closed}
                 className="w-full justify-start text-xs font-normal text-muted"
-                onClick={() => setCollapsed(closed ? collapsed.filter(s => s !== state) : [...collapsed, state])}>
-                <StateGlyph state={state} />{requirementStateLabel(state)} {count}
+                onClick={() => setCollapsed(closed ? collapsed.filter(s => s !== key) : [...collapsed, key])}>
+                {state && <StateGlyph state={state} />}{label} {count}
                 <ChevronDown className={closed ? 'ms-auto -rotate-90' : 'ms-auto'} />
               </Button>
               {!closed && group.map(item => (

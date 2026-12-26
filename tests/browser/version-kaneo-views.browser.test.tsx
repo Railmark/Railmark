@@ -160,7 +160,7 @@ describe('VersionView Direction A alignment and ProjectLibrary', () => {
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1, key: 'RM-1' }))
   })
 
-  test('project directory, matrix and Git workspace share selection and filters', async () => {
+  test('project directory, version strip and Git workspace share selection and filters', async () => {
     await page.viewport(1280, 800)
     const project1 = makeProject(7, 'railmark-desktop', 'npm run ci')
     const project2 = makeProject(8, 'railmark-docs', '')
@@ -182,21 +182,24 @@ describe('VersionView Direction A alignment and ProjectLibrary', () => {
       },
     })
 
+    const onVersion = vi.fn()
     function Projects() {
       const data = useWorkspace(s => s.data)!
       const session = useProjectSession(data)
-      return <ProjectLibrary data={data} session={session} onEdit={vi.fn()} onRequirement={vi.fn()} onVersion={vi.fn()}
+      return <ProjectLibrary data={data} session={session} onEdit={vi.fn()} onRequirement={vi.fn()} onVersion={onVersion}
         onImport={vi.fn()} importing={false} />
     }
     await render(<Projects />)
     await expect.element(page.getByRole('heading', { name: 'railmark-desktop' })).toBeVisible()
     await expect.element(page.getByText('npm run ci')).toBeVisible()
-    await expect.element(page.getByText('v2.4.0')).toBeVisible()
+    await expect.element(page.getByText('v2.4.0').first()).toBeVisible()
     await expect.element(page.getByText('1 / 2')).toBeVisible()
     await expect.element(page.getByText('feat/2')).toBeVisible()
-    await page.getByRole('tab', { name: '版本矩阵' }).click()
-    await expect.element(page.getByRole('button', { name: /railmark-desktop.*已完成 1 条/ })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('tab', { name: '项目目录' }).click()
+    await expect.element(page.getByRole('tab', { name: '版本矩阵' })).not.toBeInTheDocument()
+    const strip = page.getByRole('region', { name: '参与版本与交付进度' })
+    await expect.element(strip.getByText('1/2')).toBeVisible()
+    await strip.getByRole('button', { name: '查看 v2.4.0 版本看板' }).click()
+    expect(onVersion).toHaveBeenCalledWith(201)
     await page.getByRole('option', { name: /railmark-docs/ }).click()
     await expect.element(page.getByRole('heading', { name: 'railmark-docs' })).toBeVisible()
     await page.getByRole('tab', { name: 'Git 工作区' }).click()

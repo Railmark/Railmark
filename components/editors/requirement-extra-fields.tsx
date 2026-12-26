@@ -65,16 +65,6 @@ export function RequirementImplementationField({ value, onChange }: {
   )
 }
 
-export function RequirementContentFields({ draft, onChange }: DetailsFieldsProps<ExtraDetails & Pick<SaveRequirementInput, 'background' | 'implementation'>>) {
-  return (
-    <FieldGroup>
-      <RequirementBackgroundField value={draft.background} onChange={background => onChange({ background })} />
-      <RequirementImplementationField value={draft.implementation} onChange={implementation => onChange({ implementation })} />
-      <ExtraFields draft={draft} onChange={onChange} />
-    </FieldGroup>
-  )
-}
-
 function ExtraFields({ draft, onChange }: DetailsFieldsProps<ExtraDetails>) {
   return (
     <FieldGroup>
@@ -88,11 +78,17 @@ function ExtraFields({ draft, onChange }: DetailsFieldsProps<ExtraDetails>) {
           <TextArea />
         </TextField>
       </div>
-      <TextField id="request-source" type="url" variant="secondary" fullWidth value={draft.sourceUrl} onChange={sourceUrl => onChange({ sourceUrl })}>
-        <Label>{t('原始需求链接')}</Label>
-        <Input placeholder="https://" />
-        <FieldError>{t('请输入有效的链接。')}</FieldError>
-      </TextField>
+      <RequirementSourceField value={draft.sourceUrl} onChange={sourceUrl => onChange({ sourceUrl })} />
     </FieldGroup>
+  )
+}
+
+export function RequirementSourceField({ value, onChange }: { value: string, onChange: (value: string) => void }) {
+  return (
+    <TextField id="request-source" type="url" variant="secondary" fullWidth value={value} onChange={onChange}>
+      <Label>{t('原始需求链接')}</Label>
+      <Input placeholder="https://" />
+      <FieldError>{t('请输入有效的链接。')}</FieldError>
+    </TextField>
   )
 }

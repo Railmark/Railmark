@@ -15,6 +15,7 @@ import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dateToHHMM, defaultEndTime, findNextOpenSlot, isoDatePrefix, SHORT_WEEKDAYS_SUN_FIRST, validSlotTime, type CalendarMode } from '@/lib/calendar-time'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Requirement, Version } from '@/lib/mygo'
 import { plan } from '@/lib/planning/actions'
 import { useIsMobile } from '@/lib/use-mobile'
@@ -38,10 +39,11 @@ const VIEW_MAP: Record<CalendarMode, string> = { day: 'timeGridDay', week: 'dayG
 
 interface CalendarProps {
   version?: Version; versions?: Version[]; requirements: Requirement[]; checks: GitChecksByDirectory
+  onOpenSource?: OpenSource
   readOnly?: boolean; initialMode?: CalendarMode; onCreate?: (plannedDate?: string) => void; onOpen: (requirement: Requirement) => void
 }
 
-export function RequirementCalendar({ version, versions, requirements, checks, readOnly = false, initialMode = 'month', onCreate, onOpen }: CalendarProps) {
+export function RequirementCalendar({ version, versions, requirements, checks, readOnly = false, initialMode = 'month', onCreate, onOpen, onOpenSource }: CalendarProps) {
   const calendarRef = useRef<CalendarRef>(null)
   const revision = useWorkspace(state => state.data?.planning?.revision)
   const { busy, error, run } = useAsyncAction()
@@ -107,9 +109,21 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
   const dayDots = useMemo(() => buildDayDotMap(requirements, checks), [requirements, checks])
   const dayHasEvents = useMemo(() => requirements.some(req => isoDatePrefix(req.plannedDate) === activeDate), [requirements, activeDate])
 
+  function openScheduled(item: Requirement, start = monthKey, end = '') {
+    if (!onOpenSource || item.parentId) return onOpen(item)
+    const rows = events.filter(event => {
+      const date = String(event.start).slice(0, 10)
+      return event.extendedProps?.reqId && (end ? date >= start && date < end : date.startsWith(start))
+    }).sort((a, b) => String(a.start).localeCompare(String(b.start)))
+    const days = Map.groupBy(rows, event => String(event.start).slice(0, 10))
+    onOpenSource(item, [...days].map(([key, day]) => ({
+      key, label: key, items: day.flatMap(event => reqById.get(Number(event.extendedProps?.reqId)) ?? []),
+    })))
+  }
+
   function handleEventClick(arg: EventClickInfo): void {
     const req = reqById.get(Number(arg.event.extendedProps?.reqId))
-    if (req) onOpen(req)
+    if (req) openScheduled(req, format(arg.view.activeStart, 'yyyy-MM-dd'), format(arg.view.activeEnd, 'yyyy-MM-dd'))
   }
 
   function persistSchedule(reqId: number, start: Date | null, end: Date | null, allDay: boolean, revert: () => void) {
@@ -223,7 +237,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
       {error && <ErrorLine message={error} />}
       {!readOnly && <CalendarImport requirements={requirements} />}
       {mobile ? (
-        <CalendarAgenda month={monthKey} readOnly={readOnly} events={events} tasks={reqById} onOpen={onOpen} />
+        <CalendarAgenda month={monthKey} readOnly={readOnly} events={events} tasks={reqById} onOpen={openScheduled} />
       ) : (
         <div className={styles.calendarFrame}>
           {toolbarNode}
@@ -266,7 +280,9 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
                 mode={mode} activeDate={activeDate} todayIso={todayIso}
                 windowStart={windowStart} windowEnd={windowEnd} hasVersionWindow={hasVersionWindow}
                 requirements={requirements} unscheduled={unscheduled} dayDots={dayDots} readOnly={readOnly}
-                onSelectDate={iso => goToDate(iso, mode === 'month' ? 'day' : undefined)} onOpen={onOpen}
+                onSelectDate={iso => goToDate(iso, mode === 'month' ? 'day' : undefined)}
+                onOpen={item => item.parentId || !onOpenSource ? onOpen(item)
+                  : onOpenSource(item, [{ key: 'unscheduled', label: t('未定日期'), items: unscheduled }])}
               />
             )}
           </div>

@@ -5,6 +5,7 @@ import { ArrowRight, Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { PRIORITIES, REQUIREMENT_STATES, priorityRank } from '@/lib/constants'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -62,6 +63,7 @@ export function DirectionVersionList({
   checks,
   onCreate,
   onOpen,
+  onOpenSource,
   onVersion,
   onProject,
   onGit,
@@ -73,6 +75,7 @@ export function DirectionVersionList({
   groupBy: DirectionGroupBy
   checks: GitChecksByDirectory
   onCreate?: (versionId?: number) => void
+  onOpenSource?: OpenSource
   onOpen: (requirement: Requirement) => void
   onVersion: (id: number) => void
   onProject: (id: number, triggerId: string) => void
@@ -139,7 +142,7 @@ export function DirectionVersionList({
                     versionName={groupBy !== 'version' ? versionNames.get(item.versionId) : undefined}
                     showDirection={false}
                     onToggleOpen={value => setOpenRows(prev => ({ ...prev, [item.id]: value }))}
-                    onOpen={onOpen}
+                    onOpen={row => row.parentId || !onOpenSource ? onOpen(row) : onOpenSource(row, groups)}
                     onProject={onProject}
                     onGit={onGit}
                     onDirection={onDirection}

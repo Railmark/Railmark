@@ -11,6 +11,7 @@ import {
 } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useGitChecks } from '@/lib/git-checks'
+import type { OpenSource } from '@/lib/requirement-source'
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
@@ -34,6 +35,7 @@ export function DirectionView({
   onCreateRequirement,
   onEditDirection,
   onOpenRequirement,
+  onOpenSource,
   onOpenVersion,
   onSelectDirection,
   onProject,
@@ -46,6 +48,7 @@ export function DirectionView({
   projects: Project[]
   onCreateRequirement: (direction: string, versionId?: number, squadId?: number, plannedDate?: string) => void
   onEditDirection: (name: string) => void
+  onOpenSource?: OpenSource
   onOpenRequirement: (requirement: Requirement) => void
   onOpenVersion: (id: number) => void
   onSelectDirection: (name: string) => void
@@ -213,7 +216,7 @@ export function DirectionView({
             showAllColumns={showAllBoardColumns || (stateFilter !== 'all' && !['todo', 'in_progress', 'in_review', 'done'].includes(stateFilter))}
             defaultDirection={cleanDirection}
             versionNamesById={versionNamesById}
-            onOpen={onOpenRequirement}
+            onOpen={onOpenRequirement} onOpenSource={onOpenSource}
           />
         ) : viewMode === 'calendar' ? (
           <RequirementCalendar
@@ -222,7 +225,7 @@ export function DirectionView({
             requirements={filtered}
             checks={checks}
             onCreate={create ? plannedDate => create(undefined, plannedDate) : undefined}
-            onOpen={onOpenRequirement}
+            onOpen={onOpenRequirement} onOpenSource={onOpenSource}
           />
         ) : (
           <DirectionVersionList
@@ -232,7 +235,7 @@ export function DirectionView({
             groupBy={groupBy}
             checks={checks}
             onCreate={create}
-            onOpen={onOpenRequirement}
+            onOpen={onOpenRequirement} onOpenSource={onOpenSource}
             onVersion={onOpenVersion}
             onProject={onProject}
             onGit={onGit}

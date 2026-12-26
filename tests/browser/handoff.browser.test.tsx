@@ -27,6 +27,7 @@ it('edits handoff recipients independently without changing the assignee or crea
 it('keeps the human identity on a quick child and a separate date on the parent', async () => {
   const { engineerId } = await seed()
   await render(<Detail />)
+  await page.getByRole('button', { name: '新增', exact: true }).click()
   const quick = page.getByRole('form', { name: '新建子任务' })
   await expect.element(quick, { timeout: 1500 }).toBeVisible()
   await quick.getByRole('button', { name: /负责人/ }).click()

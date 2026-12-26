@@ -23,12 +23,13 @@ function emptyQuestion(): Question {
   return { id: crypto.randomUUID(), revision: 0, question: '', suggestion: '', impact: '', answer: '', required: true }
 }
 
-export function HandoffEditor({ requirement, round, priorRevision, transfer, cloud, me, onClose }: {
+export function HandoffEditor({ requirement, round, priorRevision, transfer, cloud, me, onClose, readOnly }: {
   requirement: Requirement
   round?: Handoff
   priorRevision: number
   transfer: boolean
   cloud: boolean
+  readOnly?: boolean
   me?: number
   onClose: () => void
 }) {
@@ -69,7 +70,7 @@ export function HandoffEditor({ requirement, round, priorRevision, transfer, clo
   }
 
   async function save() {
-    if (missing || invalid || unauthorized || changed || base.revision !== planning?.revision) return
+    if (readOnly || missing || invalid || unauthorized || changed || base.revision !== planning?.revision) return
     const ok = await run(() => plan({
       kind: 'handoff', requirementId: requirement.id, engineerId, productActorId, expectedRound: base.priorRevision,
       ...(transfer ? { action: 'transfer', reason } : { action: 'submit', summary, questions }),
@@ -82,7 +83,7 @@ export function HandoffEditor({ requirement, round, priorRevision, transfer, clo
       e.preventDefault()
       void save()
     }}>
-      <fieldset className="min-w-0 space-y-3" disabled={busy}>
+      <fieldset className="min-w-0 space-y-3" disabled={busy || readOnly}>
         <div className="grid gap-3 @min-[22rem]:grid-cols-2">
           <HumanField id="handoff-product" label={t('产品确认人')} value={productActorId} versionId={requirement.versionId}
             disabled={lockedRecipients} preferred={line?.ownerId} onChange={setProduct} claimed={cloud} />
@@ -150,7 +151,7 @@ export function HandoffEditor({ requirement, round, priorRevision, transfer, clo
       <RequirementSaveError message={error} onRefresh={clearError} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={busy}>{t('取消')}</Button>
-        <Button type="submit" size="sm" disabled={busy || invalid || missing || unauthorized || changed || base.revision !== planning?.revision} isPending={busy}>
+        <Button type="submit" size="sm" disabled={busy || readOnly || invalid || missing || unauthorized || changed || base.revision !== planning?.revision} isPending={busy}>
           <Send />{transfer ? t('确认转交') : t('提交确认请求')}
         </Button>
       </div>

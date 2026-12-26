@@ -75,13 +75,12 @@ export function PoolSkeleton({ className }: { className?: string }) {
       <div className={styles.workbench}>
         <div className={styles.queuePane}>
           <div className={styles.queueHeader}>
-            <span className={styles.searchBtn}>
-              <Skeleton animationType="none" className={styles.circle} style={{ width: 11, height: 11 }} />
+            <span className={styles.searchField}>
+              <Skeleton animationType="none" className={styles.circle} style={{ width: 12, height: 12 }} />
+              <Bar width="45%" height={8} />
+              <Bar width="13px" height={12} className={styles.pushEnd} />
             </span>
-            <span className={styles.filterChip}><Bar width="34px" height={8} /></span>
-            <span className={styles.filterChip}><Bar width="44px" height={8} /></span>
             <div className={styles.headerIcons}>
-              <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
               <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
               <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
             </div>

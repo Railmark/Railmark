@@ -1,0 +1,18 @@
+aside.rail {
+  flex-basis: max(236px, 40%);
+  align-self: flex-start;
+  max-height: calc(100% - 20px);
+}
+
+.scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+@container r3 (max-width: 619px) {
+  aside.rail {
+    flex-basis: 0;
+    align-self: stretch;
+    max-height: none;
+  }
+}

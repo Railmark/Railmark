@@ -32,6 +32,7 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
   const quickCreate = useWorkspace(state => state.quickCreateSubIssue)
   const saveEdit = useWorkspace(state => state.saveRequirementEdit)
   const [owner, setOwner] = useState({ name: '', actorId: 0 })
+  const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
   const { busy, error, run } = useAsyncAction()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -49,15 +50,19 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
   }
 
   return (
-    <section aria-labelledby="subissues-heading" className="space-y-2">
+    <section aria-labelledby="subissues-heading" className={styles.section}>
       <SectionHeader
         id="subissues-heading"
+        actions={!readOnly && <Button size="xs" variant="ghost" className={styles.action}
+          aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          {!adding && <Plus />}{adding ? t('取消') : t('新增')}
+        </Button>}
         icon={<ListChecks aria-hidden="true" className="size-4 shrink-0" />}
         title={t('子任务')}
         meta={<SubIssueProgress subIssues={subIssues} />}
       />
       {subIssues.length > 0 && (
-        <ul className={cn(styles.subissueList, 'divide-y divide-border/60')}>
+        <ul className={cn(styles.subissueList, 'min-w-0')}>
           {subIssues.map(child => (
             <li key={child.id} className={cn(styles.subissueItem, 'flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm')}>
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -82,8 +87,8 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
           ))}
         </ul>
       )}
-      {!readOnly && <form aria-label={t('新建子任务')} onSubmit={event => void submit(event)} className="flex flex-wrap items-center gap-2">
-        <Input ref={inputRef} aria-label={t('快速添加子任务')} placeholder={t('输入子任务标题…')}
+      {adding && !readOnly && <form aria-label={t('新建子任务')} onSubmit={event => void submit(event)} className="flex flex-wrap items-center gap-2">
+        <Input autoFocus ref={inputRef} aria-label={t('快速添加子任务')} placeholder={t('输入子任务标题…')}
           value={title} disabled={busy} onChange={event => setTitle(event.target.value)} className="min-w-32 flex-1" />
         <ActorPicker compact disabled={busy} value={owner.name} actorId={owner.actorId} squadId={squadId}
           onChange={(name, actorId) => setOwner({ name, actorId })} />
