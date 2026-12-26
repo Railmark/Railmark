@@ -185,7 +185,8 @@ export function RequirementPool({ data, ref, onOpen, onBrowserSettings }: Props)
         ) : current ? (
           <div className={r3Styles.r3Container}>
             <div className={r3Styles.r3Shell}>
-              {!r3Collapsed && <PoolR3Queue groups={groups} selected={active || 0} versions={filterVersions} lines={filterLines}
+              {!r3Collapsed && <PoolR3Queue data={data} groups={groups} selected={active || 0} versions={filterVersions} lines={filterLines}
+                summary={summary} attention={attention} hasIssues={hasIssues} byDate={byDate} onSort={sort} hasRows={!!rows.length}
                 filters={filters} onFilter={filter} onRead={review} onCollapse={() => setR3Collapsed(true)} onClear={clear} empty={!data.requirements.length} />}
               <PoolR3Reader data={data} key={current.id + ':' + current.versionId} item={current} rows={rows}
                 childrenItems={children.get(current.id) ?? []} source={source}

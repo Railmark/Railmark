@@ -115,7 +115,7 @@ export function useWorkflowEditorState({
 
   const getInitialViewportOptions = useCallback(() => (
     !isMobile && archetypeRef.current !== 'island' && dirOpenRef.current
-      ? { topLeftObstacle: { width: 284, height: 288 } }
+      ? { topLeftObstacle: { width: 292, height: 288 } }
       : undefined
   ), [isMobile])
 

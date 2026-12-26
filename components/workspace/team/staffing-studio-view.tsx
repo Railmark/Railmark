@@ -88,7 +88,7 @@ export function StaffingStudioView({
 
   const list = (
     <ScrollArea className="flex-1 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0 }}>
-      <div className="space-y-1 px-2 pb-4">
+      <div className="space-y-1 pb-4 pl-[var(--workspace-pad-x)] pr-1.5">
         <div className="px-2 pb-1 text-[11px] font-medium text-muted">{t('进行中版本')} ({openVersions.length})</div>
         <button type="button" aria-current={selectedVersionId === 0 ? 'true' : undefined}
           className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors"
@@ -123,7 +123,7 @@ export function StaffingStudioView({
   return (
     <ListDetailSplit pane={pane} seamless mobileDetail={reading} listHeader={listHeader} list={list} className="min-h-0 flex-1">
       <div className="flex h-full min-h-0 flex-col bg-[var(--surface-canvas)]">
-        <header className="flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+        <header className={`flex h-11 shrink-0 items-center justify-between gap-2 pr-[var(--workspace-pad-x)] ${pane.collapsed ? 'pl-[var(--workspace-pad-x)]' : 'pl-2'}`}>
           <div className="flex min-w-0 items-center gap-2">
             {!pane.desktop && (
               <Button type="button" size="xs" variant="ghost" className="rounded-full" onClick={() => setReading(false)}>
@@ -153,7 +153,7 @@ export function StaffingStudioView({
           )}
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden px-4 pb-4 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className={`grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden pb-4 pr-[var(--workspace-pad-x)] lg:grid-cols-[minmax(0,1fr)_288px] ${pane.collapsed ? 'pl-[var(--workspace-pad-x)]' : 'pl-2'}`}>
           <ScrollArea className="min-h-0" scrollbarSize="thin" viewportProps={{ size: 0 }}>
             <div className="divide-y divide-separator rounded-[18px] bg-[var(--surface)] pr-1">
               {scopedRows.map(row => (
@@ -176,7 +176,8 @@ export function StaffingStudioView({
             </div>
           </ScrollArea>
 
-          <aside aria-label={t('容量与超配检视')} className="flex min-h-0 flex-col overflow-y-auto rounded-[18px] bg-[var(--surface-lane)]">
+          <aside aria-label={t('容量与超配检视')} className="flex min-h-0 flex-col overflow-hidden rounded-[18px] bg-[var(--table-tray-bg)]">
+            <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ size: 0 }}>
             <div className={styles.inspectorSection}>
               <div className={styles.sectionLabel}>
                 <span className="inline-flex items-center gap-1"><Users className="size-3" aria-hidden />{t('投入概览')}</span>
@@ -234,6 +235,7 @@ export function StaffingStudioView({
               <div className={styles.sectionLabel}><span>{t('可用成员数')}</span></div>
               <p className="text-xs tabular-nums text-muted">{actors.filter(a => a.kind === 'human' && a.enabled).length} {t('位成员')}</p>
             </div>
+            </ScrollArea>
           </aside>
         </div>
       </div>

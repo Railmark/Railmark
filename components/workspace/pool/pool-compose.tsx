@@ -1,4 +1,4 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { ArrowLeft, CalendarDays, Plus, Sparkles, SquarePen } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -91,15 +91,15 @@ export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCanc
       </Button>
     </header>
     {importing ? <>
-      <ScrollViewport className={`${styles.body} rm-enter`}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
-        onApply={fields => { update(fields); setImporting(false) }} /></ScrollViewport>
+      <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: `${styles.body} rm-enter` }}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
+        onApply={fields => { update(fields); setImporting(false) }} /></ScrollArea>
       <div className={styles.footer} ref={setFooter} />
     </> : <form noValidate className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => {
       e.preventDefault()
       if (!draft.title.trim()) { title.current?.focus(); return }
       void create()
     }}>
-      <ScrollViewport className={`${styles.body} rm-enter`}>
+      <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: `${styles.body} rm-enter` }}>
         <fieldset className="min-w-0" disabled={pending}>
           <div className="flex items-center gap-1.5">
             <span className="shrink-0 text-sm font-semibold text-danger" aria-hidden="true">*</span>
@@ -165,7 +165,7 @@ export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCanc
               requirements={data.requirements} links={links} onChange={setProjects} error={error} />}
           </details>
         </fieldset>
-      </ScrollViewport>
+      </ScrollArea>
       <footer className={styles.footer}>
         <ErrorLine message={error} />
         {invalid && !method ? <ConflictLink /> : <span className={`me-auto ${!draft.title.trim() ? 'text-danger' : 'text-muted'}`} role="status">

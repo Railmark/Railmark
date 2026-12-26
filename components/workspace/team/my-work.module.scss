@@ -1,11 +1,8 @@
 @use '../../../styles/mixins' as tokens;
 
 .page {
-  height: 100%;
   min-height: 100%;
-  flex: 1;
   width: 100%;
-  overflow-y: auto;
   background: var(--surface-canvas);
   color: var(--foreground);
 }
@@ -15,46 +12,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 24px 0;
-  max-width: 1088px;
-  margin-inline: auto;
+  padding: 12px var(--workspace-pad-x) 0;
   flex-wrap: wrap;
 }
 
-.capPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  background: var(--accent-soft);
-  color: var(--accent-soft-foreground);
-  font-size: 11.5px;
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  width: fit-content;
-  &[data-over='true'] {
-    background: var(--danger-soft);
-    color: var(--danger-soft-foreground);
-  }
-}
-
 .container {
-  max-width: 1040px;
-  margin-inline: auto;
-  padding: 20px 24px 36px;
+  width: 100%;
+  padding: 12px var(--workspace-pad-x) 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 296px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 16px;
   align-items: start;
 }
 
 .mainCol {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -78,13 +52,39 @@
   min-width: 0;
 }
 
+.quietStrip {
+  background: var(--surface);
+  border-radius: 16px;
+  min-height: 40px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .sectionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   h2 { font-size: 13px; font-weight: 600; color: var(--foreground); display: inline-flex; align-items: center; gap: 6px; }
-  span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+}
+
+.countChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--surface-lane);
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .reqList { display: grid; gap: 6px; }
@@ -108,14 +108,73 @@
 }
 
 .reqMain { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 0; }
+.prioDot {
+  width: 7px; height: 7px; border-radius: 9999px; flex-shrink: 0;
+  background: var(--border-hover);
+  &[data-priority='urgent'] { background: var(--danger); }
+  &[data-priority='high'] { background: var(--warning); }
+  &[data-priority='medium'] { background: var(--accent); }
+}
 .reqKey { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
 .reqTitle { font-size: 12.5px; font-weight: 540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.reqMeta { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.reqMeta { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.statePill {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 9999px;
+  font-size: 11px; font-weight: 540; background: var(--surface); color: var(--muted);
+  &[data-state='in_progress'] { background: var(--accent-soft); color: var(--accent-soft-foreground); }
+  &[data-state='in_review'], &[data-state='testing'] { background: var(--warning-soft); color: var(--warning-soft-foreground); }
+}
+
+/* Personal Version Schedule */
+.schedList { display: grid; gap: 6px; }
+.schedRow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border-radius: 12px; background: var(--surface-lane); min-width: 0;
+}
+.schedMain { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 0; }
+.schedTitleRow { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.schedVersion { font-size: 12.5px; font-weight: 600; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedDates { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedSubRow { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.schedRole {
+  display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 9999px;
+  background: var(--surface); color: var(--foreground); font-size: 11px;
+  &[data-empty='true'] { color: var(--muted); }
+}
+.schedIssues { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedRight { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.schedTrack { width: 64px; height: 5px; border-radius: 9999px; background: var(--table-tray-bg); overflow: hidden; display: block; }
+.schedFill {
+  display: block; height: 100%; border-radius: 9999px; background: var(--accent);
+  transition: width var(--dur-micro) var(--ease-workspace);
+  &[data-over='true'] { background: var(--danger); }
+  &[data-zero='true'] { background: var(--border-subtle); }
+}
+.schedLoadBtn, .schedLoadBadge {
+  display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 10px;
+  border-radius: 9999px; border: 0; font-family: var(--font-mono, monospace); font-size: 11.5px;
+  font-weight: 580; font-variant-numeric: tabular-nums; white-space: nowrap;
+  background: var(--accent-soft); color: var(--accent-soft-foreground);
+  &[data-over='true'] { background: var(--danger-soft); color: var(--danger-soft-foreground); }
+  &[data-empty='true'] { background: var(--surface); color: var(--muted); font-family: inherit; font-weight: 500; }
+}
+.schedLoadBtn {
+  cursor: pointer; transition: filter var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { filter: brightness(0.96); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
+.releasedWrap { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid var(--table-cell-divider); }
+.releasedToggle {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content; height: 26px; padding: 0 8px;
+  border-radius: 9999px; border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 520; cursor: pointer;
+  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  &:focus-visible { @include tokens.focus-ring(true); }
+}
 
 /* Right Floating 20px Tray -> 16px Inner Card */
 .islandTray {
   position: sticky;
-  top: 20px;
+  top: 12px;
   background: var(--table-tray-bg);
   border: 1px solid var(--table-tray-border);
   border-radius: 20px;
@@ -141,13 +200,8 @@
 
 .kpiGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .kpiTile {
-  background: var(--surface-lane);
-  border-radius: 12px;
-  padding: 10px 8px;
-  display: grid;
-  gap: 3px;
-  text-align: center;
-  min-width: 0;
+  background: var(--surface-lane); border-radius: 12px; padding: 10px 8px;
+  display: grid; gap: 3px; text-align: center; min-width: 0;
 }
 .kpiVal { font-size: 16px; font-weight: 650; color: var(--foreground); font-variant-numeric: tabular-nums; line-height: 1.2; &[data-over='true'] { color: var(--danger-soft-foreground); } }
 .kpiLabel { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -175,12 +229,12 @@
 
 .emptyWrap { max-width: 560px; margin: 64px auto; padding: 0 24px; }
 
-@media (max-width: 860px) {
-  .container { grid-template-columns: minmax(0, 1fr); padding: 14px 14px 28px; }
+@media (max-width: 900px) {
+  .container { grid-template-columns: minmax(0, 1fr); padding: 10px 14px 16px; }
   .islandTray { position: static; }
   .standaloneBar { padding: 10px 14px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sparkFill { transition: none; }
-  .reqRow, .squadPill { transition-duration: var(--dur-reduced); }
+  .sparkFill, .schedFill { transition: none; }
+  .reqRow, .squadPill, .schedLoadBtn { transition-duration: var(--dur-reduced); }
 }

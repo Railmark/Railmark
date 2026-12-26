@@ -224,6 +224,7 @@ export function StaffingIslandView({
   const inspector = activeItem ? (
     <FloatingInspectorTray
       ariaLabel={t('投入检视')}
+      flush
       header={
         <div className={styles.inspectorHead}>
           <div className={styles.inspectorTitleGroup}>
@@ -238,7 +239,6 @@ export function StaffingIslandView({
           </span>
         </div>
       }
-      bodyClassName="p-0"
     >
       {openVersions.map(v => {
         const cell = cellMap.get(`${activeItem.member.id}:${v.id}`)

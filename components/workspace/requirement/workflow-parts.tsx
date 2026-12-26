@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { MarkdownView } from '@/components/ui/markdown-view'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
 import styles from './workflow.module.scss'
 
@@ -43,21 +43,23 @@ export function WorkflowCopy({ text, label }: { text: string, label: string }) {
 export function WorkflowRaw({ text, label }: { text: string, label: string }) {
   return <div className={styles.raw}>
     <WorkflowCopy text={text} label={label} />
-    <ScrollViewport orientation="horizontal" tabIndex={0} className={styles.terminal} aria-label={label.replace(/^(复制|Copy\s+)/i, '')}>
+    <ScrollArea bothAxes scrollbarSize="thin" className={styles.terminal}
+      viewportProps={{ size: 0, tabIndex: 0, className: cn(styles.terminalViewport, 'overflow-auto!'), 'aria-label': label.replace(/^(复制|Copy\s+)/i, '') }}>
       <pre>{text}</pre>
-    </ScrollViewport>
+    </ScrollArea>
   </div>
 }
 
 export function WorkflowText({ text, label, bounded = false }: { text: string, label?: string, bounded?: boolean }) {
   const rendered = <MarkdownView compact content={text} className={styles.markdown} />
-  return bounded ? <ScrollViewport className={styles.readonly} tabIndex={0} aria-label={label}>{rendered}</ScrollViewport> : rendered
+  return bounded ? <ScrollArea scrollbarSize="thin" className={styles.readonly}
+    viewportProps={{ size: 0, tabIndex: 0, className: styles.readonlyViewport, 'aria-label': label }}>{rendered}</ScrollArea> : rendered
 }
 
 export function WorkflowEditor({ className, ...props }: ComponentProps<typeof Textarea>) {
-  return <ScrollViewport className={styles.editorViewport}>
+  return <ScrollArea scrollbarSize="thin" className={styles.editorViewport} viewportProps={{ size: 0, className: styles.editorScroll }}>
     <Textarea {...props} className={cn(styles.editor, className)} />
-  </ScrollViewport>
+  </ScrollArea>
 }
 
 export function WorkflowConfirm({ label, title, consequence, variant = 'ghost', disabled, onConfirm }: {

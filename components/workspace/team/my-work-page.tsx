@@ -1,11 +1,12 @@
 'use client'
 
 import { Avatar } from '@heroui/react/avatar'
-import { ChevronRight, Inbox, ListTodo, UserCheck } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, ChevronRight, Inbox, ListTodo, UserCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useTeamStore } from '@/lib/cloud/team-store'
+import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { TeamActor } from '@/lib/cloud/types'
 import { ROLE_LABELS } from '@/lib/cloud/workflow-templates'
+import { priorityRank, requirementStateLabel } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
@@ -17,19 +18,20 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { HandoffInbox } from '../requirement/handoff-inbox'
 import { EmptyPanel } from '../shared/empty-panel'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import { MyWorkSchedule } from './my-work-schedule'
 import { actorInitials, findCurrentUserActor } from './squad-actor-picker'
-import { StaffingPanel } from './staffing-panel'
 import { computeActorWorkloads } from './workload-utils'
 import styles from './my-work.module.scss'
 
 type WorkFilter = 'all' | 'handoffs' | 'requirements' | 'staffing'
 
-const FILTER_OPTIONS: { id: WorkFilter; getLabel: () => string }[] = [
-  { id: 'all', getLabel: () => t('全部工作') },
-  { id: 'handoffs', getLabel: () => t('待接交接') },
-  { id: 'requirements', getLabel: () => t('我的需求') },
-  { id: 'staffing', getLabel: () => t('版本排期') },
-]
+const STATE_ORDER: Record<string, number> = {
+  in_progress: 0, in_review: 1, testing: 2, todo: 3, backlog: 4,
+}
+
+function shortDate(iso?: string) {
+  return iso && iso.length >= 10 ? iso.slice(5).replace('-', '/') : ''
+}
 
 export function MyWorkPage({
   data,
@@ -46,7 +48,9 @@ export function MyWorkPage({
   const openVersion = useWorkspace(s => s.openVersion)
   const { user, teams, activeTeamId, actors, squads } = useTeamStore()
   const [filter, setFilter] = useState<WorkFilter>('all')
-  const cloud = teams.find(team => team.id === activeTeamId)?.source === 'cloud'
+  const activeTeam = teams.find(team => team.id === activeTeamId)
+  const cloud = activeTeam?.source === 'cloud'
+  const isAdmin = isTeamAdminRole(activeTeam?.role)
 
   const myActor = useMemo(() => (
     findCurrentUserActor(actors, cloud ? user?.id : 'local-owner')
@@ -55,10 +59,14 @@ export function MyWorkPage({
 
   const openReqs = useMemo(() => {
     if (!myActor) return []
-    return data.requirements.filter(r => (
-      r.state !== 'done' && r.state !== 'canceled'
-      && (r.assigneeActorId === myActor.id || (!r.assigneeActorId && r.assignee === myActor.displayName))
-    ))
+    return data.requirements
+      .filter(r => r.state !== 'done' && r.state !== 'canceled'
+        && (r.assigneeActorId === myActor.id || (!r.assigneeActorId && r.assignee === myActor.displayName)))
+      .sort((a, b) => {
+        const sDiff = (STATE_ORDER[a.state] ?? 5) - (STATE_ORDER[b.state] ?? 5)
+        if (sDiff !== 0) return sDiff
+        return priorityRank(a.priority) - priorityRank(b.priority)
+      })
   }, [data.requirements, myActor])
 
   const reqKeyById = useMemo(() => new Map(data.requirements.map(r => [r.id, r.key])), [data.requirements])
@@ -87,11 +95,7 @@ export function MyWorkPage({
             icon={<UserCheck className="size-4" />}
             title={t('当前账号尚未绑定团队成员席位')}
             body={t('前往「团队与成员」认领占位成员或加入小团队后，即可在此集中处理交接、需求与版本排期。')}
-            action={
-              <Button type="button" size="sm" className="rounded-full" onClick={onOpenTeam}>
-                {t('前往团队与成员')}
-              </Button>
-            }
+            action={<Button type="button" size="sm" className="rounded-full" onClick={onOpenTeam}>{t('前往团队与成员')}</Button>}
           />
         </div>
       </section>
@@ -103,34 +107,51 @@ export function MyWorkPage({
   const filterTabs = (
     <Tabs value={filter} variant="secondary" onValueChange={v => setFilter(v as WorkFilter)}>
       <TabsList aria-label={t('我的工作')} className="rounded-full">
-        {FILTER_OPTIONS.map(opt => (
-          <TabsTrigger key={opt.id} value={opt.id} className="whitespace-nowrap rounded-full text-xs">
-            {opt.getLabel()}
-          </TabsTrigger>
-        ))}
+        <TabsTrigger value="all" className="whitespace-nowrap rounded-full text-xs">{t('全部工作')}</TabsTrigger>
+        <TabsTrigger value="handoffs" className="whitespace-nowrap rounded-full text-xs">{pendingHandoffCount > 0 ? `${t('待接交接')} ${pendingHandoffCount}` : t('待接交接')}</TabsTrigger>
+        <TabsTrigger value="requirements" className="whitespace-nowrap rounded-full text-xs">{t('我的需求')} {openReqs.length}</TabsTrigger>
+        <TabsTrigger value="staffing" className="whitespace-nowrap rounded-full text-xs">{t('版本排期')} {openVersions.length}</TabsTrigger>
       </TabsList>
     </Tabs>
+  )
+  const poolAction = (
+    <Button type="button" size="xs" variant="secondary" className="h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-xs" onClick={() => openVersion(0)}>
+      <span>{t('前往需求池')}</span><ArrowUpRight className="size-3" aria-hidden="true" />
+    </Button>
   )
 
   return (
     <section className="flex h-full min-h-0 flex-1 flex-col" aria-label={t('我的工作')}>
       <h1 className="sr-only">{t('我的工作')}</h1>
-      {hasHeader && <WorkspaceHeaderSlot tabs={filterTabs} />}
+      {hasHeader && <WorkspaceHeaderSlot tabs={filterTabs} actions={poolAction} />}
       <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.page }}>
         {!hasHeader && (
           <div className={styles.standaloneBar}>
             {filterTabs}
+            {poolAction}
           </div>
         )}
 
       <div className={styles.container}>
         <div className={styles.mainCol}>
-          {(filter === 'all' || filter === 'handoffs') && (
+          {filter === 'all' && pendingHandoffCount === 0 ? (
+            <div className={styles.sectionTray}>
+              <div className={styles.quietStrip} role="status">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
+                  <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
+                  <span>{t('暂无待处理交接')}</span>
+                </span>
+                <span className="text-xs text-muted">{t('新移交或退回确认的需求会在此置顶提醒')}</span>
+              </div>
+            </div>
+          ) : (filter === 'all' || filter === 'handoffs') ? (
             <div className={styles.sectionTray}>
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHead}>
-                  <h2>{t('待接交接')}</h2>
-                  <span>{pendingHandoffCount}</span>
+                  <div className="flex items-center gap-2">
+                    <h2>{t('待接交接')}</h2>
+                    <span className={styles.countChip}>{pendingHandoffCount}</span>
+                  </div>
                 </div>
                 {pendingHandoffCount === 0 ? (
                   <EmptyPanel variant="inline" className="border-0 bg-transparent py-5 shadow-none"
@@ -140,14 +161,23 @@ export function MyWorkPage({
                 ) : <HandoffInbox actorId={myActor.id} />}
               </div>
             </div>
-          )}
+          ) : null}
 
           {(filter === 'all' || filter === 'requirements') && (
             <div className={styles.sectionTray}>
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHead}>
-                  <h2>{t('我负责的未完成需求')}</h2>
-                  <span>{openReqs.length}</span>
+                  <div className="flex items-center gap-2">
+                    <h2>{t('我负责的未完成需求')}</h2>
+                    <span className={styles.countChip}>{openReqs.length}</span>
+                  </div>
+                  {openReqs.length > 0 ? (
+                    <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs text-muted"
+                      onClick={() => openVersion(0)}>
+                      <span>{t('前往需求池')}</span>
+                      <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </Button>
+                  ) : null}
                 </div>
                 {openReqs.length === 0 ? (
                   <EmptyPanel variant="inline" className="border-0 bg-transparent py-5 shadow-none"
@@ -158,20 +188,20 @@ export function MyWorkPage({
                   <ul className={styles.reqList}>
                     {openReqs.map(item => {
                       const parentKey = item.parentId ? reqKeyById.get(item.parentId) : undefined
+                      const planned = shortDate(item.plannedDate)
                       return (
                       <li key={item.id}>
                         <button type="button" className={styles.reqRow} onClick={() => onOpenRequirement(item)}>
                           <span className={styles.reqMain}>
+                            <span className={styles.prioDot} data-priority={item.priority} aria-hidden="true" />
                             <span className={styles.reqKey}>{item.key}</span>
-                            {parentKey ? (
-                              <span className="shrink-0 rounded-full bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] text-muted" title={t('子任务')}>
-                                ↑ {parentKey}
-                              </span>
-                            ) : null}
+                            {parentKey ? <span className="shrink-0 rounded-full bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px] text-muted" title={t('子任务')}>↑ {parentKey}</span> : null}
                             <span className={styles.reqTitle} title={item.title}>{item.title}</span>
                           </span>
                           <span className={styles.reqMeta}>
-                            <span>{versionNameById.get(item.versionId) ?? ''}</span>
+                            <span className={styles.statePill} data-state={item.state}>{requirementStateLabel(item.state)}</span>
+                            {versionNameById.get(item.versionId) ? <span className="hidden sm:inline">{versionNameById.get(item.versionId)}</span> : null}
+                            {planned ? <span className="hidden font-mono tabular-nums md:inline">{planned}</span> : null}
                             <ChevronRight size={13} aria-hidden className="shrink-0" />
                           </span>
                         </button>
@@ -185,15 +215,7 @@ export function MyWorkPage({
           )}
 
           {(filter === 'all' || filter === 'staffing') && (
-            <div className={styles.sectionTray}>
-              <div className={styles.sectionCard}>
-                <div className={styles.sectionHead}>
-                  <h2>{t('版本排期')}</h2>
-                  <span>{openVersions.length}</span>
-                </div>
-                <StaffingPanel actorId={myActor.id} />
-              </div>
-            </div>
+            <MyWorkSchedule data={data} actor={myActor} isAdmin={isAdmin} />
           )}
         </div>
 
@@ -209,28 +231,25 @@ export function MyWorkPage({
               </div>
             </div>
 
-            <span className={styles.capPill} data-over={overloaded || undefined} title={loadBreakdown || undefined}>
-              {t('当前总负荷 {0}%', totalPercent)}
-            </span>
-
             <div className={styles.kpiGrid}>
               <div className={styles.kpiTile} title={loadBreakdown || undefined}>
+                <span className="sr-only">{t('当前总负荷 {0}%', totalPercent)}</span>
                 <span className={styles.kpiVal} data-over={overloaded || undefined}>{totalPercent}%</span>
-                <span className={styles.kpiLabel}>{t('并发峰值')}</span>
+                <span className={styles.kpiLabel}>{t('并发负荷')}</span>
               </div>
               <div className={styles.kpiTile}>
                 <span className={styles.kpiVal}>{openReqs.length}</span>
-                <span className={styles.kpiLabel}>{t('进行中需求')}</span>
+                <span className={styles.kpiLabel}>{t('待办需求')}</span>
               </div>
               <div className={styles.kpiTile}>
                 <span className={styles.kpiVal}>{pendingHandoffCount}</span>
-                <span className={styles.kpiLabel}>{t('待处理交接')}</span>
+                <span className={styles.kpiLabel}>{t('待接交接')}</span>
               </div>
             </div>
 
             {versionAllocs.length > 0 && (
               <div className={styles.islandSec}>
-                <span className={styles.islandSecTitle}>{t('版本排期')}</span>
+                <span className={styles.islandSecTitle}>{t('当前周期负荷分布')}</span>
                 <div className={styles.allocList}>
                   {versionAllocs.map(({ version, percent }) => (
                     <div key={version.id} className={styles.allocItem}>
@@ -250,7 +269,7 @@ export function MyWorkPage({
 
             {joinedSquads.length > 0 && (
               <div className={styles.islandSec}>
-                <span className={styles.islandSecTitle}>{t('小团队')}</span>
+                <span className={styles.islandSecTitle}>{t('所属小团队')}</span>
                 <div className={styles.squadPills}>
                   {joinedSquads.map(sq => (
                     <button key={sq.id} type="button" className={styles.squadPill} onClick={() => onOpenSquad(sq.id)}>

@@ -85,5 +85,13 @@
   "新增排期": "Add schedule",
   "{0}人 · {1}Bot": "{0}P · {1}B",
   "等 {0} 位成员可签收": "& {0} members can sign off",
-  "描述该 Bot 的职责边界、输入输出格式与硬性红线，例如：只读审查 SQL 索引与并发风险，输出文件路径与行号证据…": "Describe this bot’s scope, output format, and guardrails (e.g. read-only SQL index & concurrency review with file/line evidence)…"
+  "描述该 Bot 的职责边界、输入输出格式与硬性红线，例如：只读审查 SQL 索引与并发风险，输出文件路径与行号证据…": "Describe this bot’s scope, output format, and guardrails (e.g. read-only SQL index & concurrency review with file/line evidence)…",
+  "暂无待处理交接": "No pending handoffs",
+  "新移交或退回确认的需求会在此置顶提醒": "New handoffs or returned confirmations will appear pinned here.",
+  "待填职责": "No role set",
+  "{0}/{1} 项需求": "{0}/{1} issues",
+  "安排投入": "Schedule load",
+  "并发负荷": "Concurrent load",
+  "待办需求": "Open issues",
+  "当前周期负荷分布": "Sprint load breakdown"
 }

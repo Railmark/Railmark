@@ -177,7 +177,7 @@
   list-style: none;
   margin: 0;
   padding: 1px;
-  overflow-x: auto;
+  min-inline-size: max-content;
   > li { display: flex; flex-shrink: 0; }
 }
 

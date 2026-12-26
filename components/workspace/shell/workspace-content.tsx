@@ -78,7 +78,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
   const projectsOpen = view === 'projects' || view === 'project'
   const organizing = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
   const pool = view === 'version' && !props.versionId
-  const fullSplit = pool || view === 'team-bots' || organizing || view === 'my-work' || view === 'team-workflow'
+  const fullSplit = pool || projectsOpen || view === 'team-bots' || organizing || view === 'my-work' || view === 'team-workflow'
   useEffect(() => {
     if (view !== 'team-workflow') setWorkflowTarget(undefined)
     if (view === 'team-squads' && squadTarget?.id !== undefined) setSquadTarget({ visit: squadTarget.visit })

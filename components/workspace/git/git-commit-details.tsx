@@ -1,4 +1,4 @@
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { Popover } from '@heroui/react/popover'
@@ -95,10 +95,10 @@ export function GitCommitDetails({ directoryId, commit, branchLabel, onClose, on
         <CommitInfo commit={commit} parent={data?.parent} />
       </header>}
       {error && (
-        <ScrollViewport className="space-y-2 p-2">
+        <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: 'space-y-2 p-2' }}>
           <ErrorLine message={error} />
           <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
-        </ScrollViewport>
+        </ScrollArea>
       )}
       {!data && !error && (
         <ContentSkeleton rows={3} label={t('正在读取改动文件…')} />
@@ -138,7 +138,7 @@ function CommitInfo({ commit, parent }: { commit: GitCommit, parent?: string }) 
       </Button>
       <Popover.Content placement="top end" offset={6} className="w-80 max-w-[calc(100vw-1.5rem)]">
         <Popover.Dialog aria-label={t('提交信息')}>
-          <ScrollViewport className="max-h-[min(22rem,var(--available-height,22rem))] space-y-3 text-xs wrap-anywhere select-text">
+          <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-[min(22rem,var(--available-height,22rem))] space-y-3 text-xs wrap-anywhere select-text' }}>
           <Popover.Heading className="text-sm">{commit.subject || t('无提交说明')}</Popover.Heading>
           {commit.body && <p className="whitespace-pre-wrap">{commit.body}</p>}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t pt-2">
@@ -152,7 +152,7 @@ function CommitInfo({ commit, parent }: { commit: GitCommit, parent?: string }) 
               </>
             )}
           </dl>
-          </ScrollViewport>
+          </ScrollArea>
         </Popover.Dialog>
       </Popover.Content>
     </Popover>

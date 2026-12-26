@@ -66,7 +66,7 @@ test('设置中搜索项目和需求直接进入结果，Esc 只关闭最上层'
     await settings.click()
     await expect.element(button('返回工作区')).toBeVisible()
     await button(/搜索或命令/).click()
-    await page.getByPlaceholder('输入 RM-编号、需求、项目或命令').fill(query)
+    await page.getByPlaceholder(/输入 RM-编号/).fill(query)
   }
   await search('merchant-web')
   await page.getByRole('dialog').getByRole('option', { name: 'merchant-web' }).click()

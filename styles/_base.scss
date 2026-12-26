@@ -82,33 +82,37 @@
   border-radius: 0.25rem !important;
 }
 
-// ScrollArea uses a position:absolute floating overlay scrollbar (0px layout impact).
-// Non-ScrollArea scroll containers get ultra-slim 4px WebKit/Blink capsules; Firefox uses thin fallback.
+// ScrollArea uses position:absolute floating overlay scrollbars (0px layout impact).
+// Avoid :is()/:where() before ::-webkit-scrollbar because WebKit drops those rules.
 .dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
 .dropdown__popover > .scroll-shadow { max-block-size: inherit; }
-
-:where(*) {
-  &::-webkit-scrollbar { width: 4px; height: 4px; background: transparent; }
-  &::-webkit-scrollbar-track, &::-webkit-scrollbar-corner { background: transparent; }
-  &::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-  &::-webkit-scrollbar-thumb { border-radius: 9999px; background-color: var(--scrollbar-thumb); }
-  &::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
-  &::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-thumb-active); }
-}
 
 @supports not selector(::-webkit-scrollbar) {
   :where(*) {
     scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  :where(*:hover, *:focus-visible, *[data-scrolling='true']) {
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 }
 
-[data-slot='scroll-area'] > [data-slot='scroll-area-viewport'] {
+[data-slot='scroll-area'] > [data-slot='scroll-area-viewport'],
+[data-slot='scroll-area'] > [data-scroll-viewport],
+[data-slot='scroll-area'] > .table__scroll-container {
   scrollbar-width: none !important;
-  scrollbar-color: auto;
+  scrollbar-color: transparent transparent;
   scrollbar-gutter: auto;
   --scroll-shadow-scrollbar-size: 0px;
-  &::-webkit-scrollbar { display: none; width: 0; height: 0; }
+}
+
+[data-slot='scroll-area'] > [data-slot='scroll-area-viewport']::-webkit-scrollbar,
+[data-slot='scroll-area'] > [data-scroll-viewport]::-webkit-scrollbar,
+[data-slot='scroll-area'] > .table__scroll-container::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 [data-slot='scroll-area-scrollbar'] {
@@ -121,24 +125,27 @@
   opacity: 0;
   transition: opacity var(--dur-micro) var(--ease-workspace), padding var(--dur-micro) var(--ease-workspace);
 
-  &[data-orientation='vertical'] { inset-block: 3px; inset-inline-end: 1px; width: 6px; padding-inline: 1.5px; flex-direction: column; }
-  &[data-orientation='horizontal'] { inset-inline: 3px; inset-block-end: 1px; height: 6px; padding-block: 1.5px; flex-direction: row; }
+  &[data-orientation='vertical'] { inset-block: 4px; inset-inline-end: 1.5px; width: 5px; padding-inline: 1.25px; flex-direction: column; }
+  &[data-orientation='horizontal'] { inset-inline: 4px; inset-block-end: 1.5px; height: 5px; padding-block: 1.25px; flex-direction: row; }
 }
 
+[data-slot='scroll-area']:has(> [data-orientation='horizontal'][data-overflow='true']) > [data-orientation='vertical'] { inset-block-end: 8px; }
+[data-slot='scroll-area']:has(> [data-orientation='vertical'][data-overflow='true']) > [data-orientation='horizontal'] { inset-inline-end: 8px; }
+
 [data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'] {
-  &[data-orientation='vertical'] { width: 5px; padding-inline: 1.25px; }
-  &[data-orientation='horizontal'] { height: 5px; padding-block: 1.25px; }
+  &[data-orientation='vertical'] { width: 4.5px; padding-inline: 1px; }
+  &[data-orientation='horizontal'] { height: 4.5px; padding-block: 1px; }
 }
 
 @media (hover: hover) {
   [data-slot='scroll-area-scrollbar'][data-orientation='vertical']:hover,
-  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 1px; }
+  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 0.75px; }
   [data-slot='scroll-area-scrollbar'][data-orientation='horizontal']:hover,
-  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 1px; }
+  [data-slot='scroll-area'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 0.75px; }
   [data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical']:hover,
-  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 0.75px; }
+  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] { padding-inline: 0.5px; }
   [data-slot='scroll-area'][data-scrollbar='thin'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal']:hover,
-  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 0.75px; }
+  [data-slot='scroll-area'][data-scrollbar='thin'][data-dragging='true'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] { padding-block: 0.5px; }
 }
 
 [data-slot='scroll-area-thumb'] {
@@ -161,7 +168,7 @@
 
 [data-slot='scroll-area']:is(
   [data-scrolling='true'], [data-dragging='true'], [data-scrollbar-visibility='always'],
-  :has(> [data-slot='scroll-area-viewport']:focus-visible)
+  :has(> :is([data-slot='scroll-area-viewport'], [data-scroll-viewport], .table__scroll-container):focus-visible)
 ) > [data-slot='scroll-area-scrollbar'][data-overflow='true'] { opacity: 1; }
 
 @media (hover: hover) {

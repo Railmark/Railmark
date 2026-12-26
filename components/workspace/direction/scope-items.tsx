@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { CalendarRange } from 'lucide-react'
 import { useState } from 'react'
@@ -32,7 +32,7 @@ export function ScopeItems({ data, items, onOpen, target, readOnly }: {
       {!readOnly && moving && (
         <BatchPlanning data={data} ids={[moving]} initialVersionId={target} onClose={() => setMoving(undefined)} />
       )}
-      <ScrollViewport className="max-h-60">
+      <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-60' }}>
         <ul className="divide-y divide-separator">
           {rows.map(item => (
             <li key={item.id} className={`flex items-center gap-1 ${item.parentId ? 'ps-5' : ''}`}>
@@ -56,7 +56,7 @@ export function ScopeItems({ data, items, onOpen, target, readOnly }: {
             </li>
           ))}
         </ul>
-      </ScrollViewport>
+      </ScrollArea>
     </>
   )
 }

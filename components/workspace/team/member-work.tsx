@@ -11,7 +11,7 @@ import { ReloadPlanning } from '../direction/reload-planning'
 import { Button } from '@/components/ui/button'
 import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { HandoffInbox } from '../requirement/handoff-inbox'
 import { memberLabel } from './staffing-data'
 import { StaffingPanel } from './staffing-panel'
@@ -81,14 +81,14 @@ export function MemberWork({ actor, headingRef, onBack }: {
             </Button>
           )}
         </header>
-        <ScrollViewport className="min-h-0 flex-1 p-4">
+        <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ size: 0, className: 'p-4' }}>
           <div className="space-y-4">
             {actor && isAdmin && editing && <MemberProfile actor={actor} onClose={() => setEditing(false)} />}
             {actor && <HandoffInbox actorId={actor.id} />}
             {actor && <h2 className="text-sm font-medium">{t('版本投入与待办')}</h2>}
             <StaffingPanel actorId={actor?.id} />
           </div>
-        </ScrollViewport>
+        </ScrollArea>
       </div>
     </section>
   )

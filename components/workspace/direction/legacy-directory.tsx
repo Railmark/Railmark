@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useState } from 'react'
 import { BUSINESS_LINE_TONES, hashDirectionTone, normalizeDirectionName, type BusinessLineToneId } from '@/lib/business-lines'
@@ -48,7 +48,7 @@ export function LegacyDirectory({ existing, onFill }: { existing: Set<string>, o
         <>
           <p className="text-muted wrap-anywhere">{t('旧目录没有团队标识。请核对归属，点击创建后才会写入「{0}」。', name)}</p>
           <ErrorLine message={source.error} />
-          <ScrollViewport className="max-h-36">
+          <ScrollArea scrollbarSize="thin" viewportProps={{ size: 0, className: 'max-h-36' }}>
             <ul className="divide-y divide-separator">
               {source.lines.map((line, index) => (
                 <li className="flex min-w-0 items-center gap-2 py-1" key={index}>
@@ -64,7 +64,7 @@ export function LegacyDirectory({ existing, onFill }: { existing: Set<string>, o
                 </li>
               ))}
             </ul>
-          </ScrollViewport>
+          </ScrollArea>
         </>
       )}
     </div>

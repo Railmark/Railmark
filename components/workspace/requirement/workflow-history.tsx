@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { displayDate } from '@/lib/workspace-data'
 import { clauses, type Entry, type Run } from '@/lib/orchestration/run'
 import { Button } from '@/components/ui/button'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { WorkflowDetails, WorkflowRaw, WorkflowText } from './workflow-parts'
 import { eventNames, verdictNames, workflowPlanLabel, workflowStepLabel } from './workflow-presentation'
 import styles from './workflow.module.scss'
@@ -79,11 +79,11 @@ function HistoryRun({ run, current }: { run: Run, current: boolean }) {
       {clauses(run.snapshot).map(c => <p key={c.id}><strong>{c.id}</strong> · {c.text}</p>)}
     </WorkflowDetails>}
     {!sorted.length ? <p className={styles.muted}>{t('暂无节点记录')}</p> :
-      <ScrollViewport ref={viewport} id={id} className={history.viewport} tabIndex={0} aria-label={t('按时间倒序排列的运行记录')}>
+      <ScrollArea scrollbarSize="thin" viewportProps={{ ref: viewport, id, size: 0, className: history.viewport, tabIndex: 0, 'aria-label': t('按时间倒序排列的运行记录') }}>
         <ol className={history.events}>
           {sorted.slice(0, limit).map(({ entry, i, retry }) => <HistoryEntry key={i} entry={entry} retry={retry} />)}
         </ol>
-      </ScrollViewport>}
+      </ScrollArea>}
     {sorted.length > limit && <Button type="button" size="xs" variant="ghost" aria-controls={id}
       onClick={() => { nextFocus.current = limit; setLimit(n => n + pageSize) }}>{t('显示更早的 {0} 条记录', Math.min(pageSize, sorted.length - limit))}</Button>}
   </WorkflowDetails>

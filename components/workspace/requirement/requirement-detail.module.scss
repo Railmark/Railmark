@@ -131,9 +131,14 @@
 }
 
 .aside {
+  display: flex;
+  flex-direction: column;
   width: var(--properties-width);
-  padding: 0.25rem 0.25rem 1rem var(--workspace-pad-x);
   border-inline-start: 1px solid var(--separator);
+}
+
+.asideViewport {
+  padding: 0.25rem 0.25rem 1rem var(--workspace-pad-x);
 }
 
 .queueRail {

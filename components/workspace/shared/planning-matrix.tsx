@@ -1,6 +1,6 @@
 'use client'
 
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './planning-matrix.module.scss'
@@ -60,9 +60,14 @@ export function PlanningMatrix({ selection, detail, children }: MatrixProps) {
   return (
     <>
       <div className={styles.frame}>
-        <ScrollViewport ref={ref} className={styles.window} data-detail={!!detail}>
+        <ScrollArea
+          bothAxes
+          scrollbarSize="thin"
+          className={styles.scrollWrap}
+          viewportProps={{ ref, size: 0, className: styles.window, 'data-detail': !!detail } as Record<string, unknown>}
+        >
           {children(narrow && detail ? <div className={styles.inline}>{detail}</div> : null)}
-        </ScrollViewport>
+        </ScrollArea>
         <span className={styles.more} aria-hidden="true">{t('下滑查看更多')}</span>
       </div>
       {!narrow && detail}

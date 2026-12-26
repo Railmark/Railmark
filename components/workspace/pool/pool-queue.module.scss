@@ -3,7 +3,7 @@
 .queueHead {
   position: relative;
   height: 44px;
-  padding: 0 8px 0 10px;
+  padding: 0 8px 0 var(--workspace-pad-x);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -54,7 +54,7 @@
 .compactFilterValue { font-size: var(--board-small); font-weight: 500; min-width: 0; }
 .searchDrawer {
   position: absolute;
-  inset: 7px 10px;
+  inset: 7px 8px 7px var(--workspace-pad-x);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -99,7 +99,7 @@
 }
 .queueViewport {
   overscroll-behavior: contain;
-  padding: 0 8px 12px;
+  padding: 0 8px 16px var(--workspace-pad-x);
 }
 .group, .batchBar {
   height: 38px;

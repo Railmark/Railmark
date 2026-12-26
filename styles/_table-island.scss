@@ -17,6 +17,14 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    scrollbar-width: none !important;
+  }
+
+  .table__scroll-container::-webkit-scrollbar,
+  .table__resizable-container::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
 
   .table__content {

@@ -1,6 +1,6 @@
 "use client"
 
-import { ScrollViewport } from './scroll-area'
+import { ScrollArea } from './scroll-area'
 import * as React from "react"
 import { Button } from "./button"
 import * as Slot from "@radix-ui/react-slot"
@@ -46,17 +46,25 @@ function SidebarSeparator({
   )
 }
 
-function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
+function SidebarContent({ className, ref, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <ScrollViewport
-      data-slot="sidebar-content"
-      data-sidebar="content"
-      className={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden group-data-[collapsible=icon]:overflow-hidden",
-        className
-      )}
-      {...props}
-    />
+    <ScrollArea
+      scrollbarSize="thin"
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      viewportProps={{
+        ref,
+        size: 0,
+        'data-slot': 'sidebar-content',
+        'data-sidebar': 'content',
+        className: cn(
+          "flex flex-col gap-2 overflow-x-hidden group-data-[collapsible=icon]:overflow-hidden",
+          className,
+        ),
+        ...props,
+      }}
+    >
+      {children}
+    </ScrollArea>
   )
 }
 

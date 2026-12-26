@@ -208,13 +208,14 @@
 }
 
 .editorViewport {
-  max-block-size: min(21rem, 50dvh);
   border: 1px solid var(--field-border);
   border-radius: var(--radius-field);
   background: var(--field-well);
+  overflow: hidden;
   &:hover { border-color: var(--field-border-hover); }
   &:focus-within { @include mixins.field-focus; }
 }
+.editorScroll { max-block-size: min(21rem, 50dvh); }
 .editor.editor {
   display: block;
   inline-size: 100%;
@@ -253,15 +254,17 @@
 .receipts { display: grid; min-width: 0; }
 .raw { min-width: 0; }
 .copy { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; }
-.terminal, .readonly { min-width: 0; max-block-size: min(21rem, 45dvh); }
+.terminalViewport, .readonlyViewport { min-width: 0; max-block-size: min(21rem, 45dvh); }
 .terminal {
-  overflow-y: auto;
+  min-width: 0;
+  overflow: hidden;
   border: 1px solid var(--flow-line);
   border-radius: var(--rm-radius-md);
   background: var(--surface);
   pre { width: max-content; min-width: 100%; padding: 10px; font: 12px/1.6 var(--font-mono); white-space: pre; }
 }
-.readonly { padding: 4px 6px; border-radius: var(--rm-radius-md); background: var(--surface-lane); }
+.readonly { min-width: 0; overflow: hidden; border-radius: var(--rm-radius-md); background: var(--surface-lane); }
+.readonlyViewport { padding: 4px 6px; }
 .markdown { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .metaRow { display: flex; gap: 8px; flex-wrap: wrap; }
 

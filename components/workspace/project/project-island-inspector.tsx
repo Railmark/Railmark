@@ -54,6 +54,7 @@ export function ProjectIslandInspector({
   return (
     <FloatingInspectorTray
       ariaLabel={t('项目检视')}
+      flush
       header={(
         <div className={styles.inspHeader}>
           <div className={styles.inspTitle}>

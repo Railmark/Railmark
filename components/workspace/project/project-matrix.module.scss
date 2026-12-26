@@ -1,8 +1,18 @@
 @use '../../../styles/mixins';
 
-.wrap { container-type: inline-size; display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: 12px; flex: 1; min-width: 0; min-height: 0; align-items: start; }
-.tray { min-width: 0; max-width: 100%; overflow: clip; }
+.wrap {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px var(--island-pad-x, 14px) 12px;
+  overflow: hidden;
+}
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: 10px; flex: 1; min-width: 0; min-height: 0; align-items: start; }
+.tray { display: flex; flex-direction: column; min-width: 0; max-width: 100%; max-height: 100%; overflow: clip; }
+.frameScroll { display: flex; flex-direction: column; flex: 0 1 auto; max-height: 100%; max-width: 100%; overflow: clip; border-radius: 16px; }
 
 .frame {
   --repo: 15.5rem;
@@ -11,10 +21,10 @@
   --inset: 0.875rem;
   position: relative;
   isolation: isolate;
-  overflow: auto;
+  overflow: auto !important;
   border-radius: 16px;
   background: var(--surface);
-  max-block-size: max(14rem, min(68dvh, 42rem));
+  max-block-size: 100%;
   scroll-padding: var(--heading) 4px 0 var(--repo);
 
   table {
@@ -96,7 +106,7 @@
 }
 
 .warning { flex-shrink: 0; }
-.inspector { min-width: 0; max-width: 100%; }
+.inspector { display: flex; flex-direction: column; min-width: 0; max-width: 100%; max-height: 100%; min-height: 0; }
 .emptyInspector {
   padding: 20px 16px;
   border-radius: 20px;
@@ -107,7 +117,8 @@
 
 .inspHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
 .selection { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--text-heading-section); font-weight: 650; }
-.inspBody { display: flex; flex-direction: column; gap: 12px; }
+.inspBody { display: flex; flex-direction: column; }
+.inspTop { display: flex; flex-direction: column; gap: 8px; padding: 10px 13px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .dirSelect {
@@ -132,7 +143,7 @@
   white-space: nowrap;
 }
 
-.reqSec { display: flex; flex-direction: column; gap: 6px; }
+.reqSec { display: flex; flex-direction: column; gap: 6px; padding: 10px 13px; border-top: 1px solid var(--table-cell-divider); }
 .reqHead { display: flex; align-items: center; justify-content: space-between; h3 { font-size: var(--board-small); font-weight: 600; color: var(--muted); } }
 .reqList { display: flex; flex-direction: column; gap: 6px; }
 .issue {
@@ -161,7 +172,8 @@
 .groupMobile { display: none; }
 
 @container (width < 56rem) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-y: auto; }
+  .tray, .inspector { max-height: none; }
   .frame { max-block-size: max(14rem, min(52dvh, 32rem)); }
 }
 @container (width < 52rem) {

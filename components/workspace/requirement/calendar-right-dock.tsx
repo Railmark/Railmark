@@ -9,7 +9,7 @@ import { formatSlotHours, type CalendarMode } from '@/lib/calendar-time'
 import { priorityLabel, requirementStateLabel } from '@/lib/constants'
 import type { Requirement } from '@/lib/mygo'
 import { MiniCalendar, type MiniCalendarDotTone } from '@/components/ui/mini-calendar'
-import { ScrollViewport } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { computeRangeStats } from './calendar-events'
 import { CalendarOverflowTooltip, CalendarTipCard } from './calendar-tooltip'
 import styles from './calendar-right-dock.module.scss'
@@ -100,7 +100,7 @@ export function CalendarRightDock({
           <span className={styles.queueHint}>{t('拖拽到左侧时间轴或点击打开详情')}</span>
         </div>
 
-        <ScrollViewport className={styles.queueScroll}>
+        <ScrollArea scrollbarSize="thin" className={styles.queueScroll} viewportProps={{ size: 0 }}>
           <div ref={listRef} className={styles.queueList}>
             {unscheduled.length === 0 ? (
               <p className={styles.emptyQueue}>{t('全部需求均已排期')}</p>
@@ -149,7 +149,7 @@ export function CalendarRightDock({
               })
             )}
           </div>
-        </ScrollViewport>
+        </ScrollArea>
       </div>
 
       <CalendarOverflowTooltip placement="top" compact watchKey={statsText} content={statsText}>

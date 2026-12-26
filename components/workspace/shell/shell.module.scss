@@ -75,7 +75,7 @@
   justify-content: space-between;
   gap: 12px;
   border-block-end: 1px solid var(--separator);
-  padding-inline: var(--workspace-pad-x) calc(var(--mygo-titlebar-inset-right, 0px) + 0.5rem);
+  padding-inline: var(--workspace-pad-x) max(var(--workspace-pad-x), calc(var(--mygo-titlebar-inset-right, 0px) + 0.5rem));
 
   :is(button, a, input, kbd) {
     --app-region: no-drag;
