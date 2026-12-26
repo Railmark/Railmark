@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { SaveSquadInput, TeamSquad } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
-import { usePageArchetype } from '@/lib/page-archetype'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
@@ -16,7 +15,6 @@ import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-h
 import { RemoveSquadDialog } from './remove-squad-dialog'
 import { findCurrentUserActor } from './squad-actor-picker'
 import { SquadEditorDialog } from './squad-editor-dialog'
-import { SquadIslandView } from './squad-island-view'
 import { SquadDirectory, type SquadView } from './squad-views'
 import layout from './squad-views.module.scss'
 import organization from './team-organization.module.scss'
@@ -29,14 +27,14 @@ function matches(view: SquadView, query: string) {
     .some(text => text.toLocaleLowerCase().includes(query))
 }
 
-export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpenWorkflow, onOpenBots }: {
+export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpenWorkflow, onOpenBots, onOpenMember }: {
   embedded?: boolean
   active?: boolean
   initialSquadId?: number
   onOpenWorkflow: (id: number, triggerId: string) => void
-  onOpenBots?: (triggerId: string) => void
+  onOpenBots?: (triggerId: string, botId?: number) => void
+  onOpenMember?: (memberId: number) => void
 }) {
-  const archetype = usePageArchetype('squads')
   const hasHeader = useHasWorkspaceHeader() && !!embedded
   const { user, teams, activeTeamId, squads, actors, workflows, saveSquad, removeSquad, toggleSquadActor, initialized, busy, error } = useTeamStore()
   const isAdmin = isTeamAdminRole(teams.find(team => team.id === activeTeamId)?.role)
@@ -105,7 +103,7 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
   }
 
   const actions = {
-    myActorId: myActor?.id, isAdmin, workflows, actors, onOpenWorkflow, onOpenBots,
+    myActorId: myActor?.id, isAdmin, workflows, actors, onOpenWorkflow, onOpenBots, onOpenMember,
     onEdit: isAdmin ? openEditor : undefined,
     onRemove: isAdmin ? (trigger: HTMLElement, squad: TeamSquad) => {
       removeTrigger.current = trigger
@@ -135,7 +133,14 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
     <div className={layout.dirComposite}>
       <Search size={13.5} aria-hidden className="shrink-0" />
       <input ref={search} type="search" aria-label={t('搜索小团队')} placeholder={t('搜索小团队…')}
-        value={query} onChange={event => updateSearch(event.currentTarget.value)} />
+        value={query} onChange={event => updateSearch(event.currentTarget.value)}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.stopPropagation()
+            updateSearch('')
+          }
+        }} />
       {query && (
         <button type="button" className={layout.clearBtn} aria-label={t('清空小团队搜索')} onClick={() => {
           updateSearch('')
@@ -144,6 +149,21 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
           <X size={13} aria-hidden />
         </button>
       )}
+    </div>
+  )
+
+  const empty = !selected && (
+    <div className="p-3" role="status">
+      <EmptyPanel variant="inline" icon={<Component className="size-4" />}
+        title={entries.length ? t('没有匹配的小团队') : isAdmin ? t('还没有小团队编组') : t('暂未加入任何小团队')}
+        body={entries.length ? t('可按团队名称、前缀、成员或 Bot 搜索。')
+          : isAdmin ? t('把需要协同的成员与 Bot 机器编入同一小团队，即可共享默认编排流。')
+            : t('请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。')}
+        action={entries.length ? <Button type="button" size="xs" variant="outline" onClick={() => {
+          updateSearch('')
+          search.current?.focus()
+        }}>{t('清空搜索')}</Button> : isAdmin ? <Button type="button" size="xs" variant="outline"
+          onClick={event => openEditor(event.currentTarget)}><Plus aria-hidden />{t('新建第一个小团队')}</Button> : undefined} />
     </div>
   )
 
@@ -160,34 +180,12 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
       <section className={cn(hasHeader ? organization.embeddedFullBody : organization.body, embedded && layout.fullPage)} aria-label={t('小团队')}>
         {loading ? <p role="status" className="p-4 text-muted">{t('正在读取小团队…')}</p>
           : !initialized && error ? (!embedded && <ErrorLine message={error} />)
-            : !selected ? (
-              <div className="p-6">
-                <div className="mb-4 max-w-sm">{searchBar}</div>
-                <EmptyPanel variant="inline" surface="outline" icon={<Component className="size-4" />}
-                  title={entries.length ? t('没有匹配的小团队') : isAdmin ? t('还没有小团队编组') : t('暂未加入任何小团队')}
-                  body={entries.length ? t('可按团队名称、前缀、成员或 Bot 搜索。')
-                    : isAdmin ? t('把需要协同的成员与 Bot 机器编入同一小团队，即可共享默认编排流。')
-                      : t('请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。')}
-                  action={entries.length ? <Button type="button" size="xs" variant="outline" onClick={() => {
-                    updateSearch('')
-                    requestAnimationFrame(() => search.current?.focus())
-                  }}>{t('清空搜索')}</Button> : isAdmin ? <Button type="button" size="xs" variant="outline"
-                    onClick={event => openEditor(event.currentTarget)}><Plus aria-hidden />{t('新建第一个小团队')}</Button> : undefined} />
+            : (
+              <div className={layout.splitStage}>
+                <SquadDirectory entries={filtered} empty={empty} selected={selected} reading={reading} listPane={listPane}
+                  searchBar={searchBar}
+                  onRead={id => { setSelectedId(id); setReading(true) }} onBack={() => setReading(false)} actions={actions} />
               </div>
-            ) : archetype === 'island' ? (
-              <SquadIslandView
-                entries={filtered}
-                selected={selected}
-                query={query}
-                searchRef={search}
-                onQueryChange={updateSearch}
-                onSelect={id => { setSelectedId(id); setReading(true) }}
-                actions={actions}
-              />
-            ) : (
-              <SquadDirectory entries={filtered} selected={selected} reading={reading} listPane={listPane}
-                listHeader={searchBar}
-                onRead={id => { setSelectedId(id); setReading(true) }} onBack={() => setReading(false)} actions={actions} />
             )}
       </section>
       {isAdmin && <>

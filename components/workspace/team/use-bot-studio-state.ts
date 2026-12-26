@@ -293,6 +293,7 @@ export function useBotStudioState({
     startCreate, pauseCreate: () => { setComposingCreate(false); setHasPausedCreateDraft(true) },
     discardCreate, applyBlueprint, runAiDraft,
     undoAiDraft: () => { if (!aiPrevDraft) return; setCreateDraft(aiPrevDraft); setAiPrevDraft(null); flashNotice(t('已撤销 AI 自动填充')) },
-    submitCreate, polishState, runAiPolish, applyPolish, dismissPolish: () => setPolishState(null),
+    submitCreate, polishState, runAiPolish, applyPolish,
+    dismissPolish: () => { polishRequest.current += 1; setPolishState(null) },
   }
 }

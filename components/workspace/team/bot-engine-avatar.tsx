@@ -1,7 +1,7 @@
 'use client'
 
 import { Avatar } from '@heroui/react/avatar'
-import { Bot, Terminal } from 'lucide-react'
+import { Bot, Pi, Terminal } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { BotEngine } from '@/lib/cloud/types'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,7 @@ import {
 } from './bot-engine-glyphs'
 
 const ENGINE_GLYPHS: Partial<Record<BotEngine, ComponentType<{ className?: string }>>> = {
+  pi: Pi,
   codex: OpenAIGlyph,
   claude: ClaudeGlyph,
   grok: GrokGlyph,

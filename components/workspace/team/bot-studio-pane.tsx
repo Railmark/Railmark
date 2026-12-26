@@ -1,13 +1,16 @@
 'use client'
 
+import { Label } from '@heroui/react/label'
+import { Switch } from '@heroui/react/switch'
 import { Copy, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BotRunnerSnapshot } from '@/lib/bot-assist-client'
 import { formatReasoningEffortBadge, normalizeReasoningEffortForModel } from '@/lib/cloud/bot-model-options'
-import { composeBotEffectivePrompt } from '@/lib/cloud/bot-skills-catalog'
-import { BOT_ENGINE_META } from '@/lib/cloud/bot-templates'
+import { composeBotEffectivePrompt, findBuiltinSkill } from '@/lib/cloud/bot-skills-catalog'
+import { BOT_ENGINE_META, type BotBlueprint } from '@/lib/cloud/bot-templates'
 import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
+import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
 import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
@@ -76,6 +79,13 @@ export function BotStudioPane({
 
   const draftConfig = useMemo(() => draftToBotConfig(draft), [draft])
   const composedPrompt = useMemo(() => composeBotEffectivePrompt(draft.prompt, draftConfig), [draft.prompt, draftConfig])
+  const mountedSkills = useMemo(() => [
+    ...draft.builtinSkillIds
+      .map(id => findBuiltinSkill(id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      .map(s => ({ id: s.id, name: s.shortName, summary: s.summary })),
+    ...draft.customSkills.map(s => ({ id: s.id, name: s.name, summary: s.summary })),
+  ], [draft.builtinSkillIds, draft.customSkills])
   const engineMeta = BOT_ENGINE_META[draft.botEngine]
   const detectedRunner = runnerSnapshot.runners.find(r => r.id === draft.botEngine)
   const isUnready = runnerSnapshot.runtime === 'desktop' && draft.botEngine !== 'grok' && draft.botEngine !== 'custom' && !detectedRunner?.available
@@ -91,6 +101,21 @@ export function BotStudioPane({
     window.setTimeout(() => setCopiedInstall(false), 1600)
   }
 
+  function handleApplyBlueprint(bp: BotBlueprint): void {
+    onPatchDraft({
+      botRole: bp.botRole,
+      roleLabel: bp.roleLabel || BOT_ROLE_PRESETS[bp.botRole].label,
+      prompt: bp.defaultPrompt,
+      builtinSkillIds: [...bp.builtinSkillIds],
+    })
+  }
+
+  function handleAppendBlueprint(bp: BotBlueprint): void {
+    const base = draft.prompt.trim()
+    const nextPrompt = base ? `${base}\n\n${bp.defaultPrompt.trim()}` : bp.defaultPrompt.trim()
+    onPatchDraft({ prompt: nextPrompt })
+  }
+
   return (
     <div className={styles.detailPane} data-pane-collapsed={pane.collapsed ? 'true' : undefined} data-overlay-open={avatarOpen || engineCfgOpen || squadsOpen || undefined}>
       <div className={styles.paneHead}>
@@ -102,7 +127,7 @@ export function BotStudioPane({
           <button ref={avatarAnchor} type="button" disabled={!isAdmin} className={styles.avatarTrigger} aria-label={t('定制 Bot 3D 形象')} title={t('定制 Bot 3D 形象')}
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}>
-            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={32} disabled={!bot.enabled} />
+            <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={40} disabled={!bot.enabled} />
           </button>
           <BotIdentity
             key={bot.id}
@@ -113,10 +138,37 @@ export function BotStudioPane({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" disabled={!isAdmin || toggling} className={styles.pillBtn} onClick={onToggleEnabled}>
-            <span className="size-1.5 rounded-full" style={{ background: bot.enabled ? 'var(--success)' : 'var(--muted)' }} />
-            <span>{bot.enabled ? t('已启用') : t('已停用')}</span>
-          </button>
+          {showDirtyBar && isAdmin ? (
+            <>
+              <span className="hidden items-center gap-1.5 text-[11.5px] text-muted xl:inline-flex">
+                <i className={styles.dirtyDot} aria-hidden="true" />
+                <span>{isDirty ? t('未保存修改') : t('其他 {0} 台未保存', dirtyCount)}</span>
+              </span>
+              <button type="button" disabled={saving} className={styles.pillBtn} onClick={isDirty ? onDiscardActive : onDiscardAll}>
+                {isDirty ? t('恢复原值') : t('恢复全部草稿')}
+              </button>
+              <button type="button" disabled={saving || (isDirty && !draft.name.trim())} className={styles.primaryPill} onClick={isDirty ? onSaveActive : onSaveAll}>
+                {isDirty ? t('保存修改 (⌘S)') : t('保存全部 (⌘S)')}
+              </button>
+              <span className="mx-0.5 h-3.5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+            </>
+          ) : null}
+          <Switch
+            size="sm"
+            isSelected={bot.enabled}
+            isDisabled={!isAdmin || toggling}
+            className="shrink-0"
+            onChange={() => onToggleEnabled()}
+          >
+            <Switch.Content className="inline-flex cursor-pointer items-center gap-1.5">
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label className="cursor-pointer select-none text-[11.5px] font-medium text-muted">
+                {bot.enabled ? t('已启用') : t('已停用')}
+              </Label>
+            </Switch.Content>
+          </Switch>
           {isAdmin ? (
             <>
               <button type="button" disabled={saving} className={`${styles.pillBtn} ${styles.duplicateBot}`}
@@ -151,35 +203,6 @@ export function BotStudioPane({
       ) : null}
 
       <div className={styles.workSheet}>
-        {showPolish ? (
-          <section className={styles.aiPolishBand} aria-label={t('AI 润色建议')}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-[var(--accent-soft-foreground)]">✦ {t('AI 润色建议')}</span>
-                {polishState.fallbackNotice ? (
-                  <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning-soft-foreground)]">{polishState.fallbackNotice}</span>
-                ) : null}
-                <span className="text-[11.5px] text-muted">{polishState.loading ? t('正在推演结构化规则优化…') : polishState.summary}</span>
-              </div>
-              {!polishState.loading ? (
-                <div className="flex items-center gap-1.5">
-                  <button type="button" className={styles.pillBtn} style={{ height: 25 }} onClick={onDismissPolish}>{t('保留原文')}</button>
-                  <button type="button" className={styles.primaryPill} style={{ height: 25, fontSize: 11.5 }} onClick={onApplyPolish}>✓ {t('应用润色结果')}</button>
-                </div>
-              ) : null}
-            </div>
-            {!polishState.loading ? (
-              <div className={styles.polishDiff}>
-                <div className={styles.diffDel}><span>−</span><span className="truncate">{polishState.beforeSnippet}</span></div>
-                <div className={styles.diffAdd}>
-                  <span>+</span>
-                  <span className="truncate">{polishState.afterPrompt.split('\n').find(l => l.trim().startsWith('- ')) ?? polishState.afterPrompt.slice(0, 88)}</span>
-                </div>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
-
         <ScrollViewport size={0} className={styles.studioGrid}>
           <ScrollArea className="flex-1 min-w-0 min-h-0" scrollbarSize="thin" viewportProps={{ size: 0, className: styles.promptCol }}>
             <BotEditorWell
@@ -187,14 +210,19 @@ export function BotStudioPane({
               isAdmin={isAdmin}
               prompt={draft.prompt}
               composedPrompt={composedPrompt}
+              mountedSkills={mountedSkills}
               botEngine={draft.botEngine}
               modelBadge={modelBadge}
               triggerMode={draft.triggerMode}
               isUnready={isUnready}
               engineCfgOpen={engineCfgOpen}
-              polishing={Boolean(showPolish && polishState.loading)}
+              polishState={showPolish ? polishState : null}
               onChangePrompt={prompt => onPatchDraft({ prompt })}
               onRunAiPolish={onRunAiPolish}
+              onApplyPolish={onApplyPolish}
+              onDismissPolish={onDismissPolish}
+              onApplyBlueprint={handleApplyBlueprint}
+              onAppendBlueprint={handleAppendBlueprint}
               onOpenEngineCfg={trigger => { engineTriggerRef.current = trigger; setEngineCfgOpen(prev => !prev) }}
               onChangeTriggerMode={triggerMode => onPatchDraft({ triggerMode })}
             />
@@ -219,23 +247,6 @@ export function BotStudioPane({
           />
         </ScrollViewport>
       </div>
-
-      {showDirtyBar && isAdmin ? (
-        <footer className={styles.bottomBar}>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
-            <i className={styles.dirtyDot} aria-hidden="true" />
-            <span>{isDirty ? t('「{0}」有未保存修改', draft.name.trim() || bot.displayName) : t('其他 {0} 台 Bot 含未保存草稿', dirtyCount)}</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <button type="button" disabled={saving} className={styles.pillBtn} onClick={isDirty ? onDiscardActive : onDiscardAll}>
-              {isDirty ? t('恢复原值') : t('恢复全部草稿')}
-            </button>
-            <button type="button" disabled={saving || (isDirty && !draft.name.trim())} className={styles.primaryPill} onClick={isDirty ? onSaveActive : onSaveAll}>
-              {isDirty ? t('保存修改 (⌘S)') : t('保存全部 (⌘S)')}
-            </button>
-          </div>
-        </footer>
-      ) : null}
 
       <BotAvatarPopover
         open={avatarOpen} anchor={avatarAnchor} botName={draft.name.trim() || bot.displayName} avatar={draft.avatar}

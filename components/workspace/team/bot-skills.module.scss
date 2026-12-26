@@ -22,9 +22,9 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
-    background: var(--bot-canvas);
-    margin-inline: calc(-1 * var(--bot-skills-inset, 0px));
-    padding: 8px var(--bot-skills-inset, 0px) 0;
+    background: var(--surface);
+    margin-inline: 0;
+    padding: 2px 0 6px;
   }
 }
 .sources > :global(.tabs__list-container) {
@@ -72,7 +72,7 @@
 .rowMain {
   display: flex; align-items: center; gap: 2px; min-width: 0;
   padding-inline-end: 4px; border-radius: var(--rm-radius-lg);
-  background: var(--bot-card, var(--surface-row-hover));
+  background: color-mix(in oklab, var(--surface-lane) 68%, var(--surface));
   transition: background-color var(--dur-micro) var(--ease-workspace);
   &:has(.checkbox:hover) { background: var(--bot-card-hover, var(--surface-row-hover)); }
 }

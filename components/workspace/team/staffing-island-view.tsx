@@ -2,14 +2,14 @@
 
 import { Avatar } from '@heroui/react/avatar'
 import type { Selection, SortDescriptor } from 'react-aria-components'
-import { Plus, Search, TriangleAlert, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Plus, TriangleAlert } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import type { TeamActor, TeamSquad } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import type { Version, Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { Button } from '@/components/ui/button'
-import { OptionSelect } from '@/components/ui/option-select'
+import { DirectorySearch } from './directory-search'
 import {
   SortableColumnHeader,
   Table,
@@ -34,6 +34,7 @@ export function StaffingIslandView({
   actors,
   squads,
   editable,
+  namesakes,
   onEdit,
   onImport,
 }: {
@@ -42,6 +43,7 @@ export function StaffingIslandView({
   actors: TeamActor[]
   squads: TeamSquad[]
   editable: boolean
+  namesakes: Set<string>
   onEdit: (assignment: Assignment) => void
   onImport: (version: Version) => void
 }) {
@@ -51,6 +53,17 @@ export function StaffingIslandView({
   const [squadId, setSquadId] = useState('0')
   const [selectedActorId, setSelectedActorId] = useState<number>(humans[0]?.id ?? 0)
   const [sort, setSort] = useState<SortDescriptor>({ column: 'total', direction: 'descending' })
+
+  const sections = useRef(new Map<number, HTMLDivElement>())
+  const label = (m: TeamActor) => namesakes.has(m.displayName) ? `${m.displayName} · #${m.id}` : m.displayName
+  function showSegments(actorId: number, versionId: number) {
+    setSelectedActorId(actorId)
+    requestAnimationFrame(() => {
+      const section = sections.current.get(versionId)
+      section?.focus({ preventScroll: true })
+      section?.scrollIntoView({ block: 'nearest' })
+    })
+  }
 
   const cellMap = useMemo(() => {
     const map = new Map<string, StaffRow>()
@@ -64,7 +77,8 @@ export function StaffingIslandView({
     const kw = query.trim().toLowerCase()
     const sq = squads.find(s => String(s.id) === squadId)
     return humans
-      .filter(m => (!sq || sq.actorIds.includes(m.id)) && (!kw || [m.displayName, m.email, ...(m.jobs ?? [])].join(' ').toLowerCase().includes(kw)))
+      .filter(m => (!sq || sq.actorIds.includes(m.id)) && (!kw || [m.displayName, m.email, '#' + m.id, ...(m.jobs ?? []),
+        ...openVersions.flatMap(v => cellMap.get(`${m.id}:${v.id}`)?.assignments.map(a => a.role) ?? [])].join(' ').toLowerCase().includes(kw)))
       .map(member => {
         const wl = workloads.get(member.id)
         let over = Boolean(wl?.overloaded)
@@ -109,16 +123,10 @@ export function StaffingIslandView({
   const toolbar = (
     <div className={styles.toolbar}>
       <div className={styles.toolbarLeft}>
-        <div className={styles.searchCapsule}>
-          <Search className="size-3.5 shrink-0" aria-hidden />
-          <input type="search" aria-label={t('搜索人员投入')} placeholder={t('姓名、编号、职责')}
-            value={query} onChange={e => setQuery(e.target.value)} />
-          {query && <button type="button" className={styles.clearBtn} aria-label={t('清空搜索')} onClick={() => setQuery('')}><X className="size-3" aria-hidden /></button>}
-        </div>
-        {squads.length > 0 && (
-          <OptionSelect aria-label={t('按小队筛选投入')} className={styles.filterPill} value={squadId} onChange={setSquadId}
-            options={[{ label: t('全部小队'), value: '0' }, ...squads.map(s => ({ label: s.name, value: String(s.id) }))]} />
-        )}
+        <DirectorySearch label={t('搜索人员投入')} placeholder={t('姓名、编号、职责')} clearLabel={t('清空搜索')}
+          query={query} onQueryChange={setQuery} onReset={squadId !== '0' ? () => { setQuery(''); setSquadId('0') } : undefined}
+          filter={squads.length ? { label: t('按小队筛选投入'), value: squadId, onChange: setSquadId,
+            options: [{ label: t('全部小队'), value: '0' }, ...squads.map(s => ({ label: s.name, value: String(s.id) }))] } : undefined} />
       </div>
       {canAdd && (
         <div className={styles.toolbarRight}>
@@ -181,7 +189,7 @@ export function StaffingIslandView({
                     <Avatar size="sm" variant="soft" color={item.member.userId ? 'accent' : 'default'} className="size-6 shrink-0">
                       <Avatar.Fallback>{actorInitials(item.member.displayName)}</Avatar.Fallback>
                     </Avatar>
-                    <span className={styles.cellTitle}>{item.member.displayName}</span>
+                    <span className={styles.cellTitle}>{label(item.member)}</span>
                   </div>
                 </TableCell>
                 <TableCell>
@@ -196,13 +204,17 @@ export function StaffingIslandView({
                   const pct = cell?.assignments.reduce((s, a) => s + a.percent, 0) ?? 0
                   const pending = Boolean(cell?.assignments.some(a => !a.percent))
                   const first = cell?.assignments[0]
+                  const multiple = (cell?.assignments.length ?? 0) > 1
+                  const value = pct > 0 ? `${pct}%` : t('待排时间')
                   return (
                     <TableCell key={v.id}>
-                      {first ? (
+                      {first && !editable ? (
+                        <span className={styles.allocPill} data-over={!!cell?.issues.length} data-pending={pending}>{value}</span>
+                      ) : first ? (
                         <button type="button" className={styles.allocPill}
                           data-over={Boolean(cell?.issues.length) || undefined} data-pending={pending || undefined}
-                          onClick={e => { e.stopPropagation(); onEdit(first) }}>
-                          {pct > 0 ? `${pct}%` : t('待排时间')}
+                          onClick={e => { e.stopPropagation(); if (multiple) showSegments(item.member.id, v.id); else onEdit(first) }}>
+                          {value}{multiple && <span>· {cell?.assignments.length} {t('段')}</span>}
                         </button>
                       ) : canAdd ? (
                         <button type="button" className={styles.allocPill} onClick={e => {
@@ -231,7 +243,7 @@ export function StaffingIslandView({
             <Avatar size="sm" variant="soft" color={activeItem.member.userId ? 'accent' : 'default'} className="size-6 shrink-0">
               <Avatar.Fallback>{actorInitials(activeItem.member.displayName)}</Avatar.Fallback>
             </Avatar>
-            <h2 className={styles.inspectorTitle}>{activeItem.member.displayName}</h2>
+            <h2 className={styles.inspectorTitle}>{label(activeItem.member)}</h2>
           </div>
           <span className={styles.statusPill} title={activeItem.breakdown || undefined}
             data-tone={activeItem.over || activeItem.total > 100 ? 'danger' : 'accent'}>
@@ -244,7 +256,8 @@ export function StaffingIslandView({
         const cell = cellMap.get(`${activeItem.member.id}:${v.id}`)
         const list = cell?.assignments ?? []
         return (
-          <div key={v.id} className={styles.inspectorSection}>
+          <div key={v.id} className={styles.inspectorSection} tabIndex={-1} aria-label={v.name} role="group"
+            ref={node => { if (node) sections.current.set(v.id, node); else sections.current.delete(v.id) }}>
             <div className={styles.sectionLabel}>
               <span className="truncate">{v.name}</span>
               {canAdd && (
@@ -257,7 +270,7 @@ export function StaffingIslandView({
             {list.length === 0 ? (
               <p className={styles.emptyCell}>{t('尚未安排投入')}</p>
             ) : list.map(a => (
-              <button key={a.id} type="button" className={styles.memberLoadRow} onClick={() => editable && onEdit(a)}>
+              <button key={a.id} type="button" disabled={!editable} className={styles.memberLoadRow} onClick={() => onEdit(a)}>
                 <div className="flex min-w-0 flex-col items-start">
                   <span className="text-xs font-medium text-foreground">{a.role || t('未填职责')}</span>
                   <span className="text-[11px] tabular-nums text-muted">{a.startDate ? `${a.startDate} → ${a.endDate}` : t('待排时间')}</span>

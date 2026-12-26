@@ -1,19 +1,21 @@
 @use '../../../styles/mixins' as tokens;
 
-.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; min-width: 0; }
-.toolbarLeft {
-  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+.toolbar { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.toolbarLeft { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; }
+.accountTabs {
+  max-width: 100%;
+  [role='tablist'] { height: 30px; padding: 2px; gap: 1px; }
+  [role='tab'] { height: 26px; min-height: 0; padding: 0 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
 }
 .toolbarRight { display: flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap; }
 
 .searchCapsule {
   display: flex; align-items: center; gap: 6px; height: 30px; min-width: 180px; max-width: 280px;
-  padding: 0 4px 0 10px; border-radius: 9999px; background: var(--surface-card, var(--surface));
-  border: 1px solid var(--border-subtle); color: var(--muted); flex: 0 1 240px;
+  padding: 0 4px 0 10px; border-radius: 9999px; background: var(--wb-card);
+  border: 1px solid var(--wb-border); color: var(--muted); flex: 0 1 240px;
   transition: border-color var(--dur-micro) var(--ease-workspace), background var(--dur-micro) var(--ease-workspace);
   &:hover { border-color: var(--border-hover); }
-  &:has(input:focus) { @include tokens.field-focus; background: var(--surface); }
+  &:has(input:focus) { @include tokens.field-focus; background: var(--wb-card); }
   input {
     flex: 1 1 0; min-width: 0; border: 0; outline: none; background: transparent; font-size: 12px; color: var(--foreground);
     &::placeholder { color: var(--muted); }
@@ -32,10 +34,10 @@
   height: 30px; flex-shrink: 0; width: auto;
   :global(.select__trigger) {
     height: 30px; min-height: 30px; padding: 0 10px; gap: 5px; border-radius: 9999px;
-    border: 1px solid var(--border-subtle); background: var(--surface); font-size: 12px; box-shadow: none;
+    border: 1px solid var(--wb-border); background: var(--wb-card); font-size: 12px; box-shadow: none;
     display: inline-flex; align-items: center; white-space: nowrap;
   }
-  :global(.select__value) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :global(.select__value) { font-size: inherit; line-height: inherit; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :global(.select__indicator) { position: static; inset: auto; margin: 0; width: 12px; height: 12px; flex-shrink: 0; > svg { width: 12px; height: 12px; } }
 }
 
@@ -83,18 +85,18 @@ button.statusPill {
   &[data-over='true'] { color: var(--danger-soft-foreground); font-weight: 600; }
 }
 
-.inspectorHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.inspectorHead { display: flex; width: 100%; flex: 1 1 0; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .inspectorTitleGroup { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 0; }
 .inspectorTitle { font-size: 13.5px; font-weight: 650; color: var(--foreground); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inspectorSection { display: flex; flex-direction: column; gap: 6px; padding: 10px 13px; border-top: 1px solid var(--table-cell-divider); &:first-child { border-top: 0; } }
+.inspectorSection { display: flex; flex-direction: column; gap: 6px; padding: 10px 13px; border-top: 1px solid var(--wb-divider); &:first-child { border-top: 0; } }
 .sectionLabel { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--muted); }
 
 .memberLoadRow {
   width: 100%; border: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 8px; border-radius: 10px; background: var(--surface-lane);
+  padding: 6px 8px; border-radius: 10px; background: var(--wb-island);
   transition: background-color var(--dur-micro) var(--ease-workspace);
 }
-button.memberLoadRow {
+button.memberLoadRow:not(:disabled) {
   cursor: pointer;
   &:hover:not(:disabled) { background: var(--surface-row-hover); }
   &:focus-visible { @include tokens.focus-ring(true); }
@@ -102,10 +104,11 @@ button.memberLoadRow {
 
 .allocPill {
   display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 9999px; border: 0;
-  background: var(--surface-lane); color: var(--foreground); font-family: var(--font-mono, monospace);
+  background: var(--wb-island); color: var(--foreground); font-family: var(--font-mono, monospace);
   font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
   transition: background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--surface-row-hover); }
+  &:is(span) { cursor: inherit; }
+  &:is(button):hover { background: var(--surface-row-hover); }
   &[data-over='true'] { background: var(--danger-soft); color: var(--danger-soft-foreground); font-weight: 600; }
   &[data-pending='true'] { background: var(--warning-soft); color: var(--warning-soft-foreground); }
   &:focus-visible { @include tokens.focus-ring(true); }
@@ -113,12 +116,12 @@ button.memberLoadRow {
 
 .botInspectorCol { display: flex; flex-direction: column; flex: 1 1 0; height: 100%; min-height: 0; min-width: 0; }
 .botMetaStrip {
-  padding: 7px 12px; border-bottom: 1px solid var(--table-cell-divider);
+  padding: 7px 12px; border-bottom: 1px solid var(--wb-divider);
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0;
 }
 .botCompactGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .botCompactCard {
-  padding: 5px 8px; border-radius: 10px; background: var(--surface-lane);
+  padding: 5px 8px; border-radius: 10px; background: var(--wb-island);
   display: flex; align-items: center; gap: 6px; min-width: 0;
 }
 .botStatusDot {

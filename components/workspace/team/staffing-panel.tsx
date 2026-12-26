@@ -12,12 +12,10 @@ import { OptionSelect } from '@/components/ui/option-select'
 import { StaffingTableSkeleton } from '../dashboard/dashboard-loading'
 import { AssignmentEditor } from './assignment-editor'
 import { pendingAssignment, scheduledDates, staffRows, type StaffRow } from './staffing-data'
-import { usePageArchetype } from '@/lib/page-archetype'
 import { StaffingImport } from './staffing-import'
 import { StaffingIslandView } from './staffing-island-view'
 import { StaffingMatrix } from './staffing-matrix'
 import { StaffingRow } from './staffing-row'
-import { StaffingStudioView } from './staffing-studio-view'
 import styles from './staffing.module.scss'
 
 const filters: { label: string, test: (row: StaffRow) => boolean }[] = [
@@ -30,7 +28,6 @@ const filters: { label: string, test: (row: StaffRow) => boolean }[] = [
 ]
 
 export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }: { versionId?: number, actorId?: number, standalone?: boolean }) {
-  const archetype = usePageArchetype('staffing')
   const data = useWorkspace(s => s.data)
   const { actors, teams, activeTeamId, squads } = useTeamStore()
   const [importing, setImporting] = useState(false)
@@ -75,17 +72,10 @@ export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }
   if (standalone && !versionId && !actorId) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col">
-        {archetype === 'island' ? (
-          <StaffingIslandView
-            data={data} rows={rows} actors={actors} squads={squads} editable={editable}
-            onEdit={setEditing} onImport={v => { setImportVersionId(v.id); setImporting(true) }}
-          />
-        ) : (
-          <StaffingStudioView
-            data={data} rows={rows} actors={actors} squads={squads} editable={editable} namesakes={namesakes}
-            onEdit={setEditing} onImport={v => { setImportVersionId(v.id); setImporting(true) }}
-          />
-        )}
+        <StaffingIslandView
+          data={data} rows={rows} actors={actors} squads={squads} editable={editable} namesakes={namesakes}
+          onEdit={setEditing} onImport={v => { setImportVersionId(v.id); setImporting(true) }}
+        />
         {importing && importTarget && <StaffingImport version={importTarget} data={data} onClose={() => setImporting(false)} />}
         {editing && editable && <AssignmentEditor initial={editing} data={data} onClose={() => setEditing(undefined)} />}
       </div>

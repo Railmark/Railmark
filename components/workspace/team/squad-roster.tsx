@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowUpRight } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { getBotSkillNames } from '@/lib/cloud/bot-templates'
 import type { TeamActor, TeamWorkflow } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
@@ -9,9 +9,10 @@ import { t } from '@/lib/i18n'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { BotCharacterAvatar } from './bot-character-avatar'
+import { SquadActorInspectPopover } from './squad-actor-inspect-popover'
 import { actorInitials } from './squad-actor-picker'
 import { matchNodeBot } from './squad-workflow-rail'
-import { computeActorWorkloads } from './workload-utils'
+import { computeActorWorkloads, computeSquadAvgLoad } from './workload-utils'
 import styles from './squad-views.module.scss'
 
 export function SquadRoster({
@@ -24,10 +25,10 @@ export function SquadRoster({
   myActorId,
   highlightedBotId,
   highlightHumans = false,
-  sideMode = false,
   onHoverBot,
   onSelectBot,
   onOpenBots,
+  onOpenMember,
 }: {
   squadId: number
   issuePrefix?: string
@@ -38,14 +39,16 @@ export function SquadRoster({
   myActorId?: number
   highlightedBotId?: number
   highlightHumans?: boolean
-  sideMode?: boolean
   onHoverBot?: (botId?: number) => void
   onSelectBot?: (botId: number) => void
-  onOpenBots?: (triggerId: string) => void
+  onOpenBots?: (triggerId: string, botId?: number) => void
+  onOpenMember?: (memberId: number) => void
 }) {
   const data = useWorkspace(s => s.data)
-
   const workloads = useMemo(() => computeActorWorkloads(data), [data])
+  const squadLoad = useMemo(() => computeSquadAvgLoad(humans, workloads), [humans, workloads])
+  const [inspectActorId, setInspectActorId] = useState<number>()
+  const inspectAnchorRef = useRef<HTMLElement | null>(null)
 
   const stepsByBotId = useMemo(() => {
     const map = new Map<number, string[]>()
@@ -60,6 +63,22 @@ export function SquadRoster({
     })
     return map
   }, [workflow, actors, bots])
+
+  const inspectActor = useMemo(() => {
+    if (inspectActorId === undefined) return null
+    return bots.find(b => b.id === inspectActorId) ?? humans.find(h => h.id === inspectActorId) ?? null
+  }, [inspectActorId, bots, humans])
+
+  const inspectStepBadge = useMemo(() => {
+    if (!inspectActor || inspectActor.kind !== 'bot') return undefined
+    const steps = stepsByBotId.get(inspectActor.id)
+    return !inspectActor.enabled ? t('已停用') : steps?.length ? `#${steps[0]}` : t('按需')
+  }, [inspectActor, stepsByBotId])
+
+  function toggleInspect(actor: TeamActor, trigger: HTMLElement) {
+    inspectAnchorRef.current = trigger
+    setInspectActorId(prev => (prev === actor.id ? undefined : actor.id))
+  }
 
   return (
     <div className={styles.rosterStack}>
@@ -77,22 +96,26 @@ export function SquadRoster({
         </div>
 
         {!bots.length ? <p className={styles.empty}>{t('暂未编入 Bot')}</p> : (
-          <ul className={sideMode ? styles.botGridSide : styles.botGridTop}>
+          <ul className={styles.botGrid}>
             {bots.map(bot => {
               const firstSkill = getBotSkillNames(bot.botConfig)[0]
               const meta = [firstSkill, bot.botEngine && BOT_ENGINE_LABELS[bot.botEngine]].filter(Boolean).join(' · ')
               const steps = stepsByBotId.get(bot.id)
               const badge = !bot.enabled ? t('已停用') : steps?.length ? `#${steps[0]}` : t('按需')
               const lit = highlightedBotId === bot.id
+              const expanded = inspectActorId === bot.id
               return (
                 <li key={bot.id} className="min-w-0">
                   <button
+                    id={`squad-${squadId}-bot-${bot.id}`}
                     type="button"
                     className={styles.botCard}
-                    data-highlighted={lit || undefined}
+                    aria-haspopup="dialog"
+                    aria-expanded={expanded}
+                    data-highlighted={lit || expanded || undefined}
                     onMouseEnter={() => onHoverBot?.(bot.id)}
                     onMouseLeave={() => onHoverBot?.(undefined)}
-                    onClick={() => onSelectBot?.(bot.id)}
+                    onClick={e => { onSelectBot?.(bot.id); toggleInspect(bot, e.currentTarget) }}
                   >
                     <BotCharacterAvatar
                       avatar={bot.botConfig?.avatar}
@@ -104,7 +127,7 @@ export function SquadRoster({
                       <strong className={styles.botCardName} title={bot.displayName}>{bot.displayName}</strong>
                       {meta && <span className={styles.botCardMeta} title={meta}>{meta}</span>}
                     </span>
-                    <span className={styles.botStepTag} data-highlighted={lit || undefined}>{badge}</span>
+                    <span className={styles.botStepTag} data-highlighted={lit || expanded || undefined}>{badge}</span>
                   </button>
                 </li>
               )
@@ -115,7 +138,15 @@ export function SquadRoster({
 
       <section className="min-w-0" aria-label={t('编组成员')}>
         <div className={styles.sectionHead}>
-          <h3>{t('编组成员')} <span className="tabular-nums">{humans.length}</span></h3>
+          <div className="flex min-w-0 items-center gap-2">
+            <h3>{t('编组成员')} <span className="tabular-nums">{humans.length}</span></h3>
+            {humans.length > 0 && (
+              <span className={styles.avgLoadTag} title={squadLoad.breakdown || undefined}
+                data-over={squadLoad.avg > 100 || undefined}>
+                {t('均载 {0}%', squadLoad.avg)}
+              </span>
+            )}
+          </div>
           {issuePrefix && <span className={styles.prefixCaption}>{t('编号前缀')} {issuePrefix}</span>}
         </div>
         {!humans.length ? <p className={styles.empty}>{t('暂未编入成员')}</p> : (
@@ -124,8 +155,19 @@ export function SquadRoster({
               const jobs = (member as TeamActor & { jobs?: string[] }).jobs
               const wl = workloads.get(member.id)
               const load = wl?.percent ?? 0
+              const expanded = inspectActorId === member.id
               return (
-                <span key={member.id} role="listitem" className={styles.humanPill} data-highlighted={highlightHumans || undefined}>
+                <button
+                  key={member.id}
+                  id={`squad-${squadId}-member-${member.id}`}
+                  type="button"
+                  role="listitem"
+                  aria-haspopup="dialog"
+                  aria-expanded={expanded}
+                  className={styles.humanPill}
+                  data-highlighted={highlightHumans || expanded || undefined}
+                  onClick={e => toggleInspect(member, e.currentTarget)}
+                >
                   <span className={styles.humanAva} data-bound={Boolean(member.userId) || undefined}>
                     {actorInitials(member.displayName)}
                   </span>
@@ -134,16 +176,33 @@ export function SquadRoster({
                     <span className={styles.self}>{t('我')}</span>
                   )}
                   {!!jobs?.length && <span className={styles.humanJob}>{jobs[0]}</span>}
-                  {load > 0 && (
-                    <span className={styles.humanLoad} title={wl?.breakdown || undefined}
-                      data-over={load > 100 || undefined}>{load}%</span>
-                  )}
-                </span>
+                  <span className={styles.humanLoadWrap} title={wl?.breakdown || undefined}>
+                    <span className={styles.humanLoadBar} aria-hidden>
+                      <span className={styles.humanLoadFill} data-over={load > 100 || undefined} data-zero={load === 0 || undefined}
+                        style={{ width: `${Math.min(100, load)}%` }} />
+                    </span>
+                    <span className={styles.humanLoad} data-over={load > 100 || undefined}>{load}%</span>
+                  </span>
+                </button>
               )
             })}
           </div>
         )}
       </section>
+
+      <SquadActorInspectPopover
+        open={Boolean(inspectActor)}
+        anchor={inspectAnchorRef}
+        actor={inspectActor}
+        squadId={squadId}
+        stepBadge={inspectStepBadge}
+        workload={inspectActor ? workloads.get(inspectActor.id) : undefined}
+        isSelf={Boolean(inspectActor && myActorId === inspectActor.id)}
+        triggerId={inspectActor ? `squad-${squadId}-${inspectActor.kind === 'bot' ? 'bot' : 'member'}-${inspectActor.id}` : `squad-${squadId}-bots`}
+        onOpenBots={onOpenBots}
+        onOpenMember={onOpenMember}
+        onClose={() => setInspectActorId(undefined)}
+      />
     </div>
   )
 }

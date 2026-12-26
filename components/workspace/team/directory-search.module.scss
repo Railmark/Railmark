@@ -1,0 +1,53 @@
+@use '../../../styles/mixins' as tokens;
+
+.group {
+  display: flex;
+  flex: 0 1 390px;
+  min-width: min(100%, 250px);
+
+  &[data-compact] { flex: 1; min-width: 0; }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    gap: 5px;
+    padding-right: 3px;
+  }
+}
+
+.group .facet {
+  display: flex;
+  align-items: center;
+  width: clamp(104px, 36%, 150px);
+  max-width: 48%;
+  min-width: 0;
+  gap: 3px;
+  &::before {
+    content: '';
+    flex: 0 0 1px;
+    height: 14px;
+    background: var(--border-subtle);
+  }
+  > div { width: calc(100% - 4px); height: 24px; }
+  :global(.select__trigger) {
+    min-height: 24px;
+    height: 24px;
+    padding-inline: 7px;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+    &[data-focus-visible] { @include tokens.focus-ring(true); }
+  }
+  &[data-active] :global(.select__trigger) {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+}
+
+.group[data-compact] .facet {
+  width: 92px;
+  :global(.select__trigger) { font-size: 11px; padding-inline: 5px; }
+}

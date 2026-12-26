@@ -171,28 +171,70 @@ describe('TeamSquadsPage (browser)', () => {
     await search.fill('PAY')
     await expect.element(page.getByRole('heading', { name: /支付小队/ })).toBeVisible()
     await expect.element(page.getByRole('button', { name: /小团队布局/ })).not.toBeInTheDocument()
+    const input = search.element()
     await search.fill('no such squad')
+    expect(search.element()).toBe(input)
+    await expect.element(search).toHaveFocus()
     await expect.element(page.getByText('没有匹配的小团队')).toBeVisible()
     await page.getByRole('button', { name: '清空搜索', exact: true }).click()
     await expect.element(search).toHaveFocus()
   })
 
-  it('renders seamless 3-column workflow side rail with 48px Bot cards and bidirectional highlight', async () => {
-    await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} />)
+  it('renders 02E dot-grid workflow mini-canvas with SVG rollback arc and Bot/Member quick-inspect popovers', async () => {
+    const onOpenBots = vi.fn()
+    const onOpenMember = vi.fn()
+    const state = useTeamStore.getState()
+    const wf = state.workflows[0]
+    if (wf && wf.nodes.length >= 3 && !wf.edges.some(e => {
+      const si = wf.nodes.findIndex(n => n.id === e.source)
+      const ti = wf.nodes.findIndex(n => n.id === e.target)
+      return si >= 0 && ti >= 0 && ti < si
+    })) {
+      useTeamStore.setState({
+        workflows: state.workflows.map((w, i) => i === 0 ? {
+          ...w,
+          edges: [...w.edges, { id: 'rb-test', source: w.nodes[2].id, target: w.nodes[1].id, label: '退回修订' }],
+        } : w),
+      })
+    }
+    await render(<TeamSquadsPage onOpenWorkflow={vi.fn()} onOpenBots={onOpenBots} onOpenMember={onOpenMember} />)
 
     const stage = page.getByRole('complementary')
     await expect.element(stage).toBeVisible()
     await expect.element(stage.getByText('编排画布')).toBeVisible()
+    await expect.element(stage.getByRole('button', { name: /切换默认流/ })).toBeVisible()
     await expect.element(page.getByText(/节点 Bot 已就绪|缺 \d+ 台节点 Bot/)).toBeVisible()
+    await expect.element(page.getByRole('region', { name: '编组成员' }).getByText(/均载 \d+%/)).toBeVisible()
 
-    // Exact 48px Bot card height ruler
+    // Exact 48px Bot card height ruler + quick-inspect popover & deep-link
     const botBtn = page.getByRole('region', { name: 'Bot 机器' }).getByRole('button', { name: /需求分析 Bot/ })
     await expect.element(botBtn).toBeVisible()
     expect(Math.round(botBtn.element().getBoundingClientRect().height)).toBe(48)
-
-    // Bidirectional highlight: clicking Bot card highlights bound workflow node(s)
     await botBtn.click()
     await expect.element(botBtn).toHaveAttribute('data-highlighted', 'true')
-    await expect.element(page.getByRole('group', { name: '切换编排视图' })).not.toBeInTheDocument()
+    const botDialog = page.getByRole('dialog', { name: /快速检视 需求分析 Bot/ })
+    await expect.element(botDialog).toBeVisible()
+    await botDialog.getByRole('button', { name: /在 Bot 机器中编辑该角色/ }).click()
+    expect(onOpenBots).toHaveBeenCalledWith(expect.any(String), expect.any(Number))
+    await expect.element(botDialog).not.toBeInTheDocument()
+
+    // Member capsule button quick-inspect popover & deep-link
+    const memberBtn = page.getByRole('region', { name: '编组成员' }).getByRole('listitem').first()
+    await memberBtn.click()
+    const memberDialog = page.getByRole('dialog', { name: /快速检视 / })
+    await expect.element(memberDialog).toBeVisible()
+    await memberDialog.getByRole('button', { name: /在成员名册查看完整排期/ }).click()
+    expect(onOpenMember).toHaveBeenCalledWith(expect.any(Number))
+    await expect.element(memberDialog).not.toBeInTheDocument()
+
+    // Vertical dot-grid mini-canvas SVG rollback loop arc + target highlight
+    await expect.poll(() => stage.element().querySelectorAll('path[data-rollback-edge]').length).toBeGreaterThanOrEqual(1)
+    const rollbackArc = stage.element().querySelector<SVGPathElement>('path[data-rollback-edge]')!
+    const [srcId, tgtId] = rollbackArc.getAttribute('data-rollback-edge')!.split('->')
+    const wfLatest = useTeamStore.getState().workflows[0]
+    const srcNode = wfLatest.nodes.find(n => n.id === srcId)!
+    await stage.getByRole('button', { name: new RegExp(srcNode.data.title) }).first().click()
+    expect(stage.element().querySelector(`path[data-rollback-edge="${srcId}->${tgtId}"]`)?.getAttribute('data-active')).toBe('true')
+    expect(stage.element().querySelector('button[data-loop-target="true"]')).not.toBeNull()
   })
 })
