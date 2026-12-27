@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
-export type SettingsSection = 'appearance' | 'ai' | 'browser'
+export type SettingsSection = 'appearance' | 'ai' | 'browser' | 'collab'
 
 export const settingsRoute = '#/settings'
 export const appearanceSettingsRoute = '#/settings/appearance'
@@ -15,6 +15,7 @@ export const browserSettingsTriggerId = 'open-browser-settings'
 export const browserSettingsHeadingId = 'browser-settings-heading'
 
 const SECTION_ROUTES: Record<SettingsSection, string> = {
+  collab: '#/settings/collab',
   appearance: settingsRoute,
   ai: aiSettingsRoute,
   browser: browserSettingsRoute,
@@ -30,6 +31,7 @@ function subscribe(onChange: () => void): () => void {
 }
 
 function resolveSectionFromHash(hash: string): SettingsSection | null {
+  if (hash === SECTION_ROUTES.collab) return 'collab'
   if (hash === settingsRoute || hash === appearanceSettingsRoute) return 'appearance'
   if (hash === aiSettingsRoute) return 'ai'
   if (hash === browserSettingsRoute) return 'browser'

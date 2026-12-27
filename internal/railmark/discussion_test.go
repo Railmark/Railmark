@@ -168,7 +168,95 @@ func TestDiscussionSourceAfterUpgrade(t *testing.T) {
 	if _, err = s.db.Exec("update versions set state='released'"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Discussion(ctx, id, message); err == nil {
-		t.Fatal("write to frozen version")
+	if _, err = s.Discussion(ctx, id, message); err != nil {
+		t.Fatal("comment on frozen version", err)
+	}
+}
+
+func TestAnchorAndConsultReply(t *testing.T) {
+	ctx := t.Context()
+	s, err := Open(filepath.Join(t.TempDir(), "comments.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	id, err := s.SaveRequirement(ctx, SaveRequirementInput{Title: "退款重试", State: "todo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.ReadPlanning(ctx, `{"actors":[{"id":7,"enabled":true,"kind":"bot","displayName":"测试工程师"}],"squads":[]}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.Exec("update requirements set state='canceled' where id=?", id); err != nil {
+		t.Fatal(err)
+	}
+	const key = "51bbad15-c3c5-4419-a7e0-1be297aab321"
+	const msg = `{"id":"` + key + `","body":"请检查","anchor":[{"blockId":"block1","text":"三次","start":2,"before":"最多","after":""}],"botMentions":[7],"authorKind":"bot"}`
+	if _, err = s.Discussion(ctx, id, msg); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.InsertConsultReply(ctx, id, key, 8, "错误"); err == nil {
+		t.Fatal("unrequested bot")
+	}
+	for range 2 {
+		if err = s.InsertConsultReply(ctx, id, key, 7, "需要验证超时"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = s.Discussion(ctx, id, `{"id":"`+key+`","resolved":true}`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw, err := s.Discussion(ctx, id, `{"id":"`+key+`","resolved":false}`)
+	var rows []localComment
+	if err != nil || json.Unmarshal([]byte(raw), &rows) != nil || len(rows) != 2 || rows[0].AuthorKind != "human" || rows[1].AuthorKind != "bot" ||
+		rows[1].RootID != key || rows[1].AuthorID != 7 || len(rows[0].Resolutions) != 2 || rows[0].ResolvedAt != "" || rows[0].Anchor[0].Text != "三次" {
+		t.Fatal(raw, err)
+	}
+	if _, err = s.Discussion(ctx, id, `{"id":"`+rows[1].ID+`","resolved":true}`); err == nil {
+		t.Fatal("resolve bot reply")
+	}
+}
+
+func TestCanceledDiscussionCannotChangeBody(t *testing.T) {
+	ctx := t.Context()
+	s, err := Open(filepath.Join(t.TempDir(), "cancel.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	original := SaveRequirementInput{Title: "退款", State: "todo", Background: "初始内容"}
+	parent, err := s.SaveRequirement(ctx, original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	child := SaveRequirementInput{ParentID: parent, State: "todo", Title: "验证"}
+	childID, err := s.SaveRequirement(ctx, child)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.db.Exec("update requirements set state='canceled' where id=?", parent); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := s.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range snap.Requirements {
+		if r.ID != parent && r.ID != childID {
+			continue
+		}
+		if _, err = s.SaveRequirement(ctx, SaveRequirementInput{ID: r.ID, ParentID: r.ParentID, Title: r.Title, Background: "已改动", State: "todo", Revision: r.Revision}); err == nil {
+			t.Fatal("blocked body changed", r.ID)
+		}
+	}
+	if _, err = s.SaveRequirement(ctx, child); err == nil {
+		t.Fatal("created child after cancel")
+	}
+	for _, r := range snap.Requirements {
+		if r.ID == parent {
+			if _, err = s.UpdateRequirementState(ctx, parent, "todo", r.Revision); err != nil {
+				t.Fatal("restore", err)
+			}
+		}
 	}
 }

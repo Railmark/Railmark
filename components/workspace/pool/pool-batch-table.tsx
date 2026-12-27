@@ -12,6 +12,7 @@ import { Person } from '../dashboard/dashboard-parts'
 import { FloatingInspectorTray, FloatingIslandSplit } from '../shared/floating-island-tray'
 import { PriorityLabel } from '../shared/priority-picker'
 import { StateLabel } from '../shared/status'
+import { updateBatchSelection } from './pool-batch-selection'
 import styles from './pool-batch-table.module.scss'
 
 export function PoolBatchTable({
@@ -65,21 +66,18 @@ export function PoolBatchTable({
     [rows, versions],
   )
   const visible = sorted.slice(0, limit)
-  const allSelected = eligibleIds.length > 0 && eligibleIds.every(id => checked.has(id))
+  const selectedCount = eligibleIds.filter(id => checked.has(id)).length
+  const allSelected = selectedCount > 0 && selectedCount === eligibleIds.length
 
-  const selectedKeys = useMemo<Selection>(() => new Set(checked), [checked])
+  const visibleIds = visible.filter(r => !disabledKeys.has(r.id)).map(r => r.id)
+  const selectedKeys = new Set(visibleIds.filter(id => checked.has(id)))
+  const toggleAll = () => onCheckedChange(updateBatchSelection(checked, eligibleIds, !allSelected))
+  const toggleLabel = allSelected ? t('取消全选当前结果') : t('全选当前结果')
 
   function handleSelectionChange(next: Selection) {
-    if (next === 'all') {
-      onCheckedChange(new Set(eligibleIds))
-      return
-    }
-    const merged = new Set<number>()
-    for (const key of next) {
-      const id = Number(key)
-      if (!Number.isNaN(id) && !disabledKeys.has(id)) merged.add(id)
-    }
-    onCheckedChange(merged)
+    onCheckedChange(next === 'all'
+      ? updateBatchSelection(checked, eligibleIds, true)
+      : updateBatchSelection(checked, visibleIds, new Set([...next].map(Number))))
   }
 
   return (
@@ -101,7 +99,9 @@ export function PoolBatchTable({
             >
               <Table.Header>
                 <Table.Column width={44} className="pe-0">
-                  <Checkbox aria-label={t('选择筛选结果中的主需求')} slot="selection">
+                  <Checkbox aria-label={toggleLabel} slot={null} isSelected={allSelected}
+                    isIndeterminate={!allSelected && selectedCount > 0}
+                    isDisabled={!eligibleIds.length} onChange={toggleAll}>
                     <Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
                   </Checkbox>
                 </Table.Column>
@@ -142,7 +142,7 @@ export function PoolBatchTable({
                       <Table.Cell className={styles.nowrapCell}><Person name={item.assignee} /></Table.Cell>
                       <Table.Cell className={styles.nowrapCell}>
                         <div className={styles.titleCell}>
-                          <span className="truncate text-xs text-foreground">{ver?.name.split(' ')[0] || t('待排期')}</span>
+                          <span className="truncate text-xs text-foreground">{ver?.name.split(' ')[0] || t('未入版')}</span>
                           <span className="text-[11px] text-muted tabular-nums">{item.plannedDate || t('未定日期')}</span>
                         </div>
                       </Table.Cell>
@@ -153,7 +153,9 @@ export function PoolBatchTable({
             </Table.Content>
           </Table.ScrollContainer>
           <Table.Footer className="justify-between gap-2">
-            <span className="tabular-nums">{t('已选择 {0} 条', checked.size)} · {t('共 {0} 条', data.requirements.length ? rows.length : 0)}</span>
+            <span className="tabular-nums">{selectedCount < checked.size
+              ? t('当前结果已选 {0} 条', selectedCount)
+              : t('已选择 {0} 条', checked.size)} · {t('共 {0} 条', data.requirements.length ? rows.length : 0)}</span>
             <div className="flex items-center gap-1.5">
               {sorted.length > visible.length && (
                 <Button size="xs" variant="ghost" className="rounded-full" onClick={() => setLimit(prev => prev + 50)}>
@@ -165,9 +167,9 @@ export function PoolBatchTable({
                 variant="ghost"
                 className="rounded-full"
                 disabled={!eligibleIds.length}
-                onClick={() => onCheckedChange(allSelected ? new Set() : new Set(eligibleIds))}
+                onClick={toggleAll}
               >
-                {allSelected ? t('取消全选') : t('全选主需求')}
+                {toggleLabel}
               </Button>
             </div>
           </Table.Footer>
@@ -176,7 +178,7 @@ export function PoolBatchTable({
       inspector={
         <FloatingInspectorTray
           ariaLabel={t('批量调整预览')}
-          bodyClassName={styles.batchInspectorBody}
+          fillHeight bodyClassName={styles.batchInspectorBody}
         >
           {inspector}
         </FloatingInspectorTray>

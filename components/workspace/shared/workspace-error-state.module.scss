@@ -3,11 +3,11 @@
 .canvas {
   display: grid;
   place-items: center;
-  flex: 1;
-  min-height: min(68dvh, 30rem);
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
   padding: 2rem 1.5rem;
   background: radial-gradient(
-    420px 240px at 50% 42%,
+    420px 240px at center,
     color-mix(in oklab, var(--danger) 7%, transparent),
     transparent 72%
   );

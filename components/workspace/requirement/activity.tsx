@@ -16,20 +16,10 @@ import { ErrorLine } from '@/components/ui/form-parts'
 import { Textarea } from '@/components/ui/textarea'
 import styles from './handoff.module.scss'
 
-export function Activity({ id, updatedAt, onChanged, readOnly = false }: {
-  id: number, updatedAt: string, onChanged: () => void, readOnly?: boolean
-}) {
-  const text = useNoteDrafts(state => state.noteDrafts[id] ?? '')
-  const setNoteDraft = useNoteDrafts(state => state.setNoteDraft)
-  const saving = useNoteDrafts(state => state.savingNotes.has(id))
-  const saveNote = useNoteDrafts(state => state.saveNote)
-  const [error, setError] = useState('')
+export function useActivityLogs(id: number, updatedAt: string, saving = false) {
   const [result, setResult] = useState<LogEntry[]>()
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [open, setOpen] = useState(!!text)
-  const contentId = useId()
-
   useEffect(() => {
     if (saving) return
     let ignore = false
@@ -51,6 +41,22 @@ export function Activity({ id, updatedAt, onChanged, readOnly = false }: {
     window.addEventListener(CLOUD_LOGS_EVENT, onLogs)
     return () => window.removeEventListener(CLOUD_LOGS_EVENT, onLogs)
   }, [id])
+
+  return { result, loadError, retry: () => setAttempt(value => value + 1) }
+}
+
+export function Activity({ id, updatedAt, onChanged, readOnly = false }: {
+  id: number, updatedAt: string, onChanged: () => void, readOnly?: boolean
+}) {
+  const text = useNoteDrafts(state => state.noteDrafts[id] ?? '')
+  const setNoteDraft = useNoteDrafts(state => state.setNoteDraft)
+  const saving = useNoteDrafts(state => state.savingNotes.has(id))
+  const saveNote = useNoteDrafts(state => state.saveNote)
+  const [error, setError] = useState('')
+  const [open, setOpen] = useState(!!text)
+  const contentId = useId()
+
+  const { result, loadError, retry } = useActivityLogs(id, updatedAt, saving)
 
   async function addNote(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -87,7 +93,7 @@ export function Activity({ id, updatedAt, onChanged, readOnly = false }: {
         {loadError && (
           <div className="mb-2 space-y-2">
             <ErrorLine message={t('日志读取失败：{0}', loadError)} />
-            <Button type="button" size="xs" variant="outline" onClick={() => setAttempt(value => value + 1)}>{t('重试')}</Button>
+            <Button type="button" size="xs" variant="outline" onClick={retry}>{t('重试')}</Button>
           </div>
         )}
         <ol>

@@ -85,7 +85,8 @@
   --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
   --table-row-selected-hover: color-mix(in oklab, var(--accent) 14%, var(--surface));
 
-  // 5-tier Workbench Surface Ramp (does not alter --surface-canvas used by Dashboard)
+  // 6-tier Workbench Surface Ramp (does not alter --surface-canvas used by Dashboard)
+  --wb-pod-bezel: color-mix(in oklab, var(--background) 86%, var(--foreground) 7%);
   --wb-stage: var(--surface-canvas);
   --wb-island: color-mix(in oklab, var(--surface-lane) 62%, var(--surface));
   --wb-shell: var(--surface);

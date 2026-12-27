@@ -15,7 +15,14 @@
   :global(.table__content) {
     table-layout: fixed;
     width: 100%;
-    min-width: 0;
+    // Leave room for all six columns. Narrow panes scroll inside TableScrollContainer.
+    min-width: 49.375rem;
+  }
+
+  :global(.table__sortable-column-header) > :first-child {
+    white-space: normal;
+    line-height: 1.25;
+    text-wrap: balance;
   }
 
   :global(.table__row) :global(.table__cell) {
@@ -25,10 +32,10 @@
 
 .nameColumn { width: 23%; }
 .squadColumn { width: 13%; }
-.workColumn { width: 19%; }
-.loadColumn { width: 16%; }
-.statusColumn { width: 14%; }
-.roleColumn { width: 15%; }
+.workColumn { width: 18%; }
+.loadColumn { width: 13%; }
+.statusColumn { width: 16%; }
+.roleColumn { width: 17%; }
 
 .avatarWrap { position: relative; display: inline-flex; flex-shrink: 0; }
 .avatarDot {
@@ -49,14 +56,24 @@
 
 .squads,
 .account {
-  flex-wrap: nowrap;
-  overflow: hidden;
+  flex-wrap: wrap;
+}
 
-  > span,
-  > button {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
+.squads > span {
+  display: block;
+  line-height: 20px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account > [data-tone],
+.unscheduled[data-tone] {
+  height: auto;
+  min-height: 22px;
+  padding-block: 2px;
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .dirSummary {
@@ -132,14 +149,13 @@ button.allocRow {
   overflow: hidden; text-overflow: ellipsis;
 }
 
-@container member-roster (max-width: 680px) {
+@container member-roster (max-width: 960px) {
   .table:global(.table-root--primary) {
     :global(.table__column),
     :global(.table__row) :global(.table__cell) {
       padding-inline: 6px;
     }
   }
-  .stackedTrack { min-width: 24px; }
 }
 
 @container island-split (max-width: 831px) {

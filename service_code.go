@@ -124,6 +124,7 @@ func withCodeTask[T any](ctx context.Context, a *Automation, id, directory int64
 		}
 		task.Children = children
 		task.Workflow = &workspace.WorkOrder{SignedRevision: req.Revision, Implementation: implementation, Target: req.targetID(first), Previous: req.Artifact, Model: req.Model, Thinking: req.Thinking, Context: strings.TrimSpace(req.Context)}
+		task.Workflow.AllowExisting = req.AllowExisting
 	}
 	return run(ctx, filepath.Join(dir, "automation"), task)
 }

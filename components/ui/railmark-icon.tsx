@@ -55,9 +55,9 @@ export function RailmarkAppIcon({
 
 export function RailmarkDualAppIcon({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn('relative inline-block size-10 shrink-0', className)}>
-      <RailmarkAppIcon variant="dark" className="absolute top-0 left-0 size-7.5 drop-shadow-xs" />
-      <RailmarkAppIcon variant="light" className="absolute right-0 bottom-0 size-7.5 drop-shadow-xs" />
+    <span aria-hidden="true" className={cn('relative inline-block shrink-0 overflow-hidden', !className && 'size-10', className)}>
+      <RailmarkAppIcon variant="dark" className="absolute top-0 left-0 size-[74%] drop-shadow-xs" />
+      <RailmarkAppIcon variant="light" className="absolute right-0 bottom-0 size-[74%] drop-shadow-xs" />
     </span>
   )
 }

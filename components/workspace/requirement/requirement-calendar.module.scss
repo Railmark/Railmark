@@ -26,6 +26,7 @@
 }
 
 .calendarShell {
+  container: calendar-grid / inline-size;
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
@@ -35,7 +36,7 @@
   --fc-classic-muted: var(--surface-row-hover);
   --fc-classic-strong: var(--border);
   --fc-classic-foreground: var(--foreground);
-  --fc-classic-faint-foreground: color-mix(in oklab, var(--muted) 68%, transparent);
+  --fc-classic-faint-foreground: var(--muted);
   --fc-classic-muted-foreground: var(--muted);
   --fc-classic-border: color-mix(in oklab, var(--border) 78%, transparent);
   --fc-classic-strong-border: var(--border);
@@ -113,12 +114,14 @@
 .todayNum { font-weight: 600; background: var(--accent); color: var(--accent-foreground); &:hover { background: var(--accent); } }
 
 .dayAddHint {
-  width: 0.8rem; height: 0.8rem; opacity: 0; color: var(--muted); cursor: pointer;
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  opacity: 0; color: var(--muted); cursor: pointer;
   transition: opacity var(--dur-micro) var(--ease-workspace);
-  @media (hover: none) { opacity: 0.55; }
+  &:hover, &:focus-visible { color: var(--accent-soft-foreground); background: var(--accent-soft); opacity: 1; }
+  @media (hover: none) { opacity: 1; }
 }
 
-:global(.fc-daygrid-day):hover .dayAddHint { opacity: 0.85; }
+[role='cell'][data-date]:is(:hover, :focus-within) .dayAddHint, .weekTopBar:hover .dayAddHint { opacity: 1; }
 
 .eventPill {
   display: flex;
@@ -146,12 +149,32 @@
   &[data-milestone='true'] {
     border-inline-start-color: var(--accent);
     background: color-mix(in oklab, var(--accent) 16%, var(--surface));
-    color: var(--accent-soft-foreground);
+    color: color-mix(in oklab, var(--accent-soft-foreground) 68%, var(--foreground));
     font-weight: 500;
   }
 }
 
+.pillIdentity { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 60%; }
+.pillTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .pillTime { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+@container calendar-grid (width < 1160px) {
+  .eventPill[data-grid] {
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    padding: 3px 5px;
+    .pillIdentity { flex: 1; max-width: none; font-weight: 600; }
+    .pillTitle { flex-basis: 100%; order: 1; }
+  }
+}
+@container calendar-grid (width < 870px) {
+  .pillTime { display: none; }
+}
+@container calendar-grid (width < 650px) {
+  .eventPill[data-grid] { padding-inline: 3px; }
+  .eventPill[data-grid] .pillIdentity > svg { display: none; }
+  .weekHeaderBtn { padding-inline: 3px; gap: 3px; }
+}
 
 .pillSlotBtn {
   display: inline-flex; align-items: center; gap: 3px; height: 18px; padding-inline: 6px;

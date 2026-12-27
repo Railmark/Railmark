@@ -1,3 +1,4 @@
+import { mergeProjectLinks } from '@/components/editors/merge-project-links'
 import { t } from '@/lib/i18n'
 import { primaryKey, usePlatform } from '@/lib/platform'
 import { useLayoutEffect } from 'react'
@@ -35,7 +36,8 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
   const commit = useWorkspace(state => state.saveRequirementEdit)
   const current = requirements.find(item => item.id === draft.id)
   const changes = Object.fromEntries(Object.entries(draft)
-    .filter(([key, value]) => value !== initial.draft[key as keyof RequirementFieldsDraft]))
+    .filter(([key, value]) => !['id', 'parentId', 'revision', 'projects'].includes(key)
+      && JSON.stringify(value) !== JSON.stringify(initial.draft[key as keyof RequirementFieldsDraft])))
   const stale = current && current.revision !== initial.draft.revision
   const canSave = dirty && !busy && !stale && (target !== 'request-background'
     || canSaveDocument(draft) || draft.bodyDocument === initial.draft.bodyDocument)
@@ -43,13 +45,14 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
   const outside = draft.plannedDate && newVersion && ((newVersion.startDate && draft.plannedDate < newVersion.startDate)
     || (newVersion.releaseDate && draft.plannedDate > newVersion.releaseDate))
 
-  function rebase() {
+  const merged = target === 'request-projects' && stale ? mergeProjectLinks(initial.links, links, editor.currentLinks()) : undefined
+  function rebase(preferLatest = false) {
     if (!current) return
     editor.reset(current)
     if (target === 'request-background' && draft.bodyDocument !== initial.draft.bodyDocument) {
       update({ ...changes, ...mergeDocument(initial.draft, draft, current) })
     } else update(changes)
-    if (target === 'request-projects') setProjects(links)
+    if (merged) setProjects(preferLatest ? merged.latest : merged.mine)
   }
 
   const { submit: submitKeys } = usePlatform()
@@ -120,7 +123,11 @@ export function RequirementInlineForm({ target, editor, projects, requirements, 
         <div className="space-y-2 text-xs">
           <p>{t('需求已更新。请核对最新内容后再保存。')}</p>
           <RequirementConflict before={initial.draft} links={initial.links} current={current} />
-          <Button type="button" size="xs" variant="outline" disabled={busy} onClick={rebase}>{t('保留我的修改，合并最新内容')}</Button>
+          {!!merged?.conflicts.length && <>
+            <p>{t('项目关联存在冲突：{0}', merged.conflicts.join(', '))}</p>
+            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => rebase(true)}>{t('冲突项采用最新值')}</Button>
+          </>}
+          <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => rebase()}>{t('保留我的修改，合并最新内容')}</Button>
         </div>
       )}
       {!stale && <RequirementSaveError message={error} />}

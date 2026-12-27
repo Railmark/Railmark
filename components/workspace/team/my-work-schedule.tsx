@@ -34,7 +34,8 @@ function buildEntry(version: Version, data: Workspace, actor: TeamActor): Versio
   const totalPercent = assignments.reduce((sum, a) => sum + (a.percent || 0), 0)
   const myReqs = data.requirements.filter(
     r => r.versionId === version.id && r.state !== 'canceled'
-      && (r.assigneeActorId === actor.id || (!r.assigneeActorId && r.assignee === actor.displayName)),
+      && (r.assigneeActorId === actor.id || r.engineerId === actor.id
+        || (!r.assigneeActorId && !r.engineerId && r.assignee === actor.displayName)),
   )
   const doneCount = myReqs.filter(r => r.state === 'done').length
   return {
@@ -51,10 +52,14 @@ export function MyWorkSchedule({
   data,
   actor,
   isAdmin,
+  compact = false,
+  onEditingChange,
 }: {
   data: Workspace
   actor: TeamActor
   isAdmin: boolean
+  compact?: boolean
+  onEditingChange?: (open: boolean) => void
 }) {
   const [editing, setEditing] = useState<Assignment>()
   const [showReleased, setShowReleased] = useState(false)
@@ -75,10 +80,15 @@ export function MyWorkSchedule({
     [data, actor],
   )
 
+  function setEditingState(next?: Assignment) {
+    setEditing(next)
+    onEditingChange?.(Boolean(next))
+  }
+
   function openNew(version?: Version) {
     const target = version ?? openVersions[0]
     if (!target) return
-    setEditing({ ...pendingAssignment(target.id, actor.id), ...scheduledDates(target) })
+    setEditingState({ ...pendingAssignment(target.id, actor.id), ...scheduledDates(target) })
   }
 
   function renderRow(entry: VersionEntry, released: boolean) {
@@ -121,7 +131,7 @@ export function MyWorkSchedule({
               className={styles.schedLoadBtn}
               data-over={totalPercent > 100 || undefined}
               data-empty={totalPercent === 0 || undefined}
-              onClick={() => first ? setEditing(first) : openNew(version)}
+              onClick={() => first ? setEditingState(first) : openNew(version)}
             >
               {totalPercent > 0 ? `${totalPercent}%` : `+ ${t('安排投入')}`}
             </button>
@@ -138,56 +148,61 @@ export function MyWorkSchedule({
     )
   }
 
-  return (
-    <div className={styles.sectionTray}>
-      <div className={styles.sectionCard}>
-        <div className={styles.sectionHead}>
-          <div className="flex items-center gap-2">
-            <h2>{t('版本排期')}</h2>
-            <span className={styles.countChip}>{openEntries.length}</span>
-          </div>
-          {isAdmin && openVersions.length > 0 ? (
-            <Button type="button" size="xs" variant="outline" className="h-7 shrink-0 rounded-full px-2.5 text-xs"
-              onClick={() => openNew()}>
-              <Plus className="size-3.5" aria-hidden="true" />
-              <span>{t('新增排期')}</span>
-            </Button>
-          ) : null}
+  const content = (
+    <div className={compact ? styles.schedCompact : styles.sectionCard}>
+      <div className={styles.sectionHead}>
+        <div className="flex items-center gap-2">
+          <h3>{compact ? t('版本投入排期') : t('版本排期')}</h3>
+          <span className={styles.countChip}>{openEntries.length}</span>
         </div>
-
-        {openEntries.length === 0 ? (
-          <div className="flex items-center gap-2 py-3 text-xs text-muted">
-            <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('暂无人员安排')}</span>
-          </div>
-        ) : (
-          <div className={styles.schedList}>
-            {openEntries.map(entry => renderRow(entry, false))}
-          </div>
-        )}
-
-        {releasedEntries.length > 0 ? (
-          <div className={styles.releasedWrap}>
-            <button
-              type="button"
-              aria-expanded={showReleased}
-              className={styles.releasedToggle}
-              onClick={() => setShowReleased(prev => !prev)}
-            >
-              {showReleased ? <ChevronDown className="size-3.5" aria-hidden="true" /> : <ChevronRight className="size-3.5" aria-hidden="true" />}
-              <span>{t('已发布版本 ({0})', releasedEntries.length)}</span>
-            </button>
-            {showReleased ? (
-              <div className={styles.schedList}>
-                {releasedEntries.map(entry => renderRow(entry, true))}
-              </div>
-            ) : null}
-          </div>
+        {isAdmin && openVersions.length > 0 ? (
+          <Button type="button" size="xs" variant="outline" className="h-6 shrink-0 rounded-full px-2.5 text-xs"
+            onClick={() => openNew()}>
+            <Plus className="size-3" aria-hidden="true" />
+            <span>{t('新增排期')}</span>
+          </Button>
         ) : null}
       </div>
 
+      {openEntries.length === 0 ? (
+        <div className="flex items-center gap-2 py-2.5 text-xs text-muted">
+          <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{t('暂无人员安排')}</span>
+        </div>
+      ) : (
+        <div className={styles.schedList}>
+          {openEntries.map(entry => renderRow(entry, false))}
+        </div>
+      )}
+
+      {releasedEntries.length > 0 ? (
+        <div className={styles.releasedWrap}>
+          <button
+            type="button"
+            aria-expanded={showReleased}
+            className={styles.releasedToggle}
+            onClick={() => setShowReleased(prev => !prev)}
+          >
+            {showReleased
+              ? <ChevronDown className="size-3.5" aria-hidden="true" />
+              : <ChevronRight className="size-3.5" aria-hidden="true" />}
+            <span>{t('已发布版本 ({0})', releasedEntries.length)}</span>
+          </button>
+          {showReleased ? (
+            <div className={styles.schedList}>
+              {releasedEntries.map(entry => renderRow(entry, true))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+
+  return (
+    <div className={compact ? styles.schedWrapCompact : styles.sectionTray}>
+      {content}
       {editing && isAdmin ? (
-        <AssignmentEditor initial={editing} data={data} onClose={() => setEditing(undefined)} />
+        <AssignmentEditor initial={editing} data={data} onClose={() => setEditingState(undefined)} />
       ) : null}
     </div>
   )

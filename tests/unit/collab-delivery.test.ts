@@ -10,6 +10,27 @@ import { contractTemplate, deliveryContracts, sharedContract } from '@/lib/colla
 import { deserializeCloudWorkflowRecord } from '@/lib/cloud/workflow-record-repository'
 import type { CollabSession } from '@/lib/collab/types'
 import { coderA, makeDelivery, snapshot, tester } from './cloud-workflow-migration-fixtures'
+import { compileFlow } from '@/lib/collab/flow-plan'
+
+it('新会话使用发起时的实际节点，不随画布变更，且需求确认人与签署人一致', async () => {
+  const compiled = compileFlow({ teamId: 10, cloud: true, actors, workflows: [workflow], squads: [], requirement: req },
+    workflow, 1, {}, { approvals: { 'node-planner': 1 } })
+  const state: CollabSession = { ...session, ...compiled, stageIndex: 2, messages: [
+    message(0, 1, '确认需求', { type: 'human' }),
+    message(1, 4, '确认结构'),
+    message(1, 1, '确认通过', { type: 'human', approvedNodeId: 'node-planner' }),
+  ] }
+  mocks.team.mockReturnValue({ ...mocks.team(), workflows: [] })
+  await expect(cloudDelivery({ ...state, messages: state.messages.slice(0, 2) }, req, request)).rejects.toThrow('审批人')
+  await expect(cloudDelivery({ ...state, stages: state.stages.map(s => s.slot === 'freeze' ? { ...s, actorId: 4 } : s) },
+    req, request)).rejects.toThrow('失效')
+  await cloudDelivery(state, req, request)
+  const run = deserializeCloudWorkflowRecord(journal, false).run!
+  expect(run.plan.steps.map(s => s.id)).toEqual(state.stages.map(s => s.id))
+  expect(run.log[0]).toMatchObject({ kind: 'freeze', operatorId: 1 })
+  expect(run.log[1]).toMatchObject({ kind: 'pass', approvedBy: 1 })
+  expect(run.runId).toBe(state.id)
+})
 
 it('沿用签署快照与工作流租约，写入 freeze、交付和独立测试回执', async () => {
   await cloudDelivery(session, req, request)

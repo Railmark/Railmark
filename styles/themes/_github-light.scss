@@ -4,7 +4,7 @@
   color-scheme: light;
 
   /* Base & Surface Hierarchy */
-  --background: #f6f8fa;
+  --background: #f1f4f8;
   --background-secondary: #eff2f5;
   --background-tertiary: #eaeef2;
   --surface-sidebar: transparent;
@@ -22,14 +22,15 @@
   --table-row-hover: #f3f5f8;
   --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
   --table-row-selected-hover: color-mix(in oklab, var(--accent) 14%, var(--surface));
-  --wb-stage: #f5f7f9;
-  --wb-island: #eef1f5;
+  --wb-pod-bezel: #e6ebf1;
+  --wb-stage: #f8fafc;
+  --wb-island: #eef2f6;
   --wb-shell: #ffffff;
-  --wb-well: #f5f7fa;
-  --wb-tray: #eef1f5;
+  --wb-well: #f4f6f9;
+  --wb-tray: #ecf0f5;
   --wb-card: #ffffff;
-  --wb-border: #dfe5ec;
-  --wb-divider: #e6ebf1;
+  --wb-border: #dce3ec;
+  --wb-divider: #e6ecf2;
   --overlay: #ffffff;
 
   /* Foreground & Muted Typography (GitHub Primer Light) */

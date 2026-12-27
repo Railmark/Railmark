@@ -88,6 +88,9 @@ func sanitizeCloudVerification(result workspace.Verification) workspace.Verifica
 
 func (a *Automation) editCloudWorkflow(ctx context.Context, req WorkflowTarget, progress *mygo.Channel[string]) (automation.RunResult, error) {
 	result, err := withCloudCodeTask(ctx, a, req, "edit", func(ctx context.Context, location string, task automation.Task) (automation.RunResult, error) {
+		if req.SessionID != "" {
+			task.EditGate = a.cloudEditGate(req)
+		}
 		return automation.RunCode(ctx, req.Provider, location, task, func(s string) {
 			if progress != nil {
 				_ = progress.Send(evidence.SanitizeCloudText(s))
@@ -105,8 +108,13 @@ func (a *Automation) editCloudWorkflow(ctx context.Context, req WorkflowTarget, 
 
 func (a *Automation) verifyCloudWorkflow(ctx context.Context, req WorkflowTarget, test bool) (workspace.Verification, error) {
 	action := "verify"
-	if !test {
+	if !test && req.Review {
+		action = "review"
+	} else if !test {
 		action = "recheck"
+	} else if req.SelfTest {
+		// Coder-only authorization. A self-test never writes a tester receipt.
+		action = "edit"
 	}
 	result, err := withCloudCodeTask(ctx, a, req, action, func(ctx context.Context, location string, task automation.Task) (workspace.Verification, error) {
 		return workspace.Verify(ctx, location, task, test)
@@ -213,6 +221,7 @@ func withCloudCodeTask[T any](
 		RequirementID: req.RequirementID,
 		Check:         guard,
 		Workflow: &workspace.WorkOrder{
+			AllowExisting:  req.AllowExisting,
 			SignedRevision: req.Revision,
 			Shared:         true,
 			Implementation: snap.Implementation,

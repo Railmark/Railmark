@@ -1,11 +1,10 @@
 'use client'
 
-import { t } from '@/lib/i18n'
-import { Check } from 'lucide-react'
 import { useId, useState } from 'react'
 import { APP_ICONS, APP_ICON_KEY, type AppIconMode } from '@/lib/appearance-catalog'
 import { saveAppearanceOption, useAppIcon } from '@/lib/appearance-options'
 import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { t } from '@/lib/i18n'
 import { Desk } from '@/lib/mygo'
 import { readableError } from '@/lib/utils'
 import { RailmarkAppIcon, RailmarkDualAppIcon } from '@/components/ui/railmark-icon'
@@ -35,35 +34,34 @@ export function AppIconSettings({ onError }: { onError: (message: string) => voi
   }
 
   return (
-    <fieldset className={styles.appIcons}>
-      <legend>{t('应用图标')}</legend>
-      {APP_ICONS.map(item => {
-        const checked = current === item.id
-        return (
-          <label key={item.id} className={styles.iconChoice}>
-            <input
-              className="sr-only"
-              type="radio"
-              name={group + 'app-icon'}
-              value={item.id}
-              checked={checked}
-              disabled={busy}
-              aria-label={item.label}
-              onChange={() => void selectIcon(item.id)}
-            />
-            {item.id === 'system'
-              ? <RailmarkDualAppIcon className={styles.iconThumb} />
-              : <RailmarkAppIcon variant={item.id} className={styles.iconThumb} />}
-            <span className={styles.iconBody}>
-              <span className={styles.title}>
-                <span className="truncate">{item.label}</span>
-                {checked && <span className={styles.checkBadge} aria-hidden><Check size={10} /></span>}
-              </span>
-              <span className={styles.hint}>{item.description}</span>
-            </span>
-          </label>
-        )
-      })}
-    </fieldset>
+    <div className={styles.iconRow}>
+      <div className="min-w-0 space-y-0.5">
+        <h3 id="app-icon-settings-heading" className="text-sm font-semibold">{t('应用图标')}</h3>
+        <p className="text-xs text-muted">{t('程序坞与窗口图标外观')}</p>
+      </div>
+      <div role="radiogroup" aria-labelledby="app-icon-settings-heading" className={styles.iconSeg}>
+        {APP_ICONS.map(item => {
+          const checked = current === item.id
+          return (
+            <label key={item.id} className={styles.iconPill} title={item.description}>
+              <input
+                className="sr-only"
+                type="radio"
+                name={group + 'app-icon'}
+                value={item.id}
+                checked={checked}
+                disabled={busy}
+                aria-label={item.label}
+                onChange={() => void selectIcon(item.id)}
+              />
+              {item.id === 'system'
+                ? <RailmarkDualAppIcon className={`${styles.iconThumb} size-[18px]`} />
+                : <RailmarkAppIcon variant={item.id} className={`${styles.iconThumb} size-[18px]`} />}
+              <span>{item.label}</span>
+            </label>
+          )
+        })}
+      </div>
+    </div>
   )
 }

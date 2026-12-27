@@ -162,7 +162,7 @@ export function GitPanelExtraActions({
         ) : conflict.clean ? (
           <p className="flex items-center gap-1 text-success">
             <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0" />
-            <span><code className="font-mono">{conflict.targetRef}</code> {t('可干净合入')} <code className="font-mono">{conflict.baseRef}</code></span>
+            <span><code className="font-mono">{conflict.targetRef}</code> {t('可无冲突合入')} <code className="font-mono">{conflict.baseRef}</code></span>
           </p>
         ) : (
           <div className="rounded-xl border border-danger/30 bg-danger/5 px-2.5 py-2 text-danger">

@@ -3,6 +3,7 @@
 import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
+import { Skeleton } from '@heroui/react/skeleton'
 import { Check, ChevronsUpDown, Cloud, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -19,7 +20,7 @@ import { useSidebar } from '@/components/ui/sidebar-provider'
 import { AuthDialog } from './auth-dialog'
 
 export function TeamSwitcher() {
-  const { teams, activeTeamId, user, cloudConfigured, selectTeam, createTeam } = useTeamStore()
+  const { teams, activeTeamId, user, cloudConfigured, selectTeam, createTeam, initialized, error: teamError } = useTeamStore()
   const activeView = useWorkspace(s => s.view)
   const activeVersionId = useWorkspace(s => s.versionId)
   const { state: sidebarState } = useSidebar()
@@ -56,6 +57,14 @@ export function TeamSwitcher() {
       setBusy(false)
     }
   }
+
+  if (!active && !initialized && !teamError) return (
+    <div aria-hidden className="flex h-9 items-center gap-2 px-2">
+      <Skeleton animationType="none" style={{ width: 22, height: 20 }} />
+      <Skeleton animationType="none" style={{ width: '54%', height: 11 }} />
+      <Skeleton animationType="none" className="ms-auto" style={{ width: 32, height: 10 }} />
+    </div>
+  )
 
   return (
     <div className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">

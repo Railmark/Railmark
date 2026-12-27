@@ -1,47 +1,47 @@
 import { ScrollViewport } from '@/components/ui/scroll-area'
 import { t as translate } from '@/lib/i18n'
 import { composingKey, primaryKey, usePlatform } from '@/lib/platform'
-import { AtSign, Send, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { AtSign, Send, X, Quote } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
-import { commentKey, type Message } from '@/lib/discussion/types'
+import { DraftChoices } from './choices'
+import { destination, type Draft } from './drafts'
 import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { BotOption, botQuote } from '../discussion-bot'
+import { BotCharacterAvatar } from '../team/bot-character-avatar'
 import type { Thread } from './use-discussion'
 import styles from './discussion.module.scss'
 
-type Draft = Message & { tags: { id: number; token: string }[] }
-function load(key: string): Draft {
-  const saved = sessionStorage.getItem(key)
-  return saved ? JSON.parse(saved) : { id: crypto.randomUUID(), body: '', tags: [] }
+export function Composer({ thread }: { thread: Thread }) {
+  const { subscribe, snapshot } = thread.drafts
+  const { current, others } = useSyncExternalStore(subscribe, snapshot, snapshot)
+  return <DraftEditor key={destination(current)} thread={thread} draft={current} others={others} />
 }
 
-export function Composer({ thread }: { thread: Thread }) {
+function DraftEditor({ thread, draft, others }: { thread: Thread; draft: Draft; others: Draft[] }) {
   const { submit, chord } = usePlatform()
   const { actors, squads, teams, activeTeamId: t } = useTeamStore()
   const cloud = teams.some((team) => team.id === t && team.source === 'cloud')
-  const key = commentKey(thread.id) + ':draft:' + thread.reply
-  const [draft, setDraft] = useState(() => load(key))
-  const [busy, setBusy] = useState(false)
+  const busy = !!thread.sending && thread.sending === draft.id
+  const keepQuote = !!draft.body && others.some(d => !d.anchor && !d.replyTo)
   const [error, setError] = useState('')
   const [caret, setCaret] = useState(-1)
   const [index, select] = useState(0)
   const [composing, compose] = useState(false)
   const saving = useRef(false)
-  const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const latestDraft = useRef<Draft | null>(null)
-  const target = thread.rows.find((r) => r.id === thread.reply)
+  const target = thread.rows.find((r) => r.id === draft.replyTo)
   const sendLabel = error ? translate('重试发送') : target ? translate('发送回复') : translate('发送评论')
-  const input = () => document.getElementById('comment-input') as HTMLTextAreaElement
+  const input = useRef<HTMLTextAreaElement>(null)
   const match = caret < 0 || composing ? null : /@([^@\s]*)$/.exec(draft.body.slice(0, caret))
   const options = match
     ? actors
-        .filter((a) => a.enabled && a.teamId === t && a.kind === 'human' && (!cloud || a.userId))
+        .filter((a) => a.enabled && a.teamId === t && (a.kind === 'bot' || !cloud || a.userId))
         .map((a) => {
           const groups = squads.filter((s) => s.teamId === t && s.actorIds.includes(a.id)).map((s) => s.name)
           const label = [a.displayName + ' #' + a.id, ...groups, ...(a.jobs ?? [])].join(' · ')
-          return { id: a.id, token: '@' + a.displayName + ' #' + a.id, label }
+          return { id: a.id, actor: a, token: '@' + a.displayName + ' #' + a.id, label }
         })
         .filter((a) => a.label.toLowerCase().includes(match[1].toLowerCase()))
     : []
@@ -49,73 +49,49 @@ export function Composer({ thread }: { thread: Thread }) {
   useEffect(() => {
     if (active) document.getElementById('mention-' + active.id)?.scrollIntoView({ block: 'nearest' })
   }, [active?.id])
-  function writeNow(message: Draft) {
-    if (writeTimer.current) {
-      clearTimeout(writeTimer.current)
-      writeTimer.current = null
-    }
-    if (message.body) sessionStorage.setItem(key, JSON.stringify(message))
-    else sessionStorage.removeItem(key)
-  }
-  function scheduleWrite(message: Draft) {
-    latestDraft.current = message
-    if (writeTimer.current) clearTimeout(writeTimer.current)
-    writeTimer.current = setTimeout(() => {
-      writeTimer.current = null
-      writeNow(message)
-    }, 300)
-  }
-  useEffect(() => () => {
-    if (writeTimer.current && latestDraft.current) writeNow(latestDraft.current)
-  }, [key])
   function change(body: string, pos = -1, tags = draft.tags) {
-    const message = {
-      id: crypto.randomUUID(),
-      body,
-      tags: tags.filter((tag) => {
-        const start = body.indexOf(tag.token)
-        return start >= 0 && !/\d/.test(body[start + tag.token.length] ?? '')
-      }),
-    }
     setCaret(pos)
     select(0)
-    setDraft(message)
     setError('')
-    if (body) scheduleWrite(message)
-    else writeNow(message)
+    thread.drafts.edit(body, tags.filter((tag) => {
+      const start = body.indexOf(tag.token)
+      return start >= 0 && !/\d/.test(body[start + tag.token.length] ?? '')
+    }))
   }
   function insert(tag?: typeof active) {
-    const el = input()
+    const el = input.current
+    if (!el) return
     const start = tag && match ? match.index : el.selectionStart
     const token = tag ? tag.token + ' ' : '@'
     const next = draft.body.slice(0, start) + token + draft.body.slice(tag ? caret : el.selectionEnd)
     const pos = start + token.length
-    change(next, tag ? -1 : pos, tag ? [...draft.tags, { id: tag.id, token: tag.token }] : draft.tags)
+    const bot = tag?.actor.kind === 'bot'
+    change(next, tag ? -1 : pos, tag ? [...draft.tags.filter(t => t.id !== tag.id),
+      { id: tag.id, token: tag.token, bot, quote: bot ? botQuote(tag.id) : undefined }] : draft.tags)
     requestAnimationFrame(() => {
       el.focus()
       el.setSelectionRange(pos, pos)
     })
   }
   async function send() {
-    if (!draft.body.trim() || saving.current || (thread.reply && !target)) return
+    if (!draft.body.trim() || saving.current || thread.sending || (draft.replyTo && !target)) return
     saving.current = true
-    setBusy(true)
-    writeNow(draft)
     try {
-      await thread.send({ ...draft, replyTo: target?.id, mentions: draft.tags.map((a) => a.id) })
-      if (load(key).id === draft.id) change('')
-      if (target) thread.respond('', false)
+      await thread.send({ id: draft.id, body: draft.body, replyTo: draft.replyTo, anchor: draft.anchor,
+        mentions: draft.tags.filter(a => !a.bot).map(a => a.id), botMentions: draft.tags.filter(a => a.bot).map(a => a.id) },
+        Object.fromEntries(draft.tags.map(t => [t.id, t.quote || ''])))
+      setError('')
+      setCaret(-1)
     } catch (e) {
       setError(readableError(e))
     } finally {
       saving.current = false
-      setBusy(false)
     }
   }
   useEffect(() => {
     const viewport = window.visualViewport
     function reveal() {
-      if (document.activeElement === input()) input()?.scrollIntoView({ block: 'center' })
+      if (document.activeElement === input.current) input.current?.scrollIntoView({ block: 'center' })
     }
     viewport?.addEventListener('resize', reveal)
     return () => viewport?.removeEventListener('resize', reveal)
@@ -131,7 +107,14 @@ export function Composer({ thread }: { thread: Thread }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setCaret(-1)
       }}
     >
-      {thread.reply && (
+      {!draft.replyTo && !!draft.anchor?.length && <div className={styles.pendingQuote}>
+        <Quote className="size-3 shrink-0" aria-hidden />
+        <span className="line-clamp-3 whitespace-pre-line">{draft.anchor.map(p => p.text).join('\n')}</span>
+        <Button size="icon-xs" type="button" className="ms-auto shrink-0" variant="ghost" disabled={busy}
+          tooltip={keepQuote ? translate('收起并保留草稿') : translate('移除引用')}
+          onClick={() => thread.resume({}, !!draft.body && !keepQuote)}><X /></Button>
+      </div>}
+      {draft.replyTo && (
         <div className="flex items-center gap-2 text-xs text-muted">
           <span className="truncate">
             {translate('回复')} {target?.authorName}　{target?.body ?? translate('正在核对原评论')}
@@ -161,15 +144,20 @@ export function Composer({ thread }: { thread: Thread }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => insert(a)}
             >
-              {a.label}
+              {a.actor.kind === 'bot' ? <span className="flex items-center gap-2">
+                <BotCharacterAvatar avatar={a.actor.botConfig?.avatar} size={22}
+                  seed={{ id: a.id, name: a.actor.displayName, role: a.actor.botRole }} />
+                <span className="min-w-0"><span className="block truncate">{a.label}</span><BotOption id={a.id} /></span>
+              </span> : a.label}
             </button>
           ))}
         </ScrollViewport>
       )}
       <Textarea
+        ref={input}
         id="comment-input"
         aria-label={translate('评论内容')}
-        placeholder={translate('写评论，输入 @ 提及成员')}
+        placeholder={translate('写评论，输入 @ 提及成员或 Bot')}
         rows={2}
         maxLength={8000}
         aria-controls={match ? 'mentions' : undefined}
@@ -207,8 +195,10 @@ export function Composer({ thread }: { thread: Thread }) {
         <Button size="icon-xs" aria-label={translate('提及成员')} variant="ghost" type="button" disabled={busy} onClick={() => insert()}>
           <AtSign />
         </Button>
+        {draft.tags.filter(a => a.bot).map(a => <span key={a.id}>{a.token} <BotOption id={a.id} /></span>)}
         {!cloud && <span>{translate('本地记录')}{draft.tags.length ? translate(' · 不发送提醒') : ''}</span>}
-        {draft.body && !busy && <span>{translate('本页草稿')}</span>}
+        {!busy && <DraftChoices thread={thread} current={draft} others={others} />}
+        {thread.drafts.unsaved() && <span role="alert" className="text-danger">{translate('草稿保存失败，请检查本机空间')}</span>}
         <Button
           type="submit"
           aria-label={sendLabel}
@@ -217,7 +207,7 @@ export function Composer({ thread }: { thread: Thread }) {
           className="ms-auto"
           size="xs"
           isPending={busy}
-          disabled={busy || !draft.body.trim() || (!!thread.reply && !target)}
+          disabled={!!thread.sending || !draft.body.trim() || (!!draft.replyTo && !target)}
         >
           <Send />
           {error || target ? sendLabel : translate('发送')}

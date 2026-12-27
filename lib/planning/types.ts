@@ -96,6 +96,12 @@ declare module '../cloud/types' {
   }
 }
 
+export interface PlannedSlot {
+  plannedDate: string
+  plannedStartTime: string
+  plannedEndTime: string
+}
+
 export type Command =
   | { kind: 'order'; placements: VersionPlacement[] }
   | { kind: 'line'; line: Line }
@@ -112,6 +118,7 @@ export type Command =
       plannedStartTime?: string
       plannedEndTime?: string
       dates?: 'keep' | 'clear' | 'clamp'
+      scheduleById?: Record<number, PlannedSlot>
     }
   | {
       kind: 'handoff'

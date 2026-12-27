@@ -36,7 +36,7 @@ it('keeps the selected page skeleton while loading, then shows a single useful e
   await expect.element(button('创建第一条需求')).toBeVisible()
   await page.screenshot({ path: '../../.vitest/review/pool-empty.png' })
   await button('创建第一条需求').click()
-  await expect.element(page.getByPlaceholder('填写需求标题')).toBeVisible()
+  await expect.element(page.getByRole('textbox', { name: '需求标题' })).toBeVisible()
   await button('放弃草稿').click()
   await button('本地项目').click()
   await expect.element(button('添加第一个项目')).toBeVisible()

@@ -1,0 +1,105 @@
+@use '../../../styles/mixins';
+
+.node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  cursor: pointer;
+  text-align: start;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--board-radius);
+  transition: border-color var(--dur-micro) var(--ease-workspace);
+
+  &[data-confirm='true'] {
+    background: color-mix(in oklab, var(--success) 7%, var(--surface));
+    border-color: color-mix(in oklab, var(--success) 30%, var(--border));
+    .subtitle { color: var(--success-soft-foreground); }
+  }
+
+  &:hover { border-color: var(--border-hover); }
+
+  &[aria-pressed='true'] {
+    border-color: color-mix(in oklab, var(--board-link) 58%, var(--border));
+    background: color-mix(in oklab, var(--board-link) 5%, var(--surface));
+  }
+
+  &[aria-current='step'] {
+    border-color: var(--board-link);
+    background: var(--board-selected);
+    .subtitle { color: var(--board-link); }
+  }
+
+  &[data-status='completed'] .subtitle { color: var(--success-soft-foreground); }
+  &[data-status='failed'] .subtitle { color: var(--danger-soft-foreground); }
+
+  &:focus-visible { @include mixins.focus-ring(true); }
+}
+
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  line-height: 1.4;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.title,
+.subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  flex: 1;
+  font-size: var(--board-title);
+  font-weight: 600;
+}
+
+.number {
+  font-size: var(--board-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.subtitle,
+.detail {
+  color: var(--muted);
+  font-size: var(--board-body);
+}
+
+.subtitle svg {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin-inline-end: 3px;
+}
+
+.detail {
+  min-width: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  span::before {
+    content: '·';
+    margin-inline: 0.5em;
+  }
+
+  p { white-space: pre-wrap; }
+}

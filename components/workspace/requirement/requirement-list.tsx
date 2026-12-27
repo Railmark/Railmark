@@ -40,7 +40,7 @@ interface ListProps {
 export function groupRequirements(items: Requirement[], groupBy: VersionGroupBy, squads: TeamSquad[]): Array<{ key: string, label: string, state?: string, direction?: string, isSquad?: boolean, squadId?: number, items: Requirement[] }> {
   if (groupBy === 'membership') {
     return [
-      { key: 'pending', label: t('待排期'), items: items.filter(r => !r.versionId) },
+      { key: 'pending', label: t('未入版'), items: items.filter(r => !r.versionId) },
       { key: 'assigned', label: t('已入版'), items: items.filter(r => r.versionId) },
     ].filter(g => g.items.length)
   }

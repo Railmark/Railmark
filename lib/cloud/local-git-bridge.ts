@@ -165,7 +165,7 @@ export async function listLocalDirectoriesForBinding(fresh = false) {
   }
 }
 
-export async function resolveCloudLocalBindings(teamId: number, projects: CloudProject[], fresh = false) {
+export async function resolveCloudLocalBindings(teamId: number, projects: CloudProject[], fresh = false, signal?: AbortSignal) {
   const result = new Map<number, Resolution>()
   if (!isDesktopRuntime()) return result
   // Always install scope switch / sign-out cancellation even when a cloud team has zero projects.
@@ -173,6 +173,7 @@ export async function resolveCloudLocalBindings(teamId: number, projects: CloudP
   const token = generation(),
     load = ++latestLoad
   const valid = () => {
+    signal?.throwIfAborted()
     ensureCurrent(token)
     if (teamId !== useTeamStore.getState().activeTeamId || load !== latestLoad)
       throw new Error(translate('工作区或仓库绑定已更新，请重试'))

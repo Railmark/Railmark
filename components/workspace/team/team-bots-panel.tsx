@@ -1,5 +1,6 @@
 'use client'
 
+import { DispatchPanel } from '../dispatch/panel'
 import { Plus, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { detectBotRunnersClient, type BotRunnerSnapshot } from '@/lib/bot-assist-client'
@@ -122,6 +123,7 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
 
   const headerActions = (
     <div className="flex items-center gap-2">
+      <DispatchPanel bot={activeBot} />
       <button type="button" className={styles.runnerPill} aria-haspopup="dialog" aria-expanded={runnersOpen} data-active={runnersOpen ? 'true' : undefined} aria-label={t('本机执行引擎诊断')}
         onClick={e => { runnerTriggerRef.current = e.currentTarget; setRunnersOpen(prev => !prev) }}>
         <span className="size-1.5 rounded-full" style={{ background: readyRunners > 0 ? 'var(--success)' : 'var(--muted)' }} />

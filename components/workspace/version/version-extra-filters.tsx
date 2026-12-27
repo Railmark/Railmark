@@ -196,10 +196,10 @@ export function VersionExtraFilters(props: VersionExtraFiltersProps) {
                 ]} />
             </FilterField>
           )}
-          <FilterField label={t('类型')}>
+          {!props.pool && <FilterField label={t('类型')}>
             <OptionSelect label={t('按类型筛选')} value={category} onChange={category => onFilter({ category })}
               options={[{ value: 'all', label: t('全部类型') }, ...REQUIREMENT_CATEGORIES]} />
-          </FilterField>
+          </FilterField>}
           {viewMode === 'list' && (
             <FilterField label={t('分组方式')}>
               <OptionSelect label={t('分组方式')} value={groupBy} onChange={value => onFilter({ groupBy: value as VersionGroupBy })}

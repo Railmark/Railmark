@@ -111,7 +111,7 @@ export function WorkflowMobileList({
                     {loopTarget && (
                       <Chip size="sm" variant="soft" color="warning">
                         <CornerDownLeft aria-hidden="true" className="size-3 shrink-0" />
-                        <Chip.Label className="text-[11px]">{t('打回 →')} {loopTarget.data.title}</Chip.Label>
+                        <Chip.Label className="text-[11px]">{t('退回 →')} {loopTarget.data.title}</Chip.Label>
                       </Chip>
                     )}
                   </div>

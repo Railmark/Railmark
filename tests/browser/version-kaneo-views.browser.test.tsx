@@ -138,7 +138,7 @@ describe('VersionView Direction A alignment and ProjectLibrary', () => {
     }
 
     await page.getByRole('button', { name: '在待开始快速添加需求' }).click()
-    const quickInput = page.getByPlaceholder('输入需求标题，回车创建…')
+    const quickInput = page.getByRole('textbox', { name: /需求标题/ })
     await expect.element(quickInput).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await expect.element(quickInput).not.toBeInTheDocument()

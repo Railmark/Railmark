@@ -1,5 +1,5 @@
 import type { Message } from '../i18n'
-import type { Change } from '../mygo-automation'
+import type { Change, Verification } from '../mygo-automation'
 import type { Slot, Template } from '../orchestration/catalog'
 import type { Step } from '../orchestration/plan'
 import type { Job } from '../orchestration/queue'
@@ -86,6 +86,7 @@ export interface CloudPlanDTO {
 }
 
 export interface CloudRunResultDTO {
+  existing?: boolean
   artifact: string
   digest: string
   directory: ''
@@ -96,7 +97,7 @@ export interface CloudRunResultDTO {
   moreChanges: boolean
 }
 
-export interface CloudVerificationDTO {
+export interface CloudVerificationDTO extends Pick<Verification, 'runs' | 'diffDigest' | 'scope' | 'existing'> {
   artifact: string
   digest: string
   base: string
@@ -129,6 +130,7 @@ export interface CloudFindingDTO {
 
 export interface CloudEntryDTO {
   collabInputHash?: string
+  collabApproval?: { summaryId: string, decisionId: string }
   step: CloudStepDTO
   round: number
   at: string

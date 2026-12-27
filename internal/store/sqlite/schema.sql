@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS requirements (
     id INTEGER PRIMARY KEY,
     version_id INTEGER REFERENCES versions(id),
     title TEXT NOT NULL,
-    category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical')),
+    category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'fix', 'technical', 'experience')),
     direction TEXT NOT NULL DEFAULT '',
     state TEXT NOT NULL CHECK (state IN ('backlog', 'todo', 'in_progress', 'in_review', 'testing', 'done', 'canceled')),
     background TEXT NOT NULL DEFAULT '',

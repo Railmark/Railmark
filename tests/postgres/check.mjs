@@ -37,9 +37,23 @@ try {
   await db.exec(sql('tests/postgres/collab-restart.sql'))
   await db.exec(acceptance.slice(signed, departure))
   await db.exec(sql('tests/postgres/collab-ledger.sql'))
+  await db.exec(sql('tests/postgres/collab-discussion.sql'))
+  await db.exec(sql('tests/postgres/collab-room.sql'))
+  await db.exec(sql('tests/postgres/collab-interventions.sql'))
+  await db.exec(sql('tests/postgres/collab-files.sql'))
+  for (const name of ['dispatch', 'collab-nodes', 'collab-approval-guard', 'collab-state-receipts']) {
+    await db.exec('begin')
+    await db.exec(sql('tests/postgres/' + name + '.sql'))
+    await db.exec('rollback')
+  }
+  await db.exec(sql('tests/postgres/collab-delivery-approval.sql'))
+  await db.exec(sql('tests/postgres/collab-reuse.sql'))
+  await db.exec(sql('tests/postgres/collab-human-output.sql'))
+  await db.exec(sql('tests/postgres/collab-active.sql'))
   await db.exec(acceptance.slice(departure))
   await db.exec(sql('tests/postgres/git-remote.sql'))
   await db.exec(sql('tests/postgres/requirement-document.sql'))
+  await db.exec(sql('tests/postgres/pool-schedule.sql'))
   console.log('Planning, roles, handoff and isolation passed')
 } catch (error) {
   console.error(error.message, error.detail, error.position, error.where)

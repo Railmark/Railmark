@@ -38,15 +38,20 @@ func arguments(model, thinking string) ([]string, error) {
 }
 
 func Run(ctx context.Context, binary, dir, model, thinking, prompt string, files agent.Files) ([]byte, error) {
+	home, _ := os.UserHomeDir()
+	return RunWithEnv(ctx, binary, dir, model, thinking, prompt, files, cli.CLIEnv(home))
+}
+
+// RunWithEnv accepts only a host-constructed environment, never task input.
+func RunWithEnv(ctx context.Context, binary, dir, model, thinking, prompt string, files agent.Files, env []string) ([]byte, error) {
 	args, err := arguments(model, thinking)
 	if err != nil {
 		return nil, err
 	}
-	home, _ := os.UserHomeDir()
 	processCtx, kill := context.WithCancel(context.WithoutCancel(ctx))
 	defer kill()
 	cmd := exec.CommandContext(processCtx, binary, args...)
-	cmd.Env, cmd.Dir = cli.CLIEnv(home), dir
+	cmd.Env, cmd.Dir = env, dir
 	platform.Configure(cmd)
 	input, err := cmd.StdinPipe()
 	if err != nil {
@@ -62,6 +67,7 @@ func Run(ctx context.Context, binary, dir, model, thinking, prompt string, files
 	if err := cmd.Start(); err != nil {
 		return nil, i18n.New("Pi 启动失败，请检查本机安装")
 	}
+	agent.Started(ctx)
 	// Always reap the RPC process, including when it stops responding to abort.
 	defer func() { input.Close(); kill(); cmd.Wait() }()
 	ctx, stop := context.WithCancel(ctx)

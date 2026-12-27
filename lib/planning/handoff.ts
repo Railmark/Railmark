@@ -60,7 +60,7 @@ export function handoff(data: Board, cmd: Extract<Command, { kind: 'handoff' }>)
     (submit || transfer ? cmd.productActorId : undefined) ?? prev?.productActorId ?? r.productActorId ?? 0
   const engineerId =
     (submit || transfer ? cmd.engineerId : undefined) ?? prev?.engineerId ?? (r.engineerId || r.assigneeActorId || 0)
-  check(productActorId && engineerId, t('请指定产品确认人和人类研发接收人'))
+  check(productActorId && engineerId, t('请指定产品确认人和研发接收成员'))
   const product = actor(productActorId)
   const engineer = actor(engineerId)
   const by = ['return', 'draft', 'confirm'].includes(action) ? product : engineer

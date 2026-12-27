@@ -5,6 +5,7 @@ import { sha256Hex } from '../orchestration/hash'
 import type { Policy } from '../orchestration/plan'
 import type { Run } from '../orchestration/run'
 import { readVerificationSummary } from './workflow-verification-dto'
+import { verificationDetails } from '../collab/verification-details'
 import { editedDraftSummary, REDACTED_MACHINE_OUTPUT } from './workflow-record-sanitize'
 import {
   toCloudPolicyDTO,
@@ -49,6 +50,7 @@ export function sanitizeCloudCheckpoint(record: Checkpoint): CloudWorkflowRecord
 }
 
 const readCheck = (c: CloudVerificationDTO): CloudVerificationDTO => ({
+  ...verificationDetails(c),
   artifact: c.artifact, digest: c.digest, base: c.base, status: c.status, report: c.report, diff: '',
   ...(c.structured === undefined ? {} : { structured: readVerificationSummary(c.structured, c.status) }),
 })

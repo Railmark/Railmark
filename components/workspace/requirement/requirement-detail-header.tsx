@@ -16,10 +16,11 @@ import styles from './requirement-detail.module.scss'
 import type { RequirementEditTarget } from './requirement-inline-form'
 
 export function RequirementDetailHeader({
-  navigation, rails, jump, island, version, count,
+  navigation, rails, jump, island, version, count, stageHistory,
   requirement,
   parent,
   released,
+  readOnly,
   editing,
   busy,
   backLabel,
@@ -29,6 +30,7 @@ export function RequirementDetailHeader({
   onSummarize,
   onLeave,
 }: {
+  stageHistory?: ReactNode
   navigation: ReactNode
   rails: DetailRails
   island: boolean
@@ -38,6 +40,7 @@ export function RequirementDetailHeader({
   requirement: Requirement
   parent?: Requirement
   released: boolean
+  readOnly: boolean
   editing?: RequirementEditTarget
   busy: boolean
   backLabel: string
@@ -81,7 +84,8 @@ export function RequirementDetailHeader({
             {released && <VersionStatus state="released" />}
           </div>
           {navigation}
-          {!editing && !released && (
+          {stageHistory}
+          {!editing && !readOnly && (
             <div className="flex min-w-0 flex-wrap items-center gap-1">
               {isLocalGitAvailable() && requirement.projects.length > 0 && <>
                 <Button type="button" size="xs" variant="outline" className={styles.summary} aria-label={t('提测/MR 摘要')} onClick={onSummarize}>
@@ -89,7 +93,7 @@ export function RequirementDetailHeader({
                 </Button>
                 <Separator orientation="vertical" isDecorative className="mx-0.5 h-4 self-center" />
               </>}
-              {!parent && requirement.state !== 'canceled' && <CollabLaunch key={requirement.id} requirement={requirement} onLeave={onLeave} />}
+              {!stageHistory && !parent && requirement.state !== 'canceled' && <CollabLaunch key={requirement.id} requirement={requirement} onLeave={onLeave} />}
               <RequirementDeleteButton requirement={requirement} />
             </div>
           )}
@@ -99,7 +103,7 @@ export function RequirementDetailHeader({
       <div className={styles.titleRow}>
       <h1 id="requirement-detail-title" data-detail-heading tabIndex={-1}
         className="w-fit max-w-full leading-snug font-semibold tracking-tight wrap-anywhere outline-none">
-        {editing || released ? requirement.title : (
+        {editing || readOnly ? requirement.title : (
           <button id="edit-request-title" type="button"
             className={`${styles.titleTrigger} inline-flex max-w-full items-center gap-2 rounded-md text-start outline-none hover:text-foreground/85 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-0`}
             aria-label={t('编辑需求标题「{0}」', requirement.title)} title={t('编辑需求标题')} onClick={() => onBeginEdit('request-title')}>
@@ -113,7 +117,7 @@ export function RequirementDetailHeader({
         <Status state={requirement.state} />
         <span><UserRound />{requirement.assignee || t('未分配')}</span>
         <span><CalendarDays />{requirement.plannedDate || t('未定日期')}</span>
-        <span><Layers />{version?.name || t('待排期')}</span>
+        <span><Layers />{version?.name || t('未入版')}</span>
         <div className={styles.metaActions}>
         <Button size="xs" variant="ghost" onClick={() => rails.show('properties')}><SlidersHorizontal />{t('属性')}</Button>
         {rails.narrow && <>

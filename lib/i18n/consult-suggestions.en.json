@@ -1,0 +1,5 @@
+{
+  "允许 Bot 建议咨询": "Allow consultation suggestions",
+  "默认关闭。开启后，仅你在本机查看此编排流的群时，正式节点产物中的「@节点 Bot 问题？」会显示咨询建议。你可审阅并手动发送或排队。关闭后隐藏建议，已排队的咨询仍可撤销。": "Off by default. On this device, your groups using this workflow show suggestions when a step output contains a question addressed to a workflow bot, such as @Bot Question? Review each suggestion and send or queue it manually. Turn this off to hide suggestions. You can still remove queued consultations.",
+  "审阅咨询建议": "Review consultation suggestion"
+}

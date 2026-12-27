@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Copy, Download, MessagesSquare, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, Copy, Download, GitCompareArrows, MessageSquareText, MessagesSquare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { OptionSelect } from '@/components/ui/option-select'
 import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { CollabDoc } from '@/lib/collab/types'
+import { messageText } from '@/lib/collab/message-text'
 import { t } from '@/lib/i18n'
-import { actorName, latestDoc, statusLabel, useSession } from './context'
+import { actorName, latestDoc, useSession } from './context'
 import { Composer } from './composer'
+import { RoomFile } from './room-files'
 import { Reader } from './reader'
 import { commentKey, type PendingComment } from './annotations'
 import { entryId } from './mentions'
@@ -25,11 +27,6 @@ export function Canvas({ doc }: { doc: CollabDoc }) {
   const [annotate, setAnnotate] = useState(false)
   const [pending, setPending] = useState<PendingComment>()
   const comments = session.comments.filter(comment => comment.docId === doc.id)
-  const metadata = [
-    [t('文档类型'), doc.title], [t('版本'), 'v' + doc.version], [t('关联需求'), session.requirementKey],
-    [t('最后更新者'), actorName(view, doc.actorId)], [t('门禁状态'), statusLabel(session, view.myActorId)],
-    [t('更新时间'), new Date(doc.createdAt).toLocaleString()],
-  ]
 
   async function copyMarkdown() {
     try {
@@ -55,13 +52,13 @@ export function Canvas({ doc }: { doc: CollabDoc }) {
     <header className={styles.toolbar}>
       <div className={styles.tabs}>
         <QueueToggle />
-        <Button size="xs" data-canvas-back variant="ghost" onClick={back}><ArrowLeft />{t('返回对话')}</Button>
+        <Button size="sm" data-canvas-back variant="secondary" onClick={() => back()}><ArrowLeft />{view.deliveryOpen ? t('返回交付记录') : t('返回对话')}</Button>
         {(['requirement', 'plan', 'report'] as const).map(kind => {
           const item = latestDoc(session, kind)
           if (!item) return null
-          return <Button key={kind} size="xs" aria-pressed={doc.kind === kind}
-            variant={doc.kind === kind ? 'secondary' : 'ghost'} onClick={() => openDoc(item)}>
-            {item.title}
+          return <Button key={kind} size="sm" aria-pressed={doc.kind === kind} variant="ghost"
+            title={doc.kind === kind ? doc.title : item.title} onClick={() => openDoc(item)}>
+            <span className="truncate">{doc.kind === kind ? doc.title : item.title}</span>
           </Button>
         })}
       </div>
@@ -69,13 +66,14 @@ export function Canvas({ doc }: { doc: CollabDoc }) {
         <OptionSelect value={doc.id} aria-label={t('切换版本')} className={styles.versions}
           options={versions.map(item => ({ value: item.id, label: 'v' + item.version }))}
           onChange={value => { const next = versions.find(item => item.id === value); if (next) openDoc(next) }} />
-        <Button size="xs" variant={comparison ? 'secondary' : 'ghost'} aria-pressed={!!comparison} disabled={!base}
-          onClick={() => openDoc(doc, comparison ? undefined : base)}>{t('对比差异')}</Button>
-        <Button size="xs" variant={annotate ? 'secondary' : 'ghost'} aria-pressed={annotate}
-          onClick={() => setAnnotate(!annotate)}>{t('批注')}{comments.length || ''}</Button>
-        <Button size="icon-xs" variant="ghost" title={t('复制 Markdown')} onClick={copyMarkdown}><Copy /></Button>
-        <Button size="xs" variant="outline" onClick={download}><Download />{t('导出 .md')}</Button>
-        <Button size="icon-xs" variant="ghost" title={t('动态与资料')} aria-expanded={!!drawer}
+        <Button size="sm" variant={comparison ? 'secondary' : 'ghost'} aria-pressed={!!comparison} disabled={!base}
+          onClick={() => openDoc(doc, comparison ? undefined : base)}><GitCompareArrows />{t('对比差异')}</Button>
+        <Button size="icon-sm" variant={annotate ? 'secondary' : 'ghost'} aria-pressed={annotate}
+          aria-label={t('批注')} title={comments.length ? t('{0} 条批注', comments.length) : t('批注')}
+          disabled={!!comparison} onClick={() => setAnnotate(!annotate)}><MessageSquareText /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label={t('复制 Markdown')} title={t('复制 Markdown')} onClick={copyMarkdown}><Copy /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label={t('导出 .md')} title={t('导出 .md')} onClick={download}><Download /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label={t('动态与资料')} title={t('动态与资料')} aria-expanded={!!drawer}
           onClick={() => setDrawer(drawer ? undefined : 'library')}><MessagesSquare /></Button>
       </div>
     </header>
@@ -86,7 +84,7 @@ export function Canvas({ doc }: { doc: CollabDoc }) {
       <Button size="xs" onClick={() => openDoc(latest)}>{t('打开最新版')}</Button>
     </div>}
     {pending && comparison?.id === pending.doc.id && <MoveDraft draft={pending} doc={doc} clear={() => setPending(undefined)} />}
-    <Reader key={doc.id} doc={doc} annotate={annotate} metadata={metadata} review={setPending} />
+    <Reader key={doc.id} doc={doc} annotate={annotate} commentCount={comments.length} review={setPending} />
     <ChatDock />
   </section>
 }
@@ -118,13 +116,14 @@ function MoveDraft({ draft, doc, clear }: { draft: PendingComment, doc: CollabDo
 
 function ChatDock() {
   const view = useSession()
+  const files = view.room?.messages.filter(message => message.kind === 'file').slice(-4) ?? []
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const messages = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = messages.current
     if (open && el) el.scrollTop = el.scrollHeight
-  }, [open, view.session.messages.length])
+  }, [open, view.session.messages.length, files.at(-1)?.id])
 
   function close() {
     setOpen(false)
@@ -132,20 +131,25 @@ function ChatDock() {
   }
 
   return <aside className={styles.dock} aria-label={t('悬浮对话栏')} onKeyDown={event => {
-    if (event.key === 'Escape') close()
+    if (event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing &&
+      event.currentTarget.contains(event.target as Node)) close()
   }}>
     <div className={styles.chat} data-open={open} inert={!open}>
       <div className="flex items-center gap-2 px-3 py-2">
         <strong className="truncate">{view.session.name}</strong>
         <Button size="icon-xs" variant="ghost" className="ml-auto" title={t('关闭')} onClick={close}><X /></Button>
       </div>
-      <ScrollArea className={styles.recent} viewportProps={{ ref: messages }}>
+      <ScrollArea className={styles.recent} viewportProps={{ ref: messages, tabIndex: 0 }}>
         {view.session.messages.slice(-4).map(message => <div key={message.id} className={styles.message}>
           <strong>{actorName(view, message.actorId)}</strong>
-          <p>{message.text}</p>
+          <p>{messageText(message)}</p>
+        </div>)}
+        {files.map(message => <div key={message.id} className={styles.message}>
+          <strong>{actorName(view, message.actorId)}</strong>
+          <RoomFile message={message} />
         </div>)}
       </ScrollArea>
-      {view.session.status !== 'completed' && <Composer dock />}
+      <Composer dock />
     </div>
     <Button ref={trigger} className={styles.trigger} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
       <MessagesSquare /><span className="truncate">{view.session.name}</span>

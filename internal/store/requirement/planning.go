@@ -74,7 +74,7 @@ func preparePlanning(ctx context.Context, tx *sql.Tx, in *model.SaveRequirementI
 			return i18n.New("成员不可用")
 		}
 		if kind != "human" && pos > 0 {
-			return i18n.New("需指定人类成员")
+			return i18n.New("需指定团队成员")
 		}
 	}
 	return nil

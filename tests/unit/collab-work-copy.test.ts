@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { execute } from '@/lib/collab/runner'
 import { editContext } from '@/lib/collab/edit-context'
 import { codingInputs } from '@/lib/collab/coding-inputs'
+import { message } from '@/lib/collab/relay'
 import { VerificationBlock } from '@/lib/collab/verification-block'
 import type { CollabSession } from '@/lib/collab/types'
 import type { Requirement } from '@/lib/mygo'
@@ -16,6 +17,8 @@ vi.mock('@/lib/mygo-automation', () => ({ Automation: { editWorkflow, verifyWork
 vi.mock('@/lib/collab/cloud-delivery', () => ({}))
 vi.mock('@/lib/cloud/local-git-bridge', () => ({}))
 vi.mock('@/lib/cloud/workflow-auth', () => ({}))
+vi.mock('@/lib/cloud/scope', () => ({ scopeKey: () => 'local' }))
+vi.mock('@/lib/cloud/team-store', () => ({ useTeamStore: { getState: () => ({ actors: [coderA, tester] }) } }))
 vi.mock('@/lib/collab/plan', () => ({ runnerId: () => 'pi' }))
 vi.mock('@/lib/workspace-store', () => ({
   useWorkspace: { getState: () => ({ data: { requirements: [], planning: { handoffs: [signed] } } }) },
@@ -65,6 +68,23 @@ it('研发与测试只读取本轮交付副本，验收证据保留验证器完�
   verifyWorkflow.mockRejectedValueOnce(Error('[ARTIFACT_INVALID] 本机凭据丢失'))
   await expect(run(1)).rejects.toThrow('@研发')
   expect(runAgent).toHaveBeenCalledTimes(2)
+})
+
+it('本地研发自测独立记录，单纯复验沿用当前副本，不重复改码', async () => {
+  const scoped = message({ ...session, docs: [], stages: [
+    { ...session.stages[0], id: 'coder', inputs: [] },
+    { ...session.stages[1], id: 'tester', inputs: ['coder'] },
+  ], workflowSnapshot: { name: '协作', version: '1', skipped: [], skippedIds: [], cloud: false,
+    risk: { level: 2, reasons: ['常规变更'], multi: false, policy: {} }, targetDigest: '' } },
+  coderA.id, 'summary', '已交付')
+  const result = await run(0, scoped)
+  expect(result.evidence?.join('')).toContain('研发自测')
+  expect(result.reports).toBeUndefined()
+  expect(verifyWorkflow).toHaveBeenCalledWith(expect.objectContaining({ artifact: copy.artifact, sessionId: '' }), true)
+  const checked = await run(1, scoped)
+  expect(checked.evidence?.join('')).toContain('独立验证')
+  expect(checked.reports).toEqual([report])
+  expect(editWorkflow).toHaveBeenCalledOnce()
 })
 
 it('本地和云端改码资料经过真实 Go EditPrompt 后保留需求、方案、反馈及验收版本', async () => {
@@ -178,4 +198,26 @@ it('改码按 UTF-8 字节限制资料，超限时在调用引擎前停止', asy
   const docs = [{ ...session.docs[0], markdown: '验收'.repeat(12_000) }]
   await expect(run(0, { ...session, docs })).rejects.toThrow('64 KiB')
   expect(editWorkflow).not.toHaveBeenCalled()
+})
+
+it('群内咨询不读取副本或写入仓库，不改变编码依据，超出最近二十条的引用和答复仍可定位', async () => {
+  const plain: CollabSession = { ...session, messages: [
+    { id: 'ref', type: 'summary', actorId: tester.id, text: '此前的测试建议', createdAt: '' },
+    { id: 'questions', type: 'question', actorId: tester.id, text: '时间范围', createdAt: '',
+      questions: [{ id: 'Q1', question: '保留天数？' }] },
+    { id: 'answer', type: 'human', actorId: 1, text: '保留三天', createdAt: '',
+      answerTo: 'questions', answers: [{ id: 'Q1', answer: '保留三天' }] },
+    ...Array.from({ length: 22 }, (_, i) => ({ ...session.messages[0], id: String(i) })),
+  ] }
+  const opening = { ...session.messages[0], id: 'ask', consultationId: 'ask', referenceId: 'ref', recipients: [0], text: '仅讨论' }
+  const asked = { ...plain, messages: [...plain.messages, opening] }
+  expect(codingInputs(asked, 0, req)).toEqual(codingInputs(plain, 0, req))
+  await execute(asked, req, coderA, 'local', false, () => {}, new AbortController().signal, false, opening)
+  expect(editWorkflow).not.toHaveBeenCalled()
+  expect(verifyWorkflow).not.toHaveBeenCalled()
+  const [request] = runAgent.mock.calls[0]
+  expect(request).toMatchObject({ copies: [], targets: [] })
+  const context = JSON.parse(request.prompt.split('\n').at(-1))
+  expect(context.consultation.reference.text).toBe('此前的测试建议')
+  expect(context.decisions[0].answers).toEqual([{ id: 'Q1', question: '保留天数？', answer: '保留三天' }])
 })

@@ -1,5 +1,6 @@
 import type { Requirement } from '../mygo'
 import { cell, latest, sourceChanged, type Outcome } from './documents'
+import { assertRevisionAllowed } from './flow-inputs'
 import { message, returnToReview } from './relay'
 import type { CollabDoc, CollabSession } from './types'
 
@@ -64,6 +65,7 @@ export function revise(s: CollabSession, req: Requirement, actorId: number, docI
   if (s.status === 'completed' || s.requirementId !== req.id) throw Error('当前会话不可修订')
   const doc = s.docs.find(item => item.id === docId)
   if (!doc || latest(s, doc.kind)?.id !== docId) throw Error('文档已更新，请对照新版后再提交批注')
+  assertRevisionAllowed(s, doc.id)
   if (doc.kind === 'requirement' && sourceChanged(s, req) && doc.sourceAcceptanceHash)
     throw Error('原验收标准已变化，请先重新澄清需求再修订')
   const text = out.replacement?.trim()

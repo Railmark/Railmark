@@ -1,32 +1,15 @@
 'use client'
 
 import { Skeleton } from '@heroui/react/skeleton'
-import { useLayoutEffect, useState, type CSSProperties } from 'react'
+import { usePageArchetype } from '@/lib/page-archetype'
+import { ListDetailSplit, useListPane } from '../shared/list-detail-split'
+import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
+import board from '../dashboard/dashboard.module.scss'
+import r3 from './pool-r3.module.scss'
 import { cn } from '@/lib/utils'
+import reader from './pool-reader.module.scss'
 import styles from './pool-skeleton.module.scss'
-
-const POOL_PANE_STORAGE_KEY = 'railmark.list-pane.v1.pool'
-
-const UNSCHEDULED_ROWS = [
-  { keyW: '38px', lineW: '48px', titleW: '62%', nameW: '28px', dateW: '48px', active: true },
-  { keyW: '38px', lineW: '48px', titleW: '68%', nameW: '28px', dateW: '48px', active: false },
-  { keyW: '40px', lineW: '48px', titleW: '56%', nameW: '28px', dateW: '48px', active: false },
-] as const
-
-const SCHEDULED_ROWS = [
-  { keyW: '34px', lineW: '48px', titleW: '74%', nameW: '28px', verW: '24px', dateW: '38px' },
-  { keyW: '36px', lineW: '48px', titleW: '66%', nameW: '28px', verW: '24px', dateW: '38px' },
-  { keyW: '34px', lineW: '48px', titleW: '60%', nameW: '28px', verW: '24px', dateW: '38px' },
-  { keyW: '36px', lineW: '48px', titleW: '70%', nameW: '28px', verW: '24px', dateW: '38px' },
-] as const
-
-const PROP_CHIPS = [
-  { dot: 10, primary: '36px' },
-  { dot: 14, primary: '28px' },
-  { dot: 9, primary: '18px' },
-  { label: '28px', primary: '46px' },
-  { label: '36px', primary: '32px', accent: true },
-] as const
+import pool from './pool.module.scss'
 
 function Bar({ width, height = 10, strong = false, className }: {
   width: string, height?: number, strong?: boolean, className?: string
@@ -34,156 +17,136 @@ function Bar({ width, height = 10, strong = false, className }: {
   return <Skeleton animationType="none" className={cn(strong ? styles.barStrong : styles.bar, className)} style={{ width, height }} />
 }
 
-function TicketSkeleton({ keyW, lineW, titleW, nameW, verW, dateW, active }: {
-  keyW: string, lineW: string, titleW: string, nameW: string, verW?: string, dateW: string, active?: boolean
-}) {
-  return (
-    <div className={styles.ticketRow} data-active={active || undefined}>
+function Tickets({ widths, first = false }: { widths: number[], first?: boolean }) {
+  return <>
+    <div className={styles.groupHeader}><Bar width="48px" /><Bar width="14px" height={9} /></div>
+    {widths.map((width, index) => <div className={styles.ticketRow} data-active={first && !index || undefined} key={index}>
       <div className={styles.ticketMeta}>
-        <Bar width={keyW} height={9} />
-        <Skeleton animationType="none" className={styles.circle} style={{ width: 6, height: 6 }} />
-        <Bar width={lineW} height={9} />
-        <Bar width="24px" height={9} className={styles.pushEnd} />
+        <Skeleton animationType="none" className={styles.circle} style={{ width: 13, height: 13 }} />
+        <Bar width={width + '%'} height={12} strong />
+        <Bar width="14px" height={12} className={styles.pushEnd} />
       </div>
-      <Bar width={titleW} height={13} strong />
       <div className={styles.ticketMeta}>
-        <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
-        <Bar width={nameW} height={9} />
-        {verW && <Bar width={verW} height={9} />}
-        <Bar width={dateW} height={9} className={styles.pushEnd} />
+        <Bar width="12px" height={12} className="ms-5" />
+        <Bar width="38px" height={9} />
+        <Bar width="28px" height={9} />
+        <Bar width="38px" height={9} className={styles.pushEnd} />
       </div>
-    </div>
-  )
+    </div>)}
+  </>
+}
+
+// Portals are outside the retiring layer. Unmount them as soon as the real toolbar takes over.
+export function PoolSkeletonHeader() {
+  if (!useHasWorkspaceHeader()) return null
+  return <WorkspaceHeaderSlot tabs={<div className={styles.tabs} aria-hidden inert>
+    <Bar width="40%" height={22} strong /><Bar width="19%" /><Bar width="26%" />
+  </div>} actions={<div className={styles.actions} aria-hidden inert>
+    <Bar width="45%" height={28} /><Bar width="51%" height={28} strong />
+  </div>} />
 }
 
 export function PoolSkeleton({ className }: { className?: string }) {
-  const [savedWidth, setSavedWidth] = useState<number>()
-
-  useLayoutEffect(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(POOL_PANE_STORAGE_KEY) ?? 'null')
-      if (Number.isFinite(raw?.width) && raw.width > 0) {
-        setSavedWidth(Math.max(272, Math.min(560, Math.round(raw.width))))
-      }
-    } catch { /* Fall back to default ListDetailSplit ratio. */ }
-  }, [])
-
-  const rootStyle = savedWidth ? ({ '--pool-list-w': `${savedWidth}px` } as CSSProperties) : undefined
-
-  return (
-    <div className={cn(className, styles.root)} style={rootStyle} aria-hidden="true" data-skeleton-view="pool">
-      <div className={styles.workbench}>
-        <div className={styles.queuePane}>
-          <div className={styles.queueHeader}>
-            <span className={styles.searchField}>
-              <Skeleton animationType="none" className={styles.circle} style={{ width: 12, height: 12 }} />
-              <Bar width="45%" height={8} />
-              <Bar width="13px" height={12} className={styles.pushEnd} />
-            </span>
-            <div className={styles.headerIcons}>
-              <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
-              <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
-            </div>
-          </div>
-          <div className={styles.queueList}>
-            <div className={styles.groupHeader}><Bar width="48px" height={10} /><Bar width="14px" height={9} /></div>
-            {UNSCHEDULED_ROWS.map((row, idx) => <TicketSkeleton key={`u-${idx}`} {...row} />)}
-            <div className={styles.groupHeader}><Bar width="48px" height={10} /><Bar width="18px" height={9} /></div>
-            {SCHEDULED_ROWS.map((row, idx) => <TicketSkeleton key={`s-${idx}`} {...row} />)}
-          </div>
+  const hasHeader = useHasWorkspaceHeader()
+  const pane = useListPane('pool', true)
+  const island = usePageArchetype('pool') === 'island'
+  const queue = (
+    <div className={cn(styles.queuePane, !island && pool.queueColumn)}>
+      <div className={styles.queueHeader}>
+        <span className={styles.searchField}>
+          <Skeleton animationType="none" className={styles.circle} style={{ width: 12, height: 12 }} />
+          <Bar width="45%" height={8} />
+          <Bar width="13px" height={12} className={styles.pushEnd} />
+        </span>
+        <div className={styles.headerIcons}>
+          <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
+          <Skeleton animationType="none" className={styles.circle} style={{ width: 15, height: 15 }} />
         </div>
-
-        <div className={styles.detailPane}>
-          <div className={styles.detailHeader}>
-            <Bar width="48px" height={12} strong />
-            <Bar width="14px" height={14} />
-            <div className={styles.detailHeaderRight}>
-              <span className={styles.stepperPill}><Bar width="38px" height={9} /></span>
-              <span className={styles.headerDivider} />
-              <Bar width="58px" height={12} />
-            </div>
-          </div>
-
-          <div className={styles.detailBody}>
-            <div className={styles.titleWrap}><Bar width="34%" height={22} strong /></div>
-
-            <div className={styles.propsRow}>
-              {PROP_CHIPS.map((chip, idx) => (
-                <span key={idx} className={styles.chipShell} data-accent={'accent' in chip || undefined}>
-                  {'dot' in chip && <Skeleton animationType="none" className={styles.circle} style={{ width: chip.dot, height: chip.dot }} />}
-                  {'label' in chip && <Bar width={chip.label} height={8} />}
-                  <Bar width={chip.primary} height={9} strong />
-                </span>
-              ))}
-              <span className={styles.inlineMeta}>
-                <Skeleton animationType="none" className={styles.circle} style={{ width: 6, height: 6 }} />
-                <Bar width="52px" height={10} /><Bar width="46px" height={10} /><Bar width="78px" height={10} />
+      </div>
+      <div className={styles.typeFilter}>
+        <Bar width="58px" /><Bar width="62px" /><Bar width="40px" className={styles.pushEnd} />
+      </div>
+      <div className={styles.queueList}>
+        <Tickets first widths={[54, 58, 49, 64, 48, 56]} />
+        <Tickets widths={[59, 56, 66, 48, 63]} />
+      </div>
+    </div>
+  )
+  const detail = (
+    <div className={reader.panel} data-island={island}>
+      <div className={reader.header}>
+        <Bar width="48px" height={12} strong />
+        <Bar width="14px" height={14} />
+        {!island && <span className={reader.crumb}><Bar width="56px" /><Bar width="48px" /></span>}
+        <div className={reader.actions}>
+          <Bar width="20px" height={14} />
+          <Bar width="44px" /><Bar width="44px" /><Bar width="48px" />
+        </div>
+      </div>
+      <div className={cn(reader.viewport, 'overflow-hidden')}>
+        <div className={reader.paper}>
+          <div className={styles.titleWrap}><Bar width="44%" height={22} strong /></div>
+          {!island && <div className={styles.propsRow}>
+            {[68, 78, 64, 96, 90].map((width, index) => (
+              <span key={width} className={styles.chipShell} data-accent={index === 4 || undefined}>
+                <Bar width={width - 22 + 'px'} height={9} />
               </span>
-            </div>
-
-            <div className={styles.notesGrid}>
-              <div className={styles.noteCard}>
-                <Bar width="50px" height={10} /><Bar width="68%" height={11} /><Bar width="44%" height={11} />
-              </div>
-              <div className={styles.noteCard}>
-                <Bar width="50px" height={10} /><Bar width="74%" height={11} /><Bar width="50%" height={11} />
-              </div>
-            </div>
-
-            <div className={styles.planCard}>
-              <div className={styles.planTop}>
-                <Bar width="58px" height={13} strong />
-                <span className={styles.planTopMeta}>
-                  <Bar width="32px" height={10} /><Bar width="50px" height={10} /><Bar width="84px" height={10} />
-                </span>
-              </div>
-
-              <div className={styles.planGrid}>
-                <Bar width="46px" height={9} />
-                <Bar width="46px" height={9} />
-                <div className={styles.planTicks}>
-                  <Bar width="42px" height={9} /><Bar width="42px" height={9} /><Bar width="42px" height={9} />
-                </div>
-              </div>
-
-              <div className={styles.planRow} data-selected="true">
-                <span className={styles.versionCell}>
-                  <span className={styles.radioRing} data-checked="true" /><Bar width="86px" height={12} strong />
-                </span>
-                <Bar width="70px" height={10} />
-                <div className={styles.ganttTrack}>
-                  <Skeleton animationType="none" className={styles.ganttBar} data-selected="true" style={{ left: '0%', width: '48%' }} />
-                </div>
-              </div>
-
-              <div className={styles.planRow}>
-                <span className={styles.versionCell}>
-                  <span className={styles.radioRing} /><Bar width="82px" height={12} />
-                </span>
-                <Bar width="70px" height={10} />
-                <div className={styles.ganttTrack}>
-                  <Skeleton animationType="none" className={styles.ganttBar} style={{ left: '52%', width: '44%' }} />
-                </div>
-              </div>
-
-              <div className={styles.planLegend}>
-                <Bar width="112px" height={9} />
-                <span className={cn(styles.legendGroup, styles.pushEnd)}>
-                  <span className={styles.legendItem}><Bar width="18px" height={6} /><Bar width="38px" height={9} /></span>
-                  <span className={styles.legendItem}><Skeleton animationType="none" className={styles.circle} style={{ width: 8, height: 8 }} /><Bar width="30px" height={9} /></span>
-                  <span className={styles.legendItem}><Skeleton animationType="none" className={styles.circle} style={{ width: 8, height: 8 }} /><Bar width="44px" height={9} /></span>
-                </span>
-              </div>
-            </div>
+            ))}
+          </div>}
+          <div className={styles.stage}>
+            <Bar width="18px" height={18} />
+            <div className="grid min-w-0 flex-1 gap-2"><Bar width="45%" height={12} strong /><Bar width="64%" /></div>
+            <Skeleton animationType="none" className={styles.ctaPill} style={{ width: 92 }} />
           </div>
-
-          <div className={styles.detailFooter}>
-            <Bar width="76px" height={11} />
-            <Bar width="56px" height={12} className={styles.pushEnd} />
-            <Skeleton animationType="none" className={styles.ctaPill} style={{ width: 124 }} />
+          {[['78%', '42%'], ['90%'], ['68%'], ['76%']].map((lines, index) => (
+            <div className={styles.paragraph} key={index}>
+              <Bar width="70px" height={13} strong />
+              {lines.map(width => <Bar key={width} width={width} height={11} />)}
+            </div>
+          ))}
+          <div className={reader.section}>
+            <div className={styles.ticketMeta}><Bar width="68px" height={13} strong /><Bar width="44px" className={styles.pushEnd} /></div>
+            <div className={styles.subTask}><Bar width="15px" height={15} /><Bar width="42%" /><Bar width="40px" className={styles.pushEnd} /></div>
+          </div>
+          <div className={reader.section}>
+            <div className={styles.ticketMeta}><Bar width="96px" height={13} strong /><Bar width="44px" className={styles.pushEnd} /></div>
+            <div className={styles.subTask}><Bar width="110px" height={24} /><Bar width="92px" height={24} /></div>
+          </div>
+          <div className={reader.section}>
+            <div className={styles.ticketMeta}><Bar width="15px" height={15} /><Bar width="74px" height={13} strong /></div>
+            <div className={styles.comment}><Bar width="48%" /><Bar width="52px" height={22} className={styles.pushEnd} /></div>
           </div>
         </div>
       </div>
     </div>
   )
+  return <div className={cn(className, styles.root)} aria-hidden inert data-skeleton-view="pool">
+    {!hasHeader && <div className={board.tools}>
+      <div className={board.tabs} style={{ height: 39 }}><Bar width="65px" /><Bar width="70px" /><Bar width="40px" /></div>
+      <div className="ms-auto flex gap-2"><Bar width="62px" height={28} /><Bar width="78px" height={28} /></div>
+    </div>}
+    {island ? <div className={r3.r3Container}>
+      <div className={r3.r3Shell} data-reading="false">
+        <div className={r3.r3Queue}>{queue}</div>
+        <div className={r3.r3Tray}>
+          <div className={r3.r3Card}>
+            <div className={r3.r3Main}>{detail}</div>
+            <div className={r3.r3Rail}>
+              <div className={r3.r3RailBody}>
+                <Bar width="45px" />
+                {[48, 76, 54, 62, 80, 46].map(w => <div className={r3.r3Kv} key={w}>
+                  <Bar width="28%" /><Bar width={w + 'px'} />
+                </div>)}
+                <Bar width="64px" height={13} strong />
+                <Bar width="92%" height={30} /><Bar width="84%" height={30} />
+                <Skeleton animationType="none" className={styles.ctaPill} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div> : <div className={pool.splitStage}>
+      <ListDetailSplit pane={pane} seamless mobileDetail={false} list={queue}>{detail}</ListDetailSplit>
+    </div>}
+  </div>
 }

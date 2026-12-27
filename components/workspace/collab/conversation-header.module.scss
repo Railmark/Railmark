@@ -1,0 +1,52 @@
+@use '../../../styles/mixins';
+
+.head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 60px;
+  padding-inline: var(--inset);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-subtle);
+  > button { flex-shrink: 0; }
+  .title {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    text-align: start;
+    border-radius: var(--rm-radius-lg);
+    min-width: 0;
+    max-width: max-content;
+    margin-inline-end: auto;
+    padding: 3px 6px;
+    margin-inline-start: -6px;
+    flex-shrink: 1;
+    &:hover { background: var(--surface-row-hover); }
+    &:focus-visible { @include mixins.focus-ring; }
+  }
+}
+
+.track {
+  display: flex;
+  gap: 3px;
+  i {
+    width: 9px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--muted) 36%, transparent);
+    &[data-state='done'] { background: var(--success); }
+    &[data-state='current'] { background: var(--accent); }
+  }
+}
+.count { font-variant-numeric: tabular-nums; }
+
+@container (width < 590px) {
+  .track { display: none; }
+  .head { padding-inline: 9px; gap: 3px; }
+}
+@container (width < 380px) {
+  .count, .head .title > :first-child { display: none; }
+}

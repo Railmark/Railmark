@@ -127,7 +127,7 @@ func multiRepoFiles(roots []agent.Files) agent.Files {
 	for i := range tools {
 		tools[i].Description += " Prefix path with repository number, e.g. 1/src or 2/."
 	}
-	return agent.Files{Tools: tools, Call: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+	return agent.Files{Tools: tools, MultiRepo: true, Call: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
 		var input map[string]string
 		if json.Unmarshal(args, &input) != nil {
 			return "", i18n.New("无效的文件操作参数")

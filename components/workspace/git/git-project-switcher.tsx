@@ -46,8 +46,8 @@ export function GitProjectSwitcher({
   const statusBadge = conflicted
     ? { label: t('冲突'), tone: 'bg-danger-soft text-danger-soft-foreground' }
     : dirtyCount > 0
-      ? { label: t('{0} 改动', dirtyCount), tone: 'bg-warning-soft text-warning-soft-foreground' }
-      : { label: t('干净'), tone: 'bg-success-soft text-success-soft-foreground' }
+      ? { label: t('{0} 项变更', dirtyCount), tone: 'bg-warning-soft text-warning-soft-foreground' }
+      : { label: t('无变更'), tone: 'bg-success-soft text-success-soft-foreground' }
 
   return (
     <Popover isOpen={open} onOpenChange={setOpen}>

@@ -32,9 +32,26 @@ func geminiStream(ctx context.Context, p ResolvedProvider, system, prompt string
 		var parts, results []*genai.Part
 		var text strings.Builder
 		var finish genai.FinishReason
+		var usage agent.Usage
+		defer func() { agent.ReportUsage(ctx, usage) }()
 		for chunk, err := range client.Models.GenerateContentStream(ctx, p.Model, messages, params) {
 			if err != nil {
 				return "", false, err
+			}
+			if meta := chunk.UsageMetadata; meta != nil {
+				usage.Model = chunk.ModelVersion
+				if meta.PromptTokenCount > 0 {
+					input := int64(meta.PromptTokenCount)
+					usage.Input = &input
+				}
+				if meta.CandidatesTokenCount > 0 {
+					output := int64(meta.CandidatesTokenCount)
+					usage.Output = &output
+				}
+				if meta.TotalTokenCount > 0 {
+					total := int64(meta.TotalTokenCount)
+					usage.Total = &total
+				}
 			}
 			if len(chunk.Candidates) == 0 {
 				continue

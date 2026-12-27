@@ -195,7 +195,7 @@ export function DetailLayout({ queue, onOpen, aside, children, island, handoff, 
           <ScrollArea className={styles.aside} viewportProps={{ size: 0, role: 'complementary',
             'aria-label': t('属性和交接记录'), className: styles.asideViewport }}>
             {island && <div hidden={tab !== 'handoff'}>{handoff}</div>}
-            {island && <div hidden={tab !== 'discussion'}>{discussion}</div>}
+            {island && <div hidden={tab !== 'discussion'}><FollowCitation value={close}>{discussion}</FollowCitation></div>}
             <div hidden={island && tab !== 'properties'}>{aside(close, !island && propertyToggle)}</div>
           </ScrollArea>
         </div>

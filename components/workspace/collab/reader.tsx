@@ -1,19 +1,30 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { diffLines } from 'diff'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { CollabDoc } from '@/lib/collab/types'
+import { progress } from '@/lib/collab/questions'
 import { t } from '@/lib/i18n'
-import { useSession } from './context'
+import { dockAction } from './decision-state'
+import { actorName, statusLabel, time, useSession } from './context'
 import { DocumentBody, type PendingComment } from './annotations'
 import styles from './canvas.module.scss'
 
-export function Reader({ doc, annotate, metadata, review }: { doc: CollabDoc, annotate: boolean, metadata: string[][], review: (draft: PendingComment) => void }) {
-  const { comparison, docAnchor } = useSession()
+export function Reader({ doc, annotate, commentCount, review }: {
+  doc: CollabDoc, annotate: boolean, commentCount: number, review: (draft: PendingComment) => void
+}) {
+  const view = useSession()
+  const { comparison, docAnchor, session } = view
+  const action = dockAction(view)
+  const card = action.kind === 'questions' && session.messages.find(message => message.id === action.anchor)
+  const questions = card ? progress(session, card).visible : []
+  const kind = { requirement: t('需求页'), plan: t('实施方案'), report: t('验收报告') }[doc.kind]
+  const updated = new Date(doc.createdAt)
+  const author = actorName(view, doc.actorId)
   const viewport = useRef<HTMLDivElement>(null)
   const toc = useRef<HTMLElement>(null)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [chapter, setChapter] = useState(0)
   const headings = useMemo(() => doc.markdown.split('\n').flatMap((line, i) => {
     const heading = line.match(/^##+\s+(.+)/)
@@ -43,13 +54,36 @@ export function Reader({ doc, annotate, metadata, review }: { doc: CollabDoc, an
     el.scrollBy({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }
 
+  function jumpToComments() {
+    const button = viewport.current?.querySelector<HTMLButtonElement>('[data-inline-comments] button')
+    if (!button) return
+    if (button.getAttribute('aria-expanded') === 'false') button.click()
+    button.focus({ preventScroll: true })
+    button.scrollIntoView({ block: 'center' })
+  }
+
   return <ScrollArea className="flex-1" viewportProps={{ ref: viewport, className: styles.scroll, onScroll: updateHeading }}>
     <article className={styles.article}>
-      <dl className={styles.metadata}>
-        {metadata.map(([label, value]) => <div key={label}>
-          <dt>{label}</dt><dd>{value}</dd>
-        </div>)}
-      </dl>
+      <div className={styles.metadata}>
+        <span>{session.requirementKey} / {kind}</span>
+        <span title={updated.toLocaleString()}>{t('{0} 更新于 {1}', author, time(updated))}</span>
+        <span>{statusLabel(session, view.myActorId)}</span>
+      </div>
+      <h1 className={styles.title}>{doc.title}</h1>
+      {action.kind === 'questions' && questions.length > 0 && <div className={styles.questions}>
+        <div>
+          <strong>{t('{0} 项待你回答', questions.length)}</strong>
+          <p>{questions[0].question}</p>
+        </div>
+        <Button size="sm" onClick={() => view.back(action.anchor)}>{t('查看题单')}<ArrowUpRight /></Button>
+      </div>}
+      <div className={styles.summary}>
+        <span>v{doc.version}</span>
+        <p>{doc.summary}</p>
+        {!comparison && commentCount > 0 && <Button size="sm" variant="ghost" onClick={jumpToComments}>
+          {t('{0} 条批注', commentCount)}
+        </Button>}
+      </div>
       {comparison ? <Difference before={comparison} current={doc} /> : <>
         {headings.length > 0 && <nav className={styles.toc} ref={toc} aria-label={t('目录')}>
           <Button variant="ghost" size="sm" className="w-full justify-between" aria-expanded={open} onClick={() => setOpen(!open)}>

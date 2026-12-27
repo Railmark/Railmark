@@ -9,7 +9,7 @@ import (
 	"railmark/lib/i18n"
 )
 
-func allowUnscheduled(db *sql.DB) error {
+func expandRequirementConstraints(db *sql.DB) error {
 	var ddl string
 	err := db.QueryRow("SELECT sql FROM sqlite_master WHERE name='requirements' AND type='table'").Scan(&ddl)
 	if err == sql.ErrNoRows {
@@ -19,8 +19,13 @@ func allowUnscheduled(db *sql.DB) error {
 		return err
 	}
 	pattern := regexp.MustCompile("(?i)version_id\\s+integer\\s+not\\s+null")
-	if !pattern.MatchString(ddl) {
+	// Retain the original columns and their order, including planning and document fields.
+	category := regexp.MustCompile(`(?i)category\s+IN\s*\(\s*''\s*,\s*'business'\s*,\s*'technical'\s*\)`)
+	if !pattern.MatchString(ddl) && !category.MatchString(ddl) {
 		return nil
+	}
+	if _, err := db.Exec("PRAGMA foreign_keys = OFF"); err != nil {
+		return err
 	}
 	tx, err := db.Begin()
 	if err != nil {
@@ -28,12 +33,15 @@ func allowUnscheduled(db *sql.DB) error {
 	}
 	defer tx.Rollback()
 	def := pattern.ReplaceAllString(ddl[strings.Index(ddl, "("):], "version_id INTEGER")
-	stmts := []string{"CREATE TABLE pool_requirements " + def,
-		"INSERT INTO pool_requirements SELECT * FROM requirements", "DROP TABLE requirements", "ALTER TABLE pool_requirements RENAME TO requirements"}
-	for _, stmt := range stmts {
-		if _, err = tx.Exec(stmt); err != nil {
-			return err
-		}
+	def = category.ReplaceAllString(def, "category IN ('', 'business', 'fix', 'technical', 'experience')")
+	if _, err := tx.Exec("CREATE TABLE requirements_new " + def); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("INSERT INTO requirements_new SELECT * FROM requirements"); err != nil {
+		return err
+	}
+	if err := replaceRequirementsTable(tx); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

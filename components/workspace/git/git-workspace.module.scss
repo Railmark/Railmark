@@ -82,15 +82,15 @@
 
 .midSubHeader {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  height: 28px; min-height: 28px; flex-shrink: 0;
+  height: 30px; min-height: 30px; flex-shrink: 0;
   :global(.tabs__list-container) { border: 0; box-shadow: none; background: transparent; border-radius: 9999px; }
 }
 
-.tabs {
-  gap: 2px; background: var(--wb-card, var(--surface)) !important;
+.tabs, .diffStage > div > header :global(.tabs__list) {
+  height: 30px; gap: 2px; background: var(--wb-card, var(--surface)) !important;
   border: 1px solid var(--wb-border, var(--border-subtle)); padding: 2px; border-radius: 9999px !important;
   [role='tab'] {
-    height: 24px; min-height: 24px; padding-inline: 10px; border-radius: 9999px !important;
+    height: 24px; min-height: 24px; padding: 0 10px; border-radius: 9999px !important;
     font-size: 11.5px; color: var(--muted); white-space: nowrap;
     &[aria-selected='true'], &[data-selected='true'] { color: var(--foreground); font-weight: 600; }
   }
@@ -119,6 +119,12 @@
 }
 .diffStage:focus-visible { box-shadow: inset 0 0 0 1.5px var(--focus); }
 .diffStageEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; }
+
+.diffStage > div > header, .diffBar {
+  box-sizing: border-box;
+  height: 41px;
+  padding-block: 5px;
+}
 
 .diffBar {
   display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; padding: 5px 10px;
@@ -206,4 +212,35 @@
 @media (prefers-reduced-motion: reduce) {
   .floatingToast { animation: none; }
   .filePill { transition-duration: var(--dur-reduced); }
+}
+
+.loadingGrid {
+  display: flex;
+  gap: 12px;
+  height: 100%;
+  overflow: hidden;
+  .railPanel { flex: 0 0 clamp(13.75rem, calc((100% - 12px) * .21), 21rem); }
+  .masterDetail { gap: 12px; }
+  .topDeck { flex: 0 0 max(8.5rem, calc((100% - 12px) * .21)); }
+  .diffStage { flex: 1; }
+  .headerRight { max-width: 100%; }
+}
+.placeholder {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 12%, var(--surface-canvas));
+}
+.commitLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 23px;
+  padding-inline: 8px;
+}
+.topDeck .commitLine > :nth-child(3) { margin-inline-start: auto; }
+.codeLines { padding: 10px; }
+.workspaceLoad {
+  flex: 1;
+  &, > div { height: 100%; }
 }

@@ -1,0 +1,14 @@
+{
+  "全选当前结果": "Select all results",
+  "取消全选当前结果": "Deselect all results",
+  "当前结果已选 {0} 条": "{0} selected here",
+  "确认调整 {0} 条": "Apply to {0}",
+  "将改动 {0} 条子任务，含 {1} 条已完成": "Affected subtasks · {0} ({1} completed)",
+  "同时调整 {0} 条已完成子任务的计划日": "Include completed subtasks with out-of-range dates ({0})",
+  "保留原日期": "Date unchanged",
+  "清空计划日时会一并清空对应时段。": "Clearing a date also removes its time slot.",
+  "原值不同，无法一键撤销。": "The original values differ. This change cannot be undone in one step.",
+  "原值不可用，无法一键撤销。": "The original value is unavailable. This change cannot be undone in one step.",
+  "规划已更新，无法撤销本次调整。": "The plan has changed. This adjustment can no longer be undone.",
+  "无调整权限，请联系团队管理员。": "You cannot change the plan. Contact a team admin."
+}

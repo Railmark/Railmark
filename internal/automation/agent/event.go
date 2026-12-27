@@ -27,6 +27,8 @@ type AgentEvent struct {
 }
 
 type Payload struct {
+	StageID         string `json:"stageId,omitempty"`
+	Usage *Usage `json:"usage,omitempty"`
 	Stage           string   `json:"stage,omitempty"`
 	Reason          string   `json:"reason,omitempty"`
 	DurationMs      int64    `json:"durationMs,omitempty"`
@@ -58,6 +60,24 @@ type eventKey struct{}
 func WithEmitter(ctx context.Context, emit Emit) context.Context {
 	return context.WithValue(ctx, eventKey{}, emit)
 }
+
+// Deltas stay local-only in the event bus. Tool arguments and results may
+// contain repository contents and are kept out of the activity log.
+func ProgramEvents(ctx context.Context) context.Context {
+	return WithEmitter(ctx, func(kind string, p Payload) {
+		switch kind {
+		case "stream.delta", "thinking.delta", "model.usage":
+			Send(ctx, kind, p)
+		case "pi.control.ready", "pi.control.closed":
+			Send(ctx, kind, Payload{})
+		case "tool.start", "tool.update", "tool.end":
+			switch p.ToolName {
+			case inspectTool, "find_files", "read_file":
+				Send(ctx, kind, Payload{ToolCallID: p.ToolCallID, ToolName: p.ToolName, ExitCode: p.ExitCode})
+			}
+		}
+	})
+}
 func Send(ctx context.Context, kind string, payload Payload) {
 	if emit, ok := ctx.Value(eventKey{}).(Emit); ok {
 		emit(kind, payload)
@@ -76,6 +96,9 @@ func (b *Bus) Emitter(base AgentEvent, send func(AgentEvent)) Emit {
 		b.mu.Lock()
 		defer b.mu.Unlock()
 		ev := base
+		if kind == "model.usage" {
+			payload.StageID = base.Payload.StageID
+		}
 		ev.Type, ev.Payload = kind, payload
 		ev.Visibility = VisibilityLocalOnly
 		if projected, ok := Project(ev); ok {

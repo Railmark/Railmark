@@ -10,6 +10,7 @@ import { readableError } from './utils'
 import { WorkspaceAdapter } from './workspace-adapter'
 import { applyWorkspaceWrite, persistVersion, waitPreferences } from './workspace-queue'
 import { generation } from './cloud/scope'
+import { startupRead } from './startup-read'
 import { useTeamStore } from './cloud/team-store'
 import { syncCatalog } from './planning/catalog'
 import { resetDeliveryGit } from './delivery-git'
@@ -67,6 +68,8 @@ function writeAndSet(set: (partial: Partial<WorkspaceState>) => void, run: () =>
   })
 }
 
+let opening: { token: number, task: Promise<void> } | undefined
+
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
   data: null, error: '', versionId: 0, requirementId: 0, requirementSource: undefined, projectId: 0, newRequirementId: 0,
   activeDirection: '', view: 'dashboard', lastTeamView: 'team-squads',
@@ -119,10 +122,13 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     ), true)
   },
   reload() {
-    if (!get().data && get().error) set({ error: '' })
-    return applyWorkspaceWrite(async guard => {
+    const initial = !get().data
+    const token = generation()
+    if (initial && opening?.token === token) return opening.task
+    if (initial && get().error) set({ error: '' })
+    const read = applyWorkspaceWrite(async guard => {
       try {
-        const data = await WorkspaceAdapter.loadWorkspace()
+        const data = initial ? await startupRead(signal => WorkspaceAdapter.loadWorkspace(signal)) : await WorkspaceAdapter.loadWorkspace()
         guard()
         set(state => {
           const versionId = (!state.versionId && ['version', 'requirement'].includes(state.view)) || data.versions.some(v => v.id === state.versionId)
@@ -145,6 +151,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         throw error
       }
     })
+    if (!initial) return read
+    const task = read.finally(() => { if (opening?.task === task) opening = undefined })
+    opening = { token, task }
+    return task
   },
   plan(command, expectedRevision, key) {
     return writeAndSet(set, () => WorkspaceAdapter.plan(command, expectedRevision, key), true)
@@ -270,12 +280,16 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
 }))
 
 let active = generation()
-useTeamStore.subscribe(() => {
+useTeamStore.subscribe((_, previous) => {
   if (active === generation()) return
   active = generation()
   resetDeliveryGit()
   useVersionLists.setState(useVersionLists.getInitialState())
-  useWorkspace.setState(useWorkspace.getInitialState())
+  // A destination chosen on the startup skeleton has no account-specific data.
+  const { data, view, versionId } = useWorkspace.getState()
+  const keepPool = !previous.initialized && !data && view === 'version' && !versionId
+  const initial = useWorkspace.getInitialState()
+  useWorkspace.setState(keepPool ? { ...initial, view } : initial)
 })
 
 useWorkspace.subscribe(syncCatalog)

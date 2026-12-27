@@ -9,28 +9,29 @@ import type { LinkDraft } from './link-draft'
 export type RequirementFieldsDraft = Omit<SaveRequirementInput, 'projects'>
 
 export function useRequirementDraft(versionId: number, projects: Project[], requirement?: Requirement, initialDirection = '', initialSquadId = 0,
-  defaults?: Partial<Pick<RequirementFieldsDraft, 'state' | 'priority' | 'category' | 'assignee' | 'assigneeActorId' | 'businessLineId' | 'plannedDate'>>) {
+  defaults?: Partial<Pick<RequirementFieldsDraft, 'state' | 'priority' | 'category' | 'assignee' | 'assigneeActorId' | 'businessLineId' | 'plannedDate' | 'bodyDocument'>>,
+  restored?: { draft: RequirementFieldsDraft, links: LinkDraft[] }) {
   const toDraftLink = (delivery: Delivery) => fromDelivery(
     delivery,
     projects.find(p => p.id === delivery.projectId)?.branchPrefix ?? '',
   )
-  const [draft, setDraft] = useState<RequirementFieldsDraft>(() => requirement ?? {
+  const [initial, setInitial] = useState<{ draft: RequirementFieldsDraft, links: LinkDraft[] }>(() => ({ draft: requirement ?? {
     id: 0, versionId, parentId: 0, title: '', category: 'business', direction: initialDirection, state: 'todo',
     priority: 'none', assignee: '', labels: [], squadId: initialSquadId, workflowId: 0,
     businessLineId: useBusinessLines.getState().catalog.find(l => l.name === initialDirection && !l.archivedAt)?.id ?? 0,
     background: '', implementation: '', scope: '', acceptance: '', sourceUrl: '', ...defaults,
-  })
-  const [links, setLinks] = useState<LinkDraft[]>(() => requirement?.projects.map(toDraftLink) ?? [])
-  const [initial, setInitial] = useState(() => ({ draft, links }))
+  }, links: requirement?.projects.map(toDraftLink) ?? [] }))
+  const [draft, setDraft] = useState(restored?.draft ?? initial.draft)
+  const [links, setLinks] = useState(restored?.links ?? initial.links)
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const [error, setError] = useState('')
 
-  function reset(requirement: Requirement): void {
+  function reset(requirement: Requirement, snapshot?: typeof initial & { initial: typeof initial }): void {
     const currentLinks = requirement.projects.map(toDraftLink)
-    setDraft(requirement)
-    setLinks(currentLinks)
-    setInitial({ draft: requirement, links: currentLinks })
+    setDraft(snapshot?.draft ?? requirement)
+    setLinks(snapshot?.links ?? currentLinks)
+    setInitial(snapshot?.initial ?? { draft: requirement, links: currentLinks })
     setError('')
   }
 
@@ -64,6 +65,7 @@ export function useRequirementDraft(versionId: number, projects: Project[], requ
     }
   }
 
+  const currentLinks = () => requirement?.projects.map(toDraftLink) ?? []
   const dirty = JSON.stringify({ draft, links }) !== JSON.stringify(initial)
-  return { draft, links, initial, update, setProjects, reset, busy, dirty, error, save }
+  return { draft, links, initial, update, setProjects, reset, busy, dirty, error, save, currentLinks }
 }

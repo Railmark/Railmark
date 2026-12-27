@@ -26,8 +26,9 @@ const labels = {
   get continued() { return t('研发已继续') }, get canceled() { return t('已取消') }, get transfer() { return t('待转交') },
 }
 
-export function HandoffPanel({ requirement, readOnly, onDirty, island = false }: {
+export function HandoffPanel({ requirement, readOnly, onDirty, island = false, compact }: {
   requirement: Requirement
+  compact?: boolean
   readOnly?: boolean
   island?: boolean
   onDirty: (dirty: boolean) => void
@@ -69,7 +70,7 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false }:
   },[target,requirement.id,editor,viewed,latest?.revision,latest?.status])
   const [dirtyRound, setDirtyRound] = useState(false)
   useEffect(() => { onDirty(!!editor || dirtyRound) }, [editor, dirtyRound, onDirty])
-  if (!planning || requirement.parentId) return null
+  if (!planning || requirement.parentId || (compact && !latest && !editor)) return null
   const round = activeRound(planning, requirement.id)
   const snapshot = handoffSnapshot(requirement, data.requirements)
   const history = planning.handoffs.filter(h => h.requirementId === requirement.id)
@@ -83,7 +84,7 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false }:
   const historical = latest?.status === 'continued' && (signature ?? latest).snapshot !== snapshot
   const stale = !!task?.stale || historical
   const canEdit = !released && !readOnly && requirement.state !== 'canceled'
-  const canSubmit = canEdit && (!round || ((!cloud || me === round.engineerId) && task?.state !== 'transfer' && (stale || round.status === 'returned')))
+  const canSubmit = canEdit && (!compact || !!round) && (!round || ((!cloud || me === round.engineerId) && task?.state !== 'transfer' && (stale || round.status === 'returned')))
   const canTransfer = canEdit && round && (!cloud || (!!me && (team?.role !== 'member' || me === round.engineerId || me === round.productActorId)))
   const canAnswer = canEdit && task?.state === 'product' && (!cloud || task.ownerId === me)
   const canContinue = canEdit && task?.state === 'confirmed' && (!cloud || task.ownerId === me)

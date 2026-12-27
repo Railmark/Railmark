@@ -10,21 +10,25 @@ import { QuoteDialog } from './quote-dialog'
 import { refreshInbox, goToSource } from '@/lib/discussion/inbox'
 import { Button } from '@/components/ui/button'
 import { CommentText } from './comment-text'
+import { CommentBot } from '../discussion-bot'
+import { BotCharacterAvatar } from '../team/bot-character-avatar'
+import { Original, Resolution } from './thread-tools'
 import { Composer } from './composer'
 import { locate, type Thread } from './use-discussion'
 import styles from './discussion.module.scss'
 
-export function Jump({ thread }: { thread: Thread }) {
+export function Jump({ thread, compact }: { thread: Thread; compact?: boolean }) {
   return (
     <Button
       type="button"
       size="xs"
       variant="ghost"
       className={styles.jump}
+      aria-label={compact ? translate('讨论') + ' ' + thread.rows.length : undefined}
       onClick={() => thread.jump(thread.unread.at(-1)?.id)}
     >
       <MessagesSquare />
-      {translate('讨论')} {thread.error ? '—' : thread.rows.length}
+      {!compact && translate('讨论')} {compact && !thread.rows.length ? null : thread.error ? '—' : thread.rows.length}
       {!!thread.unread.length && (
         <span className="rounded bg-accent px-1 text-xs text-accent-foreground">{thread.unread.length} {translate('未读')}</span>
       )}
@@ -32,17 +36,20 @@ export function Jump({ thread }: { thread: Thread }) {
   )
 }
 
-export function Discussion({ thread, frozen, root, island }: { thread: Thread; frozen: boolean; root: Requirement; island?: boolean }) {
+export function Discussion({ thread, frozen, root, island, pool }: { pool?: boolean; thread: Thread; frozen: boolean; root: Requirement; island?: boolean }) {
   const [quoting, quote] = useState('')
   const data = useWorkspace((s) => s.data)
   const { teams, user, actors, activeTeamId: t } = useTeamStore()
   const open = useContext(SourceNavigation)
+  // Activity keeps the reader mounted behind detail. Only the visible discussion owns the DOM ids.
+  const behindDetail = useWorkspace(s => pool && s.view === 'requirement')
+  if (behindDetail) return null
   const cloud = teams.some((team) => team.id === t && team.source === 'cloud')
   const me = actors.find((a) => user && a.teamId === t && a.enabled && a.kind === 'human' && a.userId === user.id)?.id
   const engineer = [root.engineerId, root.assigneeActorId].find((id) =>
     actors.some((a) => a.id === id && a.kind === 'human' && a.teamId === t && a.enabled && (!cloud || a.userId)),
   )
-  const allowed = !frozen && !!data?.planning && (!cloud || (!!me && me === engineer))
+  const allowed = !pool && !frozen && !!data?.planning && (!cloud || (!!me && me === engineer))
   const history = data?.planning?.handoffs.filter((h) => h.requirementId === root.id) ?? []
   const snapshot = history.length ? handoffSnapshot(root, data!.requirements) : ''
   const links = new Map<string, Map<string, { label: string; revision: number }>>()
@@ -67,6 +74,10 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(row)
   }
+  const visible = [...groups.values()].filter(group => {
+    if (thread.status !== 'all' && !!group[0].resolvedAt !== (thread.status === 'resolved')) return false
+    return !thread.mine || group.some(r => r.mine || thread.related.some(n => n.id === r.id))
+  }).flat()
   return (
     <section id="discussion" tabIndex={-1} aria-label={translate('讨论')} className={styles.section}>
       {!island && <div className="flex flex-wrap items-center gap-2">
@@ -84,22 +95,26 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
           {translate('回到需求')}
         </Button>
       </div>}
-      {!!thread.related.length && (
+      {!!rows.length && (
         <div className={styles.filters}>
           <button
             type="button"
-            aria-pressed={!thread.mine}
-            onClick={() => thread.setMine(false)}
+            aria-pressed={thread.status === 'all' && !thread.mine}
+            onClick={() => { thread.filter('all'); thread.setMine(false) }}
           >
             {translate('全部')}
           </button>
-          <button
+          {(['open', 'resolved'] as const).map(state => <button key={state} type="button"
+            aria-pressed={thread.status === state} onClick={() => thread.filter(thread.status === state ? 'all' : state)}>
+            {state === 'open' ? translate('未解决') : translate('已解决')}
+          </button>)}
+          {cloud && <button
             type="button"
             aria-pressed={thread.mine}
-            onClick={() => thread.setMine(true)}
+            onClick={() => thread.setMine(!thread.mine)}
           >
             {translate('与我相关')}
-          </button>
+          </button>}
           {!!thread.unread.length && (
             <button
               type="button"
@@ -119,12 +134,12 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
           </Button>
         </p>
       ) : (
-        !rows.length && <p className="py-4 text-sm text-muted">{translate('暂无评论')}</p>
+        !visible.length && <p className="py-3 text-xs text-muted">
+          {rows.length ? translate('没有符合筛选条件的讨论') : translate('选中正文即可评论，也可以在下方发起讨论。')}
+        </p>
       )}
-      {[...groups.values()]
-        .filter((group) => !thread.mine || group.some((r) => thread.related.some((n) => n.id === r.id)))
-        .flat()
-        .map((row) => {
+      {visible.map((row) => {
+          const bot = row.authorKind === 'bot' && actors.find(a => a.id === row.authorId && a.teamId === t)
           const parent = row.replyTo ? byId.get(row.replyTo) : undefined
           return (
             <article
@@ -133,9 +148,10 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
               tabIndex={-1}
               className={[styles.row, parent && styles.reply].filter(Boolean).join(' ')}
             >
-              <span aria-hidden className={styles.avatar}>
+              {bot ? <BotCharacterAvatar size={24} avatar={bot.botConfig?.avatar}
+                seed={{ id: bot.id, name: bot.displayName, role: bot.botRole }} /> : <span aria-hidden className={styles.avatar}>
                 {row.authorName.slice(0, 1)}
-              </span>
+              </span>}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <strong className="text-foreground">{row.authorName}</strong>
@@ -148,7 +164,9 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
                       {translate('● 未读')}
                     </button>
                   )}
+                  {!parent && <Resolution row={row} thread={thread} />}
                 </div>
+                <Original row={row} thread={thread} />
                 {parent && (
                   <button type="button" className={styles.quote} onClick={() => thread.jump(parent.id)}>
                     {translate('回复')} {parent.authorName} · {parent.body.slice(0, 90)}
@@ -157,9 +175,10 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
                 <p className="mt-0.5 text-[13px] leading-relaxed whitespace-pre-wrap">
                   <CommentText row={row} />
                 </p>
+                {(row.botMentions?.length || row.authorKind === 'bot') ?
+                  <CommentBot row={row} thread={thread} frozen={frozen} /> : null}
                 <div className="flex flex-wrap gap-x-3">
-                  {!frozen && (
-                    <button
+                  <button
                       type="button"
                       data-secondary="true"
                       className={styles.link}
@@ -168,7 +187,6 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
                       <Reply aria-hidden className="me-1 inline size-3" />
                       {translate('回复')}
                     </button>
-                  )}
                   {[...(links.get(row.id) ?? [])].map(([questionId, link]) => (
                     <button
                       type="button"
@@ -199,11 +217,8 @@ export function Discussion({ thread, frozen, root, island }: { thread: Thread; f
           )
         })}
       {allowed && source && <QuoteDialog source={source} root={root} rows={rows} open={open} onClose={() => quote('')} />}
-      {frozen ? (
-        <p className="py-3 text-xs text-muted">{translate('讨论已冻结，仍可查看历史评论。')}</p>
-      ) : (
-        <Composer key={thread.reply} thread={thread} />
-      )}
+      {frozen && <p className="py-3 text-xs text-muted">{translate('正文只读，仍可评论和咨询 Bot。')}</p>}
+      <Composer thread={thread} />
     </section>
   )
 }

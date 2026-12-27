@@ -88,7 +88,7 @@ export function useCloudRealtime(): void {
     })
     const comments = scheduleRefresh(()=>{ if(valid()) window.dispatchEvent(new Event(DISCUSSION_CHANGED)) })
     const inbox = scheduleRefresh(()=>{ if(valid()) window.dispatchEvent(new Event(INBOX_CHANGED)) })
-    channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'requirement_comments',filter},comments.notify)
+    channel.on('postgres_changes',{event:'*',schema:'public',table:'requirement_comments',filter},comments.notify)
     channel.on('postgres_changes',{event:'*',schema:'public',table:'discussion_notifications',filter},inbox.notify)
     const sync = () => {
       comments.notify()

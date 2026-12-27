@@ -42,7 +42,7 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
           </Button>
         </CollapsibleTrigger>
         <div role="group" aria-label={t('工作区状态与操作')} className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-0.5 px-1.5 text-xs text-muted">
-          {changes.length === 0 && <span>{status.issue ? t('工作区未检查') : t('工作区干净')}</span>}
+          {changes.length === 0 && <span>{status.issue ? t('工作区未检查') : t('无未提交变更')}</span>}
           {changes.map(({ label, count }) => (
             <span key={label} className={label === t('冲突') ? 'text-danger' : undefined}>
               {label} <span className="font-medium tabular-nums">{count}</span>

@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useWorkspace } from '@/lib/workspace-store'
-import { useCollab, useCollabList, mayOverride, select, send, comment, retryComment, controlPi, rename } from '@/lib/collab/store'
+import { useCollab, useCollabList, mayOverride, select, send, answerQuestions, consult, comment, retryComment, controlPi, rename } from '@/lib/collab/store'
 import { useActivity } from '@/lib/collab/activity-sync'
 import { piControlReady } from '@/lib/collab/activity-events'
-import { needsRetest } from '@/lib/collab/documents'
+import { needsRetest, sourceChanged } from '@/lib/collab/documents'
 import { currentMember } from '@/lib/collab/plan'
 import type { Requirement } from '@/lib/mygo'
 import { readableError } from '@/lib/utils'
 import { CollabPage } from '../collab/collab-page'
+import { useRoomData } from '../collab/rooms'
+import { flowParticipant } from '@/lib/collab/consultation'
 
 function report<T extends unknown[]>(action: (...args: T) => Promise<void>) {
   return async (...args: T) => {
@@ -28,7 +30,10 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
   const data = useWorkspace(s => s.data)
   const sessions = useCollabList()
   const { id, docId, anchor, events, busy, error, offline, ledger, conflicts } = useCollab()
-  const session = sessions.find(s => s.id === id) ?? sessions[0]
+  const { member } = currentMember(team)
+  const rooms = useRoomData()?.rooms
+  const session = sessions.find(s => s.id === id) ?? sessions.find(s => member && s.gate?.ownerActorId === member.id)
+    ?? sessions.find(s => rooms?.[s.id]?.isMember)
   const conflict = conflicts.find(c => c.local.id === session?.id)
   async function resolveConflict(merge: boolean) {
     if (!conflict || !ledger) return
@@ -38,7 +43,6 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
       useCollab.setState({ sessions, conflicts: ledger.conflicts(), offline: ledger.offline(), error: '', docId: undefined })
   }
   const req = data?.requirements.find(r => r.id === session?.requirementId)
-  const { member } = currentMember(team)
   const [, setNow] = useState(Date.now)
   const active = !!session && busy.includes(session.id)
   const plan = session?.messages.at(-1)
@@ -53,17 +57,24 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
     return () => clearTimeout(timer)
   }, [id, session, lock])
   const frozen = !req || req.state === 'canceled' || data?.versions.some(v => v.id === req.versionId && v.state === 'released')
+  const room = session && rooms?.[session.id]
+  const canRun = session && member && flowParticipant(session, member.id, room?.invitedIds) &&
+    (!rooms || room && (!session.creatorActorId || room.isMember))
   return <CollabPage sessions={sessions} session={session} docId={docId} anchor={anchor} select={select}
     consumeAnchor={(sessionId, target) => {
       const state = useCollab.getState()
       if (state.id === sessionId && state.anchor === target) useCollab.setState({ anchor: undefined })
     }}
     actors={team.actors} myActorId={member?.id ?? 0} events={session ? events[session.id] ?? [] : []}
-    busy={active || !!lock} readOnly={!!conflict || !!lock || frozen || !member} offline={offline} canOverride={mayOverride(session)}
+    busy={active || !!lock} readOnly={!!conflict || !!lock || frozen || !member ||
+      (!!session && !canRun)}
+    offline={offline} canOverride={mayOverride(session)}
     error={lock ? lock.owner + ' 正在本机执行' + lock.stage : error}
     branches={req?.projects.map(d => [d.projectName, d.branch].filter(Boolean).join('/')) ?? []}
+    answerQuestions={report(answerQuestions)} consult={report(consult)}
     send={report(send)} rename={report(rename)} comment={report(comment)} retryComment={report(retryComment)}
     conflict={conflict} resolveConflict={report(resolveConflict)}
+    staleQuestions={!!session && sourceChanged(session, req)}
     staleReport={!!session && needsRetest(session, req)} piRunId={piRunId} piWaiting={pendingPi && !piRunId} control={report(controlPi)}
     openPool={() => useWorkspace.getState().openVersion(0)}
     openRequirement={key => {

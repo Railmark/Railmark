@@ -15,7 +15,7 @@ func TestRequirementFieldsSurviveMigrationAndEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 	legacySchema := strings.NewReplacer(
-		"    category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical')),\n", "",
+		"    category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'fix', 'technical', 'experience')),\n", "",
 		"    implementation TEXT NOT NULL DEFAULT '',\n", "",
 	).Replace(schema)
 	if _, err := legacy.Exec(legacySchema + `
@@ -81,5 +81,69 @@ func TestRequirementFieldsSurviveMigrationAndEdits(t *testing.T) {
 	}
 	if log := items[1].LatestLog; !strings.Contains(log, "未分类 → 技术项目") || !strings.Contains(log, "更新实现逻辑") {
 		t.Fatalf("field changes missing from history: %q", log)
+	}
+}
+
+func TestExpandRequirementCategoriesPreservesDocumentsAndPlanning(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "two-types.sqlite")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := strings.Replace(schema, "'business', 'fix', 'technical', 'experience'", "'business', 'technical'", 1)
+	_, err = db.Exec(old + `
+		ALTER TABLE requirements ADD COLUMN body_document TEXT NOT NULL DEFAULT '';
+		ALTER TABLE requirements ADD COLUMN planned_date TEXT;
+		ALTER TABLE requirements ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+		INSERT INTO versions (id,name,state) VALUES (7,'V7','open');
+		INSERT INTO requirements(id,version_id,issue_key,parent_id,title,category,state,updated_at,body_document,revision,planned_date)
+		VALUES (1,7,'RM-1',NULL,'旧分类','business','todo','2026-12-01','{"type":"doc","content":[]}',17,'2026-12-25'),
+		       (2,7,'RM-2',1,'子任务','','todo','2026-12-01','',3,NULL);
+		INSERT INTO logs(requirement_id,kind,text,created_at) VALUES(2,'note','原备注','2026-12-01');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	for round := 0; round < 2; round++ {
+		store, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := store.Workspace(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		items := make(map[string]Requirement)
+		for _, r := range data.Requirements {
+			items[r.Key] = r
+		}
+		p, c := items["RM-1"], items["RM-2"]
+		if p.Category != "business" || p.VersionID != 7 || p.Revision != 17 || p.PlannedDate != "2026-12-25" ||
+			p.BodyDocument != `{"type":"doc","content":[]}` || c.ParentID != 1 || c.Category != "" || c.LatestLog != "原备注" {
+			t.Fatalf("changed legacy issues: %+v", data.Requirements)
+		}
+		for _, category := range []string{"fix", "experience"} {
+			if round == 0 {
+				_, err = store.SaveRequirement(ctx, SaveRequirementInput{Title: category, Category: category, State: "todo", Direction: "订单", Background: "原文"})
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				found := false
+				for _, r := range data.Requirements {
+					if r.Category == category && r.Title == category {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("missing %s after reopen", category)
+				}
+			}
+		}
+		store.Close()
 	}
 }

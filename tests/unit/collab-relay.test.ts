@@ -107,7 +107,7 @@ it('双仓交付先由产品确认共享字段，再核对两仓实际类型后�
   const approve = (text: string, me = 8) => reply(s, me, text, 'contract', false, actors, multi, true)
   s = conclude(s, multi, { ...outcome, contracts: 'total:number' }, 9, true)
   expect(s.gate).toMatchObject({ ownerActorId: 8, contract: 'shared' })
-  expect(() => approve('total:number', 9)).toThrow('指定责任人')
+  expect(() => approve('total:number', 9)).toThrow('指定负责人')
   expect(() => approve('total:number\ntotal:string')).toThrow('重名')
   s = approve('total:number')
   expect(s.stages[s.stageIndex].slot).toBe('coder')

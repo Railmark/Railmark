@@ -1,180 +1,291 @@
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { t } from '@/lib/i18n'
-import { ArrowLeft, CalendarDays, Plus, Sparkles, SquarePen } from 'lucide-react'
+import { ArrowLeft, Bug, CodeXml, FileText, GitBranch, Sparkles, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { useTeamStore } from '@/lib/cloud/team-store'
-import { generation } from '@/lib/cloud/scope'
-import { PRIORITIES, REQUIREMENT_CATEGORIES, REQUIREMENT_STATES } from '@/lib/constants'
-import type { Workspace } from '@/lib/mygo'
-import { outside } from '@/lib/planning/workspace'
-import { isLocalGitAvailable, WorkspaceAdapter } from '@/lib/workspace-adapter'
-import { useWorkspace } from '@/lib/workspace-store'
 import { DocumentImport } from '@/components/automation/document-import'
-import { HumanField } from '@/components/editors/requirement-people'
-import { ProjectFieldset } from '@/components/editors/project-fieldset'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
-import { ErrorLine, Field } from '@/components/ui/form-parts'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { OptionSelect } from '@/components/ui/option-select'
-import { Textarea } from '@/components/ui/textarea'
-import { ActorPicker } from '../shared/actor-picker'
-import { SquadPicker } from '../shared/squad-picker'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { generation } from '@/lib/cloud/scope'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { REQUIREMENT_STATES } from '@/lib/constants'
+import { t } from '@/lib/i18n'
+import type { Workspace } from '@/lib/mygo'
+import { outside } from '@/lib/planning/workspace'
+import { canSaveDocument, requirementDocument, templateBody } from '@/lib/requirement-document'
+import { creationTypes, type RequirementType } from '@/lib/requirement-type'
+import { isLocalGitAvailable, WorkspaceAdapter } from '@/lib/workspace-adapter'
+import { useWorkspace } from '@/lib/workspace-store'
+import { RequirementComposer } from '../requirement/requirement-composer'
 import type { VersionFilters } from '../version/version-list-state'
 import { resolveDate, type Method } from './planning'
-import { ConflictLink, DateConflict, Timeline } from './timeline'
-import styles from './pool.module.scss'
+import { DraftConflict, OtherDrafts } from './pool-compose-choices'
+import { readPoolDrafts, savePoolDrafts, type PoolDraft } from './pool-compose-draft'
+import { PoolComposeRail } from './pool-compose-rail'
+import styles from './pool-compose.module.scss'
+import pool from './pool.module.scss'
 
-export function PoolCompose({ data, preset, visible, paneToggle, onStash, onCancel, onCreated, onBrowserSettings }: {
-  data: Workspace, preset: VersionFilters, visible: boolean, paneToggle?: ReactNode, onStash: () => void, onCancel: () => void,
-  onCreated: (id: number, refreshed: boolean) => void, onBrowserSettings?: () => void
-}) {
+const icons = { business: FileText, fix: Bug, technical: CodeXml, experience: Sparkles }
+const typeOf = (category: string): RequirementType => creationTypes.find(option => option.value === category)?.value ?? 'business'
+const clean = (value: string) => value.replace(/^[\s\u200b-\u200d\ufeff]+|[\s\u200b-\u200d\ufeff]+$/gu, '')
+
+interface Props {
+  plannedDate?: string; requestedLane?: string; requestedDate?: string; fresh?: boolean; onEdits?: (dirty: boolean) => void
+  data: Workspace; preset: VersionFilters; visible: boolean; paneToggle?: ReactNode; onStash: () => void; onCancel: () => void
+  onCreated: (id: number, refreshed: boolean) => void; onBrowserSettings?: () => void; storageKey?: string
+}
+
+type Slot = { active?: PoolDraft; others: PoolDraft[]; plannedDate?: string; state?: string }
+
+export function PoolCompose(props: Props) {
+  const [slot, setSlot] = useState<Slot & { generation: number }>(() => {
+    const drafts = readPoolDrafts(props.storageKey)
+    const active = props.fresh ? undefined : drafts.shift()
+    return { active, others: drafts, generation: 0, plannedDate: props.plannedDate }
+  })
+  // An explicit switch within the editor supersedes the day or lane used to enter it.
+  const [switched, setSwitched] = useState(false)
+  useLayoutEffect(() => { if (!props.visible) setSwitched(false) }, [props.visible])
+  return <ComposeForm key={slot.generation} {...props} {...slot}
+    requestedDate={switched ? undefined : props.requestedDate} requestedLane={switched ? undefined : props.requestedLane}
+    activate={next => { setSwitched(props.visible); setSlot({ ...next, generation: slot.generation + 1 }) }} />
+}
+
+function ComposeForm({ data, preset, plannedDate, visible, requestedLane, requestedDate, onEdits, paneToggle, onStash, onCancel,
+  onCreated, onBrowserSettings, storageKey, active: stored, others, state, activate }: Props & Slot & { activate: (slot: Slot) => void }) {
   const squad = useTeamStore(s => s.squads.find(row => row.id === preset.squadId))
-  const hasSquads = useTeamStore(s => !!s.squads.length)
   const actor = useTeamStore(s => s.actors.find(a => a.enabled && a.id === preset.actorId))
-  const lines = (data.planning?.lines ?? []).filter(l => !l.archivedAt)
+  const canCreateLine = useTeamStore(s => s.teams.find(team => team.id === s.activeTeamId)?.role !== 'member')
+  const lines = (data.planning?.lines ?? []).filter(line => !line.archivedAt)
   const line = lines.find(l => preset.direction === 'line:' + l.id || preset.direction === l.name)
   const versions = data.versions.filter(v => v.state === 'open')
-  const { draft, update, links, setProjects, save, busy, error, dirty } = useRequirementDraft(
-    versions.find(v => v.id === preset.targetVersionId)?.id || 0, data.projects, undefined, line?.name, squad?.id, {
-      state: REQUIREMENT_STATES.some(s => s.id === preset.state) ? preset.state : 'backlog',
-      category: preset.category === 'technical' ? 'technical' : 'business',
-      priority: preset.priority === 'all' ? 'medium' : preset.priority,
-      businessLineId: line?.id || 0, assignee: actor?.displayName || '', assigneeActorId: actor?.id,
-    })
-  const [customLine, setCustomLine] = useState(false)
-  const canCreateLine = useTeamStore(s => s.teams.find(t => t.id === s.activeTeamId)?.role !== 'member')
-  const [method, choose] = useState<Method>()
+  const [defaults] = useState(() => ({
+    state: state ?? (REQUIREMENT_STATES.some(s => s.id === preset.state) ? preset.state : 'backlog'),
+    plannedDate, category: typeOf(preset.category),
+    priority: preset.priority === 'all' ? 'medium' : preset.priority,
+    businessLineId: line?.id || 0, assignee: actor?.displayName || '', assigneeActorId: actor?.id,
+    ...templateBody(typeOf(preset.category)),
+  }))
+  const form = useRequirementDraft(versions.find(v => v.id === preset.targetVersionId)?.id || 0, data.projects,
+    undefined, line?.name, squad?.id, defaults, stored)
+  const { draft, update, initial, links, save, busy, dirty } = form
+  const type = typeOf(draft.category)
+  const [customLine, setCustomLine] = useState(stored?.customLine ?? false)
+  const [decision, setDecision] = useState(stored?.decision)
   const [importing, setImporting] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
+  const [conflict, setConflict] = useState(false)
+  const lane = REQUIREMENT_STATES.find(s => s.id === requestedLane)
+  const current = REQUIREMENT_STATES.find(s => s.id === draft.state)
+  const edited = dirty || customLine || !!decision || !!stored
   const [footer, setFooter] = useState<HTMLDivElement | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [pendingRefresh, setPendingRefresh] = useState(false)
+  const [created, setCreated] = useState(false)
+  const [persisted, setPersisted] = useState(!!stored)
+  const [attempted, setAttempted] = useState(false)
+  const [attributes, setAttributes] = useState(false)
   const title = useRef<HTMLInputElement>(null)
-  const submitKey = useRef<{ sig: string, key: string }>({ sig: '', key: '' })
+  const paper = useRef<HTMLDivElement>(null)
   const version = versions.find(v => v.id === draft.versionId)
-  const expired = !!draft.versionId && !version
-  const invalid = version && outside(draft.plannedDate || '', version)
-  const blocked = !draft.title.trim() || expired || !!(invalid && !method)
-  const pending = busy || refreshing
-  const select = (versionId: number) => { update({ versionId }); choose(undefined) }
-  const date = resolveDate(draft.plannedDate || '', version, method)
+  const date = draft.plannedDate || ''
+  const invalid = !!version && outside(date, version)
+  const range = [draft.versionId, version?.startDate, version?.releaseDate, date].join('/')
+  const method = decision?.range === range ? decision.method : undefined
+  const choose = (method: Method) => setDecision(method ? { range, method } : undefined)
+  const pending = busy || pendingRefresh
+  const selected = lines.find(l => l.id === draft.businessLineId)
+  const direction = customLine && canCreateLine ? clean(draft.direction) : selected?.name
+  const noLine = !lines.length && !canCreateLine
+  const noTitle = !clean(draft.title)
+  const noBody = !canSaveDocument(draft)
+  const retry = useRef<{ draft: typeof draft; links: typeof links; decision: typeof decision; key?: string }>({
+    draft, links, decision, key: stored?.retryKey,
+  })
+
+  const snapshot = (): PoolDraft => ({ draft, links, customLine, decision, retryKey: retry.current.key })
+  function switchDraft(index: number) {
+    const preserved = others.filter((_, i) => i !== index)
+    if (edited) preserved.unshift(snapshot())
+    activate({ active: others[index], others: preserved })
+  }
+  function resolve(move: boolean) {
+    if (move && requestedDate) { update({ plannedDate: requestedDate }); choose(undefined) }
+    else if (move && lane) update({ state: lane.id })
+    setConflict(false)
+    requestAnimationFrame(() => title.current?.focus({ preventScroll: true }))
+  }
+
   useLayoutEffect(() => {
-    if (visible && !importing) {
-      setSaved(false)
-      title.current?.focus({ preventScroll: true })
-    }
+    if (!visible || importing) return
+    setCreated(false)
+    setAttributes(false)
+    title.current?.focus({ preventScroll: true })
   }, [visible, importing])
+
+  // Compare only on entry. Editing the date after choosing must not reopen the prompt.
+  useLayoutEffect(() => {
+    setConflict(visible && !created && edited && !!((requestedDate && requestedDate !== date) || (lane && lane.id !== draft.state)))
+    if (!visible) {
+      setImporting(false)
+      if (!edited && others.length) switchDraft(0)
+    }
+  }, [visible, requestedLane, requestedDate])
+
+  useLayoutEffect(() => {
+    if (!visible || created) return
+    onEdits?.(edited || !!others.length)
+    const previous = retry.current
+    if (previous.draft !== draft || previous.links !== links || previous.decision !== decision) {
+      retry.current = { draft, links, decision }
+    }
+    setPersisted(savePoolDrafts(storageKey, edited ? [snapshot(), ...others] : others))
+  }, [storageKey, visible, created, draft, links, customLine, decision, edited, onEdits])
+
+  function discard() {
+    savePoolDrafts(storageKey, others)
+    onCancel()
+  }
+
   async function create() {
-    if (blocked || pending) return
+    if (pending || created || conflict) return
+    setAttempted(true)
+    if (noTitle || !direction || noBody) {
+      setAttributes(false)
+      requestAnimationFrame(() => {
+        const field = noTitle ? title.current : paper.current?.querySelector<HTMLElement>(
+          !direction ? '[data-business-line]' : '[contenteditable=true]')
+        field?.focus({ preventScroll: true })
+        if (field?.isContentEditable) {
+          const first = field.querySelector('p')
+          if (first) window.getSelection()?.collapse(first, 0)
+        }
+        const target = noBody && direction && !noTitle ? paper.current?.querySelector('[data-body-error]') : field
+        target?.scrollIntoView({ block: 'nearest' })
+      })
+      return
+    }
+    if ((draft.versionId && !version) || (invalid && !method)) { setAttributes(true); return }
     const token = generation()
-    const sig = JSON.stringify({ draft, links, date })
-    if (submitKey.current.sig !== sig) submitKey.current = { sig, key: crypto.randomUUID() }
-    const id = await save(input => WorkspaceAdapter.saveRequirement({ ...input, plannedDate: date }, submitKey.current.key))
+    const key = retry.current.key ??= crypto.randomUUID()
+    setPersisted(savePoolDrafts(storageKey, [snapshot(), ...others]))
+    const id = await save(input => WorkspaceAdapter.saveRequirement({
+      ...input, title: clean(input.title), category: type, direction, plannedDate: resolveDate(date, version, method),
+    }, key))
     if (!id || generation() !== token) return
-    setRefreshing(true)
-    setSaved(true)
+    // A second mount may already have resumed and edited this draft while the request was in flight.
+    const saved = readPoolDrafts(storageKey)
+    if (saved.some(row => row.retryKey === key)) savePoolDrafts(storageKey, saved.filter(row => row.retryKey !== key))
+    retry.current.key = undefined
+    setPendingRefresh(true)
+    setCreated(true)
     const refreshed = await useWorkspace.getState().reload().then(() => true, () => false)
     if (generation() === token) {
-      setRefreshing(false)
+      setPendingRefresh(false)
       onCreated(id, refreshed)
     }
   }
-  return <section className={styles.panel} aria-label={t('新建需求')} hidden={!visible} aria-busy={pending}>
-    <header className={styles.bar}>
+
+  return <section className={styles.panel} aria-label={t('新建需求')} hidden={!visible} aria-busy={pending}
+    data-workspace-dirty={pending || (dirty && !created && !persisted)}>
+    <header className={styles.header}>
       {paneToggle}
-      <SquarePen size={14} aria-hidden /><h2 className="me-auto">{importing ? t('解析文档') : t('新建需求')}</h2>
-      {isLocalGitAvailable() && <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={() => setImporting(!importing)}>
-        {importing ? <><ArrowLeft aria-hidden />{t('返回表单')}</> : <><Sparkles aria-hidden />{t('AI 解析文档')}</>}</Button>}
-      <span className={styles.draftNote}>{t('草稿仅保留在当前需求池')}</span>
-      <Button type="button" variant="ghost" size="xs" disabled={pending} className={styles.stash} onClick={onStash}>
-        <ArrowLeft aria-hidden />{t('收起并保留草稿')}
+      <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={importing ? () => setImporting(false) : onStash}>
+        <ArrowLeft aria-hidden />{importing ? t('返回表单') : t('收起草稿')}
       </Button>
+      <h2>{importing ? t('解析文档') : t('新建需求')}</h2>
+      <span className={styles.saved} role="status" data-error={edited && !persisted}>
+        {edited && (persisted ? t('已保留在本次会话') : t('仅保留到刷新前'))}
+      </span>
+      {!importing && <>
+        {isLocalGitAvailable() && <Button type="button" variant="ghost" size="icon-xs" disabled={pending || conflict}
+          title={t('AI 解析文档')} onClick={() => setImporting(true)}><Sparkles aria-hidden /></Button>}
+        <Button type="button" variant="ghost" size="icon-xs" disabled={pending} title={t('放弃草稿')}
+          onClick={() => edited ? setDiscarding(true) : discard()}><Trash2 aria-hidden /></Button>
+        <Button type="button" className={styles.toggle} disabled={conflict} variant="secondary" size="xs" onClick={() => setAttributes(!attributes)}>
+          {attributes ? t('返回正文') : t('属性与创建')}
+        </Button>
+      </>}
     </header>
     {importing ? <>
-      <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: `${styles.body} rm-enter` }}><DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings}
-        onApply={fields => { update(fields); setImporting(false) }} /></ScrollArea>
-      <div className={styles.footer} ref={setFooter} />
-    </> : <form noValidate className={styles.form} data-workspace-dirty={dirty && !saved} onSubmit={e => {
-      e.preventDefault()
-      if (!draft.title.trim()) { title.current?.focus(); return }
-      void create()
-    }}>
-      <ScrollArea scrollbarSize="thin" className="min-h-0 flex-1" viewportProps={{ size: 0, className: `${styles.body} rm-enter` }}>
-        <fieldset className="min-w-0" disabled={pending}>
-          <div className="flex items-center gap-1.5">
-            <span className="shrink-0 text-sm font-semibold text-danger" aria-hidden="true">*</span>
-            <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
-              value={draft.title} placeholder={t('填写需求标题')} onChange={e => update({ title: e.target.value })} />
-          </div>
-          <div className={styles.tags}>
-            <OptionSelect label={t('需求状态')} className={styles.choice} value={draft.state} onChange={state => update({ state })}
-              options={REQUIREMENT_STATES.map(s => ({ value: s.id, label: s.label }))} />
-            {customLine ? <div className="flex items-center gap-1">
-              <Input aria-label={t('新业务线名称')} className="h-7 w-36 text-xs" placeholder={t('新业务线名称')} value={draft.direction}
-                onChange={e => update({ direction: e.target.value, businessLineId: 0 })} />
-              <Button type="button" size="xs" variant="ghost" onClick={() => {
-                update({ direction: '', businessLineId: 0 })
-                setCustomLine(false)
-              }}>{t('改选已有')}</Button>
-            </div> : <OptionSelect label={t('业务线')} className={styles.choice} value={String(draft.businessLineId || 0)}
-              options={[{ value: '0', label: t('未归属业务线') }, ...lines.map(l => ({ value: String(l.id), label: l.name })),
-                ...(canCreateLine ? [{ value: 'create', label: t('新建业务线…') }] : [])]}
-              onChange={id => {
-                setCustomLine(id === 'create')
-                update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' })
-              }} />}
-            <OptionSelect label={t('需求类型')} className={styles.choice} value={draft.category} onChange={category => update({ category })}
-              options={REQUIREMENT_CATEGORIES.slice(0, 2)} />
-          </div>
-          <div className={styles.facts}>
-            <div><span>{t('经办人')}</span><ActorPicker value={draft.assignee} actorId={draft.assigneeActorId} squadId={draft.squadId}
-              onChange={(assignee, assigneeActorId) => update({ assignee, assigneeActorId })} /></div>
-            <div><span>{t('优先级')}</span><OptionSelect label={t('优先级')} className={styles.choice} value={draft.priority}
-              options={PRIORITIES.map(p => ({ value: p.id, label: p.label }))} onChange={priority => update({ priority })} /></div>
-            <div><label htmlFor="request-date">{t('计划日')}</label>
-              <div className={styles.dateBox}><input type="date" data-empty={!draft.plannedDate} id="request-date" value={draft.plannedDate || ''} className={styles.date}
-                onChange={e => { choose(undefined); update({ plannedDate: e.target.value }) }} />
-                <span aria-hidden><CalendarDays size={13} />{t('未定日期')}</span></div></div>
-            <div><span>{t('所属版本')}</span>
-              <OptionSelect label={t('所属版本')} className={styles.choice} value={String(draft.versionId)} onChange={id => select(+id)}
-                options={[{ value: '0', label: t('待排期') }, ...versions.map(v => ({ value: String(v.id), label: v.name }))]} /></div>
-          </div>
-          <div className={styles.notes}>
-            <label>{t('需求背景')}<Textarea rows={3} value={draft.background} placeholder={t('描述遇到的问题和使用场景')}
-              onChange={e => update({ background: e.target.value })} /></label>
-            <label>{t('验收标准')}<Textarea rows={3} value={draft.acceptance} placeholder={t('写下可以验证的结果')}
-              onChange={e => update({ acceptance: e.target.value })} /></label>
-          </div>
-          <Timeline versions={versions} plans={[draft.plannedDate || '']} value={draft.versionId} onChange={select} />
-          <DateConflict version={version} items={[{ key: t('新需求'), plannedDate: draft.plannedDate }]} method={method} choose={choose} />
-          <details className={styles.more} onInvalidCapture={e => { e.currentTarget.open = true }}>
-            <summary>{t('更多属性、交接与关联项目')}</summary>
-            <div className="grid gap-3 @md:grid-cols-2">
-              {hasSquads && <div className="col-span-full">{t('归属小队')} <SquadPicker value={draft.squadId} onChange={squadId => update({ squadId })} /></div>}
-              <HumanField id="pool-product" label={t('产品确认人')} versionId={draft.versionId} value={draft.productActorId}
-                preferred={lines.find(l => l.id === draft.businessLineId)?.ownerId} onChange={productActorId => update({ productActorId })} />
-              <HumanField id="pool-engineer" label={t('研发接收人')} versionId={draft.versionId} value={draft.engineerId}
-                preferred={draft.assigneeActorId} onChange={engineerId => update({ engineerId })} />
-              <Field id="pool-scope" label={t('交付范围')}><Textarea id="pool-scope" value={draft.scope} onChange={e => update({ scope: e.target.value })} /></Field>
-              <Field id="pool-implementation" label={t('实现逻辑')}><Textarea id="pool-implementation" value={draft.implementation}
-                onChange={e => update({ implementation: e.target.value })} /></Field>
-              <Field id="pool-url" label={t('原始需求链接')}><Input type="url" id="pool-url" value={draft.sourceUrl}
-                onChange={e => update({ sourceUrl: e.target.value })} /></Field>
-            </div>
-            {(data.projects.length > 0 || isLocalGitAvailable()) && <ProjectFieldset projects={data.projects}
-              requirements={data.requirements} links={links} onChange={setProjects} error={error} />}
-          </details>
-        </fieldset>
+      <ScrollArea className="min-h-0 flex-1" viewportProps={{ size: 0, className: pool.body }}>
+        <DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings} onApply={fields => {
+          update({ ...fields, bodyDocument: JSON.stringify(requirementDocument({ ...draft, ...fields }, true)) })
+          setImporting(false)
+        }} />
       </ScrollArea>
-      <footer className={styles.footer}>
-        <ErrorLine message={error} />
-        {invalid && !method ? <ConflictLink /> : <span className={`me-auto ${!draft.title.trim() ? 'text-danger' : 'text-muted'}`} role="status">
-          {!draft.title.trim() ? t('请先填写需求标题')
-          : expired ? t('目标版本不可用，请重新选择')
-          : !version ? t('创建后进入待排期队列') : t('移入 {0} · {1}', version.name, date || t('未定日期'))}</span>}
-        <Button type="button" variant="ghost" size="xs" onClick={onCancel} disabled={pending}>{t('放弃草稿')}</Button>
-        <Button type="submit" size="xs" isPending={pending} disabled={pending || blocked}><Plus aria-hidden />{t('创建需求')}</Button>
-      </footer>
+      <div className={pool.footer} ref={setFooter} />
+    </> : <form noValidate className={styles.form} data-attributes={attributes}
+      onSubmit={event => { event.preventDefault(); void create() }}>
+      <ScrollArea className={styles.paper} viewportProps={{ size: 0 }}>
+        <div className={styles.manuscript} ref={paper}>
+          {conflict && <DraftConflict day={!!requestedDate} original={requestedDate ? date : current?.label ?? ''}
+            requested={requestedDate ?? lane?.label ?? ''} onKeep={() => resolve(false)} onMove={() => resolve(true)}
+            onSeparate={() => activate({ plannedDate: requestedDate, state: lane?.id, others: [snapshot(), ...others] })} />}
+          <fieldset disabled={pending || conflict} className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className={styles.types} role="group" aria-label={t('需求类型')}>
+                {creationTypes.map(option => {
+                  const Icon = icons[option.value]
+                  return <button key={option.value} type="button" aria-pressed={type === option.value} onClick={() => update({ category: option.value })}>
+                    <Icon size={13} aria-hidden />{option.label}
+                  </button>
+                })}
+              </div>
+              <OtherDrafts drafts={others} onSelect={switchDraft} disabled={pending || conflict} />
+            </div>
+            <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
+              value={draft.title} placeholder={t('需求标题')} aria-invalid={attempted && noTitle}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                paper.current?.querySelector<HTMLElement>(direction ? '[contenteditable=true]' : '[data-business-line]')?.focus()
+              } }}
+              onChange={e => update({ title: e.target.value })} />
+            {attempted && noTitle && <p role="alert" className={styles.error}>{t('请填写需求标题')}</p>}
+            <div className={styles.line}>
+              {customLine && canCreateLine ? <>
+                <Input data-business-line autoFocus aria-label={t('新业务线名称')} className="h-8 min-w-0 flex-1 text-xs" required
+                  placeholder={t('新业务线名称')} value={draft.direction} aria-invalid={attempted && !direction}
+                  onChange={e => update({ direction: e.target.value, businessLineId: 0 })} />
+                <Button type="button" size="xs" variant="ghost" onClick={() => {
+                  update({ direction: '', businessLineId: 0 })
+                  setCustomLine(false)
+                }}>{t('改选已有')}</Button>
+              </> : <Select aria-label={t('业务线')} className={styles.lineChoice} value={String(selected?.id ?? 0)}
+                disabled={noLine || pending || conflict} onValueChange={id => {
+                  setCustomLine(id === 'create')
+                  update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' })
+                }}>
+                <SelectTrigger aria-label={t('业务线')} data-business-line aria-required aria-invalid={attempted && !direction}>
+                  <GitBranch size={13} aria-hidden />{t('业务线')}<SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0" disabled>{t('请选择')}</SelectItem>
+                  {lines.map(item => <SelectItem key={item.id} value={String(item.id)} textValue={item.name}>{item.name}</SelectItem>)}
+                  {canCreateLine && <SelectItem value="create">{t('新建业务线…')}</SelectItem>}
+                </SelectContent>
+              </Select>}
+              {(noLine || (attempted && !direction)) && <span role="alert" className={styles.error}>
+                {noLine ? t('请联系管理员创建业务线') : customLine && canCreateLine ? t('请填写新业务线名称') : t('请选择业务线')}
+              </span>}
+            </div>
+          </fieldset>
+          {attempted && noBody && <p role="alert" className={styles.error} data-body-error>{t('请补充需求描述，模板标题不计入正文。')}</p>}
+          {visible && <RequirementComposer embedded initial={initial.draft} draft={draft} busy={pending || conflict} actions={null}
+            onChange={update} template={type} />}
+        </div>
+      </ScrollArea>
+      <PoolComposeRail data={data} form={form} version={version} invalid={invalid} method={method} choose={choose} pending={pending} blocked={conflict} />
     </form>}
+    <Dialog open={discarding} onOpenChange={setDiscarding}>
+      <DialogContent size="sm">
+        <DialogHeader><DialogTitle>{t('放弃草稿')}</DialogTitle></DialogHeader>
+        <DialogBody>{t('放弃后无法恢复此草稿。')}</DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => setDiscarding(false)}>{t('继续编辑')}</Button>
+          <Button type="button" variant="destructive" onClick={discard}>{t('放弃草稿')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>
 }

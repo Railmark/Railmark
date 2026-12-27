@@ -198,9 +198,9 @@ export function WorkflowDelivery({ run, spaceKey, cloud, cloudTeamId, desktop, l
     </div>
     {artifactProbeError && <p className={styles.notice} data-tone="danger">{t('本机副本探测失败：{0}', artifactProbeError)}</p>}
     {step.slot === 'coder' && <>
-      {!bound.length && !unbound.length && <p className={styles.muted}>{t('关联分支并分配 Codex 或 Claude Code 后可在独立副本中改码。')}</p>}
+      {!bound.length && !unbound.length && <p className={styles.muted}>{t('关联分支并分配 Codex 或 Claude Code 后可在独立副本中编码。')}</p>}
       {unfinished.length > 1 && <Button type="button" size="sm" disabled={locked} variant={primary ? 'default' : 'outline'}
-        onClick={() => dispatch(t('并行研发'), unfinished.map(d => edit(d, 'fresh')))}>{t('并行改码 · {0} 个未交付目标', unfinished.length)}</Button>}
+        onClick={() => dispatch(t('并行研发'), unfinished.map(d => edit(d, 'fresh')))}>{t('并行编码 · {0} 个未交付目标', unfinished.length)}</Button>}
       {bound.map(d => {
         const id = deliveryId(d, cloud)
         const prior = current.get(id)
@@ -210,10 +210,10 @@ export function WorkflowDelivery({ run, spaceKey, cloud, cloudTeamId, desktop, l
         return <div key={id} className={styles.repoLine}>
           <div><strong>{d.projectName}</strong><p className={styles.muted}>{d.group} · {d.branch} · {actor?.displayName ?? t('内置 Bot')}</p></div>
           {!prior && <Button type="button" size="sm" disabled={locked} variant={primary && unfinished.length === 1 ? 'default' : 'outline'}
-            onClick={() => dispatch(t('改码 · {0}', d.projectName), [edit(d, 'fresh')])}>{t('在独立副本改码')}</Button>}
+            onClick={() => dispatch(t('编码 · {0}', d.projectName), [edit(d, 'fresh')])}>{t('在独立副本编码')}</Button>}
           {failure && <p className={styles.notice} data-tone="danger">{failure.replace(/^\[[A-Z_]+\] /, '')}</p>}
           {prior && info?.canReuseHere && !failure && <Button type="button" size="sm" disabled={locked} variant="outline"
-            onClick={() => dispatch(t('改码 · {0}', d.projectName), [edit(d, 'reuse')])}>{t('沿用副本修复')}</Button>}
+            onClick={() => dispatch(t('编码 · {0}', d.projectName), [edit(d, 'reuse')])}>{t('沿用副本修复')}</Button>}
           {prior && (info?.canRegenerateHere || failure) && <WorkflowConfirm
             label={t('重新生成独立副本')}
             title={t('从当前分支重新生成独立副本？')}
@@ -228,7 +228,7 @@ export function WorkflowDelivery({ run, spaceKey, cloud, cloudTeamId, desktop, l
       })}
       {unbound.map(d => <div key={deliveryId(d, true)} className={styles.repoLine}>
         <div><strong>{d.projectName}</strong><p className={styles.muted}>{d.group} · {d.branch}</p></div>
-        <span className={styles.muted}>{desktop ? t('尚未绑定本机仓库目录，请先在项目详情绑定本机仓库目录') : t('请在桌面端绑定本机仓库目录后执行独立副本改码')}</span>
+        <span className={styles.muted}>{desktop ? t('尚未绑定本机仓库目录，请先在项目详情绑定本机仓库目录') : t('请在桌面端绑定本机仓库目录后执行独立副本编码')}</span>
       </div>)}
     </>}
     {progress && <p className={styles.muted} role="status">{progress}</p>}

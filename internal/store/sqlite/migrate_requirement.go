@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -35,7 +36,7 @@ func migrateRequirementTableConstraint(db *sql.DB) error {
 		id INTEGER PRIMARY KEY,
 		version_id INTEGER NOT NULL REFERENCES versions(id),
 		title TEXT NOT NULL,
-		category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical')),
+		category TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'fix', 'technical', 'experience')),
 		direction TEXT NOT NULL DEFAULT '',
 		state TEXT NOT NULL CHECK (state IN ('backlog', 'todo', 'in_progress', 'in_review', 'testing', 'done', 'canceled')),
 		background TEXT NOT NULL DEFAULT '',
@@ -77,9 +78,10 @@ func migrateRequirementTableConstraint(db *sql.DB) error {
 	if _, err := tx.Exec(copySQL); err != nil {
 		return err
 	}
+	if err := replaceRequirementsTable(tx); err != nil {
+		return err
+	}
 	for _, stmt := range []string{
-		"DROP TABLE requirements",
-		"ALTER TABLE requirements_new RENAME TO requirements",
 		"CREATE INDEX IF NOT EXISTS requirements_version ON requirements(version_id)",
 		"CREATE INDEX IF NOT EXISTS requirements_parent ON requirements(parent_id)",
 		"CREATE UNIQUE INDEX IF NOT EXISTS requirements_issue_key ON requirements(issue_key) WHERE issue_key <> ''",
@@ -89,6 +91,47 @@ func migrateRequirementTableConstraint(db *sql.DB) error {
 		}
 	}
 	return tx.Commit()
+}
+
+func replaceRequirementsTable(tx *sql.Tx) error {
+	objects, err := ReadRows(context.Background(), tx, func(row Scanner) (string, error) {
+		var stmt string
+		err := row.Scan(&stmt)
+		return stmt, err
+	}, "SELECT sql FROM sqlite_master WHERE tbl_name='requirements' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY rowid")
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DROP TABLE requirements"); err != nil {
+		return err
+	}
+
+	// Triggers on other tables (notably versions.reopen_handoffs) still reference
+	// requirements. Avoid resolving those references while the name is absent.
+	var legacy bool
+	if err := tx.QueryRow("PRAGMA legacy_alter_table").Scan(&legacy); err != nil {
+		return err
+	}
+	if !legacy {
+		if _, err := tx.Exec("PRAGMA legacy_alter_table = ON"); err != nil {
+			return err
+		}
+	}
+	_, renameErr := tx.Exec("ALTER TABLE requirements_new RENAME TO requirements")
+	if !legacy {
+		if _, err := tx.Exec("PRAGMA legacy_alter_table = OFF"); err != nil {
+			return err
+		}
+	}
+	if renameErr != nil {
+		return renameErr
+	}
+	for _, stmt := range objects {
+		if _, err := tx.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func tableColumns(tx *sql.Tx, table string) (map[string]bool, error) {
@@ -110,7 +153,7 @@ func tableColumns(tx *sql.Tx, table string) (map[string]bool, error) {
 
 func migrateRequirementSchema(tx *sql.Tx) error {
 	for _, col := range []struct{ name, def string }{
-		{"category", "TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'technical'))"},
+		{"category", "TEXT NOT NULL DEFAULT '' CHECK (category IN ('', 'business', 'fix', 'technical', 'experience'))"},
 		{"implementation", "TEXT NOT NULL DEFAULT ''"},
 		{"issue_key", "TEXT NOT NULL DEFAULT ''"},
 		{"parent_id", "INTEGER REFERENCES requirements(id) ON DELETE CASCADE"},

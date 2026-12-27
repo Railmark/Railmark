@@ -1,23 +1,29 @@
+import { createPortal } from 'react-dom'
 import type { ChainedCommands, Editor } from '@tiptap/core'
 import {
-  Bold, ChevronDown, Italic, LayoutTemplate, Link2, List, ListOrdered, Redo2, TextQuote, Underline, Undo2,
+  AtSign, ClipboardCheck, Plus, Bold, ChevronDown, Italic, LayoutTemplate, Link2, List, ListOrdered, Redo2, TextQuote, Underline, Undo2,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { t } from '@/lib/i18n'
 import { missingSections, templateDocument, templates, validLink, type Template } from '@/lib/requirement-document'
+import { DocumentPalette, useInsertKeys, type Palette } from './document-palette'
 import styles from './requirement-document.module.scss'
 
-type Popup = 'block' | 'templates' | 'confirm' | 'link' | undefined
+type Popup = Palette | 'block' | 'templates' | 'confirm' | 'link' | undefined
 
-export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: CSSProperties }) {
+export function DocumentToolbar({ editor, bubble, embedded, toolbarHost, onError }: {
+  toolbarHost?: HTMLElement | null
+  editor: Editor, bubble?: CSSProperties, embedded?: boolean, onError: (message: string) => void
+}) {
   const [popup, setPopup] = useState<Popup>()
+  useInsertKeys(editor, setPopup)
   const [sample, setSample] = useState<Template>('business')
   const [url, setUrl] = useState('')
   const [invalid, setInvalid] = useState(false)
   const toolbar = useRef<HTMLDivElement>(null)
   const items = templates()
-  const missing = missingSections(editor.state.doc)
+  const missing = popup === 'templates' ? missingSections(editor.state.doc, sample) : undefined
   const block = editor.isActive('heading', { level: 2 }) ? t('标题') : editor.isActive('heading') ? t('小标题') : t('正文')
 
   useEffect(() => {
@@ -74,16 +80,21 @@ export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: C
     {button(Link2, t('链接'), openLink, editor.isActive('link'))}
   </>
 
-  return <>
+  const tools = (
     <div className={styles.toolbar} ref={toolbar} role="group" aria-label={t('正文工具栏')} onKeyDown={event => {
       if (event.key !== 'Escape' || !popup || event.nativeEvent.isComposing) return
       event.preventDefault()
       setPopup(undefined)
       editor.commands.focus()
     }}>
-      <button type="button" onClick={() => toggle('block')} aria-expanded={popup === 'block'}>
-        {block}<ChevronDown aria-hidden="true" />
+      <button type="button" className={styles.insert} onClick={() => toggle('insert')} aria-expanded={popup === 'insert'}>
+        <Plus aria-hidden />{t('插入')}
       </button>
+      {button(AtSign, t('引用对象'), () => toggle('reference'), popup === 'reference')}
+      {button(ClipboardCheck, t('验收清单'), () => run(chain => chain.insertContent({ type: 'acceptance' })))}
+      {!embedded && <button type="button" onClick={() => toggle('block')} aria-expanded={popup === 'block'}>
+        {block}<ChevronDown aria-hidden="true" />
+      </button>}
       <i />{marks}<i />
       {button(List, t('项目符号'), () => run(chain => chain.toggleBulletList()), editor.isActive('bulletList'))}
       {button(ListOrdered, t('编号列表'), () => run(chain => chain.toggleOrderedList()), editor.isActive('orderedList'))}
@@ -91,10 +102,20 @@ export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: C
       <i />
       {button(Undo2, t('撤销'), () => run(chain => chain.undo()), undefined, !editor.can().undo())}
       {button(Redo2, t('重做'), () => run(chain => chain.redo()), undefined, !editor.can().redo())}
-      <button type="button" className={styles.templates} onClick={() => toggle('templates')}
+      {embedded ? <span className={styles.shortcut}>{t('空行按 / 插入 · @ 引用')}</span> : <button type="button" className={styles.templates} onClick={() => toggle('templates')}
         aria-expanded={popup === 'templates' || popup === 'confirm'}>
         <LayoutTemplate aria-hidden="true" />{t('模板')}<ChevronDown aria-hidden="true" />
-      </button>
+      </button>}
+
+      {editor.isActive('table') && <div className={styles.tableBar}>
+        <button type="button" onClick={() => run(c => c.addRowAfter())}>{t('插入行')}</button>
+        <button type="button" onClick={() => run(c => c.addColumnAfter())}>{t('插入列')}</button>
+        <button type="button" onClick={() => run(c => c.deleteRow())}>{t('删除行')}</button>
+        <button type="button" onClick={() => run(c => c.deleteColumn())}>{t('删除列')}</button>
+        <button type="button" onClick={() => run(c => c.deleteTable())}>{t('删除表格')}</button>
+      </div>}
+      {(popup === 'insert' || popup === 'reference') && <DocumentPalette key={popup} editor={editor} mode={popup}
+        show={setPopup} close={() => setPopup(undefined)} onError={onError} />}
 
       {popup === 'block' && <div className={styles.blocks}>
         <button type="button" onClick={() => run(chain => chain.setParagraph())}>{t('正文')}</button>
@@ -113,10 +134,10 @@ export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: C
           {sample === 'blank' && t('从空白段落开始')}
         </div>
         <span className="text-muted">{sample === 'blank' ? t('从空白文档重新起稿。')
-          : missing.size ? t('补齐时保留已写内容。') : t('已包含全部章节')}</span>
+          : missing?.size ? t('补齐时保留已写内容。') : t('已包含全部章节')}</span>
         <div className={styles.row}>
           <button type="button" onClick={() => setPopup('confirm')}>{t('替换草稿')}</button>
-          {sample !== 'blank' && <button type="button" disabled={!missing.size} className={styles.primary}
+          {sample !== 'blank' && <button type="button" disabled={!missing?.size} className={styles.primary}
             onClick={() => run(chain => chain.insertContentAt(editor.state.doc.content.size, templateDocument(sample, missing).content!))}>
             {t('补齐缺失章节')}
           </button>}
@@ -129,7 +150,10 @@ export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: C
         <div className={styles.row}>
           <button type="button" onClick={() => setPopup('templates')}>{t('返回')}</button>
           <button type="button" className={styles.primary}
-            onClick={() => run(chain => chain.setContent(templateDocument(sample)))}>{t('确认替换')}</button>
+            onClick={() => run(chain => chain.setContent(templateDocument(sample)).command(({ tr }) => {
+              tr.setDocAttribute('requirementType', sample === 'blank' ? null : sample)
+              return true
+            }))}>{t('确认替换')}</button>
         </div>
       </div>}
 
@@ -149,6 +173,9 @@ export function DocumentToolbar({ editor, bubble }: { editor: Editor, bubble?: C
         </div>
       </div>}
     </div>
+  )
+  return <>
+    {toolbarHost ? createPortal(tools, toolbarHost) : tools}
     {bubble && !popup && <div className={styles.bubble} style={bubble} aria-label={t('选区格式')} role="group">{marks}</div>}
   </>
 }

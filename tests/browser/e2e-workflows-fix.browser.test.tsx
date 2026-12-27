@@ -29,6 +29,18 @@ describe('Workflow E2E fixes: S-01 edge routing, splice, live readiness & P-07b 
     await useTeamStore.getState().bootstrap()
   })
 
+  it('opens a saved workflow in auto layout without changing its saved coordinates or marking it dirty', async () => {
+    const saved = useTeamStore.getState().workflows[0]
+    const nodes = Array.from({ length: 8 }, (_, i) => makeNode(`step-${i}`, i ? 'bot' : 'trigger', i * 400))
+    const edges = nodes.slice(1).map((node, i) => ({ id: `e${i}`, source: nodes[i].id, target: node.id }))
+    useTeamStore.setState({ workflows: [{ ...saved, nodes, edges }] })
+    await render(<div className="h-[780px] w-[1120px]"><TeamWorkflowPage /></div>)
+    const fifth = () => document.querySelector<HTMLElement>('.react-flow__node[data-id="step-4"]')
+    await expect.poll(() => fifth()?.style.transform).toBe('translate(32px, 256px)')
+    expect(fifth()?.closest('[data-workspace-dirty]')?.getAttribute('data-workspace-dirty')).toBe('false')
+    expect(useTeamStore.getState().workflows[0].nodes[4].position).toEqual({ x: 1600, y: 100 })
+  })
+
   it('keeps forward edges solid and rollback edges dashed across multi-row auto-layout', () => {
     const baseNodes = [
       makeNode('n1', 'trigger', 24),

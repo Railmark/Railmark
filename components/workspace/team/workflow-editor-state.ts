@@ -46,8 +46,12 @@ export function useWorkflowEditorState({
   const { activeTeamId, workflows, saveWorkflow, setDefaultWorkflow, deleteWorkflow } = useTeamStore()
   const botById = useMemo(() => new Map(bots.map(b => [b.id, b])), [bots])
   const [draftCurrent, setDraftCurrent] = useState<TeamWorkflow | undefined>(draft)
-  const current = draftCurrent ?? workflows.find(w => w.id === initialWorkflowId) ?? workflows[0]
-  const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(current ? normalizeWorkflowNodes(current.nodes) : [])
+  const target = draft ?? workflows.find(w => w.id === initialWorkflowId) ?? workflows[0]
+  const current = draftCurrent ?? target
+  // Opening a saved workflow arranges a local copy. Store refreshes must not reset manual edits.
+  const openingNodes = useMemo(() => draft ? normalizeWorkflowNodes(draft.nodes)
+    : target ? autoLayoutWorkflowNodes(target.nodes, target.edges) : [], [draft, target])
+  const [nodes, setNodes, onNodesChange] = useNodesState<WorkflowNode>(openingNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState<WorkflowEdge>(current?.edges ?? [])
   const [selectedNodeId, setSelectedNodeId] = useState<string>()
   const [inspectorOpen, setInspectorOpen] = useState(false)
@@ -83,9 +87,8 @@ export function useWorkflowEditorState({
 
   useEffect(() => {
     setDraftCurrent(draft)
-    const target = draft ?? workflows.find(w => w.id === initialWorkflowId) ?? workflows[0]
     if (!target) return
-    setNodes(normalizeWorkflowNodes(target.nodes))
+    setNodes(openingNodes)
     setEdges(target.edges)
     setSelectedNodeId(undefined)
     setInspectorOpen(false)
@@ -93,7 +96,7 @@ export function useWorkflowEditorState({
     setDraftEdited(false)
     setUndoSnap(undefined)
     setError('')
-  }, [draft, initialWorkflowId, activeTeamId])
+  }, [draft, target?.id, activeTeamId])
 
   const markEdited = useCallback(() => { setDirty(true); setDraftEdited(true) }, [])
 
@@ -172,7 +175,7 @@ export function useWorkflowEditorState({
       position: { x: 32, y: nodes[0]?.position.y ?? 110 },
       data: kind === 'bot'
         ? { kind: 'bot', title: firstBot?.displayName ?? t('新 Bot 节点'), subtitle: t('待分配执行步骤'), botActorId: firstBot?.id, botEngine: firstBot?.botEngine ?? 'codex', botRole: firstBot?.botRole, onPassState: 'in_review' }
-        : { kind: 'review', title: t('人类审阅节点'), subtitle: t('确认代码后进入下一阶段'), onPassState: 'done' },
+        : { kind: 'review', title: t('人工审阅节点'), subtitle: t('确认代码后进入下一阶段'), onPassState: 'done' },
     }
     const spliced = spliceNodeIntoWorkflow(nodes, edges, next, selectedNodeId)
     setNodes(spliced.nodes)
@@ -227,13 +230,13 @@ export function useWorkflowEditorState({
   function patchWorkflowMeta(patch: { name?: string, description?: string }): void {
     if (!current) return
     if (draftCurrent) { setDraftCurrent({ ...draftCurrent, ...patch }); markEdited(); return }
-    void runBusy(() => saveWorkflow({ ...current, ...patch, nodes, edges }))
+    void runBusy(() => saveWorkflow({ ...current, ...patch, ...(dirty ? { nodes, edges } : {}) }))
   }
 
   function renameWorkflow(name: string): Promise<void> {
     if (!current) return Promise.resolve()
     if (draftCurrent) { setDraftCurrent({ ...draftCurrent, name }); markEdited(); return Promise.resolve() }
-    return runBusy(() => saveWorkflow({ ...current, name, nodes, edges }))
+    return runBusy(() => saveWorkflow({ ...current, name, ...(dirty ? { nodes, edges } : {}) }))
   }
 
   function requestDelete(): void {

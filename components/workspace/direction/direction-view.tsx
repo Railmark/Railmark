@@ -214,6 +214,7 @@ export function DirectionView({
             subIssuesByParent={subIssuesByParent}
             checks={checks}
             showAllColumns={showAllBoardColumns || (stateFilter !== 'all' && !['todo', 'in_progress', 'in_review', 'done'].includes(stateFilter))}
+            defaultCategory={category}
             defaultDirection={cleanDirection}
             versionNamesById={versionNamesById}
             onOpen={onOpenRequirement} onOpenSource={onOpenSource}

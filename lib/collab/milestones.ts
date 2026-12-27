@@ -13,6 +13,9 @@ export async function mirrorMilestones(previous: CollabSession | undefined, next
     const status = outcome.type === 'summary' ? 'run.completed' : outcome.canceled ? 'run.canceled' : 'run.failed'
     await Automation.finishAgentTurn(space, next.id, runId, status, outcome.type === 'failed' ? outcome.text : '')
   }
+  // A gate belongs to the workflow. Never attribute a later decision to a
+  // consultant's run. The durable ledger records the gate independently.
+  if (last.consultationId) return
   const emit = (type: string, payload: Payload) => Automation.publishAgentMilestone({
     type, runId, actorId: String(last.actorId), sessionId: next.id, engine: '', visibility: 'cloud_milestone',
     seq: 0, timestamp: '', payload,

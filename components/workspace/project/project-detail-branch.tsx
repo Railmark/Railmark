@@ -8,6 +8,7 @@ import type { Directory, Project } from '@/lib/mygo'
 import { GitOps } from '@/lib/mygo-git'
 import { readableError } from '@/lib/utils'
 import { hasBoundLocalGit, isLocalGitAvailable } from '@/lib/workspace-adapter'
+import { LoadingSwap } from '../shared/loading-swap'
 
 function useCheckout(project: Project, directory?: Directory) {
   const local = isLocalGitAvailable()
@@ -47,21 +48,23 @@ export function ProjectDetailBranch({ project, directory }: { project: Project, 
   const checkout = useCheckout(project, directory)
   if (!checkout) return <span className="text-muted">{t('未连接本机')}</span>
   const { branch, head, error } = checkout
-  if (error) return (
-    <span className="flex min-w-0 items-center gap-1.5 text-warning-soft-foreground" title={error}>
-      <TriangleAlert size={13} aria-hidden className="shrink-0" />
-      <span className="truncate">{t('读取失败 ·')} {error}</span>
-    </span>
-  )
-  if (branch === undefined) return <ContentSkeleton rows={1} label={t('正在读取…')} />
   const label = branch || (head ? t('分离 HEAD') : t('未检出'))
   return (
-    <span className="flex min-w-0 items-center gap-1.5" title={label}>
-      <GitBranch aria-hidden size={13} className="shrink-0 text-muted" />
-      {!project.gitBinding?.match && <span className="sr-only">{t('当前分支')} </span>}
-      <span className="min-w-0 truncate font-mono">
-        {project.gitBinding?.match && t('当前分支 · ')}{label}
-      </span>
-    </span>
+    <LoadingSwap loading={!error && branch === undefined} fallback={<ContentSkeleton rows={1} label={t('正在读取…')} />}>
+      {error ? (
+        <span className="flex min-w-0 items-center gap-1.5 text-warning-soft-foreground" title={error}>
+          <TriangleAlert size={13} aria-hidden className="shrink-0" />
+          <span className="truncate">{t('读取失败 ·')} {error}</span>
+        </span>
+      ) : (
+        <span className="flex min-w-0 items-center gap-1.5" title={label}>
+          <GitBranch aria-hidden size={13} className="shrink-0 text-muted" />
+          {!project.gitBinding?.match && <span className="sr-only">{t('当前分支')} </span>}
+          <span className="min-w-0 truncate font-mono">
+            {project.gitBinding?.match && t('当前分支 · ')}{label}
+          </span>
+        </span>
+      )}
+    </LoadingSwap>
   )
 }

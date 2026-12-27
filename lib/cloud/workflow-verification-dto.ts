@@ -1,4 +1,5 @@
 import type { Verification } from '../mygo-automation'
+import { verificationDetails } from '../collab/verification-details'
 import { sanitizeCloudVerificationReport, sanitizeSafeToken } from './workflow-record-sanitize'
 import type { CloudVerificationDTO, CloudVerificationSummary } from './workflow-record-types'
 
@@ -45,5 +46,5 @@ export function verificationDTO(check: Verification): CloudVerificationDTO {
   if (status === 'passed' && ((clean.structured.failedCount ?? 0) > 0 || clean.structured.cases?.some(c => !c.passed)))
     throw Error('通过状态与验证用例不一致，已阻止上传')
   return { artifact: sanitizeSafeToken(check.artifact), digest: sanitizeSafeToken(check.digest), base: sanitizeSafeToken(check.base),
-    status, report: clean.report, diff: '', structured: clean.structured }
+    status, report: clean.report, diff: '', structured: clean.structured, ...verificationDetails(check) }
 }

@@ -28,7 +28,7 @@ it('验收中追加标准，重测回到主持，旧结论不能挂到新修订�
   expect(needsRetest(waiting, changed)).toBe(true)
   expect(() => publish(waiting, changed, 6, 'report', result)).toThrow('重新澄清')
   expect(() => reply(waiting, 3, '验收通过', 'accept', false, [], changed)).toThrow('重新澄清')
-  expect(() => reply(waiting, 4, '重测', 'retest', false, [], changed)).toThrow('责任人')
+  expect(() => reply(waiting, 4, '重测', 'retest', false, [], changed)).toThrow('负责人')
   const returned = reply(waiting, 3, '重测', 'retest', false, [], changed)
   expect(returned.stageIndex).toBe(0)
   expect(returned.messages.at(-1)?.returnTo).toBe(0)

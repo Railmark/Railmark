@@ -33,8 +33,12 @@ export async function commitAndLoad(teamId: number, cmd: object, expected?: numb
   return loadCloudWorkspace(teamId)
 }
 
-export const cloudPlan = (teamId: number, cmd: Command, expected: number, key: string) =>
-  commitAndLoad(teamId, cmd, expected, key)
+export function cloudPlan(teamId: number, cmd: Command, expected: number, key: string) {
+  // Legacy batch handlers reject an empty outer selection. They must never
+  // move a tree while silently ignoring its per-issue date changes.
+  const payload = cmd.kind === 'batch' && cmd.scheduleById ? { kind: 'batch', schedule: cmd } : cmd
+  return commitAndLoad(teamId, payload, expected, key)
+}
 
 type Row = Record<string, unknown>
 interface Snapshot {
@@ -44,9 +48,10 @@ interface Snapshot {
   deliveries: Row[]
   planning: Planning
 }
-export async function loadCloudWorkspace(teamId: number): Promise<Workspace> {
+export async function loadCloudWorkspace(teamId: number, signal?: AbortSignal): Promise<Workspace> {
   const token = generation()
   const { data, error } = await getSupabase().rpc('planning_workspace', { t: teamId })
+  signal?.throwIfAborted()
   ensureCurrent(token)
   if (error) throw error
   if (!data) {
@@ -58,6 +63,7 @@ export async function loadCloudWorkspace(teamId: number): Promise<Workspace> {
   const bindings = await resolveCloudLocalBindings(
     teamId,
     projectRows.map((row) => ({ id: Number(row.id), canonicalRemote: String(row.canonical_remote ?? '') })),
+    false, signal,
   )
   ensureCurrent(token)
   const versions = snap.versions.map(mapCloudVersion)

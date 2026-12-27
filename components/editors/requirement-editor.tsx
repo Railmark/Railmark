@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { canSaveDocument } from '@/lib/requirement-document'
 import { ArrowLeft, Check, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Project, Requirement, Version } from '@/lib/mygo'
@@ -18,6 +19,8 @@ interface EditorProps {
   versions: Version[]
   projects: Project[]
   requirements: Requirement[]
+  initialState?: string
+  initialCategory?: string
   initialDirection?: string
   initialSquadId?: number
   initialPlannedDate?: string
@@ -26,11 +29,15 @@ interface EditorProps {
   onSaved: (id: number, versionId: number) => void
 }
 
-export function RequirementEditor({ versionId, versions, projects, requirements, initialDirection, initialSquadId, initialPlannedDate, onClose, onBrowserSettings, onSaved }: EditorProps) {
+export function RequirementEditor({ versionId, versions, projects, requirements, initialState, initialCategory, initialDirection, initialSquadId, initialPlannedDate, onClose, onBrowserSettings, onSaved }: EditorProps) {
   const { draft, links, update, setProjects, busy, dirty, error, save } = useRequirementDraft(
     versionId, projects, undefined, initialDirection, initialSquadId,
-    initialPlannedDate ? { plannedDate: initialPlannedDate } : undefined,
+    { state: initialState ?? 'todo', category: initialCategory ?? 'business', plannedDate: initialPlannedDate },
   )
+  const [missing, setMissing] = useState(false)
+  const hasBody = canSaveDocument(draft)
+  const hasTitle = /[^\s\u200b-\u200d\ufeff]/u.test(draft.title)
+  const hasLine = /[^\s\u200b-\u200d\ufeff]/u.test(draft.direction)
   const [imported, setImported] = useState(false)
   const [view, setView] = useState<'initial' | 'import' | 'form'>('initial')
   const [importFooter, setImportFooter] = useState<HTMLDivElement | null>(null)
@@ -67,9 +74,15 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
       )}
       submitLabel={t('创建需求')} busy={busy} dirty={dirty} error={error} onClose={onClose}
       footerActions={importing ? <div ref={setImportFooter} className="contents" /> : undefined}
-      submitDisabled={importing || !draft.title.trim()} onBack={importing ? showForm : undefined}
+      submitDisabled={importing || !hasTitle} onBack={importing ? showForm : undefined}
       onSubmit={async event => {
         event.preventDefault()
+        if (!hasTitle) return
+        if (!hasLine || !hasBody) {
+          setMissing(true)
+          document.getElementById(!hasLine ? 'request-direction' : 'request-background')?.focus()
+          return
+        }
         const sig = JSON.stringify({ draft, links })
         if (submitKey.current.sig !== sig) submitKey.current = { sig, key: crypto.randomUUID() }
         const id = await save(input => WorkspaceAdapter.saveRequirement(input, submitKey.current.key))
@@ -82,8 +95,11 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
             <span>{t('已应用草稿。')}</span>
           </p>
         )}
+        {missing && (!hasLine || !hasBody) && <p role="alert" className="text-xs text-danger">
+          {!hasLine ? t('请选择业务线') : t('请补充需求描述')}
+        </p>}
         <RequirementFields draft={draft} versions={versions} requirements={requirements} onChange={update}>
-          <RequirementBackgroundField value={draft.background} onChange={background => update({ background })} compact />
+          <RequirementBackgroundField value={draft.background} onChange={background => update({ background })} compact required={!hasBody} />
           <RequirementImplementationField value={draft.implementation} onChange={implementation => update({ implementation })} />
         </RequirementFields>
         {(projects.length > 0 || isLocalGitAvailable()) && (

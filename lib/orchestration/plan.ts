@@ -8,6 +8,7 @@ import type { Requirement } from '../mygo'
 import { catalog, templates, type Slot, type Template } from './catalog'
 
 export interface Policy {
+  optionalGates?: { confirm: boolean, review: boolean }
   workflow?: Template | number
   actorIds?: number[]
   bindings?: Record<string, number>
@@ -44,6 +45,12 @@ function templateStep(slot: Exclude<Step['slot'], 'custom'>): Step {
   return { id: slot, slot, label: slot === 'freeze' ? '人工确认需求' : slot === 'review' ? '人工验收' : catalog[slot].label }
 }
 
+interface CanvasMetadata {
+  skipReasons?: Record<string, string>
+  triggerState?: string
+  onPassStates?: Record<string, string>
+}
+
 export function previewPlan(ctx: Context, business: Policy = {}, override: Policy = {}) {
   const { teamId, requirement: req } = ctx
   const squad = ctx.squads.find(s => s.teamId === teamId && s.id === req.squadId)
@@ -53,6 +60,7 @@ export function previewPlan(ctx: Context, business: Policy = {}, override: Polic
     ctx.workflows.find(w => w.teamId === teamId && w.isDefault && w.enabled)?.id || 'full')
   const risk = assess(req)
   let skipped: string[] = []
+  let metadata: CanvasMetadata = {}
   let steps: Step[]
   let name: string
   if (typeof workflow === 'number') {
@@ -61,11 +69,22 @@ export function previewPlan(ctx: Context, business: Policy = {}, override: Polic
     name = flow.name
     const graph = graphSteps(flow, actors, risk)
     skipped = graph.skipped
+    metadata = { skipReasons: graph.skipReasons, triggerState: graph.triggerState, onPassStates: graph.onPassStates }
     steps = graph.steps
     const index = steps.findIndex(s => !['clarifier', 'spec_reviewer'].includes(s.slot))
     if (index >= 0 && steps.slice(index).some(s => ['clarifier', 'spec_reviewer'].includes(s.slot))) throw Error('澄清与评审必须在签署前完成')
-    steps.splice(index < 0 ? steps.length : index, 0, templateStep('freeze'))
-    if (index >= 0 && steps.at(-1)?.slot !== 'review') steps.push(templateStep('review'))
+    const freeze = templateStep('freeze')
+    freeze.rejectTo = steps.findLast(s => s.slot === 'clarifier')?.id
+    const gates = override.optionalGates
+    const readOnly = !req.projects?.length && steps.every(stage => ['custom', 'sre', 'sql_review', 'review'].includes(stage.slot))
+    if (!readOnly || gates?.confirm !== false) steps.splice(index < 0 ? steps.length : index, 0, freeze)
+    if (index >= 0 && steps.at(-1)?.slot !== 'review' && (!readOnly || gates?.review !== false)) {
+      const review = templateStep('review')
+      review.rejectTo = steps.findLast(s => s.slot === 'tester')?.id
+      const last = steps.at(-1)!
+      review.inputs = last.wave ? steps.filter(s => s.wave === last.wave).map(s => s.id) : [last.id]
+      steps.push(review)
+    }
   } else {
     name = templates[workflow].name
     const returns: Partial<Record<string, string>> = templates[workflow].returns
@@ -89,7 +108,7 @@ export function previewPlan(ctx: Context, business: Policy = {}, override: Polic
     if (end - from > 1) for (const step of steps.slice(from, end)) step.wave = 1000
   }
   connect(steps)
-  return { teamId, requirementId: req.id, workflow, name, steps, risk, skipped }
+  return { teamId, requirementId: req.id, workflow, name, steps, risk, skipped, ...metadata }
 }
 
 export function resolvePlan(ctx: Context, business: Policy = {}, override: Policy = {}) {

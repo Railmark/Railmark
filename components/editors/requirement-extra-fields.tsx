@@ -34,16 +34,17 @@ export function RequirementExtraFields({ draft, onChange }: DetailsFieldsProps<E
   )
 }
 
-export function RequirementBackgroundField({ value, onChange, compact = false }: {
+export function RequirementBackgroundField({ value, onChange, compact = false, required = false }: {
   value: string
   onChange: (value: string) => void
   compact?: boolean
+  required?: boolean
 }) {
   return (
     <TextField id="request-background" variant="secondary" fullWidth value={value} onChange={onChange}>
       <div className="flex items-baseline justify-between gap-2">
         <Label>{t('需求背景')}</Label>
-        {compact && <span className="text-[11px] font-normal text-muted">{t('选填')}</span>}
+        {compact && <span className="text-[11px] font-normal text-muted">{required ? t('需求描述至少填写一项') : t('选填')}</span>}
       </div>
       <TextArea rows={compact ? 2 : undefined} className="resize-none" placeholder={compact ? t('这条需求要解决什么问题？') : undefined} />
     </TextField>

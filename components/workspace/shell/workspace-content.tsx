@@ -17,6 +17,8 @@ import { DirectionView } from '../direction/direction-view'
 import type { ProjectSession } from '../project/use-project-session'
 import { ProjectLibrary } from '../project/project-library'
 import { RequirementDetail, type RequirementNavigation } from '../requirement/requirement-detail'
+import { useCollab } from '@/lib/collab/store'
+import { useTeamStore } from '@/lib/cloud/team-store'
 import { CollabRoute } from './collab-route'
 import { MyWorkPage } from '../team/my-work-page'
 import { TeamBotsPage } from '../team/team-bots-panel'
@@ -82,6 +84,9 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
     onShowProject, onPickProject, onEditProject, onTeamSection, onTeamDetail, onGit,
   } = props
 
+  const waitingForTeam = useTeamStore(s => !s.initialized && !s.error)
+  const waitingForSessions = useCollab(s => view === 'collab' && !!s.loading && !s.sessions.length)
+  const loading = !data || waitingForSessions || (view.startsWith('team-') && waitingForTeam)
   const projectsOpen = view === 'projects' || view === 'project'
   const organizing = view === 'team-squads' || view === 'team-members' || view === 'team-staffing'
   const pool = view === 'version' && !props.versionId
@@ -95,8 +100,8 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
     if (view === 'team-bots' && botTarget?.id !== undefined) setBotTarget({ visit: botTarget.visit })
   }, [view, squadTarget, botTarget])
   return (
-    <div className={fullSplit ? styles.poolContent
-      : (view === 'dashboard' || (view === 'version' && !!version) || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
+    <div className={error && !data ? 'flex min-h-full min-w-0 flex-col' : fullSplit ? styles.poolContent
+      : (view === 'dashboard' || (view === 'version' && !!props.versionId) || projectsOpen) && !error && !actionError ? `${styles.content} ${styles.dashboardContent}` : styles.content}>
       {error && !data && <WorkspaceErrorState message={error} onReload={onReload} onSettings={onSettings} />}
       {error && data && (
         <div className={fullSplit ? 'px-4 pt-3' : 'mb-3'}>
@@ -112,7 +117,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
         </div>
       )}
       {(data || !error) && (
-        <DashboardLoading loading={!data} page={pool ? 'pool' : view}>
+        <DashboardLoading loading={loading} page={pool ? 'pool' : view}>
           {data && view === 'dashboard' && (
             <ViewTransition transitionKey="route:dashboard">
               <Dashboard
@@ -156,7 +161,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               {(pool || (view === 'requirement' && props.fromPool)) && (
                 <Activity mode={pool ? 'visible' : 'hidden'}>
                   <RequirementPool ref={props.poolRef} data={data} onBrowserSettings={props.onBrowserSettings}
-                    onOpen={onShowRequirement} onOpenSource={props.onOpenSource} />
+                    onOpen={onShowRequirement} />
                 </Activity>
               )}
               {(view === 'version' || origin?.view === 'version') && sourceVersion && (
@@ -181,7 +186,7 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
               {view === 'requirement' && requirement && (
                 <ViewTransition transitionKey="route:requirement" className="h-full min-h-0">
                   <RequirementDetail
-                    ref={detailNavigation}
+                    ref={detailNavigation} fromPool={props.fromPool}
                     requirement={requirement}
                     projects={data.projects}
                     requirements={data.requirements}
@@ -213,6 +218,8 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                       onTeamSection('team-squads', false)
                     }}
                     onOpenTeam={() => onTeamSection('team-members')}
+                    onOpenProject={onShowProject}
+                    onGit={onGit}
                   />
                 </ViewTransition>
               )}

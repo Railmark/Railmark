@@ -108,7 +108,7 @@ export function TeamWorkflowPage({ initialWorkflowId, ref }: { initialWorkflowId
     showToast(message, tone)
   }, [markDirty, showToast])
 
-  const resolvedId = draft ? 0 : (activeId !== undefined && workflows.some(w => w.id === activeId) ? activeId : pickInitialId(workflows))
+  const resolvedId = draft ? 0 : (activeId !== undefined && workflows.some(w => w.id === activeId) ? activeId : pickInitialId(workflows, initialWorkflowId))
   const hasActiveWorkflow = !!draft || resolvedId !== undefined
 
   return (

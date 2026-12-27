@@ -1,5 +1,5 @@
 'use client'
-
+import { useConsultNode } from '@/lib/consult/device'
 import { useCollabSync } from '@/lib/collab/store'
 import { t } from '@/lib/i18n'
 import { useLocale } from '@/lib/i18n/use-locale'
@@ -21,6 +21,7 @@ import { SidebarProvider } from '@/components/ui/sidebar-provider'
 import { useProjectSession } from '../project/use-project-session'
 import type { PoolActions } from '../pool/requirement-pool'
 import { Sidebar } from '../sidebar/sidebar'
+import { useMyWorkSummary } from '../sidebar/use-my-work-summary'
 import { InviteClaimDialog } from '../team/invite-claim-dialog'
 import { SettingsIsland } from './settings-island'
 import styles from './shell.module.scss'
@@ -33,19 +34,18 @@ import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
 import { WorkspaceSettingsPage } from './workspace-settings-page'
 import { Messages } from '../discussion/messages'
+import { RoomProvider } from '../collab/rooms'
 import { WorkspaceHeaderProvider } from './workspace-header-layout'
 import { WorkspaceToolbar } from './workspace-toolbar'
-
 import { generation, scopeKey } from '@/lib/cloud/scope'
-
 export function WorkspaceApp() {
   useLocale()
   const scope = useTeamStore(scopeKey)
   const initialized = useTeamStore(state => state.initialized)
-  useEffect(() => { void useTeamStore.getState().bootstrap() }, [])
-  return <WorkspaceSession key={scope} ready={initialized} />
+  const bootstrap = useTeamStore(state => state.bootstrap)
+  useEffect(() => { void bootstrap() }, [bootstrap])
+  return <RoomProvider key={scope}><WorkspaceSession ready={initialized} /></RoomProvider>
 }
-
 function WorkspaceSession({ ready }: { ready: boolean }) {
   const { data, error, view, activeDirection, versionId, requirementId, projectId,
     newRequirementId, git: gitRequest, setGit, reload } = useWorkspace()
@@ -54,6 +54,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const teamError = useTeamStore(s=>s.error)
   const catalog = useBusinessLines(state => state.catalog)
   useCloudRealtime()
+  useConsultNode()
   const token = generation()
   const [versionEditor, editVersion] = useState<number>()
   const [creatingRequirement, setCreatingRequirement] = useState(false)
@@ -80,11 +81,11 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
   const { viewport, detailNavigation, workflowNavigation, showDashboard, showMyWork, showCollab, showDirection, showVersion, showRequirement,
     showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, backToOrigin, fromPool, fromProjects, origin, openQueue, showSource } =
-    useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
+    useWorkspaceNavigation({ pool, view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
   useEffect(() => {
     if (ready) void reload().catch(() => {})
-  }, [ready, reload])
+  }, [ready, reload, token])
 
   useEffect(() => { void detectAutomation() }, [])
 
@@ -174,6 +175,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
       : area.startsWith('team-') ? (area === 'team-bots' ? t('Bot 机器') : area === 'team-workflow' ? t('编排流') : t('团队与成员'))
         : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
   const fullHeight = view === 'requirement' || inPool || projectView || teamView || collab || myWork
+  const isVersionCanvas = !settingsOpen && (view === 'dashboard' || (view === 'version' && Boolean(versionId)))
+  const myWorkSummary = useMyWorkSummary(data?.requirements)
 
   return (
     <SidebarProvider className={styles.layout}>
@@ -194,19 +197,17 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           onProjects={() => showWorkspace(showProjects)} onTeamSection={section => showWorkspace(() => showTeam(section))} />
         <SidebarInset className={`${styles.insetWrap} bg-transparent`}>
           <WorkspaceMotionProvider>
-          <WorkspaceHeaderProvider>
-          <div className={styles.canvasIsland} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || collab || myWork) && !settingsOpen}>
+          <WorkspaceHeaderProvider settingsOpen={settingsOpen}>
+          <div className={styles.canvasIsland} data-workbench={!isVersionCanvas || undefined} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || collab || myWork) && !settingsOpen}>
             <WorkspaceToolbar
-              messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))}/>}
+              messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))} onCollab={showWorkspace}/>}
               area={settingsOpen ? t('工作区设置') : breadcrumb}
               context={settingsOpen ? undefined : context}
-              details={!settingsOpen && view === 'requirement'}
-              onHome={goHome}
+              details={!settingsOpen && view === 'requirement'} onHome={goHome}
               onContext={settingsOpen || view !== 'requirement' ? undefined : source ? backToOrigin : () => showVersion(versionId)}
-              onSearch={() => setSearching(true)}
-              loaded={!!data}
-              settingsOpen={settingsOpen}
-              onSettings={settings.toggle}
+              onSearch={() => setSearching(true)} loaded={!!data} settingsOpen={settingsOpen} onSettings={settings.toggle}
+              onMyWork={() => showWorkspace(showMyWork)}
+              myWorkSummary={{ active: view === 'my-work', pendingCount: myWorkSummary.pendingActionCount, openCount: myWorkSummary.myOpenReqs }}
             />
             {settingsOpen && (
               <SettingsIsland error={actionError}>
@@ -221,7 +222,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
             <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
-                className: fullHeight ? 'h-full overflow-hidden' : 'h-auto',
+                className: !data && (teamError || error) ? 'h-full overflow-y-auto' : fullHeight ? 'h-full overflow-hidden' : 'h-auto',
                 style: { '--scroll-shadow-size': fullHeight ? '0px' : view === 'dashboard' || view === 'version' ? '4px' : 'var(--workspace-scroll-fade, 40px)' } as CSSProperties }}
                 className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden">
                 <WorkspaceContent

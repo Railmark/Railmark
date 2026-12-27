@@ -24,9 +24,13 @@ type AgentCopy struct {
 }
 
 type AgentRequest struct {
+	StageID       string `json:"stageId,omitempty"`
+	ReplayKey     string `json:"replayKey,omitempty"`
+	ReplayData    string `json:"replayData,omitempty"`
 	verification  bool
 	awaitCommit   bool
 	subtask       bool
+	subtaskOwner  string
 	Mode          string                `json:"mode"`
 	SpaceKey      string                `json:"spaceKey"`
 	SessionID     string                `json:"sessionId"`
@@ -39,9 +43,14 @@ type AgentRequest struct {
 	Prompt        string                `json:"prompt"`
 	Targets       []WorkflowDeliveryRef `json:"targets,omitempty"`
 	Copies        []AgentCopy           `json:"copies,omitempty"`
+	ReviewTargets []WorkflowTarget      `json:"reviewTargets,omitempty"`
 	RequirementID int64                 `json:"requirementId,omitempty"`
 	GitScope      string                `json:"gitScope,omitempty"`
 	CloudTeamID   int64                 `json:"cloudTeamId,omitempty"`
+	ReadOnly      bool                  `json:"readOnly,omitempty"`
+	CodeMode      bool                  `json:"codeMode,omitempty"`
+	LookupOnly    bool                  `json:"lookupOnly,omitempty"`
+	LocalLimit    int                   `json:"localLimit,omitempty"`
 }
 
 type agentSession struct {
@@ -54,6 +63,7 @@ type agentSession struct {
 	completed bool
 	commands  chan agent.Control
 	done      <-chan struct{}
+	branches  map[string]*agentBranch
 }
 
 type agentRegistry struct {
@@ -93,6 +103,15 @@ func (a *Automation) AgentEvents(spaceKey, sessionID string, afterSeq int64) []a
 func (a *Automation) AgentControl(spaceKey, sessionID, runID, action, text string) error {
 	a.agents.mu.Lock()
 	s := a.agents.sessions[spaceKey+"\x00"+sessionID]
+	if s != nil && action == "abort" && s.branches[runID] != nil {
+		for _, branch := range s.branches {
+			if branch.cancel != nil {
+				branch.cancel()
+			}
+		}
+		a.agents.mu.Unlock()
+		return nil
+	}
 	if s == nil || s.runID != runID || s.cancel == nil {
 		a.agents.mu.Unlock()
 		return i18n.Display(i18n.New("当前轮次已结束"))
@@ -142,6 +161,9 @@ func (a *Automation) RunAgent(ctx context.Context, req AgentRequest, events *myg
 		return "", i18n.Display(err)
 	}
 	defer stop()
+	if req.ReadOnly || req.LookupOnly {
+		return i18n.Result(a.readOnlyAgent(ctx, req, events))
+	}
 	req.awaitCommit = true
 	return i18n.Result(a.agentRound(ctx, req, events, func(ctx context.Context) (string, error) {
 		text, err := a.executeAgent(ctx, req)
@@ -155,12 +177,16 @@ func (a *Automation) RunAgent(ctx context.Context, req AgentRequest, events *myg
 func (a *Automation) agentRound(ctx context.Context, req AgentRequest, events *mygo.Channel[agent.AgentEvent], run func(context.Context) (string, error)) (string, error) {
 	a.agents.mu.Lock()
 	s := a.agents.get(req.SpaceKey, req.SessionID)
-	if s.cancel != nil {
+	if s.cancel != nil || s.branchActive() {
 		a.agents.mu.Unlock()
 		return "", i18n.New("当前协作已有执行中的轮次")
 	}
 	first := s.runID != req.RunID || s.turn.started.IsZero()
-	if !first && (s.turn.closed || s.turn.ready || s.actorID != req.ActorID) {
+	owner := req.ActorID
+	if req.subtask && req.subtaskOwner != "" {
+		owner = req.subtaskOwner
+	}
+	if !first && (s.turn.closed || s.turn.ready || s.actorID != owner) {
 		a.agents.mu.Unlock()
 		return "", i18n.New("当前轮次已结束")
 	}
@@ -173,7 +199,7 @@ func (a *Automation) agentRound(ctx context.Context, req AgentRequest, events *m
 		s.turn = agentTurn{started: time.Now(), stage: req.Stage}
 	}
 	s.runID, s.cancel = req.RunID, cancel
-	s.actorID, s.engine = req.ActorID, req.Engine
+	s.actorID, s.engine = owner, req.Engine
 	s.completed = false
 	a.agents.mu.Unlock()
 	defer func() {
@@ -182,7 +208,7 @@ func (a *Automation) agentRound(ctx context.Context, req AgentRequest, events *m
 		s.cancel, s.commands, s.done = nil, nil, nil
 		a.agents.mu.Unlock()
 	}()
-	base := agent.AgentEvent{SessionID: req.SessionID, RunID: req.RunID, ActorID: req.ActorID, Engine: req.Engine}
+	base := agent.AgentEvent{SessionID: req.SessionID, RunID: req.RunID, ActorID: req.ActorID, Engine: req.Engine, Payload: agent.Payload{StageID: req.StageID}}
 	emit := s.bus.Emitter(base, func(ev agent.AgentEvent) {
 		if events != nil && events.Send(ev) != nil {
 			events = nil
@@ -196,15 +222,18 @@ func (a *Automation) agentRound(ctx context.Context, req AgentRequest, events *m
 		ctx = agent.WithControl(ctx, a.piControl(s, emit))
 	}
 	if first {
-		emit("run.started", agent.Payload{Stage: req.Stage})
+		emit("run.started", agent.Payload{Stage: req.Stage, StageID: req.StageID})
 	}
 	if req.subtask {
 		emit("tool.start", agent.Payload{ToolName: req.Stage})
 	}
-	release, err := a.enterWorkflow(ctx)
+	release, err := a.enterWorkflowLimit(ctx, req.LocalLimit)
 	var result string
 	if err == nil {
 		defer release()
+		if req.StageID != "" && !req.verification {
+			emit("model.invoked", agent.Payload{StageID: req.StageID, Stage: req.Stage})
+		}
 		result, err = run(ctx)
 	}
 	return a.completeAgentStep(ctx, s, req, emit, result, err)

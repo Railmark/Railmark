@@ -126,7 +126,7 @@ it('R2 keeps branch browsing available without a write ticket', async () => {
   await setup('feature/a','feature/a',true)
   await expect.element(page.getByText(/仅可查看历史和分支/).first()).toBeVisible()
   await expect.element(btn('feature/b'), {timeout:1600}).toBeVisible()
-  expect(page.getByText('工作区干净').query()).toBeNull()
+  expect(page.getByText('无未提交变更').query()).toBeNull()
   await btn('feature/b').click()
   await expect.poll(() => vi.mocked(GitOps.gitHistory).mock.calls.at(-1)?.[1]).toBe('refs/heads/feature/b')
   expect(btn('核对推送').query()).toBeNull()

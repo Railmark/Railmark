@@ -1,10 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import { t } from '@/lib/i18n'
+import { scopeKey } from '@/lib/cloud/scope'
+import { useTeamStore } from '@/lib/cloud/team-store'
+import { batchLimits, readBatchLimit, saveBatchLimit } from '@/lib/collab/batch-limit'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/form-parts'
+import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
+import { OptionSelect } from '@/components/ui/option-select'
 import { Textarea } from '@/components/ui/textarea'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { getWorkflowNodeOrder, getWorkflowReadiness } from './workflow-layout'
@@ -29,6 +34,7 @@ export function WorkflowOverviewBody({
   onSetDefault: () => void
   onSelectNode: (id: string) => void
 }) {
+  const scope = useTeamStore(scopeKey)
   const { botNodeCount, readyBotCount, missingBotCount, boundSquads } = getWorkflowReadiness(workflow, actors, squads)
   const orderById = getWorkflowNodeOrder(workflow.nodes, workflow.edges)
   const orderedNodes = [...workflow.nodes].sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0))
@@ -42,6 +48,7 @@ export function WorkflowOverviewBody({
       <Field id="wf-overview-desc" label={t('适用场景说明')}>
         <Textarea id="wf-overview-desc" rows={3} disabled={!isAdmin} className="min-h-[72px] resize-y leading-relaxed" value={workflow.description ?? ''} onChange={e => onPatchWorkflow({ description: e.target.value })} />
       </Field>
+      <BatchLimitField key={JSON.stringify([scope, workflow.id])} workflowId={workflow.id} />
 
       {isAdmin && !workflow.isDefault && workflow.enabled && workflow.id > 0 && (
         <Button type="button" size="xs" variant="secondary" disabled={busy} className="w-full rounded-full" onClick={onSetDefault}>
@@ -98,4 +105,24 @@ export function WorkflowOverviewBody({
       </div>
     </div>
   )
+}
+
+export function BatchLimitField({ workflowId }: { workflowId: number }) {
+  const [limit, setLimit] = useState(() => readBatchLimit(workflowId))
+  const [failed, setFailed] = useState(false)
+  function change(value: string) {
+    const next = Number(value)
+    const saved = saveBatchLimit(workflowId, next)
+    setFailed(!saved)
+    if (saved) setLimit(next)
+  }
+
+  return <Field id="wf-batch-limit" label={t('分批执行')}
+    description={workflowId <= 0 ? t('保存编排流后可设置分批执行。') :
+      t('默认关闭，接力和咨询按流程连续执行。开启后仅对本机此编排流的下次接力或咨询生效，按自动执行的 Bot 节点或咨询的 Bot 数量计数，到达上限后暂停。人工确认照常进行，此设置不限制并发数或费用。')}>
+    <OptionSelect id="wf-batch-limit" disabled={workflowId <= 0} value={String(limit ?? 0)} onChange={change}
+      options={batchLimits.map(count => ({ value: String(count), label: count ? t('每批 {0} 个', count) : t('关闭分批') }))} />
+    {failed ? <ErrorLine message={t('分批设置保存失败，请检查本机存储权限。')} /> :
+      limit === undefined && <ErrorLine message={t('无法读取分批设置，默认关闭分批执行。')} />}
+  </Field>
 }

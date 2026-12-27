@@ -3,7 +3,8 @@
 import { addMonths, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { buildMiniCalendarWeeks, MINI_WEEKDAYS_MON_FIRST } from '@/lib/calendar-time'
+import { buildMiniCalendarWeeks, formatCalendarMonth, MINI_WEEKDAYS_MON_FIRST } from '@/lib/calendar-time'
+import { appLocale } from '@/lib/i18n'
 import styles from './mini-calendar.module.scss'
 
 export type MiniCalendarDotTone = 'danger' | 'warning' | 'accent' | 'success' | 'muted'
@@ -45,7 +46,7 @@ export function MiniCalendar({
     return trimmed.length > 0 ? trimmed : weeks
   }, [weeks, hasRange, rangeStart, rangeEnd, selectedDate, todayIso, dayDots])
 
-  const monthHeading = format(parseISO(monthKey + '-01'), 'yyyy年M月')
+  const monthHeading = formatCalendarMonth(parseISO(monthKey + '-01'), appLocale)
 
   return (
     <div className={styles.miniCalendar}>
@@ -72,7 +73,7 @@ export function MiniCalendar({
       </div>
 
       <div className={styles.weekdays} aria-hidden="true">
-        {MINI_WEEKDAYS_MON_FIRST.map(label => (
+        {MINI_WEEKDAYS_MON_FIRST[appLocale].map(label => (
           <span key={label} className={styles.weekday}>{label}</span>
         ))}
       </div>

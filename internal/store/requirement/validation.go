@@ -37,9 +37,11 @@ var PriorityLabels = map[string]string{
 }
 
 var CategoryLabels = map[string]string{
-	"":          "未分类",
-	"business":  "业务需求",
-	"technical": "技术项目",
+	"":           "未分类",
+	"business":   "业务需求",
+	"technical":  "技术项目",
+	"fix":        "问题修复",
+	"experience": "体验优化",
 }
 
 var GroupLabels = map[string]string{

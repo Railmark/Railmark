@@ -16,14 +16,15 @@ import { WorkflowHistory } from './workflow-history'
 import { useWorkflowRecord, workflowStorageKeys } from './use-workflow-record'
 import { useRequirementSession } from './collab-launch'
 
-type Props = { requirement: Requirement, readOnly: boolean, onLeave?: (navigate: () => void) => void }
+type Props = { compact?: boolean, requirement: Requirement, readOnly: boolean, onLeave?: (navigate: () => void) => void }
 
-export function RequirementWorkflow({ requirement, readOnly, onLeave = navigate => navigate() }: Props) {
+export function RequirementWorkflow({ compact, requirement, readOnly, onLeave = navigate => navigate() }: Props) {
   const s = useRequirementSession(requirement.id)
   const activeTeam = useTeamStore(st => st.teams.find(team => team.id === st.activeTeamId))
   const actors = useTeamStore(st => st.actors)
   const keys = workflowStorageKeys(requirement, useTeamStore(scopeKey), activeTeam, useIsDesktopRuntime())
   const owner = actors.find(a => a.id === (s?.gate?.ownerActorId ?? s?.stages[s.stageIndex]?.actorId))
+  if (compact && !s) return <Legacy key={keys.storage} {...keys} readOnly={readOnly} />
   return <section className={styles.section} aria-label={t('协作进度与交付文档')}>
     <div className={styles.sectionTitle}>
       <h2><Workflow aria-hidden="true" />{t('协作与交付')}</h2>

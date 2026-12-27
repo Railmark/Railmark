@@ -4,6 +4,7 @@ import { call, event, type Channel } from "mygo-runtime";
 
 import type {
   AgentEvent,
+  AgentReplay,
   AgentRequest,
   ArtifactProbe,
   BotAssistRequest,
@@ -53,6 +54,16 @@ export const Automation = {
    */
   configureCloudSession(req: CloudSessionRequest): Promise<void> {
     return call("Automation.ConfigureCloudSession", req);
+  },
+  consultLocal(raw: string): Promise<string> {
+    return call("Automation.ConsultLocal", raw);
+  },
+  /**
+   * ConsultNode accepts no command, engine, model or prompt. A desktop pulse
+   * can only execute work independently claimed from the pinned deployment.
+   */
+  consultNode(raw: string): Promise<string> {
+    return call("Automation.ConsultNode", raw);
   },
   defaultProvider(): Promise<string> {
     return call("Automation.DefaultProvider");
@@ -108,6 +119,9 @@ export const Automation = {
   },
   readRequirementDocument(provider: string, source: string, progress: Channel<string>): Promise<Document> {
     return call("Automation.ReadRequirementDocument", provider, source, progress);
+  },
+  recoverAgent(req: AgentRequest): Promise<AgentReplay> {
+    return call("Automation.RecoverAgent", req);
   },
   runAgent(req: AgentRequest, events: Channel<AgentEvent>): Promise<string> {
     return call("Automation.RunAgent", req, events);

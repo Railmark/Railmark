@@ -1,5 +1,6 @@
 import { locked } from '../planning/web'
 import type { LedgerCommand, LedgerRecord } from './ledger'
+import { activeSession } from './launch'
 
 export function webLedger<T extends LedgerRecord>(key: string) {
   type Row = { snapshot: T, token?: string, owner?: string, expires?: number }
@@ -27,6 +28,9 @@ export function webLedger<T extends LedgerRecord>(key: string) {
     }
     if (cmd.action === 'save' && cmd.snapshot) {
       const snapshot = { ...cmd.snapshot, revision: cmd.snapshot.revision + 1 }
+      if ((!row || row.snapshot.status === 'completed') && snapshot.status !== 'completed' &&
+        activeSession(rows.map(item => item.snapshot), snapshot.requirementId, snapshot.workflowId))
+        throw Error('[COLLAB_ACTIVE] 此需求和编排已有进行中的协作')
       if (row) row.snapshot = snapshot
       else rows.push({ snapshot })
     } else if (row && cmd.action === 'release') {

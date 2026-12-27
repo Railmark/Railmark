@@ -1,4 +1,3 @@
-import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { Popover } from '@heroui/react/popover'
 import { ChevronDown, Download, Folder, FolderGit2, FolderOpen, GitBranch, RefreshCw, SlidersHorizontal } from 'lucide-react'
@@ -14,6 +13,7 @@ import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { EmptyPanel } from '../shared/empty-panel'
+import { LoadingSwap } from '../shared/loading-swap'
 import { GitAlerts, gitInProgressLabels } from './git-branch-actions'
 import { GitAlertsPopover } from './git-branch-popovers'
 import { GitBranchRail } from './git-branch-rail'
@@ -23,6 +23,7 @@ import { GitProjectSwitcher } from './git-project-switcher'
 import { GitWorkspaceHistory } from './git-workspace-history'
 import { GitConflictCheckPopover, GitReviewedPushPopover, GitUnifiedStashPopover } from './git-workspace-popovers'
 import { GitRequirements } from './git-workspace-requirements'
+import { GitWorkspaceSkeleton } from './git-workspace-skeleton'
 import type { useGitPanel } from './use-git-panel'
 import styles from './git-workspace.module.scss'
 
@@ -77,6 +78,8 @@ export function GitWorkspace({
         </div>
       )}
 
+      <LoadingSwap loading={!ready && panel.checking} className={styles.workspaceLoad} label={t('正在读取本地 Git 状态…')}
+        fallback={<GitWorkspaceSkeleton directories={directories.length} />}>
       {ready && snapshot && status ? (
         <ResizablePanelGroup orientation="horizontal" className={styles.bodyGroup}>
           <ResizablePanel id="project-git-rail" defaultSize="21%" minSize="13.75rem" maxSize="21rem"
@@ -274,10 +277,6 @@ export function GitWorkspace({
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>
-      ) : panel.checking ? (
-        <div className={styles.loadingSurface}>
-          <ContentSkeleton rows={10} label={t('正在读取本地 Git 状态…')} />
-        </div>
       ) : (
         <div className={styles.loadingSurface}>
           <EmptyPanel variant="inline" surface="outline" className="m-3" icon={<FolderGit2 size={16} />}
@@ -286,6 +285,7 @@ export function GitWorkspace({
             action={<Button size="sm" variant="outline" className="rounded-full" onClick={options.onBind}>{t('返回项目目录')}</Button>} />
         </div>
       )}
+      </LoadingSwap>
     </div>
   )
 }

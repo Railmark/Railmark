@@ -256,3 +256,14 @@
   .meta { gap: 3px 8px; }
   .metaActions button { padding-inline: 6px; }
 }
+
+.body[data-focus-paper] {
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  @media (min-width: 761px) { padding-inline: min(1.8vw, 28px); }
+  [data-detail-heading] {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 660;
+    letter-spacing: -0.02em;
+  }
+}

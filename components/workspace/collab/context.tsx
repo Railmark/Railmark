@@ -3,18 +3,39 @@ import type { CollabDoc, CollabSession, CollabView } from '@/lib/collab/types'
 import { t } from '@/lib/i18n'
 import { localizedDateFormat } from '@/lib/i18n/format'
 import type { ListPane } from '../shared/list-detail-split'
+import type { Room, RoomData } from './rooms'
+import type { ConsultDraft } from '@/lib/collab/guest-consult'
+import type { createComposerDrafts } from '@/lib/collab/composer-files'
+import type { MessagePart } from '@/lib/collab/message-part'
 
-export type Drawer = 'activity' | 'library'
+export type Drawer = 'activity' | 'library' | 'members'
 export interface Workspace extends CollabView {
+  fileDrafts: ReturnType<typeof createComposerDrafts>
+  roomData?: RoomData
+  room?: Room
+  replyTo?: string
+  replyPart?: MessagePart
+  reply: (id?: string, part?: MessagePart) => void
+  consultDraft?: ConsultDraft
+  consultFor?: (sessionId: string) => ConsultDraft | undefined
+  openConsult: (draft?: ConsultDraft, expected?: ConsultDraft) => void
   pane: ListPane
   island: boolean
+  flowOpen: boolean
+  showFlow: (open: boolean) => void
+  deliveryOpen: boolean
+  showDelivery: (open: boolean) => void
   drawer?: Drawer
+  requestMention?: (actorId: number) => void
+  mentionRequest?: { actorId: number, sessionId: string }
+  clearMention?: () => void
+  readingPositions: Map<string, number>
   setDrawer: (drawer?: Drawer) => void
   openQueue: () => void
   openDoc: (doc: CollabDoc, compare?: CollabDoc, anchor?: string) => void
   comparison?: CollabDoc
   docAnchor?: string
-  back: () => void
+  back: (anchor?: string) => void
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null)
@@ -40,7 +61,7 @@ export function latestDoc(session: CollabSession, kind: CollabDoc['kind']) {
 }
 
 export function statusLabel(session: CollabSession, myActorId: number) {
-  if (session.status === 'blocked') return session.gate?.ownerActorId === myActorId ? t('待我拍板') : t('待拍板')
+  if (session.status === 'blocked') return session.gate?.ownerActorId === myActorId ? t('待我确认') : t('待确认')
   if (session.status === 'completed') return t('已完成')
   return session.status === 'failed' ? t('执行失败') : t('进行中')
 }

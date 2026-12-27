@@ -24,6 +24,14 @@ beforeEach(() => {
 })
 
 describe('协作账本离线回放', () => {
+  it('断网新建没有排队抢占后续的协作', async () => {
+    const ledger = create()
+    rpc.mockResolvedValueOnce(unavailable)
+    await expect(ledger.transact({ action: 'save', id: 'new', revision: 0, snapshot: { ...session, id: 'new', revision: 0 } }))
+      .rejects.toThrow('本机离线')
+    await ledger.transact({ action: 'list' })
+    expect(rpc.mock.calls.map(([, args]) => args.p_action)).toEqual(['save', 'list'])
+  })
   it('拒绝离线新租约，保留原执行的待同步快照并按修订号重放', async () => {
     const ledger = create()
     rpc.mockResolvedValueOnce({ data: [session], error: null })

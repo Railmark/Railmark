@@ -101,6 +101,8 @@
   }
 }
 
+// The directory and the conventions panel can resize independently of this list.
+.group { container: linked-issues / inline-size; }
 .group + .group { margin-top: 12px; }
 .version, .issue {
   width: 100%; padding-inline: 12px; text-align: start; border-radius: 12px;
@@ -118,21 +120,49 @@
 
 .issue {
   display: grid; position: relative;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr) minmax(78px, 11%) 72px 13px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(106px, 13%) 84px 13px;
   grid-template-areas: 'title branch person status arrow';
   align-items: center; gap: 6px 10px; min-height: 44px; padding-block: var(--workspace-gap); overflow-wrap: anywhere;
 }
 .issueTitle { grid-area: title; display: grid; grid-template-columns: minmax(0, 54px) minmax(0, 1fr); align-items: center; gap: var(--workspace-gap); > :first-child { font-size: var(--board-small); } }
-.subBadge {
-  display: inline-flex; align-items: center; margin-inline-end: 6px; padding: 0 6px; height: 17px;
-  border-radius: 9999px; background: var(--surface); color: var(--muted); font-size: 10px; font-weight: 500; line-height: 1; vertical-align: 1px;
+.titleText { min-width: 0; }
+.childGroup { display: flex; flex-direction: column; }
+.childRow { min-height: 40px; }
+.childRow .issueTitle, .orphanRow .issueTitle { padding-inline-start: 22px; }
+.childRow::before, .childRow:not(:last-child)::after, .orphanRow::before {
+  content: ''; position: absolute; pointer-events: none;
+}
+.childRow::before {
+  inset-inline-start: 18px; top: 0; width: 11px; height: 50%;
+  border-inline-start: 1px solid var(--wb-border, var(--table-cell-divider));
+  border-block-end: 1px solid var(--wb-border, var(--table-cell-divider));
+  border-end-start-radius: 6px;
+}
+.childRow:first-child::before { top: -4px; height: calc(50% + 4px); }
+.childRow:not(:last-child)::after {
+  inset-inline-start: 18px; top: calc(50% - 6px); bottom: 0;
+  border-inline-start: 1px solid var(--wb-border, var(--table-cell-divider));
+}
+.orphanRow::before {
+  inset-inline-start: 18px; top: calc(50% - 10px); width: 10px; height: 10px;
+  border-inline-start: 1px solid var(--wb-border, var(--table-cell-divider));
+  border-block-end: 1px solid var(--wb-border, var(--table-cell-divider));
+  border-end-start-radius: 5px;
+}
+.orphanRow .titleText { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.parentCrumb {
+  display: inline-flex; align-items: center; max-width: 100%; height: 17px; padding: 0 6px; border-radius: 9999px;
+  background: var(--wb-card, var(--surface)); box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-cell-divider));
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; font-weight: 500; line-height: 1;
+  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .assignee { grid-area: person; min-width: 0; }
 .state { grid-area: status; }
 .arrow { grid-area: arrow; color: var(--muted); }
 .branches {
   grid-area: branch; color: color-mix(in oklab, var(--muted) 78%, var(--foreground)); font-size: var(--board-small);
-  > span { gap: 6px; flex-wrap: wrap; }
+  > span { gap: 3px 6px; flex-wrap: wrap; }
+  .branchName { max-width: calc(100% - 19px); }
   > span + span { margin-top: 2px; }
 }
 .currentBranchPill {
@@ -152,10 +182,19 @@
   .conventions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@container project-detail (width < 40rem) {
-  .issue { grid-template-columns: minmax(0, 1fr) 90px 72px 13px; grid-template-areas: 'title person status arrow' 'branch person status arrow'; row-gap: 3px; }
+@container linked-issues (width < 45rem) {
+  .issue {
+    grid-template-columns: minmax(0, 1fr) 112px 84px 13px;
+    grid-template-areas: 'title title title arrow' 'branch person status arrow';
+    row-gap: 3px;
+  }
+  .issueTitle { align-items: start; font-weight: 500; }
   .branches { margin-inline-start: 62px; }
-  .progress [aria-hidden] { width: 40px; }
+  .childRow .branches, .orphanRow .branches { margin-inline-start: 84px; }
+  .childRow::before { height: 22px; }
+  .childRow:first-child::before { height: 26px; }
+  .childRow:not(:last-child)::after { top: 16px; }
+  .orphanRow::before { top: 12px; }
 }
 
 @container project-detail (width < 30rem) {
@@ -167,6 +206,14 @@
   .remote { margin-top: 0; }
   .island { padding: 11px; border-radius: 14px; }
   .conventions { grid-template-columns: minmax(0, 1fr); }
+  .filter button { height: 28px; padding-inline: 9px; }
+}
+
+@container linked-issues (width < 32rem) {
+  .progress [aria-hidden] { width: 40px; }
+}
+
+@container linked-issues (width < 28rem) {
   .version, .issue { padding-inline: 8px; }
   .version { gap: 5px; }
   .versionName { flex-direction: column; align-items: flex-start; }
@@ -174,8 +221,14 @@
   .progress [aria-hidden] { display: none; }
   .issue { grid-template-columns: minmax(0, 1fr) auto 13px; grid-template-areas: 'title title arrow' 'branch branch arrow' 'person status arrow'; padding-block: 10px; row-gap: 6px; }
   .issueTitle { grid-template-columns: fit-content(28%) minmax(0, 1fr); align-items: start; }
+  .childRow .issueTitle, .orphanRow .issueTitle { padding-inline-start: 16px; }
+  .childRow::before { inset-inline-start: 12px; width: 9px; height: 19px; }
+  .childRow:first-child::before { height: 23px; }
+  .childRow:not(:last-child)::after { inset-inline-start: 12px; top: 13px; }
+  .orphanRow::before { inset-inline-start: 12px; width: 8px; top: 9px; }
   .branches { margin-inline-start: 0; }
-  .filter button { height: 28px; padding-inline: 9px; }
+  .childRow .branches, .orphanRow .branches { margin-inline-start: 16px; }
+  .childRow .assignee, .orphanRow .assignee { margin-inline-start: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

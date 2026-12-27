@@ -79,11 +79,21 @@ describe('Base theme collection & preference resolution', () => {
     dom = installDom(false)
   })
 
-  it('registers the light and dark palette pairs', () => {
+  it('registers the 5 light and 5 dark palette pairs', () => {
     expect(THEME_COLLECTION.map(theme => theme.id)).toEqual([
-      'github-light', 'mist-light', 'paper-light', 'linear-dark', 'mist-dark', 'ink-dark',
+      'github-light', 'daylight-light', 'mist-light', 'paper-light', 'celadon-light',
+      'linear-dark', 'obsidian-dark', 'mist-dark', 'ink-dark', 'fjord-dark',
     ])
     expect(THEME_COLLECTION.every(theme => Boolean(theme.swatches.canvas && theme.swatches.accent))).toBe(true)
+  })
+
+  it('remembers the new daylight/obsidian and celadon/fjord pairs in system mode', () => {
+    saveThemePreference({ mode: 'system', lightThemeId: 'daylight-light', darkThemeId: 'obsidian-dark' })
+    expect(resolveActiveTheme(readThemePreference(), false).id).toBe('daylight-light')
+    expect(resolveActiveTheme(readThemePreference(), true).id).toBe('obsidian-dark')
+    saveThemePreference({ mode: 'system', lightThemeId: 'celadon-light', darkThemeId: 'fjord-dark' })
+    expect(resolveActiveTheme(readThemePreference(), false).id).toBe('celadon-light')
+    expect(resolveActiveTheme(readThemePreference(), true).id).toBe('fjord-dark')
   })
 
   it('remembers the paper and ink pair independently in system mode', () => {

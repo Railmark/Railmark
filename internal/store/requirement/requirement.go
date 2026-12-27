@@ -35,9 +35,10 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 	}
 	defer tx.Rollback()
 
+	var parentCanceled bool
 	if input.ParentID != 0 {
 		var pVersion, grandParent int64
-		err := tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0),direction,coalesce(business_line_id,0) FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent, &input.Direction, &input.BusinessLineID)
+		err := tx.QueryRowContext(ctx, "SELECT COALESCE(version_id,0), COALESCE(parent_id, 0),direction,coalesce(business_line_id,0),state='canceled' FROM requirements WHERE id=?", input.ParentID).Scan(&pVersion, &grandParent, &input.Direction, &input.BusinessLineID, &parentCanceled)
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, i18n.New("父需求已不存在")
 		}
@@ -84,6 +85,11 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 
 	if input.BodyDocument == "" {
 		input.BodyDocument = previous.BodyDocument
+	}
+	if (previous.State == "canceled" || parentCanceled) && (input.ID == 0 || input.Background != previous.Background ||
+		input.Implementation != previous.Implementation || input.Scope != previous.Scope || input.Acceptance != previous.Acceptance ||
+		input.BodyDocument != previous.BodyDocument) {
+		return 0, i18n.New("需求已取消")
 	}
 	if err := preparePlanning(ctx, tx, &input, previous); err != nil {
 		return 0, err

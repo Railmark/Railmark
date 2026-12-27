@@ -1,3 +1,4 @@
+import { entryId, versionedReferences } from '@/lib/collab/references'
 import { matchesToken } from '@/lib/collab/mention-token'
 import { pinyin } from 'pinyin-pro'
 import type { TeamActor } from '@/lib/cloud/types'
@@ -14,13 +15,14 @@ export interface Mention {
   doc?: CollabDoc
   anchor?: string
   branch?: string
+  messageId?: string
 }
 
-export function mentions(view: CollabView & { session: CollabSession }) {
+export function mentions(view: CollabView & { session: CollabSession, room?: { memberIds: number[] } }): Mention[] {
   const { session, actors, branches } = view
   const primary = currentStage(session)?.actorId
   const ids = new Set([primary, ...session.stages.map(stage => stage.actorId),
-    ...actors.filter(actor => actor.kind === 'human').map(actor => actor.id)])
+    ...(view.room?.memberIds ?? actors.filter(actor => actor.kind === 'human').map(actor => actor.id))])
   const items: Mention[] = []
   for (const id of ids) {
     const actor = actors.find(item => item.id === id && item.enabled)
@@ -43,12 +45,10 @@ export function mentions(view: CollabView & { session: CollabSession }) {
       items.push({ token: anchor, label: label || line.trim(), detail: t('需求页'), doc, anchor })
     }
   }
-  return items
+  return [...items, ...versionedReferences(session)]
 }
 
-export function entryId(line: string) {
-  return line.match(/^\s*(?:[|*+-]\s*)?(?:\*\*|\x60)?((?:AC|R|D)-?\d+)\b/i)?.[1]
-}
+export { entryId }
 
 export function matchesMention(item: Mention, term: string) {
   const normalized = term.toLowerCase().replaceAll('-', '')
@@ -60,7 +60,7 @@ export function matchesMention(item: Mention, term: string) {
 }
 
 export function queryAt(text: string, cursor: number) {
-  const match = text.slice(0, cursor).match(/(?:^|[\s，。；：])@([^@\s]*)$/u)
+  const match = text.slice(0, cursor).match(/(?:^|[\s，。；：])@([^@\s]*(?:@v?\d*)?)$/u)
   return match ? { start: cursor - match[1].length - 1, term: match[1] } : undefined
 }
 
@@ -70,7 +70,8 @@ export function references(text: string, items: Mention[]) {
   let start = 0
   for (let pos = text.indexOf('@'); pos >= 0; pos = text.indexOf('@', pos + 1)) {
     const afterAt = text.slice(pos + 1)
-    const item = ordered.find(entry => matchesToken(afterAt, entry.token))
+    const item = ordered.find(entry => matchesToken(afterAt, entry.token) &&
+      !(entry.doc && !entry.token.includes('@') && afterAt.slice(entry.token.length).startsWith('@v')))
     if (!item) continue
     parts.push(text.slice(start, pos), item)
     start = pos + 1 + item.token.length

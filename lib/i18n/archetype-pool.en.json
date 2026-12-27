@@ -8,5 +8,8 @@
   "规划与排期": "Planning & schedule",
   "请选择目标 {0}": "Choose target {0}",
   "搜索需求…": "Search issues…",
+  "当前只搜索「{0}」的需求和子任务。": "Searching only issues and subtasks with the status “{0}”.",
+  "在全部状态中搜索": "Search all statuses",
+  "当天暂无排期": "Nothing scheduled for this day",
   "请先填写需求标题": "Enter a title first"
 }

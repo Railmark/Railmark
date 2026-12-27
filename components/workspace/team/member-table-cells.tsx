@@ -77,7 +77,7 @@ export function MemberWorkCell({ count, groups }: { count: number; groups: Membe
 }
 
 export function MemberLoadCell({ workload, load, openCount }: { workload?: ActorWorkload; load: number; openCount: number }) {
-  if (openCount > 0 && load === 0) return <span className={styles.statusPill} data-tone="warn">{t('有需求未排期')}</span>
+  if (openCount > 0 && load === 0) return <span className={`${styles.statusPill} ${roster.unscheduled}`} data-tone="warn">{t('有需求未排期')}</span>
   const segments = buildVersionSegments(workload)
   return (
     <div className={roster.load} title={workload?.breakdown || undefined}>

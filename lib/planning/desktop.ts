@@ -10,15 +10,19 @@ import { check, prepare } from './workspace'
 import type { Command, Goal, Planning } from './types'
 
 type Local = Workspace & { planning: Planning & { profiles: Profiles } }
-export async function desktopRead() {
+export async function desktopRead(signal?: AbortSignal) {
   const token = generation()
   const { activeTeamId: id } = useTeamStore.getState()
-  const key = await openDesktopSpace(id, () => ensureCurrent(token))
-  ensureCurrent(token)
+  const valid = () => {
+    signal?.throwIfAborted()
+    ensureCurrent(token)
+  }
+  const key = await openDesktopSpace(id, valid)
+  valid()
   await configureLocal(id)
-  ensureCurrent(token)
+  valid()
   const raw: Local = JSON.parse(await Desk.readPlanning(id, key))
-  ensureCurrent(token)
+  valid()
   // An older desktop process may still be serving JSON aggregates as strings.
   const planning = raw.planning
   for (const field of ['lines', 'goals', 'assignments', 'handoffs'] as const) {

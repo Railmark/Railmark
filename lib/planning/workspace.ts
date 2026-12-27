@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 import { useTeamStore } from '../cloud/team-store'
 import type { Requirement, Version, Workspace } from '../mygo'
-import { requirementDirectionLabel } from '../constants'
+import { REQUIREMENT_CATEGORIES, requirementDirectionLabel } from '../constants'
 import type { Planning, Command } from './types'
 
 export type Board = Workspace & { planning: Planning }
@@ -90,6 +90,7 @@ export function prepare<T extends Workspace>(data: T): T & Board {
 
 export function validateIssue(data: Board, r: Requirement, prev?: Requirement) {
   check(r.title.trim(), t('请填写需求标题'))
+  check(!r.category || REQUIREMENT_CATEGORIES.some(c => c.value !== 'uncategorized' && c.value === r.category), t('请选择有效的需求类型'))
   if (prev?.versionId) open(data, prev.versionId)
   if (r.versionId) open(data, r.versionId)
   if (prev) check(prev.parentId === r.parentId, t('不能更换父需求'))
@@ -142,6 +143,11 @@ export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
       t('子任务请随父需求一起移动'),
     )
   const affected = data.requirements.filter((r) => ids.has(r.id) || (moving && ids.has(r.parentId)))
+  const schedule = cmd.scheduleById
+  if (schedule) {
+    const eligible = new Set(affected.map(r => String(r.id)))
+    check(cmd.versionId !== undefined && cmd.dates === 'keep' && Object.keys(schedule).every(id => eligible.has(id)), t('需求已变化'))
+  }
   for (const r of affected.sort((a, b) => a.parentId - b.parentId)) {
     const patch: Partial<Requirement> = {}
     if (cmd.businessLineId !== undefined && cmd.businessLineId !== r.businessLineId)
@@ -174,6 +180,12 @@ export function batch(data: Board, cmd: Extract<Command, { kind: 'batch' }>) {
       if (cmd.plannedStartTime !== undefined) patch.plannedStartTime = cmd.plannedStartTime
       if (cmd.plannedEndTime !== undefined) patch.plannedEndTime = cmd.plannedEndTime
       if (patch.plannedStartTime === '') patch.plannedEndTime = ''
+    }
+    if (schedule && Object.hasOwn(schedule, r.id)) {
+      const { plannedDate, plannedStartTime, plannedEndTime } = schedule[r.id]
+      check([plannedDate, plannedStartTime, plannedEndTime].every(v => typeof v === 'string') &&
+        (plannedDate || (!plannedStartTime && !plannedEndTime)), t('计划时段无效'))
+      Object.assign(patch, { plannedDate, plannedStartTime, plannedEndTime })
     }
     if (Object.entries(patch).some(([key, value]) => r[key as keyof Requirement] !== value)) change(data, r, patch)
   }

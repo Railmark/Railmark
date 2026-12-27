@@ -5,7 +5,7 @@
   color-scheme: dark;
 
   /* 5-tier Linear Charcoal Elevation Ladder: L0 外框 → L1 下沉泳道/子抽屉 → L2 主画布 → L3 卡片/列表 → L4 分组头/次级面 → 浮层 */
-  --background: oklch(17.0% 0.006 268);
+  --background: oklch(16.2% 0.006 268);
   --background-secondary: oklch(18.6% 0.006 268);
   --background-tertiary: oklch(21.4% 0.007 268);
   --surface-sidebar: transparent;
@@ -23,14 +23,15 @@
   --table-row-hover: oklch(26.2% 0.009 268);
   --table-row-selected: color-mix(in oklab, var(--accent) 20%, var(--surface));
   --table-row-selected-hover: color-mix(in oklab, var(--accent) 26%, var(--surface));
-  --wb-stage: oklch(18.2% 0.006 268);
-  --wb-island: oklch(20.6% 0.007 268);
-  --wb-shell: oklch(22.6% 0.008 268);
+  --wb-pod-bezel: oklch(19.2% 0.007 268);
+  --wb-stage: oklch(18.8% 0.006 268);
+  --wb-island: oklch(21.0% 0.007 268);
+  --wb-shell: oklch(23.4% 0.008 268);
   --wb-well: oklch(19.4% 0.007 268);
-  --wb-tray: oklch(19.0% 0.006 268);
-  --wb-card: oklch(25.2% 0.009 268);
-  --wb-border: oklch(29.2% 0.010 268);
-  --wb-divider: oklch(26.2% 0.009 268);
+  --wb-tray: oklch(20.4% 0.007 268);
+  --wb-card: oklch(26.4% 0.009 268);
+  --wb-border: oklch(30.0% 0.010 268);
+  --wb-divider: oklch(26.8% 0.009 268);
   --overlay: oklch(26.8% 0.009 268);
 
   /* 低眩光柔白前景与清晰次级/占位文字 */

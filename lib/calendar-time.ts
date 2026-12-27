@@ -1,10 +1,20 @@
 import { addDays, endOfMonth, endOfWeek, format, getISOWeek, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import type { AppLocale } from './i18n'
 
 export type CalendarMode = 'day' | 'week' | 'month'
 
-export const SHORT_WEEKDAYS_SUN_FIRST = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const
-export const MINI_WEEKDAYS_MON_FIRST = ['一', '二', '三', '四', '五', '六', '日'] as const
+export const SHORT_WEEKDAYS_SUN_FIRST = {
+  'zh-CN': ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+  'en-US': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+} as const
+export const MINI_WEEKDAYS_MON_FIRST = {
+  'zh-CN': ['一', '二', '三', '四', '五', '六', '日'],
+  'en-US': ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+} as const
+
+export function formatCalendarMonth(date: Date, locale: AppLocale) {
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'long' })
+}
 
 export function isoDatePrefix(value?: string): string {
   const clean = value?.trim() ?? ''
@@ -89,22 +99,22 @@ export function formatCalendarHeading(
   mode: CalendarMode,
   activeDate: string,
   weekLabel: (week: number) => string,
+  locale: AppLocale,
 ): { primary: string; secondary?: string } {
   const parsed = parseISO(activeDate)
   if (mode === 'day') {
     return {
-      primary: format(parsed, 'yyyy年M月d日'),
-      secondary: SHORT_WEEKDAYS_SUN_FIRST[parsed.getDay()],
+      primary: parsed.toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' }),
+      secondary: SHORT_WEEKDAYS_SUN_FIRST[locale][parsed.getDay()],
     }
   }
   if (mode === 'week') {
     const start = startOfWeek(parsed, { weekStartsOn: 1 })
     const end = endOfWeek(parsed, { weekStartsOn: 1 })
-    const sameMonth = start.getMonth() === end.getMonth()
-    const range = sameMonth
-      ? `${format(start, 'M月d日')} – ${format(end, 'd日')}`
-      : `${format(start, 'M月d日')} – ${format(end, 'M月d日')}`
+    const range = locale === 'zh-CN'
+      ? `${format(start, 'M月d日')} – ${format(end, start.getMonth() === end.getMonth() ? 'd日' : 'M月d日')}`
+      : new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).formatRange(start, end)
     return { primary: range, secondary: weekLabel(getISOWeek(parsed)) }
   }
-  return { primary: format(parsed, 'yyyy年M月', { locale: zhCN }) }
+  return { primary: formatCalendarMonth(parsed, locale) }
 }

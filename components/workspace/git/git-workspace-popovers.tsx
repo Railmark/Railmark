@@ -70,7 +70,7 @@ export function GitConflictCheckPopover({ base, targetBranch, disabled, onError 
               <p className="text-muted wrap-anywhere">{readableError(result.issue)}</p>
             ) : result.clean ? (
               <p className="leading-relaxed text-muted wrap-anywhere">
-                <code className="font-mono text-foreground">{result.targetRef}</code> {t('可干净合入')}{' '}
+                <code className="font-mono text-foreground">{result.targetRef}</code> {t('可无冲突合入')}{' '}
                 <code className="font-mono text-foreground">{result.baseRef}</code>
               </p>
             ) : (

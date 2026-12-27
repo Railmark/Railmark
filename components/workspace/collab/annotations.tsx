@@ -1,15 +1,16 @@
-import { useRef, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
+import { Children, createContext, useContext, useId, useRef, useState, type ReactNode } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { MessageSquarePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PopoverContent, PopoverTitle } from '@/components/ui/popover'
 import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
-import type { CollabDoc } from '@/lib/collab/types'
+import type { CollabComment, CollabDoc } from '@/lib/collab/types'
 import { retryableRevision } from '@/lib/collab/comment-edit'
 import { t } from '@/lib/i18n'
-import { actorName, latestDoc, useSession } from './context'
+import { actorName, latestDoc, time, useSession } from './context'
+import { MemberAvatar } from './group-avatar'
 import { useDraft } from './drafts'
 import { entryId } from './mentions'
 import styles from './canvas.module.scss'
@@ -21,55 +22,116 @@ export function commentKey(actorId: number, doc: CollabDoc, anchor: string) {
   return 'railmark.collab.comment.' + actorId + '.' + doc.id + '.' + anchor
 }
 
+const AnnotationContext = createContext<{
+  lines: string[]
+  threads: Map<string, CollabComment[]>
+  version: number
+  annotate: boolean
+  open: (target: Selection, source: HTMLElement, button: HTMLButtonElement | null) => void
+} | null>(null)
+const ParentAnchor = createContext<string | undefined>(undefined)
+
+// Keep the Markdown element types stable so an open popover never points at a replaced row.
+const markdownComponents: Components = {
+  h2: ({ node, children }) => <h2 data-heading={node?.position?.start.line}>{children}</h2>,
+  h3: ({ node, children }) => <h3 data-heading={node?.position?.start.line}>{children}</h3>,
+  p: ({ node, children }) => <AnnotationBlock as="p" line={node?.position?.start.line ?? 0}>{children}</AnnotationBlock>,
+  li: ({ node, children }) => <AnnotationBlock as="li" line={node?.position?.start.line ?? 0}>{children}</AnnotationBlock>,
+  tr: ({ node, children }) => <AnnotationBlock as="tr" line={node?.position?.start.line ?? 1}>{children}</AnnotationBlock>,
+  table: ({ children }) => <ScrollViewport orientation="horizontal" tabIndex={0}><table>{children}</table></ScrollViewport>,
+  pre: ({ children }) => <ScrollViewport orientation="horizontal" tabIndex={0}><pre>{children}</pre></ScrollViewport>,
+  a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+  img: ({ alt }) => <span>{alt}</span>,
+}
+
+function AnnotationBlock({ as: Tag, line, children }: { as: 'p' | 'li' | 'tr', line: number, children?: ReactNode }) {
+  const { lines, threads, version, annotate, open } = useContext(AnnotationContext)!
+  const parent = useContext(ParentAnchor)
+  const button = useRef<HTMLButtonElement>(null)
+  const text = lines[line - 1] ?? ''
+  const entry = entryId(text)
+  if (Tag === 'tr' && !entry) return <tr>{children}{lines[line]?.includes('---') && <th aria-label={t('批注')} />}</tr>
+  const anchor = entry ?? String(line)
+  // A loose list can render both a list item and a paragraph for the same entry.
+  if (parent === anchor) return <Tag>{children}</Tag>
+  const comments = threads.get(anchor)
+  const count = comments?.length ?? 0
+  const thread = comments && <InlineComments comments={comments} version={version} />
+  const prompt = <Button ref={button} variant="ghost" className={styles.annotate} size="icon-xs" title={t('添加批注')}
+    aria-label={t('添加批注')}
+    onClick={event => {
+      event.stopPropagation()
+      open({ anchor, text }, event.currentTarget, event.currentTarget)
+    }}>
+    <MessageSquarePlus />{count || ''}
+  </Button>
+  const block = <Tag data-anchor={anchor} data-marked={annotate || count > 0} data-commented={count > 0} className={styles.block}
+    onClick={event => {
+      if ((event.target as Element).closest('a, button, [data-inline-comments]') || window.getSelection()?.toString()) return
+      event.stopPropagation()
+      open({ anchor, text }, event.currentTarget, button.current)
+    }}>
+    <ParentAnchor.Provider value={anchor}>{children}</ParentAnchor.Provider>
+    {Tag === 'tr' ? <td>{prompt}</td> : prompt}
+    {Tag === 'li' && thread}
+  </Tag>
+  if (!thread || Tag === 'li') return block
+  return <>{block}{Tag === 'tr' ? <tr className={styles.threadRow}>
+    <td colSpan={Children.count(children) + 1}>{thread}</td>
+  </tr> : thread}</>
+}
+
+function InlineComments({ comments, version }: { comments: CollabComment[], version: number }) {
+  const view = useSession()
+  const id = useId()
+  const [open, setOpen] = useState(true)
+  return <section id={id} className={styles.thread} data-inline-comments aria-label={t('{0} 条批注', comments.length)}>
+    {comments.map((comment, index) => {
+      if (!open && index > 0) return null
+      const actor = view.actors.find(item => item.id === comment.actorId)
+      const date = new Date(comment.createdAt)
+      return <div key={index}>
+        <div className={styles.byline}>
+          {actor && <MemberAvatar actor={actor} size={24} />}
+          <strong>{actorName(view, comment.actorId)}</strong>
+          <time dateTime={comment.createdAt} title={date.toLocaleString()}>{time(date)}</time>
+          <span>· v{version}</span>
+          {index === 0 && <Button size="xs" variant="ghost" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? t('收起') : t('展开')}
+          </Button>}
+        </div>
+        {open && <p>{comment.text}</p>}
+      </div>
+    })}
+  </section>
+}
+
 export function DocumentBody({ doc, annotate, review }: { doc: CollabDoc, annotate: boolean, review: (draft: PendingComment) => void }) {
   const view = useSession()
   const [selected, setSelected] = useState<Selection>()
   const trigger = useRef<HTMLElement>(null)
+  const returnFocus = useRef<HTMLButtonElement>(null)
   const lines = doc.markdown.split('\n')
+  const threads = new Map<string, CollabComment[]>()
+  for (const item of view.session.comments) {
+    if (item.docId !== doc.id) continue
+    const thread = threads.get(item.anchor)
+    if (thread) thread.push(item)
+    else threads.set(item.anchor, [item])
+  }
 
-  function block(line: number) {
-    const text = lines[line - 1] ?? ''
-    const anchor = entryId(text) ?? String(line)
-    const count = view.session.comments.filter(item => item.docId === doc.id && item.anchor === anchor).length
-    const prompt = <Button variant="ghost" className={styles.annotate} size="icon-xs" title={t('添加批注')}>
-      <MessageSquarePlus />{count || ''}
-    </Button>
-    const props = {
-      'data-anchor': anchor, 'data-marked': annotate || count > 0, className: styles.block,
-      onClick: (event: React.MouseEvent<HTMLElement>) => {
-        if ((event.target as HTMLElement).closest('a') || window.getSelection()?.toString()) return
-        event.stopPropagation()
-        trigger.current = event.currentTarget
-        setSelected({ anchor, text })
-      },
-    }
-    return { props, prompt }
+  function open(target: Selection, source: HTMLElement, button: HTMLButtonElement | null) {
+    trigger.current = source
+    returnFocus.current = button
+    setSelected(target)
   }
 
   return <div className={styles.markdown}>
-    <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{
-      h2: ({ node, children }) => <h2 data-heading={node?.position?.start.line}>{children}</h2>,
-      h3: ({ node, children }) => <h3 data-heading={node?.position?.start.line}>{children}</h3>,
-      p: ({ node, children }) => {
-        const item = block(node?.position?.start.line ?? 0)
-        return <p {...item.props}>{children}{item.prompt}</p>
-      },
-      li: ({ node, children }) => {
-        const item = block(node?.position?.start.line ?? 0)
-        return <li {...item.props}>{children}{item.prompt}</li>
-      },
-      tr: ({ node, children }) => {
-        const item = block(node?.position?.start.line ?? 0)
-        const line = node?.position?.start.line ?? 1
-        if (!entryId(lines[line - 1] ?? '')) return <tr>{children}{lines[line]?.includes('---') && <th aria-label={t('批注')} />}</tr>
-        return <tr {...item.props}>{children}<td>{item.prompt}</td></tr>
-      },
-      table: ({ children }) => <ScrollViewport orientation="horizontal" tabIndex={0}><table>{children}</table></ScrollViewport>,
-      pre: ({ children }) => <ScrollViewport orientation="horizontal" tabIndex={0}><pre>{children}</pre></ScrollViewport>,
-      a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
-      img: ({ alt }) => <span>{alt}</span>,
-    }}>{doc.markdown}</ReactMarkdown>
-    <PopoverContent triggerRef={trigger} isOpen={!!selected} onOpenChange={open => { if (!open) setSelected(undefined) }}
+    <AnnotationContext.Provider value={{ lines, threads, version: doc.version, annotate, open }}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={markdownComponents}>{doc.markdown}</ReactMarkdown>
+    </AnnotationContext.Provider>
+    <PopoverContent triggerRef={trigger} restoreFocus={returnFocus} isOpen={!!selected}
+      onOpenChange={next => { if (!next) setSelected(undefined) }}
       className={styles.popover} side="bottom" align="start">
       <PopoverTitle className="sr-only">{t('批注')}</PopoverTitle>
       {selected && <CommentEditor key={selected.anchor} doc={doc} target={selected} review={review} close={() => setSelected(undefined)} />}
@@ -96,7 +158,7 @@ function CommentEditor({ doc, target, close, review }: { doc: CollabDoc, target:
   }
 
   return <div className="grid min-w-0 gap-2">
-    <strong>{t('批注')} · {target.anchor}</strong>
+    <strong>{t('批注')} · {/^[0-9]+$/.test(target.anchor) ? t('第 {0} 行', target.anchor) : target.anchor}</strong>
     <ScrollArea className="max-h-[22dvh]" viewportProps={{ className: 'max-h-[22dvh]' }}>
       <p className="wrap-anywhere text-xs text-muted">{target.text}</p>
       {comments.map(({ item, index, failure }) => <div key={index} className="mt-1 wrap-anywhere text-xs">
