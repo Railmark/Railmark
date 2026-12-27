@@ -109,7 +109,7 @@ try {
     localStorage.setItem(key, JSON.stringify(data))
   })
   await open(p)
-  const body = field('评论内容')
+  const body = p.locator('#comment-input')
   await body.fill('每笔退款最多额外重试 3 次，跨境订单也适用吗？')
   await open(p)
   assert.match(await body.inputValue(), /跨境订单/)

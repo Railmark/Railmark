@@ -76,7 +76,7 @@ try {
   await button('打开详情').click()
   await page.locator('#comment-input').fill('支付团队原评论')
   await button('发送评论').click()
-  await page.getByText('支付团队原评论', { exact: true }).waitFor()
+  await page.locator('#discussion').getByText('支付团队原评论', { exact: true }).waitFor()
   await restart()
   await button(/工作空间：支付研发/).waitFor()
   await restart(true)
@@ -91,7 +91,7 @@ try {
   await button(/工作空间：支付研发/).waitFor()
   await button('需求池').click()
   await button(title).click()
-  await page.getByText('支付团队原评论', { exact: true }).waitFor()
+  await page.locator('#discussion').getByText('支付团队原评论', { exact: true }).waitFor()
   console.error('Desktop profile create, reopen, replace damaged cache, isolate new team and recover original comments passed')
 } catch (err) {
   console.error('Bridge calls:', id, 'pending:', Array.from(pending.values(), p => p.method))
