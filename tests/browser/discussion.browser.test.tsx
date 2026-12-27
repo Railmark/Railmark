@@ -3,6 +3,7 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Detail, seed } from './handoff-fixture'
 import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
+import { appLocale, setAppLocale } from '@/lib/i18n'
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const body = () => page.getByLabelText('评论内容', { exact: true })
@@ -56,7 +57,7 @@ it('C4 引用两条评论，取消不建待办，正式确认后双向定位', a
   const { id } = await seed()
   for (const text of ['只处理国内零售', '同意，跨境另议']) await api.postComment(id, { id: crypto.randomUUID(), body: text })
   const rows = await api.comments(id)
-  await render(<Detail />)
+  const view = await render(<Detail />)
   const convert = page.getByRole('button', { name: '转为待确认事项' }).first()
   await convert.click()
   await page.getByRole('dialog').getByRole('button', { name: '取消' }).click()
@@ -85,7 +86,7 @@ it('C4 引用两条评论，取消不建待办，正式确认后双向定位', a
   expect(events.filter((h) => h.action === 'confirm')).toHaveLength(1)
   expect(events.at(-1)?.questions[0].sources).toEqual(rows.map((r) => ({ requirementId: id, commentId: r.id })))
   await page
-    .getByRole('button', { name: /查看正式结论/ })
+    .getByRole('button', { name: '查看正式结论 · 第 1 版', exact: true })
     .first()
     .click()
   await page
@@ -93,7 +94,15 @@ it('C4 引用两条评论，取消不建待办，正式确认后双向定位', a
     .first()
     .click()
   await expect.poll(() => document.activeElement?.id).toBe(rows[1].id)
-})
+  const locale = appLocale
+  try {
+    setAppLocale('en-US')
+    await view.rerender(<Detail />)
+    await expect.element(button('View decision · Rev. 1').first()).toBeVisible()
+  } finally {
+    setAppLocale(locale)
+  }
+}, 30000)
 
 it('C5 子任务独立，跨需求回复和伪造引用被拒，移版转交仍保留问题来源', async () => {
   const { id, productActorId } = await seed()
@@ -150,12 +159,17 @@ it('C5 子任务独立，跨需求回复和伪造引用被拒，移版转交仍�
   )
   expect(transfer.planning!.handoffs.at(-1)!.questions[0].sources).toEqual(q.sources)
   await api.reorderVersions([{ id: vid, state: 'released' }], await current())
-  await expect(api.postComment(child.id, { ...msg, id: crypto.randomUUID() })).rejects.toThrow()
+  const released = { id: crypto.randomUUID(), body: '发布后跟进', replyTo: msg.id }
+  await api.postComment(child.id, released)
+  expect((await api.comments(child.id)).at(-1)).toMatchObject({ ...released, rootId: msg.id })
   await api.reorderVersions([{ id: vid, state: 'open' }], await current())
   expect((await api.comments(child.id))[0].id).toBe(msg.id)
   const latestChild = (await api.loadWorkspace()).requirements.find(r => r.id === child.id)!
   await api.updateRequirementState(child.id, 'canceled', latestChild.revision!)
-  await expect(api.postComment(child.id, { ...msg, id: crypto.randomUUID() })).rejects.toThrow()
+  const canceled = { id: crypto.randomUUID(), body: '取消后记录原因', replyTo: released.id }
+  await api.postComment(child.id, canceled)
+  expect((await api.comments(child.id)).at(-1)).toMatchObject({ ...canceled, rootId: msg.id })
+  expect((await api.loadWorkspace()).requirements.find(r => r.id === child.id)?.state).toBe('canceled')
 })
 
 it('选中原文后发起讨论、解决与重开仅改变讨论记录，取消后可回复', async () => {

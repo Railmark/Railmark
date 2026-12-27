@@ -33,7 +33,7 @@ test('等待他人答复时保留说明、题目和选项，隐藏批次输入�
   const handlers = { ...actions(), answerQuestions: vi.fn(async () => {}) }
   const waiting = { ...current, gate: { ...session.gate!, ownerActorId: 1 } }
   await render(<Harness actions={handlers} current={waiting} />)
-  await expect.element(card).toHaveTextContent('请核对这次上线范围')
+  await expect.element(card).toMatchTextContent(/请核对这次上线范围/)
   for (const text of ['待 需求主持 确认', '需要确认上线顺序', '灰度', '列表'])
     await expect.element(card.getByText(text, { exact: true })).toBeVisible()
   await expect.element(card.getByText('灰度比例？')).not.toBeInTheDocument()

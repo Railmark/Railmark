@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { useTeamStore } from '@/lib/cloud/team-store'
+import { membershipRemoved, useTeamStore } from '@/lib/cloud/team-store'
 import type { CloudUser, Team } from '@/lib/cloud/types'
 
 const cloud = vi.hoisted(() => ({
@@ -32,6 +32,48 @@ beforeEach(() => {
   cloud.loadCloudTeamDetails.mockReset().mockResolvedValue(details)
 })
 afterEach(() => { vi.useRealTimers() })
+
+it('does not reinsert a revoked inactive team from an older roster read, but allows rejoining', async () => {
+  const a = { ...team(10), membershipId: 201 }
+  const b = { ...team(11), membershipId: 202 }
+  cloud.loadCloudTeams.mockResolvedValue([a, b])
+  await bootstrap()
+  const stale = Promise.withResolvers<typeof details>()
+  cloud.loadCloudTeamDetails.mockReturnValueOnce(stale.promise)
+  const refreshing = bootstrap()
+  await vi.waitFor(() => expect(cloud.loadCloudTeamDetails).toHaveBeenCalledTimes(2))
+  await membershipRemoved(202)
+  stale.resolve(details)
+  await refreshing
+  expect(state().teams).toEqual([a])
+  expect(state().activeTeamId).toBe(10)
+  const rejoined = { ...b, membershipId: 203 }
+  cloud.loadCloudTeams.mockResolvedValue([a, rejoined])
+  await bootstrap()
+  expect(state().teams).toEqual([a, rejoined])
+})
+
+it('clears the revoked team before refreshing, even with a stale request in flight', async () => {
+  const a = { ...team(10), membershipId: 101 }
+  const b = { ...team(11), membershipId: 102 }
+  cloud.loadCloudTeams.mockResolvedValueOnce([a, b])
+  await bootstrap()
+  await membershipRemoved(999)
+  expect(state().teams).toEqual([a, b])
+  const stale = Promise.withResolvers<Team[]>()
+  cloud.loadCloudTeams.mockReturnValueOnce(stale.promise).mockResolvedValueOnce([b])
+  const refreshing = bootstrap()
+  await vi.waitFor(() => expect(cloud.loadCloudTeams).toHaveBeenCalledTimes(2))
+  const revoked = membershipRemoved(101)
+  expect(state().initialized).toBe(false)
+  expect(state().teams).toEqual([b])
+  expect(state().activeTeamId).toBe(0)
+  await revoked
+  stale.resolve([a, b])
+  await refreshing
+  expect(state().activeTeamId).toBe(11)
+  expect(state().teams).toEqual([b])
+})
 
 it('shares startup across remounts and same-account auth events, then honors an explicit refresh', async () => {
   const identity = Promise.withResolvers<ReturnType<typeof signedIn>>()

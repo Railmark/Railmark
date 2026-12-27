@@ -9,11 +9,14 @@ import { RequirementWorkflow } from '@/components/workspace/requirement/requirem
 import { DecisionInbox } from '@/components/workspace/team/decision-inbox'
 import { Detail, seed } from './handoff-fixture'
 import { scopeKey } from '@/lib/cloud/scope'
+import { isMyGo } from 'mygo-runtime'
+import { webLedger } from '@/lib/collab/ledger-web'
 import type { TeamActor } from '@/lib/cloud/types'
 import { Automation } from '@/lib/mygo-automation'
 
 vi.mock('mygo-runtime', async importOriginal => ({
   ...await importOriginal<typeof import('mygo-runtime')>(),
+  isMyGo: vi.fn(() => false),
   Channel: class {
     constructor(public onmessage: (event: unknown) => void) {}
     close() {}
@@ -70,8 +73,22 @@ test('需求详情跳转会话或文档前保留未保存的需求与交接草�
   await expect.element(page.getByLabelText('拆分摘要')).toHaveValue('未提交的交接')
 })
 
-test('from named launch to five streamed role calls, two decisions, and three documents', async () => {
+test('from named launch to five streamed role calls, two decisions, and three documents', async ({ onTestFinished }) => {
   const { productActorId } = await seed()
+  // Launch checks for a desktop runtime before probing the local runner.
+  // Keep the real session protocol and lease handling, substituting only the native bridge.
+  vi.mocked(isMyGo).mockReturnValue(true)
+  const key = 'collab-entry-' + crypto.randomUUID()
+  onTestFinished(() => {
+    vi.mocked(isMyGo).mockReturnValue(false)
+    localStorage.removeItem(key)
+  })
+  const ledger = webLedger(key)
+  vi.spyOn(Automation, 'collabLedger').mockImplementation(async (_space, _team, command) =>
+    JSON.stringify(await ledger(JSON.parse(command))))
+  vi.spyOn(Automation, 'workflowRecord').mockResolvedValue({ revision: 0, locked: false, body: '' })
+  vi.spyOn(Automation, 'finishAgentTurn').mockResolvedValue(undefined)
+  vi.spyOn(Automation, 'publishAgentMilestone').mockResolvedValue(undefined)
   const { actors, workflows, activeTeamId } = useTeamStore.getState()
   const roles = ['clarifier', 'spec_reviewer', 'sre', 'coder', 'tester'] as const
   const bots = roles.map((slotKey, index): TeamActor => ({
@@ -90,7 +107,13 @@ test('from named launch to five streamed role calls, two decisions, and three do
   const calls = vi.spyOn(Automation, 'runAgent').mockImplementation(async (req, channel) => {
     channel.onmessage?.({ seq: Number(req.actorId) - 809, sessionId: req.sessionId, runId: req.runId, actorId: req.actorId,
       engine: 'pi', visibility: 'local_only', timestamp: new Date().toISOString(), type: 'stream.delta', payload: { delta: req.stage } })
-    return JSON.stringify({ summary: req.stage + '结论', passed: true, acceptance: ['重试成功'], unverifiedItems: ['模拟执行，未实测'] })
+    const summary = req.stage + '结论'
+    if (req.actorId === String(bots[1].id)) {
+      const { inputs } = JSON.parse(req.prompt.split('\n').at(-1)!)
+      const citations = inputs.map((item: { messageId: string, text: string }) => ({ inputId: item.messageId, quote: item.text }))
+      return JSON.stringify({ summary, output: summary, passed: true, citations, unverifiedItems: [] })
+    }
+    return JSON.stringify({ summary, output: summary, acceptance: ['重试成功'], unverifiedItems: ['模拟执行，未实测'] })
   })
   await render(<Entry />)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -98,6 +121,7 @@ test('from named launch to five streamed role calls, two decisions, and three do
   const name = page.getByRole('textbox', { name: '会话名称' })
   await expect.element(name).toHaveValue('退款失败允许重试')
   await name.fill('跨日退款')
+  await expect.element(button('开始协作')).toBeEnabled()
   await userEvent.keyboard('{Enter}')
   const current = () => useCollab.getState().sessions[0]
   await expect.poll(() => current()?.gate?.kind).toBe('question')
@@ -112,7 +136,11 @@ test('from named launch to five streamed role calls, two decisions, and three do
   await send('确认需求', 'accept')
   expect(current().gate?.kind).toBe('acceptance')
   expect(calls.mock.calls.map(([req]) => req.actorId)).toEqual(bots.map(b => String(b.id)))
-  expect(current().messages.filter(m => m.type === 'summary').map(m => m.text)).toEqual(bots.map(b => b.displayName + '结论'))
+  const summaries = current().messages.filter(m => m.type === 'summary')
+  expect(summaries.map(m => m.actorId)).toEqual(bots.map(bot => bot.id))
+  expect(summaries.map(m => m.text)).toEqual([
+    '需求主持结论', '需求评审结论', '稳定性顾问结论', '研发工程师结论', '已核对 0 项，仍有验收条件待实测。',
+  ])
   expect(useCollab.getState().events[current().id]).toHaveLength(5)
   expect(current().docs.map(d => d.kind)).toEqual(['requirement', 'plan', 'report'])
   await send('验收通过', 'accept')

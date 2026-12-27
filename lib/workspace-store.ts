@@ -289,7 +289,7 @@ useTeamStore.subscribe((_, previous) => {
   const { data, view, versionId } = useWorkspace.getState()
   const keepPool = !previous.initialized && !data && view === 'version' && !versionId
   const initial = useWorkspace.getInitialState()
-  useWorkspace.setState(keepPool ? { ...initial, view } : initial)
+  useWorkspace.setState(keepPool ? { ...initial, view } : initial, true)
 })
 
 useWorkspace.subscribe(syncCatalog)

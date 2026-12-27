@@ -50,6 +50,12 @@ try {
 Confirm-Install
 Invoke-Installer $setup '/S'
 Confirm-Install
+# A beta cannot replace a stable installation of the same base version.
+if ($meta.version -match '^(.+)-beta\.\d+$') {
+  Set-ItemProperty $registry -Name DisplayVersion -Value $Matches[1]
+  $attempt = Start-Process $setup -ArgumentList '/S' -PassThru
+  if (!$attempt.WaitForExit(90000) -or $attempt.ExitCode -ne 3) { throw 'Expected beta downgrade rejection' }
+}
 # Exercise the upgrade branch with an older registration, not a legacy binary.
 Set-ItemProperty $registry -Name DisplayVersion -Value '0.0.0'
 Invoke-Installer $setup '/S'

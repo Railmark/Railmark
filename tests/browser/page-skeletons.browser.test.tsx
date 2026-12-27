@@ -27,8 +27,9 @@ it('keeps route-specific placeholders contained and skips stale exits after navi
       expect(root.clientHeight).toBeGreaterThan(0)
       expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth + 1)
       if (width === 1320 && ['projects', 'collab', 'pool', 'team-bots'].includes(view)) {
-        await expect.poll(() => root.querySelector('[data-list-pane]')?.clientWidth ?? 0).toBeGreaterThan(200)
-        expect(root.querySelector('[data-detail-pane]')!.clientWidth).toBeGreaterThan(440)
+        // The initial narrow layout fills the whole viewport with the list until ResizeObserver runs.
+        await expect.poll(() => root.querySelector('[data-detail-pane]')?.clientWidth ?? 0).toBeGreaterThan(440)
+        expect(root.querySelector('[data-list-pane]')!.clientWidth).toBeGreaterThan(200)
       }
     }
   }

@@ -3,7 +3,34 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { useWorkspace } from '@/lib/workspace-store'
+
+test('首页全局 C 打开需求表单，保存后在需求池回读标题、业务线和正文', async ({ onTestFinished }) => {
+  const workspace = useWorkspace.getState()
+  const team = useTeamStore.getState()
+  onTestFinished(() => {
+    useWorkspace.setState(workspace)
+    useTeamStore.setState(team)
+  })
+  await page.viewport(1280, 820)
+  await render(<div className="h-dvh"><WorkspaceApp /></div>)
+  await expect.element(page.getByRole('region', { name: '版本工作台' })).toBeVisible()
+  expect(useWorkspace.getState().view).toBe('dashboard')
+  await userEvent.keyboard('c')
+  const form = page.getByRole('dialog', { name: '新建需求' })
+  await form.getByRole('textbox', { name: /需求标题/ }).fill('提现进度通知')
+  await form.getByRole('textbox', { name: '需求背景' }).fill('到账后及时通知商户')
+  await form.getByLabelText(/业务线 \/ 方向/).fill('资金结算')
+  await form.getByRole('button', { name: '创建需求' }).click()
+  await expect.element(form).not.toBeInTheDocument()
+  const reader = page.getByRole('region', { name: '需求审阅' })
+  await expect.element(reader.getByRole('heading', { name: '提现进度通知' })).toBeVisible()
+  await expect.element(reader.getByText('到账后及时通知商户', { exact: true })).toBeVisible()
+  expect((await WorkspaceAdapter.loadWorkspace()).requirements).toMatchObject([
+    { title: '提现进度通知', direction: '资金结算', background: '到账后及时通知商户', versionId: 0 },
+  ])
+})
 
 test('新空间收集首条需求、打开详情、返回需求池、切团队、原空间回读', async () => {
   await page.viewport(1280, 820)
@@ -11,6 +38,8 @@ test('新空间收集首条需求、打开详情、返回需求池、切团队�
   const pool = page.getByRole('button', { name: '需求池', exact: true })
   await expect.element(pool).toBeVisible()
   await expect.poll(() => !!useWorkspace.getState().data).toBe(true)
+  await pool.click()
+  await expect.element(page.getByRole('tab', { name: '评审队列' })).toBeVisible()
   await userEvent.keyboard('c')
   const input = page.getByRole('textbox', { name: /需求标题/ })
   await input.fill('退款失败允许重试')
@@ -22,19 +51,23 @@ test('新空间收集首条需求、打开详情、返回需求池、切团队�
   await page.elementLocator(body.element().querySelector('p')!).click()
   await userEvent.keyboard('失败时展示重试入口')
   await page.getByRole('button', { name: '创建需求', exact: true }).click()
-  const title = page.getByRole('button', { name: '退款失败允许重试', exact: true })
-  await expect.element(title).toBeVisible()
-  await title.click()
+  const row = page.getByRole('button', { name: /^审阅 .* 退款失败允许重试$/ })
+  await expect.element(row).toHaveAttribute('aria-current', 'true')
+  await row.hover()
+  const details = page.getByRole('button', { name: '退款失败允许重试', exact: true })
+  await expect.element(details).toBeVisible()
+  await details.click()
   await expect.element(page.getByRole('heading', { name:'待确认事项' })).toBeVisible()
   await page.getByRole('button', { name: /返回 需求池/ }).click()
-  await expect.element(title).toBeVisible()
+  await expect.element(row).toBeVisible()
   await useTeamStore.getState().createTeam('另一个团队', 'QA')
   await pool.click()
   await expect.element(page.getByRole('heading', { name:'需求池' })).toBeVisible()
-  await expect.element(title).not.toBeInTheDocument()
+  await expect.element(row).not.toBeInTheDocument()
   await useTeamStore.getState().selectTeam(1)
   await pool.click()
-  await expect.element(title).toBeVisible()
+  await expect.element(row).toBeVisible()
+  await expect.element(page.getByText('失败时展示重试入口', { exact: true })).toBeVisible()
   await page.screenshot({ path:'../../.vitest/review/planning-shell.png' })
 })
 

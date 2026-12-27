@@ -58,6 +58,7 @@ export interface CloudUser {
 
 export interface Team {
   spaceKey?: string
+  membershipId?: number
   id: number
   name: string
   issuePrefix: string

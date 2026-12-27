@@ -59,7 +59,7 @@
 .island {
   min-width: 0; border-radius: 17px; background: var(--wb-tray, var(--table-tray-bg));
   box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-tray-border));
-  padding: 11px; display: flex; flex-direction: column; gap: 11px;
+  padding: 11px; display: flex; flex-direction: column; gap: var(--workspace-gap);
 }
 .islandSec { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .convSurface { border-radius: 13px; background: var(--wb-card, var(--surface)); box-shadow: inset 0 0 0 1px var(--wb-border, var(--table-cell-divider)); padding: 8px 10px; }

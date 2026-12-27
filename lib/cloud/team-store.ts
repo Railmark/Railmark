@@ -16,7 +16,7 @@ import {
   acceptCloudInvite, addCloudPlaceholderMember, createCloudInvite, createCloudTeam, loadCloudTeamDetails,
   loadCloudTeams, removeCloudActor, saveCloudBot, saveCloudWorkflow, toggleCloudBot, updateCloudMemberRole,
 } from './team-repository'
-import type { TeamInvite, TeamRole } from './types'
+import type { Team, TeamInvite, TeamRole } from './types'
 import { buildStarterWorkflow, sanitizeIssuePrefix } from './workflow-templates'
 import type { TeamStoreState } from './team-state'
 import { changeWorkflow } from './workflow-change'
@@ -31,6 +31,29 @@ function canLeaveWorkspace() {
     || window.confirm(t('有未保存的草稿，仍要切换并放弃更改吗？'))
 }
 let selection = 0
+// A pending roster read may still contain a deleted row. Rejoining issues a new id.
+const revokedMemberships = new Set<number>()
+const retained = (teams: Team[]) => teams.filter(team =>
+  team.source !== 'cloud' || !team.membershipId || !revokedMemberships.has(team.membershipId))
+
+export async function membershipRemoved(id: number) {
+  const state = useTeamStore.getState()
+  if (!state.user || !Number.isSafeInteger(id) || id <= 0) return
+  const removed = state.teams.find(team => team.source === 'cloud' && team.membershipId === id)
+  if (!removed) return
+  revokedMemberships.add(id)
+  const teams = state.teams.filter(team => team !== removed)
+  if (removed.id !== state.activeTeamId) {
+    useTeamStore.setState({ teams })
+    return
+  }
+  // Invalidate the workspace and pending loads before attempting any network refresh.
+  selection++
+  useTeamStore.setState({ teams, activeTeamId: 0, initialized: false, busy: false,
+    actors: [], squads: [], invites: [], workflows: [] })
+  await state.bootstrap()
+}
+
 export const useTeamStore = create<TeamStoreState>((set, get) => ({
   initialized: false,
   cloudConfigured: isSupabaseConfigured(),
@@ -43,7 +66,10 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
   invites: [],
   busy: false,
   error: '',
-  bootstrap: createTeamBootstrap(set, get, () => ++selection, id => id === selection),
+  bootstrap: createTeamBootstrap(
+    state => set(state.teams ? { ...state, teams: retained(state.teams) } : state),
+    get, () => ++selection, id => id === selection,
+  ),
   async selectTeam(teamId) {
     const team = get().teams.find(t => t.id === teamId)
     if (!team || !canLeaveWorkspace()) return
@@ -76,7 +102,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
       const teams = await loadCloudTeams(user)
       const created = teams.find(t => t.id === teamId)
       const details = await loadCloudTeamDetails(teamId, created?.role ?? 'owner')
-      if (token===selection) set({ teams, activeTeamId:teamId, ...details })
+      if (token===selection) set({ teams: retained(teams), activeTeamId:teamId, ...details })
       return teamId
     }
     const { snap, teamId } = createLocalTeam(cleanName, cleanPrefix)

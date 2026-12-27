@@ -39,8 +39,10 @@ export function Harness({ actions, current = session, engine = 'pi', busy = curr
   busy?: boolean
 }) {
   const [doc, setDoc] = useState<string>()
+  const [consumed, setConsumed] = useState<string>()
   return <div className="h-dvh">
-    <CollabPage {...actions} session={current} sessions={[current]} docId={doc} anchor={doc ? undefined : 'gate'}
+    <CollabPage {...actions} session={current} sessions={[current]} docId={doc}
+      anchor={doc || consumed === current.id ? undefined : 'gate'} consumeAnchor={id => setConsumed(id)}
       actors={[
         { id: 1, teamId: 1, kind: 'bot', displayName: '需求主持', enabled: true, botEngine: engine },
         { id: 2, teamId: 1, kind: 'human', displayName: '李明', enabled: true },

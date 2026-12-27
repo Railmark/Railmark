@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { useWorkspace } from '../workspace-store'
 import { readableError } from '../utils'
 import { getSupabase } from './supabase-client'
-import { useTeamStore } from './team-store'
+import { membershipRemoved, useTeamStore } from './team-store'
 import { generation, scopeKey } from './scope'
 import { loadLocalTeamSnapshot, sliceLocalSnapshot } from './local-team-store'
 import { DISCUSSION_CHANGED, INBOX_CHANGED } from '../discussion/inbox'
@@ -72,6 +72,10 @@ export function useCloudRealtime(): void {
     const id = useTeamStore.getState().activeTeamId
     const filter = 'team_id=eq.' + id
     const channel = sb.channel('railmark-team-' + id + '-' + token)
+    // Deleted membership rows only carry their primary key, so team_id cannot match.
+    channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'team_members' }, ({ old }) => {
+      if (valid()) void membershipRemoved(Number(old.id))
+    })
     for (const table of [...WORKSPACE_TABLES, ...TEAM_TABLES]) {
       const notify = TEAM_TABLES.includes(table) ? team.notify : workspace.notify
       channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, notify)

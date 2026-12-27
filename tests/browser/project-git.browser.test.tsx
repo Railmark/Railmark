@@ -227,7 +227,7 @@ it('renders P3 compound top dock, searchable changed-files popover, and 2 transp
   const switcher = button('切换本地项目')
   await expect.element(switcher).toBeVisible()
   expect(switcher.element().textContent).toContain('desktop')
-  expect(switcher.element().textContent).toContain('1 改动')
+  expect(switcher.element().textContent).toContain('1 项变更')
   await expect.element(page.getByRole('searchbox', { name: '筛选分支…' })).toBeVisible()
   await expect.element(button('新建分支')).toBeVisible()
 

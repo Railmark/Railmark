@@ -14,18 +14,17 @@ export async function loadCloudTeams(user: CloudUser): Promise<Team[]> {
   const sb = getSupabase()
   const { data: memberships, error: mErr } = await sb
     .from('team_members')
-    .select('team_id, role')
+    .select('id, team_id, role')
     .eq('user_id', user.id)
   if (mErr) throw mErr
   if (!memberships?.length) return []
 
-  const roleByTeam = new Map<number, TeamRole>()
-  for (const row of memberships) roleByTeam.set(Number(row.team_id), row.role as TeamRole)
+  const byTeam = new Map(memberships.map(row => [Number(row.team_id), row]))
 
   const { data: teamRows, error: tErr } = await sb
     .from('teams')
     .select('id, name, issue_prefix')
-    .in('id', [...roleByTeam.keys()])
+    .in('id', [...byTeam.keys()])
     .order('id', { ascending: true })
   if (tErr) throw tErr
 
@@ -33,7 +32,8 @@ export async function loadCloudTeams(user: CloudUser): Promise<Team[]> {
     id: Number(row.id),
     name: String(row.name),
     issuePrefix: String(row.issue_prefix || 'RM'),
-    role: roleByTeam.get(Number(row.id)) ?? 'member',
+    role: byTeam.get(Number(row.id))?.role ?? 'member',
+    membershipId: Number(byTeam.get(Number(row.id))?.id),
     source: 'cloud',
   }))
 }

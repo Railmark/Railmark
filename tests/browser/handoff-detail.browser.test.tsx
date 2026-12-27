@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { RequirementDetail } from '@/components/workspace/requirement/requirement-detail'
 import { useWorkspace } from '@/lib/workspace-store'
+import { goToSource, useInbox } from '@/lib/discussion/inbox'
 import { requirementSource } from '@/lib/requirement-source'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
@@ -10,11 +11,17 @@ import { Detail, seed, submitQuestions } from './handoff-fixture'
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 const answer = (n: number) => page.getByLabelText('产品结论 ' + n)
 
-async function secondRound() {
+async function secondRound(fromDiscussion = false) {
   await page.viewport(1440, 900)
-  await seed()
+  const { id } = await seed()
   await render(<Detail />)
   await submitQuestions()
+  if (fromDiscussion) {
+    const questionId = useWorkspace.getState().data!.planning!.handoffs[0].questions[0].id
+    goToSource({ requirementId: id, revision: 1, questionId })
+    await expect.poll(() => useInbox.getState().target).toBeUndefined()
+    await expect.poll(() => document.activeElement?.getAttribute('data-question')).toBe(questionId)
+  }
   await answer(1).fill('三次')
   await button('暂存结论').click()
   await expect.element(page.getByText('结论已暂存')).toBeVisible()
@@ -28,6 +35,18 @@ async function secondRound() {
   await button('提交确认请求').click()
   await expect.element(answer(2)).toHaveValue('三次')
 }
+
+it('follows resubmission after a discussion links to the latest round, but honors an explicit historical link', async () => {
+  await secondRound(true)
+  await expect.element(button('查看第 2 版')).toHaveAttribute('aria-pressed', 'true')
+  await expect.element(answer(1)).toBeVisible()
+  const first = useWorkspace.getState().data!.planning!.handoffs[0]
+  goToSource({ requirementId: first.requirementId, revision: 1, questionId: first.questions[0].id })
+  await expect.poll(() => useInbox.getState().target).toBeUndefined()
+  await expect.element(page.getByRole('region', { name: '第 1 版交接快照' })).toBeVisible()
+  await button('回到第 2 版').click()
+  await expect.element(answer(2)).toHaveValue('三次')
+})
 
 it('groups events by revision and preserves current answers, selection and reason during read-only review', async () => {
   await secondRound()

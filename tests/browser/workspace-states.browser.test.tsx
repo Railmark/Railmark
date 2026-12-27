@@ -21,6 +21,8 @@ async function open(data: Promise<Workspace>) {
 }
 
 it('keeps the selected page skeleton while loading, then shows a single useful empty state', async () => {
+  // An existing session draft offers "继续新建" instead of the first-issue action.
+  sessionStorage.clear()
   const pending = Promise.withResolvers<Workspace>()
   await open(pending.promise)
   const skeleton = () => document.querySelector('[data-skeleton-view]')?.getAttribute('data-skeleton-view')
@@ -33,6 +35,8 @@ it('keeps the selected page skeleton while loading, then shows a single useful e
   await page.screenshot({ path: '../../.vitest/review/pool-loading.png' })
   pending.resolve(empty)
   await expect.poll(skeleton).toBeUndefined()
+  await expect.element(page.getByRole('heading', { name: '需求池还是空的' })).toBeVisible()
+  await expect.element(button('继续新建')).not.toBeInTheDocument()
   await expect.element(button('创建第一条需求')).toBeVisible()
   await page.screenshot({ path: '../../.vitest/review/pool-empty.png' })
   await button('创建第一条需求').click()

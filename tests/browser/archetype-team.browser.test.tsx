@@ -79,7 +79,9 @@ describe('Team & Bots Island HeroUI Table sorting (browser)', () => {
     await loadCol.click()
     await expect.element(loadCol).toHaveAttribute('aria-sort', 'ascending')
     await table.getByRole('row', { name: /林小满/ }).click()
-    await expect.element(page.getByRole('complementary', { name: '成员检视' }).getByText(/林小满/)).toBeVisible()
+    const inspector = page.getByRole('complementary', { name: '成员检视' })
+    await expect.element(inspector.getByText(/林小满/)).toBeVisible()
+    expect(inspector.element().getBoundingClientRect().left).toBeGreaterThan(table.element().getBoundingClientRect().right)
   })
 
   it('clears a keyword independently and resets the combined filters with focus intact', async () => {
@@ -108,6 +110,9 @@ describe('Team & Bots Island HeroUI Table sorting (browser)', () => {
     const grid = page.getByRole('grid', { name: '成员名册' }).element()
     const viewport = grid.closest('.table__scroll-container')!
     expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth + 1)
+    const inspector = page.getByRole('complementary', { name: '成员检视' })
+    await expect.element(inspector).toBeVisible()
+    expect(inspector.element().getBoundingClientRect().top).toBeGreaterThan(viewport.getBoundingClientRect().bottom)
   })
 
   it('keeps the member inspector in sync and respects an explicit close', async () => {

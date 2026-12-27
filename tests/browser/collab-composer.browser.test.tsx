@@ -7,10 +7,7 @@ import type { CollabSession } from '@/lib/collab/types'
 import { actions, button, Harness, now, running, session } from './collab-fixture'
 vi.mock('@/components/workspace/collab/rooms', { spy: true })
 const input = page.getByRole('textbox', { name: '发送消息' })
-afterEach(() => {
-  vi.mocked(useRoomData).mockReset()
-  localStorage.clear()
-})
+afterEach(() => { vi.mocked(useRoomData).mockReset(); localStorage.clear() })
 
 function instructionControls() {
   const instruction = page.getByRole('textbox', { name: '向 需求主持 发送指令' })
@@ -34,9 +31,12 @@ function writableRoom() {
 test('键盘移动到提及前时关闭旧候选，移回后可重新选择', async () => {
   await render(<Harness actions={actions()} />)
   await input.fill('甲乙 @lm')
-  await userEvent.keyboard('{Home}')
+  await expect.element(page.getByRole('listbox')).toBeVisible()
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
   await expect.element(page.getByRole('listbox')).not.toBeInTheDocument()
-  await userEvent.keyboard('{End}{Enter}')
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+  await expect.element(page.getByRole('listbox')).toBeVisible()
+  await userEvent.keyboard('{Enter}')
   await expect.element(input).toHaveValue('甲乙 @李明 ')
 })
 
