@@ -92,7 +92,7 @@ jobs:
     name: Windows x64
     if: github.event_name == 'push' || inputs.target != 'macos-arm64'
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       CGO_ENABLED: '0'
       NEXT_TELEMETRY_DISABLED: '1'

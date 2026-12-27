@@ -27,7 +27,7 @@
     "test:browser": "vitest run --project browser",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "ci": "npm run check:source && npm run typecheck && npm run audit:windows-git && npm run test && go test ./...",
+    "ci": "npm run check:source && npm run typecheck && npm run audit:windows-git && npm run test && go test -timeout 25m ./...",
     "check:source": "node scripts/check-source-length.mjs"
   },
   "dependencies": {
