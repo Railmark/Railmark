@@ -120,7 +120,16 @@ describe('Workflow E2E fixes: S-01 edge routing, splice, live readiness & P-07b 
     const dock = page.getByRole('toolbar', { name: '画布工具坞' })
     await expect.element(dock).toBeVisible()
     const readZoom = () => dock.element().textContent?.match(/\d+%/)?.[0]
-    await expect.poll(readZoom).toMatch(/^\d+%$/)
+    const readViewportZoom = () => {
+      const style = document.querySelector<HTMLElement>('.react-flow__viewport')?.style.transform ?? ''
+      const match = style.match(/scale\(([^)]+)\)/)
+      return match ? `${Math.round(Number(match[1]) * 100)}%` : undefined
+    }
+    await expect.poll(() => {
+      const dockZoom = readZoom()
+      const canvasZoom = readViewportZoom()
+      return dockZoom && canvasZoom && dockZoom === canvasZoom ? dockZoom : undefined
+    }).toMatch(/^\d+%$/)
     const initialZoom = readZoom()
 
     await page.getByRole('button', { name: '折叠编排流目录' }).click()
