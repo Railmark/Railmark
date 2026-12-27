@@ -1,0 +1,20 @@
+{
+  "请重新确认": "Confirm again",
+  "历史答复": "Earlier answer",
+  "请明确保留原答复或填写新答复。": "Confirm the earlier answer or provide a new answer.",
+  "修改答复": "Edit answer",
+  "确认后会重新核对相关节点和下游产物。": "Confirming will rerun affected steps and check downstream outputs.",
+  "确认修改": "Confirm change",
+  "当前无法修改此答复": "This answer cannot be edited now.",
+  "请填写修改后的答复": "Enter a revised answer.",
+  "不适用": "Not applicable",
+  "未回答": "Unanswered",
+  "可多选或自行填写，每项一行": "Select multiple options or enter one answer per line",
+  "填写回答": "Enter your answer",
+  "提交本轮回答": "Submit answers",
+  "题单格式或依赖关系无效": "Invalid question format or dependencies",
+  "请完整回答本轮问题": "Answer all questions in this round",
+  "题单已更新，请核对当前问题": "The question list has changed. Check the current questions.",
+  "请检查多选答案": "Check your multiple-choice answers",
+  "每题回答最多 8000 个字符": "Limit each answer to 8,000 characters"
+}

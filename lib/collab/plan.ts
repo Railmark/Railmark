@@ -1,10 +1,21 @@
 import { linkedAssets } from './assets'
 import type { Requirement } from '../mygo'
 import type { TeamActor, TeamWorkflow } from '../cloud/types'
-import { resolvePlan } from '../orchestration/plan'
+import { compileFlow } from './flow-plan'
+import { assignmentDefaults, eligibleHumans } from './node-assignments'
+import { assess } from '../orchestration/risk'
+import { allowsInvites, allowsGuestBots } from './settings'
+import { flowControls } from './flow-controls'
+import { generation, scopeKey } from '../cloud/scope'
+import { isDesktopRuntime } from '../cloud/runtime'
+import { createCloudWorkflowBackend } from '../cloud/workflow-record-repository'
+import { createLocalWorkflowBackend, openJournal } from '../orchestration/journal'
+import { Automation } from '../mygo-automation'
+import { workflowStorageKeys } from '../../components/workspace/requirement/use-workflow-record'
+import type { Policy } from '../orchestration/plan'
+import { sha256Hex } from '../orchestration/hash'
 import { useTeamStore } from '../cloud/team-store'
-import { detectBotRunnersClient } from '../bot-assist-client'
-import { BOT_ENGINE_LABELS } from '../cloud/workflow-templates'
+import { createRunnerCheck } from '../consult/preflight'
 import { t } from '../i18n'
 import type { CollabSession, CollabStage } from './types'
 
@@ -17,24 +28,45 @@ export function currentMember(state = useTeamStore.getState()) {
   return { team, cloud, member }
 }
 
-export function stagesFor(requirement: Requirement, flow: TeamWorkflow): CollabStage[] {
+function effectiveFlow(requirement: Requirement, flow: TeamWorkflow, defaults?: Policy, policy?: Policy) {
   const state = useTeamStore.getState()
   const { team, cloud, member } = currentMember(state)
   if (!team || !member) throw Error(t('当前账号尚未绑定团队成员席位'))
-  const plan = resolvePlan({ ...state, teamId: team.id, requirement, cloud }, {}, { workflow: flow.id })
-  const stages = plan.steps.map(step => ({
-    slot: step.slot, title: step.label,
-    actorId: step.slot === 'freeze' ? requirement.productActorId || member.id : step.actorId || 0,
-  }))
-  // Older three-stage templates have a single planner with no explicit clarification slot.
-  if (stages[0]?.slot === 'freeze' && stages[1]?.slot === 'architect') {
-    stages.splice(0, 0, { ...stages[1], title: t('需求分析'), slot: 'clarifier' })
+  const current = state.workflows.find(w => w.id === flow.id && w.teamId === team.id)
+  if (!current) throw Error('指定工作流已停用或不存在')
+  const scope = scopeKey(state)
+  const humans = eligibleHumans(state.actors, team.id, !!cloud, member.id)
+  const inherited = assignmentDefaults(scope, current, state.actors, humans, assess(requirement), defaults, policy)
+  const controls = flowControls(flow.id)
+  const compiled = compileFlow({ ...state, teamId: team.id, requirement, cloud }, current, member.id, inherited,
+    { ...policy, optionalGates: controls }, scope)
+  if (!compiled.stages.some(stage => stage.slot === 'freeze' || stage.slot === 'clarifier')) {
+    compiled.workflowSnapshot.acceptanceHash = sha256Hex(requirement.acceptance)
+    compiled.workflowSnapshot.version = sha256Hex(JSON.stringify([compiled.workflowSnapshot.version, compiled.workflowSnapshot.acceptanceHash]))
   }
-  for (const stage of stages) {
-    if (!state.actors.some(a => a.id === stage.actorId && a.enabled && a.teamId === team.id))
-      throw Error('请为「' + stage.title + '」指定可用成员')
+  if (controls.state && Number.isSafeInteger(requirement.revision) && requirement.revision && requirement.revision > 0 &&
+    Object.keys(compiled.workflowSnapshot.onPassStates ?? {}).length) {
+    const binding = { revision: requirement.revision, state: requirement.state }
+    compiled.workflowSnapshot.stateBinding = binding
+    compiled.workflowSnapshot.version = sha256Hex(JSON.stringify([compiled.workflowSnapshot.version, binding]))
   }
-  return stages
+  return compiled
+}
+
+export function stagesFor(requirement: Requirement, flow: TeamWorkflow): CollabStage[] {
+  return effectiveFlow(requirement, flow).stages
+}
+
+async function policies(req: Requirement) {
+  const { team } = currentMember()
+  const epoch = generation()
+  const keys = workflowStorageKeys(req, scopeKey(), team, isDesktopRuntime())
+  const backend = (key: string) => keys.cloudTeamId
+    ? createCloudWorkflowBackend(keys.cloudTeamId, key, epoch, { targets: req.projects })
+    : keys.space ? createLocalWorkflowBackend(keys.space, key, Automation.workflowRecord) : undefined
+  const record = await openJournal(localStorage, keys.storage, backend(keys.reqKey))
+  const line = keys.business ? await openJournal(localStorage, keys.business, backend(keys.lineKey), true) : undefined
+  return { defaults: line?.current().policy, policy: record.current().policy }
 }
 
 export function runnerId(actor: TeamActor) {
@@ -45,24 +77,31 @@ export function runnerId(actor: TeamActor) {
 }
 
 export async function checkRunners(stages: CollabStage[], actors: TeamActor[]) {
-  const snapshot = await detectBotRunnersClient()
-  if (snapshot.runtime !== 'desktop') throw Error(t('请在桌面端启动协作'))
+  const { team, cloud } = currentMember()
+  if (!team) throw Error(t('请重新选择团队'))
+  const check = createRunnerCheck(cloud)
   for (const { actorId } of stages) {
-    const actor = actors.find(a => a.id === actorId)
+    const actor = actors.find(a => a.id === actorId && a.teamId === team.id)
     if (!actor?.enabled) throw Error('当前节点成员已停用')
     if (actor.kind === 'human') continue
-    const id = runnerId(actor)
-    const available = id.startsWith('api:')
-      ? snapshot.directProviders?.some(d => d.id === id.slice(4) && d.configured)
-      : snapshot.runners.some(r => r.id === id && r.available)
-    if (!available) throw Error(t('未检测到 {0}', BOT_ENGINE_LABELS[actor.botEngine ?? 'codex']))
+    await check(actor)
   }
 }
 
-export function newSession(req: Requirement, flow: TeamWorkflow, name: string, stages: CollabStage[]): CollabSession {
+export async function previewFlow(req: Requirement, flow: TeamWorkflow) {
+  const { defaults, policy } = await policies(req)
+  const preview = effectiveFlow(req, flow, defaults, policy)
+  const snapshot = preview.workflowSnapshot
+  snapshot.allowInvites = allowsInvites(flow.id)
+  snapshot.allowGuestBots = allowsGuestBots(flow.id)
+  snapshot.version = sha256Hex(JSON.stringify([snapshot.version, snapshot.allowInvites, snapshot.allowGuestBots]))
+  return preview
+}
+
+export async function newSession(req: Requirement, flow: TeamWorkflow, name: string): Promise<CollabSession> {
   return {
     id: crypto.randomUUID(), requirementId: req.id, requirementKey: req.key, workflowId: flow.id,
-    name: name.trim() || req.title, status: 'running', stageIndex: 0, stages,
+    name: name.trim() || req.title, status: 'running', stageIndex: 0, ...await previewFlow(req, flow),
     messages: [], docs: [], comments: [], assets: linkedAssets(req.sourceUrl || ''), revision: 0, updatedAt: new Date().toISOString(),
   }
 }

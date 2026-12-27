@@ -164,7 +164,8 @@ export function validateCheckFields(product: Product, check: Verification | unde
   if (cloud && (!isValidArtifactId(check.artifact) || !isValidSha256(check.digest) || !isValidGitOid(check.base))) {
     issues.push({ code: 'CHECK_INVALID_FORMAT', message: `${product.target.projectName} 验证回执标识或摘要格式无效`, targetId: id })
   }
-  if (check.artifact !== product.result.artifact || check.digest !== product.result.digest || check.base !== product.result.baseCommit) {
+  if (check.artifact !== product.result.artifact || check.digest !== product.result.digest || check.base !== product.result.baseCommit ||
+    !!check.existing !== !!product.result.existing) {
     issues.push({ code: 'CHECK_MISMATCH', message: '验真结果与当前交付不一致', targetId: id })
   }
   if (cloud && !check.report.trim()) issues.push({ code: 'CHECK_REPORT_MISSING', message: `${product.target.projectName} 验证报告为空`, targetId: id })

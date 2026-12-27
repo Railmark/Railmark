@@ -1,5 +1,6 @@
 import type { TeamActor } from '../cloud/types'
 import { latest } from './documents'
+import { assertRevisionAllowed } from './flow-inputs'
 import { mention } from './relay'
 import type { CollabComment, CollabSession } from './types'
 
@@ -34,6 +35,7 @@ export function commentEdit(s: CollabSession, row: CollabComment, actors: TeamAc
   const target = attempt ? actors.find(a => a.id === attempt.actorId) : mention(row.text, actors)
   if (retryIndex !== undefined && (!attempt || !target?.enabled || target.kind !== 'bot')) throw Error('当前批注不可重试')
   if (target?.kind !== 'bot') return
+  assertRevisionAllowed(s, doc.id)
   const stageIndex = attempt?.stageIndex ?? s.stages.findLastIndex((stage, i) => i <= s.stageIndex && stage.actorId === target.id)
   if (stageIndex > s.stageIndex || s.stages[stageIndex]?.actorId !== target.id) throw Error('请指定已参与当前协作的 Bot')
   if (s.gate && s.gate.ownerActorId !== row.actorId) throw Error('请由当前责任人发起修订')

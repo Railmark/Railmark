@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createCollabLedger } from '@/lib/collab/ledger'
-import { send, useCollab } from '@/lib/collab/store'
+import { launch, send, useCollab } from '@/lib/collab/store'
 import type { CollabSession } from '@/lib/collab/types'
 
 const { actors, rpc, execute, agentControl, finishAgentTurn } = vi.hoisted(() => ({
@@ -64,6 +64,44 @@ async function startRun() {
   const signal = await started
   return { run, signal, finish }
 }
+
+it('已有活跃会话只打开，不重新领取租约或调用模型', async () => {
+  rpc.mockResolvedValueOnce({ data: [{ ...session, status: 'failed' }], error: null })
+  const enter = vi.fn()
+  await launch({ id: 1 } as Parameters<typeof launch>[0], { id: 1 } as Parameters<typeof launch>[1], '流程', enter)
+  expect(enter).toHaveBeenCalledWith('s')
+  expect(current().status).toBe('failed')
+  expect(rpc.mock.calls.map(([, args]) => args.p_action)).toEqual(['list'])
+  expect(execute).not.toHaveBeenCalled()
+})
+
+it('上次仅留计划，取消确认时不发请求也不更改会话', async () => {
+  const interrupted: CollabSession = { ...session, runId: 'prior', messages: [
+    { id: 'plan', actorId: 2, type: 'plan', stageIndex: 0, text: '执行中', createdAt: '' },
+  ] }
+  useCollab.setState({ sessions: [interrupted] })
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('window', { confirm })
+  await send('', 'retry')
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('结果未知'))
+  expect(current()).toBe(interrupted)
+  expect(rpc).not.toHaveBeenCalled()
+  expect(execute).not.toHaveBeenCalled()
+  expect(useCollab.getState().busy).toEqual([])
+})
+
+it('普通消息不能掩盖上一轮未提交的模型结果', async () => {
+  const interrupted: CollabSession = { ...session, runId: 'prior', workflowSnapshot: {} as CollabSession['workflowSnapshot'],
+    messages: [{ id: 'p', actorId: 2, type: 'plan', stageIndex: 0, text: '执行中', createdAt: '' },
+      { id: 'm', actorId: 1, type: 'human', stageIndex: 0, text: '补充', createdAt: '' }] }
+  useCollab.setState({ sessions: [interrupted] })
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('window', { confirm })
+  await send('', 'retry')
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(execute).not.toHaveBeenCalled()
+  expect(rpc).not.toHaveBeenCalled()
+})
 
 it('续租短时断网只标记待确认，当前阶段仍可完成并在原修订号上恢复', async () => {
   const { run, signal, finish } = await startRun()

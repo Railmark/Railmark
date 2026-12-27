@@ -1,4 +1,5 @@
 import { requiredOutputs, compareContract, contractOf, inputsFor, outputFor, parseContract, type Output } from './outputs'
+import { sha256Hex } from './hash'
 import { assignedRun, deliveryId, targetKey, targetOf, type Target } from './delivery'
 import { candidates, validateApproval } from './registry'
 import type { TeamActor } from '../cloud/types'
@@ -26,6 +27,7 @@ export type Expert = keyof typeof experts | 'sre'
 export interface Entry {
   origin?: ContentOrigin
   collabInputHash?: string
+  collabApproval?: { summaryId: string, decisionId: string }
   output?: Output
   contracts?: Record<string, string>
   approvedBy?: number
@@ -136,7 +138,7 @@ type Action = { kind: 'freeze' }
   | { kind: 'edit', product: Product, text: string }
   | { kind: 'verify', check: Verification, text: string }
   | { kind: 'draft' | 'error', text: string, expert?: Expert, findings?: Finding[], items?: Output['items'] }
-  | { kind: 'reject' | 'pass', text: string, origin?: ContentOrigin, evidence?: Record<string, string>, resolutions?: Record<string, string>, contracts?: Record<string, string>, approvedBy?: number, trustedReceipts?: readonly TrustedReceipt[], collabRetestHash?: string }
+  | { kind: 'reject' | 'pass', text: string, origin?: ContentOrigin, evidence?: Record<string, string>, resolutions?: Record<string, string>, contracts?: Record<string, string>, approvedBy?: number, trustedReceipts?: readonly TrustedReceipt[], collabRetestHash?: string, collabApproval?: Entry['collabApproval'] }
 
 export function advance(run: Run, env: Environment, action: Action): Run {
   const view = action.kind === 'edit' ? assignedRun(run, action.product.target) : run
@@ -187,7 +189,9 @@ export function advance(run: Run, env: Environment, action: Action): Run {
     if (run.plan.targets?.length && !run.plan.targets.some(t => deliveryId(t, env.cloud) === deliveryId(target, env.cloud) && t.branch === target.branch))
       throw Error('非当前计划交付目标')
     if (!run.revision || (env.cloud && !env.localExecution) || step.slot !== 'coder' || actor?.kind === 'human' || !result.artifact ||
-      !result.digest || !result.baseCommit || !result.changes.length || result.branch !== target.branch) throw Error('无效的研发产出')
+      !result.digest || !result.baseCommit || (result.existing === true
+        ? result.changes.length || result.moreChanges || result.digest !== sha256Hex('existing:' + result.baseCommit)
+        : !result.changes.length) || result.branch !== target.branch) throw Error('无效的研发产出')
     const normalized: Product = env.cloud ? { target: targetOf(target, true), result: { ...result, directory: '' } } : { target, result }
     const formatIssues = validateProductFields(normalized, env.cloud)
     if (formatIssues.length) throw Error(formatIssues[0].message)
@@ -238,9 +242,19 @@ export function advance(run: Run, env: Environment, action: Action): Run {
   if (step.approverId) {
     validateApproval(step, run.log.map(e => e.step))
     const approver = env.actors.find(a => a.teamId === run.plan.teamId && a.id === step.approverId && a.enabled && a.kind === 'human')
-    if (!approver || action.approvedBy !== approver.id || (env.cloud && operator?.id !== approver.id)) throw Error('请指定审批人确认')
-    entry.approvedBy = approver.id
-    entry.by = approver.displayName
+    if (!approver) throw Error('请指定审批人确认')
+    if (action.collabApproval && operator?.id !== approver.id) {
+      // This is a reference to an existing decision, never an approval made by
+      // the delivery operator. The server checks both messages under the lease.
+      if (!env.cloud || !run.collabSessionId || action.approvedBy != null ||
+          !action.collabApproval.summaryId || !action.collabApproval.decisionId)
+        throw Error('请核对协作审批记录')
+      entry.collabApproval = action.collabApproval
+    } else {
+      if ((!action.collabApproval && action.approvedBy !== approver.id) || (env.cloud && operator?.id !== approver.id)) throw Error('请指定审批人确认')
+      entry.approvedBy = approver.id
+      entry.by = approver.displayName
+    }
   }
   if (step.slot === 'coder') {
     requireRepair(run, entry.text, action.evidence, action.collabRetestHash)

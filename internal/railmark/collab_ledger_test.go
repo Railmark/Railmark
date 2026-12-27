@@ -95,6 +95,46 @@ func TestCollabLedger(t *testing.T) {
 	}
 }
 
+func TestCollabFlowApproval(t *testing.T) {
+	ctx := t.Context()
+	store, err := Open(filepath.Join(t.TempDir(), "flow.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	const base = `{"id":"s","requirementId":1,"creatorActorId":1,"workflowSnapshot":{"version":"v1"},
+		"stageIndex":0,"stages":[{"id":"a","actorId":2,"approverId":3},{"id":"b","actorId":4}],
+		"status":"running","messages":[],"docs":[]}`
+	wait := strings.Replace(base, `"status":"running","messages":[]`,
+		`"status":"blocked","gate":{"approval":true,"kind":"question","id":"g","ownerActorId":3},
+		"messages":[{"type":"summary","actorId":2},{"type":"question","actorId":2,"id":"g"}]`, 1)
+	if err := checkCollabRevision(ctx, tx, base, wait); err != nil {
+		t.Fatal(err)
+	}
+	approved := strings.Replace(base, `"messages":[]`,
+		`"messages":[{"type":"summary","actorId":2},{"type":"question","actorId":2,"id":"g"},
+		{"type":"human","actorId":3,"stageIndex":0,"approvedNodeId":"a"}]`, 1)
+	approved = strings.Replace(approved, `"stageIndex":0`, `"stageIndex":1`, 1)
+	if err := checkCollabRevision(ctx, tx, wait, approved); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(approved, `"creatorActorId":1`, `"creatorActorId":2`, 1),
+		strings.Replace(approved, `"version":"v1"`, `"version":"v2"`, 1),
+		strings.Replace(approved, `"approvedNodeId":"a"`, `"approvedNodeId":"b"`, 1),
+		strings.Replace(approved, `"actorId":3`, `"actorId":2`, 1),
+	} {
+		if err := checkCollabRevision(ctx, tx, wait, invalid); err == nil {
+			t.Fatal("invalid flow accepted", invalid)
+		}
+	}
+}
+
 func TestCollabAcceptanceBasis(t *testing.T) {
 	ctx := t.Context()
 	s, err := Open(filepath.Join(t.TempDir(), "basis.db"))

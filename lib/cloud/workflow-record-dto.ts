@@ -9,6 +9,7 @@ import type { Plan, Policy, Step } from '../orchestration/plan'
 import type { Job } from '../orchestration/queue'
 import type { Entry, Run } from '../orchestration/run'
 import { entryOrigin, pendingDraft } from '../orchestration/content-origin'
+import { inputHash, toCloudApproval, validateRunId } from './workflow-collab-dto'
 import { verificationDTO } from './workflow-verification-dto'
 import {
   assertSafeSignedSnapshot, machineText, REDACTED_ERROR_OUTPUT, REDACTED_MACHINE_OUTPUT,
@@ -107,6 +108,7 @@ export function toCloudRunResultDTO(result: RunResult): CloudRunResultDTO {
     ? `变更 ${changes.length} 个文件（机器摘要已脱敏，完整输出请在生成副本的桌面设备查看）`
     : REDACTED_MACHINE_OUTPUT
   return {
+    ...(result.existing === true && !changes.length && !result.moreChanges && { existing: true }),
     artifact: sanitizeSafeToken(result.artifact, 128),
     digest: sanitizeSafeToken(result.digest, 128),
     directory: '',
@@ -181,6 +183,7 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined): CloudEntryDTO 
   if (entry.output) out.output = toCloudOutputDTO(entry.output, machineEntry)
   if (entry.contracts) out.contracts = stringRecord(entry.contracts, sanitizeHumanText, true)
   if (posInt(entry.approvedBy)) out.approvedBy = entry.approvedBy
+  if (entry.collabApproval) out.collabApproval = toCloudApproval(entry.collabApproval, out)
   if (product) out.product = product
   if (check) out.check = check
   if (Array.isArray(entry.findings)) {
@@ -196,9 +199,7 @@ function toCloudEntryDTO(entry: Entry, draft: Entry | undefined): CloudEntryDTO 
   if (entry.model) out.model = sanitizeSafeToken(entry.model, 128)
   if (entry.evidence) out.evidence = stringRecord(entry.evidence, sanitizeHumanText, true)
   if (posInt(entry.operatorId)) out.operatorId = entry.operatorId
-  if (kind === 'edit' && entry.collabInputHash && /^[a-f0-9]{64}$/.test(entry.collabInputHash)) {
-    out.collabInputHash = entry.collabInputHash
-  }
+  if (kind === 'edit' && entry.collabInputHash) out.collabInputHash = inputHash(entry.collabInputHash)
   return out
 }
 
@@ -227,11 +228,6 @@ function toCloudPlanDTO(plan: Plan): CloudPlanDTO {
   }
   if (Array.isArray(plan.pool)) out.pool = plan.pool.filter((id): id is number => Boolean(posInt(id)))
   return out
-}
-
-function validateRunId(id: string) {
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) throw Error('无效的运行实例标识')
-  return id
 }
 
 function cloudLog(entries: Entry[]) {

@@ -13,7 +13,6 @@ export interface SyncConflict<T = LedgerRecord> {
   canMerge: boolean
 }
 
-// JSONB reorders object keys. The list RPC also decorates stored snapshots.
 function stable(value: unknown): string {
   return JSON.stringify(value, (_, item) => !item || typeof item !== 'object' || Array.isArray(item)
     ? item : Object.fromEntries(Object.keys(item).sort().map(k => [k, item[k]])))
@@ -222,10 +221,11 @@ export function cloudLedger<T extends LedgerRecord>(scope: LedgerScope, key: str
     } catch (error) {
       const network = error instanceof NetworkError
       if (network) offline = true
+      if (snapshot?.messages.at(-1)?.intervention && snapshot.messages.length > (cache.rows.find(row => row.id === id)?.messages.length ?? 0)) throw error
       if (lease && owned) lease.uncertain = true
       if (id && lease && owned && isLoss(error)) markLost(cache, id, error)
       if (action === 'renew' && lease && !network && error instanceof Error) lease.lost = error
-      if (network && action === 'acquire') throw Error('本机离线，连接恢复后才能领取执行租约')
+      if (network && (action === 'acquire' || snapshot?.revision === 0)) throw Error('本机离线，连接恢复后才能领取执行租约或创建协作')
       if (action === 'list' && cache.queue.length && !network) {
         offline = true
         syncError = error instanceof Error ? error.message : '协作待同步，无法自动合并'

@@ -150,7 +150,7 @@ export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: numb
       id: 'node-review',
       type: 'workflowStage',
       position: { x: 1010, y: 110 },
-      data: { kind: 'review', title: t('人类审阅与合入'), subtitle: t('确认 Diff / 生成 MR 摘要'), onPassState: 'done' },
+      data: { kind: 'review', title: t('人工审阅与合入'), subtitle: t('确认 Diff / 生成 MR 摘要'), onPassState: 'done' },
     },
   ]
 
@@ -159,14 +159,14 @@ export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: numb
     { id: 'e-p-c', source: 'node-planner', target: 'node-coder', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } },
     { id: 'e-c-v', source: 'node-coder', target: 'node-verifier', type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } },
     { id: 'e-v-r', source: 'node-verifier', target: 'node-review', type: 'smoothstep', label: 'PASS', markerEnd: { type: MarkerType.ArrowClosed } },
-    { id: 'e-v-c', source: 'node-verifier', target: 'node-coder', type: 'smoothstep', animated: true, label: t('打回修改'), markerEnd: { type: MarkerType.ArrowClosed } },
+    { id: 'e-v-c', source: 'node-verifier', target: 'node-coder', type: 'smoothstep', animated: true, label: t('退回修订'), markerEnd: { type: MarkerType.ArrowClosed } },
   ]
 
   return {
     id,
     teamId,
     name: t('标准研发三段流（拆解 → 编码 → 验收）'),
-    description: t('借鉴 OpenBot/OpenClaw 确定性节点编排：拆解写入子任务、编码提交副本、验收不通过自动打回。'),
+    description: t('借鉴 OpenBot/OpenClaw 确定性节点编排：拆解写入子任务、编码提交副本、验收未通过自动退回。'),
     isDefault: true,
     enabled: true,
     nodes,

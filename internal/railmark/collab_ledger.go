@@ -91,24 +91,35 @@ func (s *Store) CollabLedger(ctx context.Context, request string) (string, error
 
 func saveCollab(ctx context.Context, tx *sql.Tx, action collabAction) error {
 	var body struct {
-		ID, Name                 string
-		RequirementID            int64
-		Docs, Messages, Comments []json.RawMessage
+		ID, Name                  string
+		RequirementID, WorkflowID int64
+		Status                    string
+		Docs, Messages, Comments  []json.RawMessage
 	}
 	if json.Unmarshal(action.Snapshot, &body) != nil || body.ID != action.ID || body.Name == "" || body.RequirementID <= 0 ||
 		body.Docs == nil || body.Messages == nil || body.Comments == nil {
 		return i18n.New("协作会话内容无效")
 	}
 	old := "{}"
+	if action.Revision > 0 {
+		if err := tx.QueryRowContext(ctx, "SELECT snapshot FROM collab_sessions WHERE id=? AND requirement_id=?", action.ID, body.RequirementID).Scan(&old); err != nil {
+			return err
+		}
+	}
+	if err := checkLocalIntervention(ctx, tx, old, action); err != nil {
+		return err
+	}
+	if body.WorkflowID > 0 && (body.Status == "running" || body.Status == "blocked" || body.Status == "failed") {
+		if err := checkActiveSession(ctx, tx, action.ID, body.RequirementID, body.WorkflowID, old); err != nil {
+			return err
+		}
+	}
 	if action.Revision == 0 {
 		_, err := tx.ExecContext(ctx, "INSERT INTO collab_sessions(id,requirement_id,revision,snapshot) VALUES(?,?,1,?)", action.ID, body.RequirementID, string(action.Snapshot))
 		if err != nil {
 			return err
 		}
 		return addCollabEvents(ctx, tx, action, old)
-	}
-	if err := tx.QueryRowContext(ctx, "SELECT snapshot FROM collab_sessions WHERE id=? AND requirement_id=?", action.ID, body.RequirementID).Scan(&old); err != nil {
-		return err
 	}
 	if err := checkCollabRevision(ctx, tx, old, string(action.Snapshot)); err != nil {
 		return err
@@ -130,6 +141,24 @@ func saveCollab(ctx context.Context, tx *sql.Tx, action collabAction) error {
 	return addCollabEvents(ctx, tx, action, old)
 }
 
+// The caller already owns the SQLite writer lock. Check only new activations
+// so legacy duplicates can still be reviewed and completed independently.
+func checkActiveSession(ctx context.Context, tx *sql.Tx, id string, requirement, workflow int64, old string) error {
+	var duplicate bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM collab_sessions
+		WHERE requirement_id=?1 AND id<>?2 AND json_extract(snapshot,'$.workflowId')=?3
+		AND json_extract(snapshot,'$.status') IN ('running','blocked','failed')
+		AND NOT coalesce(json_extract(?4,'$.workflowId')=?3 AND json_extract(?4,'$.status') IN ('running','blocked','failed'),0))`,
+		requirement, id, workflow, old).Scan(&duplicate)
+	if err != nil {
+		return err
+	}
+	if duplicate {
+		return i18n.New("[COLLAB_ACTIVE] 此需求和编排已有进行中的协作")
+	}
+	return nil
+}
+
 func addCollabEvents(ctx context.Context, tx *sql.Tx, action collabAction, old string) error {
 	_, err := tx.ExecContext(ctx, `INSERT INTO collab_milestones(session_id,revision,type,payload)
 	SELECT ?1,?2,kind,payload FROM (
@@ -144,6 +173,9 @@ func addCollabEvents(ctx context.Context, tx *sql.Tx, action collabAction, old s
 		UNION ALL
 		SELECT 'milestone.'||json_extract(value,'$.type'),value FROM json_each(?4,'$.messages')
 		WHERE key>=coalesce(json_array_length(?3,'$.messages'),0) AND json_extract(value,'$.type') IN ('question','summary','plan')
+		UNION ALL
+		SELECT 'intervention.'||json_extract(value,'$.intervention.kind'),value FROM json_each(?4,'$.messages')
+		WHERE key>=coalesce(json_array_length(?3,'$.messages'),0) AND json_type(value,'$.intervention')='object'
 		UNION ALL
 		SELECT 'doc.published',value FROM json_each(?4,'$.docs')
 		WHERE key>=coalesce(json_array_length(?3,'$.docs'),0)

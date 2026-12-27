@@ -1,4 +1,5 @@
 export class VerificationBlock extends Error {
+  delivery?: import('./delivery-records').DeliveryRecord
   constructor(readonly status: 'manual' | 'failed', detail: string) {
     super(detail)
     this.name = 'VerificationBlock'
