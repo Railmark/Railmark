@@ -1,7 +1,8 @@
 'use client'
 
+import type { PoolOrder } from './use-pool-rows'
 import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { t } from '@/lib/i18n'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,9 @@ import { groupRequirements } from '../requirement/requirement-list'
 import { directions } from '../version/requirement-filters'
 import { type VersionFilters } from '../version/version-list-state'
 import { PoolQueueHeader, type ChangeFilter } from './pool-toolbar'
+import { buildSubIssueMap } from '@/lib/workspace-data'
+import { PoolTicket, useQueueBots } from './pool-queue-ticket'
+import { QueueEmpty } from './queue-search'
 import { useQueuePosition } from './use-queue-position'
 import styles from './pool-r3.module.scss'
 
@@ -39,7 +43,7 @@ export function PoolR3Queue({
   summary,
   attention,
   hasIssues,
-  byDate,
+  order,
   onSort,
   hasRows,
   filters,
@@ -55,8 +59,8 @@ export function PoolR3Queue({
   summary: ReturnType<typeof directions>
   attention: number
   hasIssues: boolean
-  byDate: boolean
-  onSort: (value: boolean) => void
+  order: PoolOrder
+  onSort: (value: PoolOrder) => void
   hasRows: boolean
   filters: VersionFilters
   onFilter: ChangeFilter
@@ -65,6 +69,9 @@ export function PoolR3Queue({
   onClear: () => void
   empty: boolean
 }) {
+  const bots = useQueueBots()
+  const children = useMemo(() => buildSubIssueMap(data.requirements), [data.requirements])
+  const versions = useMemo(() => new Map(data.versions.map(v => [v.id, v])), [data.versions])
   const [limit, setLimit] = useState(50)
   const [folded, setFolded] = useState(new Set<string>())
   const visible = groups.filter(g => !folded.has(g.key)).flatMap(g => g.items)
@@ -76,7 +83,7 @@ export function PoolR3Queue({
   return (
     <aside className={styles.r3Queue} aria-label={t('需求队列')}>
       <PoolQueueHeader floating data={data} filters={filters} onFilter={onFilter} summary={summary}
-        attention={attention} hasIssues={hasIssues} byDate={byDate} onSort={onSort} showSort={hasRows}
+        attention={attention} hasIssues={hasIssues} order={order} onSort={onSort} showSort={hasRows}
         listToggle={hasRows && <PoolR3CollapseButton collapsed={false} onToggle={onCollapse} />} />
 
       <ScrollArea className={styles.r3QueueScroll} onWheel={onWheel} viewportProps={{ ref, onScroll, size: 0, className: styles.r3QueueViewport }}>
@@ -122,11 +129,8 @@ export function PoolR3Queue({
                       requestAnimationFrame(() => document.getElementById('requirement-link-' + next.id)?.focus())
                     }}
                   >
-                    <span className={styles.r3Dot} data-priority={item.priority} aria-hidden="true" />
-                    <span className={styles.r3RowText}>
-                      <span className={styles.r3RowKey}>{item.key}</span>
-                      <span className={styles.r3RowTitle} title={item.title}>{item.title}</span>
-                    </span>
+                    <PoolTicket item={item} version={versions.get(item.versionId)}
+                      subIssues={children.get(item.id)} bot={bots.get(item.id)} />
                   </button>
                 </article>
               ))}
@@ -138,11 +142,7 @@ export function PoolR3Queue({
             {t('显示更多需求')}
           </Button>
         )}
-        {!groups.length && (
-          <div className="grid min-h-32 place-content-center justify-items-center gap-2 text-xs text-muted">
-            {empty ? t('需求池还是空的') : <><span>{t('没有符合条件的需求')}</span><Button size="xs" variant="outline" onClick={onClear}>{t('清除筛选')}</Button></>}
-          </div>
-        )}
+        {!groups.length && <QueueEmpty filters={filters} empty={empty} onClear={onClear} onFilter={onFilter} />}
       </ScrollArea>
     </aside>
   )

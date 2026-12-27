@@ -107,7 +107,8 @@ export function CalendarEventCard({
   const startTime = String(props.startTime ?? '')
   const canQuickSlot = !readOnly && allDay && viewType === 'timeGridDay' && reqId > 0 && !!onQuickSlot
   const isDayGrid = viewType === 'dayGridMonth' || viewType === 'dayGridWeek'
-  const pillEyebrow = [props.key ? String(props.key) : '', startTime || dateIso].filter(Boolean).join(' · ')
+  const keyLabel = props.key ? String(props.key) : `#${reqId}`
+  const pillEyebrow = [keyLabel, startTime || dateIso].join(' · ')
   const pillMeta = [props.direction, props.versionName, props.repoName, props.assignee, stateText].filter(Boolean).join(' · ')
 
   return (
@@ -122,11 +123,15 @@ export function CalendarEventCard({
         data-state={stateStr}
         data-priority={String(props.priority ?? '')}
         data-week={viewType === 'dayGridWeek' || undefined}
+        data-grid={isDayGrid || undefined}
       >
-        {Boolean(props.isSubIssue) && <CornerDownRight aria-hidden="true" className="size-2.5 shrink-0 text-muted" />}
-        <StateGlyph state={stateStr || 'todo'} className="size-3 shrink-0" />
-        <span data-ellipsis className="min-w-0 flex-1 truncate font-medium">{title}</span>
-        {isDayGrid && startTime && <span className={styles.pillTime}>{startTime}</span>}
+        <span className={styles.pillIdentity}>
+          {Boolean(props.isSubIssue) && <CornerDownRight aria-hidden="true" className="size-2.5 shrink-0 text-muted" />}
+          <StateGlyph state={stateStr || 'todo'} className="size-3 shrink-0" />
+          {isDayGrid && <span data-ellipsis className="truncate font-mono tabular-nums">{keyLabel}</span>}
+        </span>
+        <span data-ellipsis className={styles.pillTitle}>{title}</span>
+        {isDayGrid && startTime && <span data-clipped-when-hidden className={styles.pillTime}>{startTime}</span>}
         {canQuickSlot && (
           <CalendarActionTooltip label={t('排入时段')}>
             <button

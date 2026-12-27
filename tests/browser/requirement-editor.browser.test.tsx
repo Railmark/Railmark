@@ -10,12 +10,16 @@ beforeEach(async () => {
   await page.viewport(1280, 860)
 })
 
-it('creates a title-only requirement before the first version or repository exists', async () => {
+it('requires a line and body but no release or repository', async () => {
   const onSaved = vi.fn()
   await render(<RequirementEditor versionId={0} projects={[]} versions={[]} requirements={[]}
     onClose={vi.fn()} onSaved={onSaved} />)
   await page.getByRole('textbox', { name: /需求标题/ }).fill('退款失败允许重试')
   await expect.element(page.getByText('待排期').first()).toBeVisible()
+  await page.getByRole('button', { name: '创建需求' }).click()
+  expect(onSaved).not.toHaveBeenCalled()
+  await page.getByRole('textbox', { name: '需求背景' }).fill('订单详情页支持重试')
+  await page.getByLabelText(/业务线 \/ 方向/).fill('支付结算')
   await page.getByRole('button', { name: '创建需求' }).click()
   await expect.poll(() => onSaved.mock.calls.length).toBe(1)
   const { requirements } = await WorkspaceAdapter.loadWorkspace()
@@ -40,6 +44,8 @@ it('assigns the second namesake, a separate product signer and a calendar date',
   await page.getByRole('menuitemradio', { name: new RegExp('小林.*#' + engineer.id) }).click()
   await page.getByRole('button', { name: /产品确认人/ }).click()
   await page.getByRole('option', { name: /小周/ }).click()
+  await page.getByRole('textbox', { name: '需求背景' }).fill('通过内部标识区分签收人')
+  await page.getByLabelText(/业务线 \/ 方向/).fill('支付结算')
   await page.getByLabelText('计划日').fill('2027-01-11')
   await page.getByRole('button', { name: '创建需求' }).click()
   await expect.poll(() => onSaved.mock.calls.length).toBe(1)

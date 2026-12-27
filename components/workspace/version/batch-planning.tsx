@@ -7,7 +7,7 @@ import type { TeamActor } from '@/lib/cloud/types'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { plan } from '@/lib/planning/actions'
-import { resolveDate, type Batch } from '../pool/planning'
+import { changedBatchIds, resolveDate, scheduleChanges, type Batch } from '../pool/planning'
 import { outside } from '@/lib/planning/workspace'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ export const fields = { get versionId() { return t('版本') }, get assigneeActo
 type Field = keyof typeof fields
 const choices = { get keep() { return t('保留并标记') }, get clear() { return t('清空越界日期') }, get clamp() { return t('移到最近边界') } } as const
 
-function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Field, value: number, dates: Batch['dates']) {
+function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Field, value: number, dates: Batch['dates'], includeCompleted?: boolean) {
   const moving = field === 'versionId' || field === 'businessLineId'
   const selected = new Set(ids)
   const versions = new Map(data.versions.map(v => [v.id, v]))
@@ -33,20 +33,25 @@ function preview(data: Workspace, actors: TeamActor[], ids: number[], field: Fie
   const rows = moving ? data.requirements.filter(r => selected.has(r.id) || selected.has(r.parentId)) : items
   const staffing = staffingStatus(data, actors)
   const command: Batch = { kind: 'batch', ids: (moving ? roots : items).map(r => r.id), [field]: value }
+  const schedule = includeCompleted !== undefined && target ? scheduleChanges(rows, target, dates, includeCompleted) : undefined
+  if (schedule) {
+    if (schedule.completed || schedule.conflicts) command.dates = 'keep'
+    if (Object.keys(schedule.scheduleById).length) command.scheduleById = schedule.scheduleById
+  }
   const details = rows.map(req => {
     const version = versions.get(req.versionId)
     const invalidDate = !!target && outside(req.plannedDate ?? '', target)
     const prior = req.plannedDate ?? ''
-    const plannedDate = resolveDate(prior, target, dates)
-    if (invalidDate && dates) command.dates = dates
-    const changed = (req[field] ?? 0) !== value || prior !== plannedDate ||
-      (field === 'assigneeActorId' && value === 0 && !!req.assignee)
+    const plannedDate = schedule ? schedule.scheduleById[req.id]?.plannedDate ?? prior : resolveDate(prior, target, dates)
+    if (!schedule && invalidDate && dates) command.dates = dates
+    const changed = value >= 0 && ((req[field] ?? 0) !== value || prior !== plannedDate ||
+      (field === 'assigneeActorId' && value === 0 && !!req.assignee))
     const block = req.versionId && version?.state !== 'open' ? t('版本已发布或不存在')
       : moving && req.parentId && !selected.has(req.parentId) ? t('请同时勾选主需求') : ''
     const gap = target ? staffing({ ...req, plannedDate }, target) : ''
     return { req, invalidDate, plannedDate, changed, block, gap }
   })
-  return { command, details, roots: roots.length, missing: selected.size !== items.length }
+  return { command, details, roots: roots.length, missing: selected.size !== items.length, schedule }
 }
 
 interface BatchProps {
@@ -54,15 +59,17 @@ interface BatchProps {
   ids: number[]
   initialVersionId?: number
   autoSyncWhenClean?: boolean
-  onClose: (gapVersionId: number | undefined, command: Batch) => void
+  protectCompletedDates?: boolean
+  changedOnly?: boolean
+  onClose: (gapVersionId: number | undefined, command: Batch, options: { value: string }[]) => void
 }
 
-export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenClean = false, onClose }: BatchProps) {
+export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenClean = false, protectCompletedDates, changedOnly, onClose }: BatchProps) {
   const [base, setBase] = useState(data)
   const [dirty, setDirty] = useState(false)
   const [field, setField] = useState<Field>('versionId')
   const [value, setValue] = useState(initialVersionId)
-  const [dateChoice, setDateChoice] = useState<{ ids: string, method: Batch['dates'] }>()
+  const [dateChoice, setDateChoice] = useState<{ ids: string, method?: Batch['dates'], includeCompleted?: boolean }>()
   const scope = ids.join(',')
   const canAutoSync = autoSyncWhenClean && !dirty
   if (canAutoSync && base.planning?.revision !== data.planning?.revision) {
@@ -70,15 +77,20 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenCle
   }
   const effectiveBase = canAutoSync ? data : base
   const dates = dateChoice?.ids === scope ? dateChoice.method : undefined
+  const includeCompleted = dateChoice?.ids === scope && !!dateChoice.includeCompleted
+  const setIncludeCompleted = (include: boolean) => {
+    setDirty(true)
+    setDateChoice({ ids: scope, method: dates, includeCompleted: include })
+  }
   const setDates = (method: Batch['dates']) => {
     setDirty(true)
-    setDateChoice({ ids: scope, method })
+    setDateChoice({ ids: scope, method, includeCompleted: !!method && includeCompleted })
   }
   const { busy, error, run } = useAsyncAction()
   const actors = useTeamStore(state => state.actors)
   const squads = useTeamStore(state => state.squads)
   const options = {
-    versionId: [ { value: '0', label: t('退回待排期') },
+    versionId: [ { value: '0', label: changedOnly ? t('移出版本') : t('退回待排期') },
       ...data.versions.filter(v => v.state === 'open').map(v => ({ value: String(v.id), label: v.name })) ],
     assigneeActorId: [ { value: '0', label: t('清空负责人') }, ...actors.filter(a => a.kind === 'human' && a.enabled)
       .map(a => ({ value: String(a.id), label: memberLabel(a) })) ],
@@ -87,15 +99,17 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenCle
     squadId: [ { value: '0', label: t('未归属小队') }, ...squads.map(s => ({ value: String(s.id), label: s.name })) ],
   }[field]
   const target = options.find(o => o.value === String(value))
-  const { command, details, roots, missing } = preview(data, actors, ids, field, value, dates)
+  const { command, details, roots, missing, schedule } = preview(data, actors, ids, field, value, dates,
+    protectCompletedDates ? includeCompleted : undefined)
+  if (changedOnly) command.ids = changedBatchIds(command.ids, details, field === 'versionId' || field === 'businessLineId')
   const changed = details.filter(d => d.changed).length
-  const outsideCount = details.filter(d => d.invalidDate).length
+  const outsideCount = schedule?.conflicts ?? details.filter(d => d.invalidDate).length
   const stale = !canAutoSync && effectiveBase.planning?.revision !== data.planning?.revision
   const original = new Map(effectiveBase.requirements.map(r => [r.id, r]))
   const blocked = !target || !changed || !!(outsideCount && !dates) || stale || missing || details.some(d => d.block)
 
   function source(req: Requirement) {
-    if (field === 'versionId') return data.versions.find(v => v.id === req.versionId)?.name ?? t('待排期')
+    if (field === 'versionId') return data.versions.find(v => v.id === req.versionId)?.name ?? (protectCompletedDates ? t('未入版') : t('待排期'))
     if (field === 'businessLineId') return req.direction || t('未归属')
     if (field === 'assigneeActorId') return req.assignee ? `${req.assignee} ${req.assigneeActorId ? '#' + req.assigneeActorId : ''}` : t('未指派')
     return squads.find(s => s.id === req.squadId)?.name ?? (req.squadId ? t('待核对') : t('未归属'))
@@ -123,10 +137,11 @@ export function useBatchPlan({ data, ids, initialVersionId = -1, autoSyncWhenCle
   function submit() {
     if (blocked || busy) return
     void run(() => plan(command, effectiveBase.planning?.revision)).then(saved => {
-      if (saved) onClose(details.some(row => row.gap) ? command.versionId : undefined, command)
+      if (saved) onClose(details.some(row => (!changedOnly || row.changed) && row.gap) ? command.versionId : undefined, command, options)
     })
   }
   return { field, value, dates, setDates, busy, error, options, target, details, roots, missing, changed,
+    completedDates: schedule?.completed ?? 0, includeCompleted, setIncludeCompleted,
     outsideCount, stale, original, blocked, source, changeValue, changeField, refresh, submit, command }
 }
 

@@ -64,15 +64,15 @@ export function Timeline({ versions, value, plans, onChange, disabled, reset, re
     observer.observe(graph.current)
     return () => observer.disconnect()
   }, [open.length, reader])
-  if (!open.length) return <p className="py-3 text-muted">{t('暂无进行中版本，可以先保留在待排期队列。')}</p>
+  if (!open.length) return <p className="py-3 text-muted">{t('当前没有进行中的版本。')}</p>
   return <section className={styles.chart} data-reader={reader} aria-label={t('安排版本')}>
     <header>
       <h3 className="me-auto">{reader ? t('入版排期') : t('安排版本')}</h3>
-      {!selected && <span className="text-muted">{reset ? t('待排期') : t('可选')}</span>}
+      {!selected && <span className="text-muted">{reset ? t('未入版') : t('可选')}</span>}
       {reset}
     </header>
     {!reader && <div className={styles.row} aria-hidden>
-      <span>{t('目标版本')}</span><span>{t('起止日期')}</span>
+      <span>{t('目标版本')}</span><span className={styles.rangeHeading}>{t('起止日期')}</span>
       <span className={styles.track} ref={graph}>{ticks.map(day =>
         <span key={day} className={styles.tick} data-plan={points.includes(day)} style={{ left: position(day) + '%' }}>{label(day)}</span>)}</span>
     </div>}

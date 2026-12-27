@@ -1,0 +1,70 @@
+@use '../../../styles/mixins';
+
+.stage {
+  background: var(--surface-lane);
+  border-radius: var(--rm-radius-xl);
+  padding: 14px 16px;
+  margin-block: 0 24px;
+  font-size: var(--board-title);
+  container-type: inline-size;
+  scroll-margin-block: var(--detail-bar-height, 12px) 12px;
+  &:focus-visible { @include mixins.focus-ring; }
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  > svg { color: var(--accent-soft-foreground); flex: none; }
+  button { max-width: 100%; }
+  @container (width < 21rem) {
+    flex-wrap: wrap;
+    > button { margin-inline-start: 28px; }
+  }
+}
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  span {
+    font-size: var(--board-body);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @container (width < 21rem) { flex-basis: calc(100% - 28px); }
+}
+.expanded > button { margin-top: 8px; max-width: 100%; }
+.history {
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 12px;
+  padding-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-size: var(--board-body);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  strong { color: var(--foreground); font-weight: 550; }
+  button { justify-self: start; max-width: 100%; }
+  ol { border-inline-start: 1px solid var(--border); margin-inline-start: 9px; }
+  li {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding-inline-start: 16px;
+    & + li { margin-top: 12px; }
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 6px auto auto -3.5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-soft-foreground);
+    }
+  }
+}

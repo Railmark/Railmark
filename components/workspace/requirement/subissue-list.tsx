@@ -19,13 +19,15 @@ import { SectionHeader } from '../shared/section-header'
 import { StateGlyph } from '../shared/status'
 import { SubIssueProgress } from '../shared/subissue-progress'
 import { useAsyncAction } from '../shared/use-async-action'
+import { RequirementListDate } from './requirement-list-date'
 import styles from './requirement-detail.module.scss'
 
-export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onOpen, readOnly }: {
+export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onOpen, readOnly, pool }: {
   parentId: number
   parentRevision?: number
   squadId?: number
   readOnly?: boolean
+  pool?: boolean
   subIssues: Requirement[]
   onOpen: (requirement: Requirement) => void
 }) {
@@ -36,6 +38,7 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
   const [title, setTitle] = useState('')
   const { busy, error, run } = useAsyncAction()
   const inputRef = useRef<HTMLInputElement>(null)
+  const done = subIssues.filter(child => child.state === 'done').length
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault()
@@ -54,12 +57,17 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
       <SectionHeader
         id="subissues-heading"
         actions={!readOnly && <Button size="xs" variant="ghost" className={styles.action}
+          aria-label={!adding ? t('新建子任务') : undefined}
           aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          {!adding && <Plus />}{adding ? t('取消') : t('新增')}
+          {!adding && <Plus />}{adding ? t('取消') : t('添加')}
         </Button>}
-        icon={<ListChecks aria-hidden="true" className="size-4 shrink-0" />}
+        icon={!pool && <ListChecks aria-hidden="true" className="size-4 shrink-0" />}
         title={t('子任务')}
-        meta={<SubIssueProgress subIssues={subIssues} />}
+        meta={pool && subIssues.length ? <>
+          <span className="text-xs font-normal text-muted tabular-nums">{done} / {subIssues.length}</span>
+          <progress aria-label={t('子任务完成 {0} / {1}', done, subIssues.length)} value={done} max={subIssues.length}
+            className="ms-1 h-1 w-16 overflow-hidden rounded-full accent-accent" />
+        </> : <SubIssueProgress subIssues={subIssues} />}
       />
       {subIssues.length > 0 && (
         <ul className={cn(styles.subissueList, 'min-w-0')}>
@@ -76,7 +84,7 @@ export function SubIssueList({ parentId, parentRevision, squadId, subIssues, onO
                 </button>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                {child.plannedDate && <time dateTime={child.plannedDate} className="me-1 text-xs text-muted tabular-nums">{child.plannedDate.slice(5)}</time>}
+                {pool && !readOnly ? <RequirementListDate item={child} /> : child.plannedDate && <time dateTime={child.plannedDate} className="me-1 text-xs text-muted tabular-nums">{child.plannedDate.slice(5)}</time>}
                 <ActorPicker compact disabled={busy || readOnly} actorId={child.assigneeActorId} value={child.assignee ?? ''} squadId={child.squadId ?? 0}
                   onChange={(next, assigneeActorId) => void run(async () => {
                     await saveEdit(child.id, { assigneeActorId, assignee:next, revision:child.revision })

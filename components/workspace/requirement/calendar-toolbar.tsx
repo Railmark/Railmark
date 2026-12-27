@@ -1,8 +1,8 @@
 'use client'
 
-import { t } from '@/lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { differenceInCalendarDays, parseISO } from 'date-fns'
-import { ChevronLeft, ChevronRight, Flag, PanelRightClose, PanelRightOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Flag, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react'
 import { formatCalendarHeading, type CalendarMode } from '@/lib/calendar-time'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -24,6 +24,7 @@ interface CalendarToolbarProps {
   onModeChange: (next: CalendarMode) => void
   onFocusWindowChange: (next: boolean) => void
   onToggleDock: () => void
+  onCreateDay?: (day: string) => void
 }
 
 export function CalendarToolbar({
@@ -40,8 +41,9 @@ export function CalendarToolbar({
   onModeChange,
   onFocusWindowChange,
   onToggleDock,
+  onCreateDay,
 }: CalendarToolbarProps) {
-  const { primary, secondary } = formatCalendarHeading(mode, activeDate, w => t('第 {0} 周', w))
+  const { primary, secondary } = formatCalendarHeading(mode, activeDate, w => t('第 {0} 周', w), appLocale)
   const sprintDay = hasVersionWindow && activeDate >= windowStart && activeDate <= windowEnd
     ? differenceInCalendarDays(parseISO(activeDate), parseISO(windowStart)) + 1
     : 0
@@ -70,6 +72,10 @@ export function CalendarToolbar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {onCreateDay && mode === 'day' && !mobile && <Button type="button" size="xs" variant="secondary"
+          aria-label={t('为 {0} 新建需求', activeDate)} onClick={() => onCreateDay(activeDate)}>
+          <Plus aria-hidden />{t('为当天新建')}
+        </Button>}
         {!mobile && (
           <SegmentedControl
             ariaLabel={t('日历视图')}
@@ -120,12 +126,13 @@ export function CalendarToolbar({
             type="button"
             size="xs"
             variant={dockOpen ? 'secondary' : 'outline'}
+            aria-expanded={dockOpen}
             className="h-7 gap-1.5 rounded-full px-2.5 text-xs"
             onClick={onToggleDock}
           >
             {dockOpen ? <PanelRightClose aria-hidden="true" className="size-3.5" /> : <PanelRightOpen aria-hidden="true" className="size-3.5" />}
             <span>{t('排期栏')}</span>
-            {unscheduledCount > 0 && <span className="font-mono text-[10.5px] opacity-80">({unscheduledCount})</span>}
+            {unscheduledCount > 0 && <span className="font-mono text-[11px] text-foreground tabular-nums">({unscheduledCount})</span>}
           </Button>
         )}
       </div>

@@ -83,7 +83,7 @@ export function RequirementProperties({ requirement, version, editing, onEdit, t
           {requirement.assignee && !requirement.assigneeActorId && <p className="text-xs text-warning">{t('待认领关联')}</p>}
         </dd>
         <dt className="text-muted">{t('版本')}</dt>
-        <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('待排期'))}</dd>
+        <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('未入版'))}</dd>
         <dt className="text-muted">{t('计划日')}</dt>
         <dd className="min-w-0">
           {locked ? requirement.plannedDate || t('未定日期') :

@@ -1,6 +1,7 @@
 'use client'
 
-import { t, appLocale } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import FullCalendar from '@fullcalendar/react'
 import type { CalendarOptions, CalendarRef, DatesSetInfo, EventClickInfo, EventDropInfo, EventReceiveInfo, EventResizeDoneInfo } from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
@@ -12,7 +13,7 @@ import '@fullcalendar/react/skeleton.css'
 import '@fullcalendar/react/themes/classic/theme.css'
 import { addDays, addMonths, addWeeks, format, parseISO } from 'date-fns'
 import { Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { dateToHHMM, defaultEndTime, findNextOpenSlot, isoDatePrefix, SHORT_WEEKDAYS_SUN_FIRST, validSlotTime, type CalendarMode } from '@/lib/calendar-time'
 import type { GitChecksByDirectory } from '@/lib/git-checks'
 import type { OpenSource } from '@/lib/requirement-source'
@@ -21,11 +22,12 @@ import { plan } from '@/lib/planning/actions'
 import { useIsMobile } from '@/lib/use-mobile'
 import { useWorkspace } from '@/lib/workspace-store'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { ScrollViewport } from '@/components/ui/scroll-area'
 import { useAsyncAction } from '../shared/use-async-action'
 import { CalendarAgenda } from './calendar-agenda'
 import { CalendarEventCard } from './calendar-event-card'
 import { CalendarImport } from './calendar-import'
-import { CalendarRightDock } from './calendar-right-dock'
+import { CalendarRightDock, useCalendarDock } from './calendar-right-dock'
 import { CalendarToolbar } from './calendar-toolbar'
 import { CalendarActionTooltip } from './calendar-tooltip'
 import { buildCalendarEvents, buildDayDotMap } from './calendar-events'
@@ -40,10 +42,12 @@ const VIEW_MAP: Record<CalendarMode, string> = { day: 'timeGridDay', week: 'dayG
 interface CalendarProps {
   version?: Version; versions?: Version[]; requirements: Requirement[]; checks: GitChecksByDirectory
   onOpenSource?: OpenSource
+  autoCollapseDock?: boolean; onActiveDay?: (day?: string) => void
   readOnly?: boolean; initialMode?: CalendarMode; onCreate?: (plannedDate?: string) => void; onOpen: (requirement: Requirement) => void
 }
 
-export function RequirementCalendar({ version, versions, requirements, checks, readOnly = false, initialMode = 'month', onCreate, onOpen, onOpenSource }: CalendarProps) {
+export function RequirementCalendar({ version, versions, requirements, checks, readOnly = false, initialMode = 'month', autoCollapseDock = false, onActiveDay, onCreate, onOpen, onOpenSource }: CalendarProps) {
+  const locale = useLocale()
   const calendarRef = useRef<CalendarRef>(null)
   const revision = useWorkspace(state => state.data?.planning?.revision)
   const { busy, error, run } = useAsyncAction()
@@ -62,9 +66,9 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
   const [mode, setMode] = useState<CalendarMode>(initialMode)
   const [activeDate, setActiveDate] = useState(initialDate)
   const [focusWindow, setFocusWindow] = useState(hasVersionWindow)
-  const [dockOpen, setDockOpen] = useState(true)
+  const { frame, dockOpen, toggleDock } = useCalendarDock(autoCollapseDock)
   const monthKey = activeDate.slice(0, 7)
-
+  useLayoutEffect(() => { onActiveDay?.(!mobile && mode === 'day' ? activeDate : undefined) }, [onActiveDay, mobile, mode, activeDate])
   const goToDate = useCallback((isoDate: string, nextMode?: CalendarMode) => {
     const targetMode = nextMode ?? mode
     setActiveDate(isoDate)
@@ -84,7 +88,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
   function step(amount: number) {
     if (amount === 0) return goToDate(todayIso)
     const current = parseISO(activeDate)
-    const next = mode === 'day' ? addDays(current, amount) : mode === 'week' ? addWeeks(current, amount) : addMonths(current, amount)
+    const next = mobile || mode === 'month' ? addMonths(current, amount) : mode === 'week' ? addWeeks(current, amount) : addDays(current, amount)
     goToDate(format(next, 'yyyy-MM-dd'))
   }
 
@@ -105,7 +109,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
     return () => window.removeEventListener('keydown', onKey)
   }, [mobile, switchMode])
 
-  const events = useMemo(() => buildCalendarEvents({ version, versions, requirements, checks, readOnly }), [version, versions, requirements, checks, readOnly, appLocale])
+  const events = useMemo(() => buildCalendarEvents({ version, versions, requirements, checks, readOnly }), [version, versions, requirements, checks, readOnly, locale])
   const dayDots = useMemo(() => buildDayDotMap(requirements, checks), [requirements, checks])
   const dayHasEvents = useMemo(() => requirements.some(req => isoDatePrefix(req.plannedDate) === activeDate), [requirements, activeDate])
 
@@ -194,7 +198,7 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
         <button type="button" className={styles.weekHeaderBtn} aria-label={viewLabel}
           data-today={info.isToday || undefined} data-selected={iso === activeDate || undefined} data-edge={isEdge || undefined}
           onClick={() => goToDate(iso, 'day')}>
-          <span>{SHORT_WEEKDAYS_SUN_FIRST[info.date.getDay()]}</span>
+          <span>{SHORT_WEEKDAYS_SUN_FIRST[locale][info.date.getDay()]}</span>
           <span className="tabular-nums">{info.date.getDate()}</span>
         </button>
       </CalendarActionTooltip>
@@ -203,16 +207,18 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
 
   const renderDayCellTop = (info: DayCellTopInfo) => {
     const iso = format(info.date, 'yyyy-MM-dd')
-    if (mode === 'week') {
-      return onCreate && !readOnly
-        ? <span className={styles.weekTopBar}><Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} /></span>
-        : null
-    }
+    const add = onCreate && !readOnly && <button type="button" className={styles.dayAddHint}
+      onMouseDownCapture={e => e.stopPropagation()} onTouchStartCapture={e => e.stopPropagation()}
+      aria-label={t('为 {0} 新建需求', iso)} onClick={e => { e.stopPropagation(); onCreate(iso) }}>
+      <Plus size={14} aria-hidden />
+    </button>
+    if (mode === 'week') return add ? <span className={styles.weekTopBar}>{add}</span> : null
     const isEdge = hasVersionWindow && (iso === windowStart || iso === windowEnd)
     const viewLabel = t('查看 {0} 日程', iso)
+    // FullCalendar hides its default day number. Our custom heading contains two actions.
     return (
-      <span className={styles.dayHeader}>
-        {onCreate && !readOnly && <Plus aria-hidden="true" className={styles.dayAddHint} onClick={e => { e.stopPropagation(); onCreate(iso) }} />}
+      <span className={styles.dayHeader} ref={node => { node?.parentElement?.removeAttribute('aria-hidden') }}>
+        {add}
         <CalendarActionTooltip label={viewLabel}>
           <button type="button" aria-label={viewLabel}
             className={info.isToday ? styles.todayNum : isEdge ? styles.edgeDayNum : styles.dayNumBtn}
@@ -224,15 +230,15 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
 
   const toolbarNode = (
     <CalendarToolbar
-      mode={mode} activeDate={activeDate} mobile={mobile} hasVersionWindow={hasVersionWindow}
+      mode={mobile ? 'month' : mode} activeDate={activeDate} mobile={mobile} hasVersionWindow={hasVersionWindow}
       windowStart={windowStart} windowEnd={windowEnd} focusWindow={focusWindow}
       dockOpen={dockOpen} unscheduledCount={unscheduled.length} onStep={step}
-      onModeChange={switchMode} onFocusWindowChange={setFocusWindow} onToggleDock={() => setDockOpen(v => !v)}
+      onCreateDay={onActiveDay && !readOnly ? onCreate : undefined} onModeChange={switchMode} onFocusWindowChange={setFocusWindow} onToggleDock={toggleDock}
     />
   )
 
   return (
-    <div className="rm-enter space-y-2">
+    <div ref={frame} className="rm-enter space-y-2">
       {mobile && toolbarNode}
       {error && <ErrorLine message={error} />}
       {!readOnly && <CalendarImport requirements={requirements} />}
@@ -242,15 +248,16 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
         <div className={styles.calendarFrame}>
           {toolbarNode}
           {mode === 'day' && !dayHasEvents && (
-            <div className={styles.emptyDayBanner}>{t('当天暂无排期，可从右侧拖入需求或点击下方时间格新建')}</div>
+            <div className={styles.emptyDayBanner}>{dockOpen && onCreate && !readOnly
+              ? t('当天暂无排期，可从右侧拖入需求或点击下方时间格新建') : t('当天暂无排期')}</div>
           )}
           <div className={styles.calendarWorkspace}>
-            <div className={styles.calendarShell} data-mode={mode}
+            <ScrollViewport size={0} className={styles.calendarShell} data-mode={mode}
               data-focus-window={mode === 'month' && focusWindow && hasVersionWindow ? 'true' : undefined}>
               <FullCalendar
                 ref={calendarRef}
                 plugins={[classicTheme, dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                locale={zhCnLocale} initialView={VIEW_MAP[initialMode]} initialDate={initialDate}
+                locale={locale === 'zh-CN' ? zhCnLocale : 'en'} initialView={VIEW_MAP[mode]} initialDate={activeDate}
                 headerToolbar={false} eventDisplay="block" height={mode === 'month' ? 'auto' : '100%'}
                 firstDay={1} dayHeaders={mode !== 'day'} dayMaxEvents={mode === 'month' ? 4 : undefined}
                 allDaySlot={true} allDayText={t('全天')} slotMinTime="08:00:00" slotMaxTime="22:00:00" slotDuration="00:30:00"
@@ -271,10 +278,10 @@ export function RequirementCalendar({ version, versions, requirements, checks, r
                 }}
                 eventClick={handleEventClick} eventDrop={handleEventDrop} eventResize={handleEventResize}
                 eventReceive={handleEventReceive} eventContent={renderEvent}
-                dateClick={info => { if (onCreate && !readOnly && mode !== 'month') onCreate(info.dateStr.slice(0, 10)) }}
+                dateClick={onCreate && !readOnly && mode !== 'month' ? info => onCreate(info.dateStr.slice(0, 10)) : undefined}
                 dayCellTopContent={renderDayCellTop}
               />
-            </div>
+            </ScrollViewport>
             {dockOpen && (
               <CalendarRightDock
                 mode={mode} activeDate={activeDate} todayIso={todayIso}

@@ -1,8 +1,10 @@
+import { useReturnScroll } from './use-return-scroll'
 import { useLayoutEffect, useRef, type WheelEvent } from 'react'
 import { poolFilters, type VersionFilters } from '../version/version-list-state'
 
 export function useQueuePosition(filters: VersionFilters, selected: number, current: number) {
   const ref = useRef<HTMLDivElement>(null)
+  useReturnScroll(ref)
   const filtered = (Object.keys(poolFilters) as (keyof VersionFilters)[]).some(key =>
     key !== 'groupBy' && key !== 'viewMode' && key !== 'showAllBoardColumns' && filters[key] !== poolFilters[key])
   const last = useRef({ top: 0, selected })

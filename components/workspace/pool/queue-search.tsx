@@ -2,9 +2,36 @@
 
 import { Search, X } from 'lucide-react'
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Button } from '@/components/ui/button'
+import { requirementStateLabel } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { VersionFilters } from '../version/version-list-state'
 import styles from './pool-queue.module.scss'
+
+type SearchProps = { filters: VersionFilters, onFilter: (patch: Partial<VersionFilters>) => void }
+
+export function SearchScope({ filters, onFilter }: SearchProps) {
+  if (!filters.query.trim() || filters.state === 'all') return null
+  const state = filters.state === 'open' ? t('未完成') : requirementStateLabel(filters.state)
+  return <>
+    <span>{t('当前只搜索「{0}」的需求和子任务。', state)}</span>
+    <Button type="button" size="xs" variant="outline" onClick={() => onFilter({ state: 'all' })}>
+      {t('在全部状态中搜索')}
+    </Button>
+  </>
+}
+
+export function QueueEmpty({ filters, onFilter, empty, onClear }: SearchProps & { empty: boolean, onClear: () => void }) {
+  return (
+    <div className={styles.empty} role="status">
+      {empty ? t('需求池还是空的') : <>
+        <span className="font-medium text-foreground">{t('没有符合条件的需求')}</span>
+        <SearchScope filters={filters} onFilter={onFilter} />
+        <Button type="button" size="xs" variant="ghost" onClick={onClear}>{t('清除筛选')}</Button>
+      </>}
+    </div>
+  )
+}
 
 export function QueueSearch({ anchor, query, onFilter, children, controls, active, onMore, floating }: {
   anchor: RefObject<HTMLDivElement | null>
@@ -24,7 +51,7 @@ export function QueueSearch({ anchor, query, onFilter, children, controls, activ
       <div className={styles.queueHead}>
         <div ref={anchor} className={styles.searchField}>
           <Search size={14} aria-hidden />
-          <input ref={input} type="text" aria-label={t('搜索需求池')} placeholder={t('搜索需求或编号')}
+          <input ref={input} type="text" aria-label={t('搜索需求池')} placeholder={t('搜索需求、编号或负责人')}
             title={t('搜索编号、需求或经办人')} value={composing ?? query}
             onCompositionStart={e => setComposing(e.currentTarget.value)}
             onCompositionEnd={e => { setComposing(undefined); onFilter({ query: e.currentTarget.value }) }}

@@ -29,7 +29,10 @@ export function CalendarAgenda({ month, events, tasks, onOpen, readOnly }: {
         const dateLabel = String(event.start).slice(0, 10)
         return (
           <div key={event.id} className="flex min-w-0 items-center gap-1.5 px-3 py-2.5" data-date={String(event.start)}>
-            <time className="shrink-0 font-mono text-muted">{String(event.start).slice(5)}</time>
+            <time dateTime={String(event.start)} className="shrink-0 font-mono text-muted">
+              {dateLabel.slice(5)}
+              {!event.allDay && <span className="block">{String(event.start).slice(11, 16)}</span>}
+            </time>
             {item ? (
               <>
                 <CalendarOverflowTooltip
@@ -45,7 +48,10 @@ export function CalendarAgenda({ month, events, tasks, onOpen, readOnly }: {
                   <Button size="xs" variant="ghost" type="button" className="h-auto min-h-8 min-w-0 flex-1 justify-start px-1 text-start"
                     onClick={() => onOpen(item)}>
                     <StateGlyph state={item.state} />
-                    <span data-ellipsis className="line-clamp-2 whitespace-normal wrap-anywhere">{item.title}</span>
+                    <span className="min-w-0">
+                      <span data-ellipsis className="block truncate font-mono">{item.key || `#${item.id}`}</span>
+                      <span data-ellipsis className="line-clamp-2 whitespace-normal wrap-anywhere">{item.title}</span>
+                    </span>
                   </Button>
                 </CalendarOverflowTooltip>
                 {!readOnly && <RequirementListDate item={item} compact />}

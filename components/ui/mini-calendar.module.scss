@@ -26,7 +26,7 @@
 }
 
 .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-block: 2px; }
-.weekday { text-align: center; font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.weekday { text-align: center; font-size: 11px; font-weight: 500; color: var(--muted); }
 .weeks { display: flex; flex-direction: column; gap: 4px; }
 .weekRow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; }
 
@@ -48,7 +48,7 @@
   &[data-in-window='true'] { background: color-mix(in oklab, var(--accent) 13%, transparent); }
   &[data-band-start='true'] { border-start-start-radius: 8px; border-end-start-radius: 8px; }
   &[data-band-end='true'] { border-start-end-radius: 8px; border-end-end-radius: 8px; }
-  &[data-outside='true'] { color: color-mix(in oklab, var(--muted) 65%, transparent); }
+  &[data-outside='true'] { color: var(--muted); }
   &:hover:not([data-selected='true']) .dayNum { background: var(--surface-row-hover); }
 }
 

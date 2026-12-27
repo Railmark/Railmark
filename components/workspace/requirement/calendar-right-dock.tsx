@@ -1,9 +1,9 @@
 'use client'
 
-import { t } from '@/lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { Draggable } from '@fullcalendar/react/interaction'
 import { endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { normalizeDirectionName } from '@/lib/business-lines'
 import { formatSlotHours, type CalendarMode } from '@/lib/calendar-time'
 import { priorityLabel, requirementStateLabel } from '@/lib/constants'
@@ -13,6 +13,26 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { computeRangeStats } from './calendar-events'
 import { CalendarOverflowTooltip, CalendarTipCard } from './calendar-tooltip'
 import styles from './calendar-right-dock.module.scss'
+
+export function useCalendarDock(autoCollapse: boolean) {
+  const frame = useRef<HTMLDivElement>(null)
+  const [wide, setWide] = useState(true)
+  const [manual, setManual] = useState<boolean>()
+  useLayoutEffect(() => {
+    const host = frame.current
+    if (!autoCollapse || !host) return
+    const measure = () => {
+      // Leave 100px per day beside the 248px dock. Hidden views report zero width.
+      if (host.clientWidth) setWide(host.clientWidth >= 960)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(host)
+    measure()
+    return () => observer.disconnect()
+  }, [autoCollapse])
+  const dockOpen = manual ?? (!autoCollapse || wide)
+  return { frame, dockOpen, toggleDock: () => setManual(!dockOpen) }
+}
 
 interface CalendarRightDockProps {
   mode: CalendarMode
@@ -70,14 +90,14 @@ export function CalendarRightDock({
       const parts = [t('{0} 项排期', s.count)]
       if (hasHours) parts.push(`${formatSlotHours(s.hours)}h`)
       if (s.urgent > 0) parts.push(t('{0} 紧急', s.urgent))
-      return `${label}：${parts.join(' · ')}`
+      return label + (appLocale === 'zh-CN' ? '：' : ': ') + parts.join(' · ')
     }
     if (mode === 'day') return fmt('day', activeDate, activeDate)
     if (mode === 'week') {
       return fmt('week', format(startOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd'), format(endOfWeek(parsed, { weekStartsOn: 1 }), 'yyyy-MM-dd'))
     }
     return fmt('month', format(startOfMonth(parsed), 'yyyy-MM-dd'), format(endOfMonth(parsed), 'yyyy-MM-dd'))
-  }, [mode, activeDate, requirements])
+  }, [mode, activeDate, requirements, appLocale])
 
   return (
     <aside className={styles.dock} aria-label={t('排期栏')}>

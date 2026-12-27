@@ -35,7 +35,7 @@
 }
 
 .queueTitle { font-size: 12.5px; font-weight: 600; color: var(--foreground); }
-.queueHint { font-size: 10.5px; color: var(--muted); }
+.queueHint { font-size: 11px; color: var(--muted); }
 .queueScroll { flex: 1 1 auto; min-height: 0; }
 .queueList { display: flex; flex-direction: column; gap: 8px; padding-block: 2px; }
 .emptyQueue { padding: 16px 8px; text-align: center; font-size: 11.5px; color: var(--muted); }
@@ -59,15 +59,15 @@
 }
 
 .cardTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
-.cardKey { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.cardKey { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .cardPriority {
   flex-shrink: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 
   &[data-priority='urgent'] { color: var(--danger); }
-  &[data-priority='high'] { color: var(--warning); }
+  &[data-priority='high'] { color: var(--warning-soft-foreground); }
 }
 
 .cardTitle {
@@ -84,7 +84,7 @@
 
 .cardMeta {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;

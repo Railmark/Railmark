@@ -1,0 +1,130 @@
+@use '../../../styles/mixins';
+
+.shell {
+  container: batch / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  font-size: var(--board-body);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--workspace-gap);
+  padding: 8px var(--inset);
+  flex-wrap: wrap;
+  h2 { margin-inline-end: auto; font-size: var(--board-title); font-weight: 630; }
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.preview {
+  container: preview / inline-size;
+  min-height: 0;
+  min-width: 0;
+}
+.previewInner { padding: 4px var(--inset) 12px; }
+.empty {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--workspace-gap);
+  color: var(--muted);
+  strong { font-size: var(--board-title); color: var(--foreground); }
+}
+.group {
+  h3 { color: var(--muted); padding-block: 8px; border-bottom: 1px solid var(--separator); font-weight: 580; }
+  & + & { margin-top: 12px; }
+}
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 26px;
+  gap: var(--workspace-gap);
+  padding: 12px 0;
+  > button { color: var(--muted); }
+  & + & { border-top: 1px solid var(--border-subtle); }
+}
+.issue { display: flex; gap: 8px; min-width: 0; > svg { margin-top: 2px; } }
+.meta { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-block-start: 4px; color: var(--muted); }
+.delta { max-width: 34cqi; text-align: end; color: var(--muted); b { color: var(--board-link); } }
+.plan {
+  align-self: start;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--rm-radius-xl);
+  background: var(--board-panel);
+  border: 1px solid var(--border-subtle);
+  overflow: clip;
+  > footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px 14px;
+    gap: 8px;
+    border-top: 1px solid var(--separator);
+    > button { width: 100%; height: auto; min-height: 32px; white-space: normal; }
+  }
+}
+.choices { min-height: 0; display: flex; flex-direction: column; }
+.choiceInner {
+  height: auto;
+  min-height: 0;
+  padding: 14px;
+  overscroll-behavior: contain;
+  h3 { font-weight: 620; margin: 4px 4px 10px; font-size: var(--board-title); }
+}
+.version {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 14px;
+  width: 100%;
+  gap: 10px;
+  text-align: start;
+  align-items: center;
+  padding: 10px 12px;
+  min-height: 60px;
+  position: relative;
+  isolation: isolate;
+  font-weight: 600;
+  cursor: pointer;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2px 0;
+    border-radius: var(--rm-radius-lg);
+    z-index: -1;
+    transition: background-color var(--dur-micro) var(--ease-workspace);
+  }
+  small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--board-small); font-weight: 500; }
+  &[aria-pressed='true'] { color: var(--board-link); &::before { background: var(--board-selected); } }
+  &:disabled { cursor: default; opacity: 0.6; }
+  &:focus-visible { @include mixins.focus-ring(true); border-radius: var(--rm-radius-lg); }
+  @media (hover: hover) {
+    &:hover:not(:disabled)::before { background: var(--board-hover); }
+    &[aria-pressed='true']:hover:not(:disabled)::before { background: var(--board-selected-hover); }
+  }
+}
+@container preview (width < 24rem) {
+  .row { grid-template-columns: minmax(0, 1fr) 26px; > button { grid-area: 1/2; } }
+  .delta { grid-area: 2/1; max-width: none; text-align: start; margin-inline-start: 22px; }
+}
+@container batch (width < 41rem) {
+  .header { padding-inline: 12px; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .previewInner { padding-inline: 12px; }
+  .plan { align-self: stretch; max-height: min(46dvh, 360px); border: none; border-radius: 0; }
+  .choiceInner { padding: 8px; h3 { margin-block: 0 4px; } }
+  .version { min-height: 40px; padding-block: 6px; small { display: inline-block; margin: 0 0 0 8px; } }
+  .plan > footer { padding: 8px 12px; gap: 4px; }
+}

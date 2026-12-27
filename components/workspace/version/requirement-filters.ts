@@ -40,7 +40,7 @@ export function staffingStatus(data: Workspace | null, actors: TeamActor[]) {
 
 export function filterRequirements(
   items: Requirement[], children: Map<number, Requirement[]>, filters: VersionFilters,
-  attention: Set<number>, versions: Version[], data: Workspace | null, actors: TeamActor[], searchVersions = false,
+  attention: Set<number>, versions: Version[], data: Workspace | null, actors: TeamActor[], pool = false,
 ) {
   const byId = new Map(versions.map(version => [version.id, version]))
   const staffing = staffingStatus(data, actors)
@@ -58,24 +58,31 @@ export function filterRequirements(
     if (dateStatus === 'missing' && req.plannedDate) return false
     if (dateStatus === 'outside' && !(v && outside(req.plannedDate ?? '', v))) return false
     if (dateStatus === 'staffing' && !staffing(req, v)) return false
-    return (requirementMatches(req, filters.query) || (searchVersions && matchesQuery(filters.query, v?.name ?? '')))
+    return (requirementMatches(req, filters.query) || (pool && matchesQuery(filters.query, v?.name ?? '')))
       && (state === 'open' ? !['done', 'canceled'].includes(req.state) : state === 'all' || state === req.state)
       && (priority === 'all' || priority === (req.priority || 'none'))
-      && (category === 'all' || category === (req.category || 'uncategorized'))
       && (!projectId || req.projects.some(project => project.projectId === projectId))
   }
 
   // The list groups a matching child under its parent. The calendar uses only the actual matches.
+  // The pool categorizes the displayed parent once, including when only a sub-issue matches.
+  const counts = new Map<string, number>()
   const calendar: Requirement[] = []
   const filtered = items.filter(item => {
     if (targetVersionId !== -1 && item.versionId !== targetVersionId) return false
     if (direction !== 'all' && direction !== lineKey(item) && direction !== normalizeDirectionName(item.direction)) return false
     if (filters.showIssues && !attention.has(item.id)) return false
-    const parent = matches(item)
-    const subIssues = children.get(item.id)?.filter(matches)
-    if (parent) calendar.push(item)
-    if (subIssues) calendar.push(...subIssues)
-    return parent || !!subIssues?.length
+    const hits = [item, ...(children.get(item.id) ?? [])].filter(matches)
+    if (!hits.length) return false
+    if (pool) {
+      const type = item.category || 'uncategorized'
+      counts.set('all', (counts.get('all') ?? 0) + 1)
+      counts.set(type, (counts.get(type) ?? 0) + 1)
+      if (category !== 'all' && category !== type) return false
+    }
+    const shown = pool || category === 'all' ? hits : hits.filter(row => category === (row.category || 'uncategorized'))
+    calendar.push(...shown)
+    return shown.length > 0
   })
-  return { filtered, calendar }
+  return { filtered, calendar, counts }
 }

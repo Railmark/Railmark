@@ -1,17 +1,47 @@
 import { t } from '@/lib/i18n'
 import { format, differenceInCalendarDays, parseISO } from 'date-fns'
-import type { Version } from '@/lib/mygo'
-import type { Command } from '@/lib/planning/types'
+import type { Requirement, Version } from '@/lib/mygo'
+import type { Command, PlannedSlot } from '@/lib/planning/types'
 import { outside } from '@/lib/planning/workspace'
 
 export type Batch = Extract<Command, { kind: 'batch' }>
 export type Method = Batch['dates']
+
+// A changed child date must still be submitted through its parent for a tree move.
+export function changedBatchIds(ids: number[], rows: { req: Requirement, changed: boolean }[], movesTree: boolean) {
+  const affected = new Set(rows.filter(d => d.changed).map(({ req }) => movesTree ? req.parentId || req.id : req.id))
+  return ids.filter(id => affected.has(id))
+}
 
 export function resolveDate(date: string, version: Version | undefined, method: Method) {
   if (!version || !outside(date, version)) return date
   if (method === 'clear') return ''
   if (method === 'clamp') return date < version.startDate ? version.startDate : version.releaseDate
   return date
+}
+
+export function plannedSlot(req: Requirement, plannedDate = req.plannedDate ?? ''): PlannedSlot {
+  return {
+    plannedDate,
+    plannedStartTime: plannedDate ? req.plannedStartTime || '' : '',
+    plannedEndTime: plannedDate ? req.plannedEndTime || '' : '',
+  }
+}
+
+export function scheduleChanges(rows: Requirement[], target: Version | undefined, method: Method, includeCompleted: boolean) {
+  const scheduleById: Record<number, PlannedSlot> = {}
+  let completed = 0, conflicts = 0
+  for (const req of rows) {
+    if (!target || !req.plannedDate || !outside(req.plannedDate, target)) continue
+    if (req.parentId && req.state === 'done') {
+      completed++
+      if (!includeCompleted) continue
+    }
+    conflicts++
+    const date = resolveDate(req.plannedDate, target, method)
+    if (date !== req.plannedDate) scheduleById[req.id] = plannedSlot(req, date)
+  }
+  return { scheduleById, completed, conflicts }
 }
 
 export function timeScale(versions: Version[], plans: string[], width: number) {

@@ -76,9 +76,11 @@ test('切换全局母版与按模块例外覆盖，实时切换 P1 同底工作�
     </div>,
   )
 
-  // Default: Studio (P1) with seamless split + companion island
+  // Studio keeps the paper wide until the version chip is opened.
   expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
-  await expect.element(page.getByRole('complementary', { name: '规划与排期' })).toBeVisible()
+  await button('安排版本 · 未入版').click()
+  await expect.element(button(/^选择 v2.8/)).toBeVisible()
+  await userEvent.keyboard('{Escape}')
 
   // Switch global archetype to Floating Island (R3 doc-first)
   await page.getByRole('radio', { name: /全景浮动岛/ }).click()
@@ -98,11 +100,33 @@ test('切换全局母版与按模块例外覆盖，实时切换 P1 同底工作�
   await poolGroup.getByRole('radio', { name: '工作台' }).click()
   await expect.element(page.getByText('1 个模块已覆盖')).toBeVisible()
   expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
-  await expect.element(page.getByRole('complementary', { name: '规划与排期' })).toBeVisible()
+  await expect.element(button('安排版本 · 未入版')).toBeVisible()
 
   // Reset overrides returns pool to global Island
   await button('全部恢复跟随').click()
   await expect.element(page.getByRole('complementary', { name: '属性与排期' })).toBeVisible()
+})
+
+test.each(['studio', 'island'] as const)('%s 审阅保留四段旧正文和子任务，编辑取消后仍在同一需求', async mode => {
+  setGlobalArchetype(mode)
+  const issue = { ...requirements[0], implementation: '按退款号去重', scope: '支付网关' }
+  const child = makeReq({ id: 3, parentId: issue.id, versionId: 0, title: '测试重复回调', state: 'done' })
+  const snapshot = { ...data, requirements: [issue, child] }
+  useWorkspace.setState({ data: snapshot })
+  await render(<div className="h-dvh"><RequirementPool data={snapshot} onOpen={vi.fn()} /></div>)
+  const reader = page.getByRole('region', { name: '需求审阅' })
+  for (const text of [issue.background, issue.implementation, issue.scope, issue.acceptance]) {
+    await expect.element(reader.getByText(text, { exact: true })).toBeVisible()
+  }
+  await expect.element(reader.getByRole('progressbar', { name: '子任务完成 1 / 1' })).toHaveAttribute('value', '1')
+  await expect.element(reader.getByRole('button', { name: '新建子任务' })).toBeVisible()
+  await reader.getByRole('button', { name: '编辑', exact: true }).click()
+  await expect.element(reader.getByRole('textbox', { name: '需求正文' })).toBeVisible()
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  await expect.element(reader.getByRole('textbox', { name: '需求正文' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  await expect.element(reader.getByRole('heading', { name: issue.title })).toBeVisible()
 })
 
 test('Island 模式下点击批量调整切换为可排序 HeroUI Table，勾选联动右侧 PoolPlanner', async () => {
@@ -131,7 +155,7 @@ test('Island 模式下点击批量调整切换为可排序 HeroUI Table，勾选
   ;(cb.element() as HTMLInputElement).focus()
   await userEvent.keyboard(' ')
   await expect.element(page.getByText('已选择 1 条 · 共 2 条')).toBeVisible()
-  await expect.element(page.getByText(/1 条主需求 · 0 条子任务/)).toBeVisible()
+  await expect.element(page.getByRole('list', { name: '当前值' }).getByText('RM-1')).toBeVisible()
 
   // Exit batch mode returns cleanly to R3 Spec Reading Island
   await button('退出批量调整').click()
@@ -145,6 +169,7 @@ test.each(['studio', 'island'] as const)('%s 搜索无结果时保留输入，Es
   const input = search.element()
   await search.fill('no match here')
   await expect.element(page.getByText('没有符合条件的需求')).toBeVisible()
+  await expect.element(button('查看全部需求')).toBeVisible()
   expect(search.element()).toBe(input)
   await expect.element(search).toHaveFocus()
   await search.fill('退款')
@@ -156,6 +181,19 @@ test.each(['studio', 'island'] as const)('%s 搜索无结果时保留输入，Es
   await button('清空搜索').click()
   await expect.element(search).toHaveValue('')
   await expect.element(search).toHaveFocus()
+})
+
+test.each(['studio', 'island'] as const)('%s 排序图标在悬停前后与按钮中心对齐', async mode => {
+  setGlobalArchetype(mode)
+  await render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
+  const trigger = button('排序')
+  const check = () => {
+    const bounds = trigger.element().getBoundingClientRect()
+    const icon = trigger.element().querySelector('svg')!.getBoundingClientRect()
+    expect(Math.abs(icon.x + icon.width / 2 - bounds.x - bounds.width / 2)).toBeLessThan(1)
+    expect(Math.abs(icon.y + icon.height / 2 - bounds.y - bounds.height / 2)).toBeLessThan(1)
+  }
+  for (const hover of [false, true]) { if (hover) await trigger.hover(); check() }
 })
 
 test.each(['studio', 'island'] as const)('%s 叠加搜索、版本和业务线后，可逐项移除条件并恢复对应需求', async mode => {
@@ -178,7 +216,7 @@ test.each(['studio', 'island'] as const)('%s 叠加搜索、版本和业务线�
   await more.click()
   await expect.element(button(/按业务线筛选/)).toBeVisible()
   await button(/按版本筛选/).click()
-  await page.getByRole('option', { name: '待排期' }).click()
+  await page.getByRole('option', { name: '未入版' }).click()
   await expect.poll(rowCount).toBe(2)
   await button(/按业务线筛选/).click()
   await page.getByRole('option', { name: '支付', exact: true }).click()
@@ -189,14 +227,14 @@ test.each(['studio', 'island'] as const)('%s 叠加搜索、版本和业务线�
   await button('清空搜索').click()
   await expect.poll(rowCount).toBe(2)
   await expect.element(button(/审阅 RM-4 /)).toBeVisible()
-  await button('移除筛选：待排期').click()
+  await button('移除筛选：未入版').click()
   await expect.poll(rowCount).toBe(3)
   await expect.element(button(/审阅 RM-3 /)).toBeVisible()
   await button('移除筛选：支付').click()
   await expect.poll(rowCount).toBe(4)
 })
 
-test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间距稳定，清空检索恢复位置', async mode => {
+test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间距稳定，清空检索保留正在审阅的需求', async mode => {
   setGlobalArchetype(mode)
   const longData = {
     ...data,
@@ -236,7 +274,6 @@ test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间�
   window.dispatchEvent(new PointerEvent('pointermove', { clientX: center, clientY: y + 80 }))
   window.dispatchEvent(new PointerEvent('pointerup', { clientX: center, clientY: y + 80 }))
   await expect.poll(() => viewport.scrollTop).toBeGreaterThan(80)
-  const top = viewport.scrollTop
   await new Promise(resolve => requestAnimationFrame(resolve))
 
   await page.getByRole('textbox', { name: '搜索需求池' }).fill('RM-40')
@@ -244,7 +281,9 @@ test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间�
   await button(/审阅 RM-40 /).hover()
   await expect.poll(() => getComputedStyle(track).opacity).toBe('0')
   await button('清空搜索').click()
-  await expect.poll(() => viewport.scrollTop).toBe(top)
+  const retained = button(/审阅 RM-40 /)
+  await expect.element(retained).toHaveAttribute('aria-current', 'true')
+  await expect.poll(() => retained.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(viewport.getBoundingClientRect().bottom + 1)
 })
 
 test('窄浮岛切换队列和审阅区，返回时保留选中需求', async () => {

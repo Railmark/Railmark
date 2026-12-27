@@ -35,6 +35,7 @@ export function RequirementBoardCard({
   subIssues,
   checks,
   versionName,
+  pool,
   showDirection = true,
   readOnly,
   dragging,
@@ -46,6 +47,7 @@ export function RequirementBoardCard({
   subIssues: Requirement[]
   checks: GitChecksByDirectory
   versionName?: string
+  pool?: boolean
   showDirection?: boolean
   readOnly?: boolean
   dragging: boolean
@@ -60,6 +62,7 @@ export function RequirementBoardCard({
   const branchText = firstDelivery ? `${firstDelivery.projectName}${firstDelivery.branch ? ` · ${firstDelivery.branch}` : ''}` : ''
   const compactBranchText = firstDelivery ? formatCompactBranch(firstDelivery) : ''
   const gitBadge = firstDelivery ? deliveryStatusBadge(firstDelivery, issueCount) : undefined
+  const date = requirement.plannedDate
   const unprioritized = !requirement.priority || requirement.priority === 'none'
   const cleanDirection = normalizeDirectionName(requirement.direction).toLowerCase()
   const uniqueLabels = requirement.labels.filter(label => {
@@ -76,7 +79,9 @@ export function RequirementBoardCard({
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <IssueKeyBadge issueKey={requirement.key} className="shrink-0" />
-          {versionName && (
+          {pool ? <span className="ms-auto truncate text-muted" title={versionName}>
+            {versionName?.split(' ')[0] || t('未入版')}
+          </span> : versionName && (
             <span title={versionName} className="min-w-0 max-w-56 truncate rounded-full border border-border/70 bg-default/40 px-2 py-0.5 font-mono text-[11px] leading-none text-muted">
               {versionName}
             </span>
@@ -84,14 +89,31 @@ export function RequirementBoardCard({
         </div>
         {readOnly ? <PriorityLabel priority={requirement.priority} /> : <PriorityPicker
           requirement={requirement}
-          pill
+          pill={!pool} compact={pool}
           className={unprioritized ? styles.unprioritized : undefined}
         />}
       </div>
       <button type="button" className={styles.cardTitle} title={requirement.title} onClick={() => onOpen(requirement)}>
         {requirement.title}
       </button>
-      {((showDirection && requirement.direction) || subIssues.length > 0 || uniqueLabels.length > 0 || requirement.assignee) && (
+      {pool && <>
+        <div className={styles.context}>
+          <FolderGit2 aria-hidden size={13} />
+          <span title={[requirement.direction, ...uniqueLabels].filter(Boolean).join(' · ')}>{requirement.direction || t('未归属业务线')}</span>
+          <RequirementMetaBadges subIssues={subIssues} labels={[]} issueCount={0} compact />
+        </div>
+        <div className={styles.owner}>
+          {requirement.assignee ? <RequirementMetaBadges assignee={requirement.assignee} assigneeActorId={requirement.assigneeActorId}
+            labels={[]} subIssues={[]} issueCount={0} compact /> : <span>{t('未指派')}</span>}
+          <span title={date}>{date ? date.slice(5).replace('-', '/') : t('未定日期')}</span>
+        </div>
+        {firstDelivery && gitBadge && <div className={styles.delivery} title={[...requirement.projects.map(p => [p.projectName, p.branch].filter(Boolean).join(' · ')), gitBadge.label].join('\n')}>
+          <span>{firstDelivery.projectName}</span>
+          {requirement.projects.length > 1 && <span>+{requirement.projects.length - 1}</span>}
+          <span data-tone={gitBadge.color}>{gitBadge.label}</span>
+        </div>}
+      </>}
+      {!pool && ((showDirection && requirement.direction) || subIssues.length > 0 || uniqueLabels.length > 0 || requirement.assignee) && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {showDirection && requirement.direction && (
             <DirectionBadge subtle direction={requirement.direction} className="max-w-36" />
@@ -105,7 +127,7 @@ export function RequirementBoardCard({
           />
         </div>
       )}
-      {firstDelivery && gitBadge && (
+      {!pool && firstDelivery && gitBadge && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 pt-0.5">
           <div className="flex min-w-0 max-w-full flex-1 basis-36 items-center gap-1 overflow-hidden">
             <Chip size="sm" variant="secondary" className="min-w-0 max-w-full shrink gap-1 overflow-hidden rounded-full" title={branchText}>

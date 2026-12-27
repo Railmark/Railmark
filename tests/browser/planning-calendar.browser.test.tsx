@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { RequirementCalendar } from '@/components/workspace/requirement/requirement-calendar'
+import { appLocale, setAppLocale } from '@/lib/i18n'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { Requirement, Version } from '@/lib/mygo'
 
@@ -15,6 +16,36 @@ const task: Requirement = {
   background: '', scope: '', implementation: '', acceptance: '', sourceUrl: '', latestLog: '',
   labels: [], assignee: '', squadId: 0, workflowId: 0, state: 'todo', sortOrder: 1, projects: [],
 }
+
+test('需求池月历按容器宽度收起排期栏，切换语言同步更新主日历、周标题和排期栏', async ({ onTestFinished }) => {
+  await page.viewport(1280, 800)
+  const initial = appLocale
+  onTestFinished(() => setAppLocale(initial))
+  const requirements = [{ ...task, key: 'OPS-31', plannedDate: '2026-12-04' }]
+  await render(<div style={{ width: 754 }}>
+    <RequirementCalendar autoCollapseDock versions={[version]} requirements={requirements} checks={{}} onOpen={vi.fn()} />
+  </div>)
+  const dock = page.getByRole('button', { name: '排期栏' })
+  await expect.element(dock).toHaveAttribute('aria-expanded', 'false')
+  const key = page.getByText('OPS-31', { exact: true })
+  await expect.element(key).toBeVisible()
+  await dock.click()
+  await expect.element(dock).toHaveAttribute('aria-expanded', 'true')
+  expect(key.element().scrollWidth).toBeLessThanOrEqual(key.element().clientWidth)
+
+  setAppLocale('en-US')
+  await expect.element(page.getByRole('heading', { name: 'December 2026' })).toBeVisible()
+  const side = page.getByRole('complementary', { name: 'Schedule dock' })
+  await expect.element(side.getByText('December 2026')).toBeVisible()
+  await expect.element(side.getByText('Mo', { exact: true })).toBeVisible()
+  expect(document.querySelector('[role="columnheader"]')?.textContent).toContain('Mon')
+  await page.getByRole('tab', { name: 'Week' }).click()
+  await expect.element(page.getByRole('columnheader', { name: 'December 1, 2026' })).toHaveTextContent('Tue')
+  await page.getByRole('tab', { name: 'Day' }).click()
+  await expect.element(page.getByRole('heading', { name: 'December 1, 2026' })).toBeVisible()
+  setAppLocale('zh-CN')
+  await expect.element(page.getByRole('heading', { name: '2026年12月1日' })).toBeVisible()
+})
 
 test('日历只使用计划日，未定日期的需求可以直接打开，旧缓存不会自动排期', async () => {
   await page.viewport(1280, 800)

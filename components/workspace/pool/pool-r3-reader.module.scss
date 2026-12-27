@@ -1,12 +1,21 @@
 aside.rail {
-  flex-basis: max(236px, 40%);
+  flex-basis: clamp(236px, 28%, 312px);
   align-self: flex-start;
   max-height: calc(100% - 20px);
 }
 
 .scroll {
   flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+}
+
+.scroll .viewport {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+  > * { flex-shrink: 0; }
 }
 
 @container r3 (max-width: 619px) {

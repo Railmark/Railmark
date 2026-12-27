@@ -1,37 +1,125 @@
-import { ScrollArea } from '@/components/ui/scroll-area'
+'use client'
+
+import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronUp, Copy, Package, Pencil } from 'lucide-react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { t } from '@/lib/i18n'
-import { ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronUp, Copy, Package } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { requirementCategoryLabel } from '@/lib/constants'
 import { Desk, type Requirement, type Workspace } from '@/lib/mygo'
-import { cn } from '@/lib/utils'
+import { requirementType, requirementTypeLabel } from '@/lib/requirement-type'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
-import { directionOf } from '../dashboard/dashboard-data'
-import { Direction, IssueState, Person } from '../dashboard/dashboard-parts'
-import { DeliveryGroups } from '../delivery/delivery-groups'
+import { ErrorLine } from '@/components/ui/form-parts'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { directionOf, directionTitle } from '../dashboard/dashboard-data'
+import { Person } from '../dashboard/dashboard-parts'
+import { RequirementStage, useStageDisclosure } from '../requirement/requirement-stage'
+import { useRequirementSession } from '../requirement/collab-launch'
+import { RequirementDocumentView } from '../requirement/requirement-content'
+import { useReaderEdit, type ReaderNavigation } from './use-reader-edit'
+import { EditControls, EditStatus, EditTitle, EditFields } from './reader-edit'
 import { RequirementListDate } from '../requirement/requirement-list-date'
 import { ActorPicker } from '../shared/actor-picker'
 import { RequirementStatusPicker } from '../shared/inline-status'
 import { PriorityLabel, PriorityPicker } from '../shared/priority-picker'
 import { StateLabel } from '../shared/status'
-import type { Result } from './pool-result'
+import { useAsyncAction } from '../shared/use-async-action'
+import { useCommentOnly } from '@/lib/discussion/permission'
+import { useDiscussion } from '../discussion/use-discussion'
+import { Jump, Discussion } from '../discussion/discussion'
+import { SourceNavigation } from '../discussion/sources'
 import { PoolPlanner } from './pool-planner'
-import { views, type View } from './pool-toolbar'
+import { ReaderCollab, ReaderLinks } from './pool-reader-sections'
+import type { Result } from './pool-result'
+import type { View } from './pool-toolbar'
 import styles from './pool.module.scss'
+import reader from './pool-reader.module.scss'
 
-export function PoolReader({ data, rows, item, childrenItems, source, paneToggle, onBack, onRead, onOpen, onSaved }: {
+export interface ReaderProps {
+  navigation: RefObject<ReaderNavigation | null>, onEditing?: (editing: boolean) => void
   data: Workspace, rows: Requirement[], item: Requirement, childrenItems: Requirement[], source?: View, paneToggle?: ReactNode,
   onBack: () => void, onRead: (item: Requirement) => void, onOpen: (item: Requirement) => void,
   onSaved: (result: Result) => void
-}) {
-  const [copied, setCopied] = useState('')
+}
+
+function VersionChip({ item, data, rows, onRead, onSaved, primary }: Pick<ReaderProps, 'item' | 'data' | 'rows' | 'onRead' | 'onSaved'> & { primary?: boolean }) {
+  const [open, setOpen] = useState(false)
   const version = data.versions.find(v => v.id === item.versionId)
-  const readOnly = !!item.versionId && version?.state !== 'open'
+  const skip = rows.slice(rows.indexOf(item) + 1).find(r => !r.versionId) ?? rows.find(r => !r.versionId && r.id !== item.id)
+  const label = version?.name ?? t('未入版')
+  return <Popover open={open} onOpenChange={setOpen}>
+    <PopoverTrigger>
+      {primary ? <Button type="button" size="xs"><Package aria-hidden />{t('安排版本')}</Button> :
+      <Button type="button" size="xs" variant="ghost" aria-label={t('安排版本') + ' · ' + label}
+        className={`${styles.propAction} ${reader.version}`}>
+        <Package aria-hidden /><span className="truncate">{label}</span><ChevronDown aria-hidden />
+      </Button>}
+    </PopoverTrigger>
+    <PopoverContent className={reader.schedule} align="start">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+        <PopoverTitle className="max-w-full truncate">{item.key} · {item.title}</PopoverTitle>
+        {version && <Button size="xs" variant="ghost" className="max-w-full" onClick={() => {
+          setOpen(false)
+          useWorkspace.getState().openVersion(version.id)
+        }}><span className="truncate">{version.name}</span><ArrowUpRight aria-hidden /></Button>}
+      </div>
+      <div className={reader.plan}>
+        <PoolPlanner data={data} ids={[item.id]} single={item.versionId}
+          onCancel={() => { setOpen(false); if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId}
+          onSaved={result => { setOpen(false); onSaved(result) }} />
+      </div>
+    </PopoverContent>
+  </Popover>
+}
+
+function Properties({ props, readOnly }: { props: ReaderProps, readOnly: boolean }) {
+  const { item, data } = props
+  const { error, run, busy } = useAsyncAction()
+  const store = useWorkspace.getState()
+  const version = data.versions.find(v => v.id === item.versionId)
+  return <>
+    <div className={`${styles.propsBar} ${reader.chips}`}>
+      {readOnly ? <>
+        <span className={styles.propChip}><StateLabel state={item.state} plain /></span>
+        <span className={styles.propChip}><PriorityLabel priority={item.priority} /></span>
+        <span className={styles.propChip}><Person name={item.assignee} /></span>
+        <span className={styles.propChip}><CalendarDays aria-hidden size={14} />{item.plannedDate || t('未定日期')}</span>
+        {version && <Button variant="ghost" size="xs" className={styles.propAction} onClick={() => store.openVersion(version.id)}>
+          <Package aria-hidden /><span className="truncate">{version.name}</span><ArrowUpRight aria-hidden />
+        </Button>}
+      </> : <>
+        <RequirementStatusPicker requirement={item} plain className={styles.propAction} />
+        <PriorityPicker requirement={item} className={styles.propAction} />
+        <span className={styles.propActorWrap}>
+          <ActorPicker actorId={item.assigneeActorId} value={item.assignee ?? ''} squadId={item.squadId ?? 0} disabled={busy}
+            onChange={(assignee, assigneeActorId) => void run(async () => {
+              await store.saveRequirementEdit(item.id, { assignee, assigneeActorId, revision: item.revision })
+            })} />
+        </span>
+        <RequirementListDate item={item} className={styles.propAction} />
+        <VersionChip {...props} />
+      </>}
+      {item.labels.map(label => <span key={label} className="text-xs text-muted wrap-anywhere">#{label}</span>)}
+    </div>
+    <ErrorLine message={error} />
+  </>
+}
+
+export function PoolReader(props: ReaderProps & { island?: boolean }) {
+  const { data, rows, item, childrenItems, source, paneToggle, onBack, onRead, onOpen, island } = props
+  const [copied, setCopied] = useState('')
+  const thread = useDiscussion(item.id)
+  const disclosure = useStageDisclosure()
+  const parent = item.parentId ? data.requirements.find(r => r.id === item.parentId) : undefined
+  const session = useRequirementSession(item.id)
+  const commentOnly = useCommentOnly()
+  const readOnly = commentOnly || !!item.versionId && data.versions.find(v => v.id === item.versionId)?.state !== 'open'
+  const locked = readOnly || item.state === 'canceled' || parent?.state === 'canceled'
+  const edit = useReaderEdit(props, locked)
+  const editing = !!edit.target && !locked
+  const writing = editing && edit.writing
+  const direction = directionOf(item)
   const index = rows.indexOf(item)
   const next = rows[index + 1]
-  const skip = rows.slice(index + 1).find(r => !r.versionId) ?? rows.find(r => !r.versionId && r.id !== item.id)
-  const store = useWorkspace.getState()
   async function copy() {
     try {
       try { await Desk.copyText(item.key) } catch { await navigator.clipboard.writeText(item.key) }
@@ -40,98 +128,76 @@ export function PoolReader({ data, rows, item, childrenItems, source, paneToggle
     setTimeout(() => setCopied(''), 1800)
   }
 
-  const header = <header className={styles.bar}>
-    {paneToggle}
-    {source && <Button size="xs" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden />{t('返回')}{views[source]}</Button>}
-    <span className="font-mono text-xs font-semibold text-accent-soft-foreground">{item.key}</span>
-    <Button size="icon-xs" variant="ghost" title={t('复制需求编号')} onClick={() => void copy()}>
-      {copied === t('已复制') ? <Check aria-hidden /> : <Copy aria-hidden />}</Button>
-    {copied && <span role="status" className="text-[11px] text-muted">{copied}</span>}
-    <div className="ms-auto flex items-center gap-1.5">
-      <div className={styles.stepper}>
-        <Button size="icon-xs" variant="ghost" title={t('上一条')} disabled={index < 1} onClick={() => onRead(rows[index - 1])}><ChevronUp aria-hidden /></Button>
-        <span className="font-mono tabular-nums">{index + 1} / {rows.length}</span>
-        <Button size="icon-xs" variant="ghost" title={t('下一条')} disabled={!next} onClick={() => onRead(next)}><ChevronDown aria-hidden /></Button>
-      </div>
-      <span className={styles.divider} aria-hidden="true" />
-      <Button size="xs" variant="ghost" onClick={() => onOpen(item)}>{t('打开详情')}<ArrowUpRight aria-hidden /></Button>
-    </div>
-  </header>
-
-  const notes = item.acceptance.trim().split(/\n+|(?<=。)/).map(s => s.trim()).filter(Boolean)
-  const body = <>
-    <h2 className={styles.title}>{item.title}</h2>
-    <div className={styles.propsBar}>
-      {readOnly ? <span className={styles.propChip}><StateLabel state={item.state} plain /></span>
-        : <RequirementStatusPicker requirement={item} plain className={styles.propAction} />}
-      {readOnly ? (
-        <span className={cn(styles.propChip, styles.propPerson)}>
-          <Person name={item.assignee} />
-        </span>
-      ) : (
-        <span className={styles.propActorWrap}>
-          <ActorPicker actorId={item.assigneeActorId} value={item.assignee ?? ''} squadId={item.squadId ?? 0}
-            onChange={(assignee, assigneeActorId) => void store.saveRequirementEdit(item.id, { assignee, assigneeActorId, revision: item.revision })} />
-        </span>
-      )}
-      {readOnly ? <span className={styles.propChip}><PriorityLabel priority={item.priority} /></span>
-        : <PriorityPicker requirement={item} className={styles.propAction} />}
-      {readOnly ? (
-        <span className={styles.propChip}>
-          <span className={styles.propLabel}>{t('计划日')}</span>
-          <CalendarDays aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className={item.plannedDate ? 'tabular-nums' : 'text-muted'}>{item.plannedDate || t('未定日期')}</span>
-        </span>
-      ) : (
-        <RequirementListDate item={item} prefix={<span className={styles.propLabel}>{t('计划日')}</span>} className={styles.propAction} />
-      )}
-      {version ? (
-        <Button type="button" variant="ghost" size="xs" aria-label={`${t('所属版本')} ${version.name}`} tooltip={version.name}
-          onClick={() => store.openVersion(version.id)} className={cn(styles.propAction, styles.verBtn)}>
-          <span className={styles.propLabel}>{t('所属版本')}</span>
-          <Package aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className={cn('truncate', styles.verValue)}>{version.name}</span>
+  return <section className={reader.panel} data-editing={editing}
+    onKeyDownCapture={event => {
+      // ProseMirror consumes Escape even when there is no palette to dismiss.
+      if (writing && event.key === 'Escape' && !event.nativeEvent.isComposing &&
+        event.target instanceof Element && event.target.closest('[contenteditable=true]')) {
+        event.stopPropagation()
+        edit.keys(event)
+      }
+    }}
+    data-workspace-dirty={editing && edit.form.dirty} data-island={island} aria-label={island ? undefined : t('需求审阅')}>
+    <header className={reader.header} ref={edit.header}>
+      {paneToggle}
+      {source && <Button size="xs" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden />{source === 'board' ? t('返回看板') : t('返回日历')}</Button>}
+      <Button size="xs" variant="ghost" title={t('复制需求编号')} onClick={() => void copy()}>
+        <span className="font-mono text-xs font-semibold">{item.key}</span>
+        {copied === t('已复制') ? <Check aria-hidden /> : <Copy aria-hidden />}
+      </Button>
+      {copied && <span role="status" className="text-[11px] text-muted">{copied}</span>}
+      {!island && <div className={reader.crumb}>
+        <span aria-hidden>/</span>
+        <button type="button" className="truncate hover:text-accent-soft-foreground" onClick={() => edit.leave(() => useWorkspace.getState().openDirection(direction))}>
+          {directionTitle(direction)}
+        </button>
+        <span aria-hidden>/</span>
+        <span className="shrink-0">{requirementTypeLabel(requirementType(item))}</span>
+      </div>}
+      {edit.saved && <span role="status">{t('已保存')}</span>}
+      {editing ? <EditControls edit={edit} island={island} /> : <div className={reader.actions}>
+        <Jump thread={thread} compact />
+        {!locked && <>
+          <Button size="xs" variant="ghost" className="text-accent-soft-foreground" data-edit-trigger="body" onClick={() => edit.start('request-background')}>
+            <Pencil aria-hidden />{t('编辑')}
+          </Button>
+        </>}
+        <Button size="xs" variant="ghost" aria-label={t('打开详情')} onClick={() => onOpen(item)}>
+          <ArrowUpRight aria-hidden />{t('详情')}
         </Button>
-      ) : (
-        <span className={styles.propChip} data-accent="true">
-          <span className={styles.propLabel}>{t('所属版本')}</span>
-          <span>{t('待排期')}</span>
-        </span>
-      )}
-      <span className={styles.propMeta}>
-        <button type="button" className={styles.metaLink} onClick={() => store.openDirection(directionOf(item))}><Direction name={directionOf(item)} /></button>
-        <span className={styles.metaDot} aria-hidden="true">·</span>
-        <span>{requirementCategoryLabel(item.category)}</span>
-        {item.labels.map(label => <span key={label} className={styles.metaTag}>#{label}</span>)}
-      </span>
-    </div>
-    <div className={styles.notes}>
-      <div className={styles.noteCard}>
-        <h3>{t('需求背景')}</h3>
-        <p>{item.background || <span className="text-muted">{t('暂无背景说明')}</span>}</p>
+        {disclosure.button}
+        <span className={styles.divider} aria-hidden />
+        <Button size="icon-xs" variant="ghost" title={t('上一条')} disabled={index < 1} onClick={() => onRead(rows[index - 1])}><ChevronUp aria-hidden /></Button>
+        <Button size="icon-xs" variant="ghost" title={t('下一条')} disabled={!next} onClick={() => onRead(next)}><ChevronDown aria-hidden /></Button>
+      </div>}
+    </header>
+    {editing && <EditStatus edit={edit} />}
+    <ScrollArea className="min-h-0 flex-1" viewportProps={{ ref: edit.viewport, size: 0, className: reader.viewport }}>
+      <div className={reader.paper}>
+        <h2 id="requirement-detail-title" tabIndex={-1} className={reader.title} aria-label={item.title}>{writing ? <EditTitle edit={edit} /> : locked || editing ? item.title :
+          <button type="button" aria-label={t('编辑需求属性')} data-edit-trigger="title" onClick={() => edit.start('request-title')}>{item.title}</button>}
+        </h2>
+        {!island && !writing && <div ref={edit.strip}><Properties props={props} readOnly={locked || editing} /></div>}
+        {!editing && <RequirementStage item={item} version={data.versions.find(v => v.id === item.versionId)}
+          thread={thread} readOnly={locked} disclosure={disclosure} childrenItems={childrenItems}
+          plan={!locked && !item.parentId && !item.versionId && !island && <VersionChip {...props} primary />} />}
+        {session && !editing && <ReaderCollab item={item} readOnly={locked} />}
+        {readOnly && !island && !commentOnly && <p className="mb-4 text-xs text-muted">{t('所属版本已发布或不可用，需求只读。')}</p>}
+        {writing && <EditFields edit={edit} item={item} data={data} />}
+        <div hidden={writing}>
+        {[item.background, item.scope, item.implementation, item.acceptance].some(value => value.trim()) || item.bodyDocument ?
+          <RequirementDocumentView item={item} thread={writing ? undefined : thread} /> : <p className="text-sm text-muted">{t('暂无需求说明')}</p>}
+        </div>
+        <ReaderLinks item={item} readOnly={locked || editing} childrenItems={childrenItems} onOpen={onOpen}
+          projectEditor={editing && edit.project && <EditFields edit={edit} item={item} data={data} />}
+          onEdit={() => edit.start('request-projects')} />
+        <div className={reader.section}>
+          <SourceNavigation value={onOpen}>
+            <Discussion root={parent ?? item} thread={thread} pool
+              frozen={locked} />
+          </SourceNavigation>
+        </div>
       </div>
-      <div className={styles.noteCard}>
-        <h3>{t('验收标准')}</h3>
-        {notes.length ? <ol>{notes.map((note, i) => <li key={i}>{note}</li>)}</ol> : <p className="text-muted">{t('暂未填写验收标准')}</p>}
-      </div>
-    </div>
-    {childrenItems.map(child => <div key={child.id} className={styles.line}>
-      <Button size="xs" variant="ghost" className="me-auto max-w-full" onClick={() => onOpen(child)}>
-        <span className="font-mono text-muted">{child.key}</span><span className="truncate">{child.title}</span></Button>
-      {readOnly ? <IssueState item={child} /> : <><RequirementStatusPicker requirement={child} compact />
-        <PriorityPicker requirement={child} compact /><RequirementListDate item={child} /></>}
-    </div>)}
-    {!!item.projects.length && <details className={styles.more}>
-      <summary>{t('关联项目 ·')} {item.projects.length}</summary>
-      <DeliveryGroups scope="version" requirementId={item.id} requirementRevision={item.revision} editable={!readOnly} deliveries={item.projects}
-        onProject={store.openProject} onGit={store.setGit} />
-    </details>}
-  </>
-  if (readOnly) return <section className={styles.panel} aria-label={t('需求审阅')}>{header}
-    <ScrollArea className={styles.plannerBody} viewportProps={{ size: 4, className: `${styles.body} ${styles.plannerViewport}` }}>
-      {body}<p className="py-4 text-muted">{t('所属版本已发布或不可用，需求只读。')}</p>
     </ScrollArea>
   </section>
-  return <PoolPlanner data={data} ids={[item.id]} single={item.versionId} header={header} companion
-    onCancel={() => { if (skip) onRead(skip) }} canSkip={!!skip && !item.versionId} onSaved={onSaved}>{body}</PoolPlanner>
 }

@@ -29,6 +29,7 @@ const data: Workspace = {
 }
 
 beforeEach(() => {
+  sessionStorage.clear()
   useVersionLists.setState({ filters: {}, openRows: {} })
   useWorkspace.setState({ data, error: '' })
 })
@@ -45,12 +46,16 @@ test('按失效小队分组保留需求，切看板仍沿用工作状态筛选',
   await expect.element(page.getByText('收款')).not.toBeInTheDocument()
 })
 
-test('需求池空团队仅需标题即可进入新建，无需先建版本', async () => {
-  await render(<RequirementPool data={{ ...data, versions: [], requirements: [] }} onOpen={vi.fn()} />)
+test('空团队可直接新建，模板标题不计作需求描述', async () => {
+  await page.viewport(1280, 820)
+  await render(<div className="h-dvh"><RequirementPool data={{ ...data, versions: [], requirements: [] }} onOpen={vi.fn()} /></div>)
   await page.getByRole('button', { name: '新建需求' }).click()
   expect(page.getByRole('dialog').elements()).toHaveLength(0)
   await expect.element(page.getByRole('textbox', { name: '需求标题' })).toHaveFocus()
-  await expect.element(page.getByRole('button', { name: '创建需求' })).toBeDisabled()
+  await page.getByRole('button', { name: '创建需求' }).click()
+  await expect.element(page.getByText('请填写需求标题')).toBeVisible()
+  await expect.element(page.getByText('请选择业务线')).toBeVisible()
+  await expect.element(page.getByText(/请补充需求描述/)).toBeVisible()
 })
 
 test('未排期按版本筛选，保留已排期的 backlog，子任务搜索命中主项', async () => {
@@ -62,7 +67,7 @@ test('未排期按版本筛选，保留已排期的 backlog，子任务搜索命
   await expect.element(page.getByText(item.title)).toBeVisible()
   await page.getByRole('button', { name: '更多筛选与分组' }).click()
   await page.getByRole('button', { name: /按版本筛选/ }).click()
-  await page.getByRole('option', { name: '待排期' }).click()
+  await page.getByRole('option', { name: '未入版' }).click()
   await page.getByRole('button', { name: '完成', exact: true }).click()
   await expect.element(page.getByText(item.title)).not.toBeInTheDocument()
   await expect.element(page.getByRole('region', { name: '需求队列' }).getByText(unplanned.title)).toBeVisible()
@@ -82,18 +87,17 @@ test('勾选父子项移版只提交一次，越界日期要明确选择，预�
     expect(document.body.textContent).toContain('批量调整')
     await page.getByRole('button', { name: '批量调整' }).click()
     for (const key of ['RM-1', 'RM-2']) {
-      const checkbox = page.getByRole('checkbox', { name: `选择 ${key}` }).element() as HTMLInputElement
-      checkbox.focus()
+      ;(page.getByRole('checkbox', { name: `选择 ${key}` }).element() as HTMLInputElement).focus()
       await userEvent.keyboard(' ')
     }
-    await page.getByRole('button', { name: /目标版本/ }).click()
-    await page.getByRole('option', { name: 'V1' }).click()
+    await page.getByRole('button', { name: /^选择 V1/ }).click()
     await expect.element(page.getByText(/1 条主需求 · 1 条子任务/).last()).toBeVisible()
-    await expect.element(page.getByRole('button', { name: '确认调整' })).toBeDisabled()
+    await expect.element(page.getByRole('button', { name: '将 2 条移入 V1' })).toBeDisabled()
     await page.getByRole('button', { name: '清空越界日期' }).click()
     expect(plan).not.toHaveBeenCalled()
-    await page.getByRole('button', { name: '确认调整' }).click()
-    expect(plan).toHaveBeenCalledWith({ kind: 'batch', ids: [1], versionId: 2, dates: 'clear' }, 5)
+    await page.getByRole('button', { name: '将 2 条移入 V1' }).click()
+    expect(plan).toHaveBeenCalledWith({ kind: 'batch', ids: [1], versionId: 2, dates: 'keep',
+      scheduleById: { 2: { plannedDate: '', plannedStartTime: '', plannedEndTime: '' } } }, 5)
   } finally {
     useWorkspace.setState(previous)
   }
@@ -195,18 +199,17 @@ test('无云 Web 通过批量调整携带子任务入版，重新读取保留状
     const loaded = useWorkspace.getState().data!
     await render(<RequirementPool data={loaded} onOpen={vi.fn()} />)
     await page.getByRole('button', { name: '批量调整' }).click()
-    await page.getByRole('button', { name: '选择筛选结果中的主需求' }).click()
-    await page.getByRole('button', { name: /目标版本/ }).click()
-    await page.getByRole('option', { name: 'V1' }).click()
+    await page.getByRole('button', { name: '全选当前结果' }).click()
+    await page.getByRole('button', { name: /^选择 V1/ }).click()
     await expect.element(page.getByText(/小林 · 未入版/)).toBeVisible()
-    await page.getByRole('button', { name: '确认调整' }).click()
-    await expect.element(page.getByRole('button', { name: '确认调整' })).not.toBeInTheDocument()
+    await page.getByRole('button', { name: '将 2 条移入 V1' }).click()
+    await expect.element(page.getByRole('button', { name: '将 2 条移入 V1' })).not.toBeInTheDocument()
     const result = await WorkspaceAdapter.loadWorkspace()
     expect(result.requirements).toMatchObject([
       { id, versionId: target, state: 'backlog', assigneeActorId: 13 },
       { parentId: id, versionId: target, state: 'todo' },
     ])
-    await page.getByRole('button', { name: '补排人员' }).click()
+    await page.getByRole('button', { name: '补充排期' }).click()
     expect(useWorkspace.getState().versionId).toBe(target)
     expect(useVersionLists.getState().filters[target]?.viewMode).toBe('staffing')
   } finally {
@@ -288,8 +291,8 @@ test('PoolPlanner 未修改时静默同步修订号，修改后并发变更仍�
   const view = await render(renderPool(data))
   await view.rerender(renderPool({ ...data, planning: { ...data.planning!, revision: 6 } }))
   await expect.element(page.getByText('规划已更新，请核对当前值并重新预览。')).not.toBeInTheDocument()
-  await page.getByRole('button', { name: '退回待排期' }).click()
+  await page.getByRole('button', { name: '移出版本' }).click()
   await view.rerender(renderPool({ ...data, planning: { ...data.planning!, revision: 7 } }))
   await expect.element(page.getByText('规划已更新，请核对当前值并重新预览。')).toBeVisible()
-  await expect.element(page.getByRole('button', { name: '确认退回待排期' })).toBeDisabled()
+  await expect.element(page.getByRole('button', { name: '确认移出版本' })).toBeDisabled()
 })

@@ -159,9 +159,10 @@ button.row .track {
   .track, .legend { display: none; }
 }
 @container version-timeline (max-width: 383px) {
+  .rangeHeading { display: none; }
   .details { flex-wrap: wrap; gap: 6px; }
   .version > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
-  .chart[data-reader=false] button.row {
+  .chart[data-reader=false] .row {
     grid-template-columns: minmax(0, 1fr);
     .details, .range { grid-column: 1; padding-inline-start: calc(14px + var(--workspace-gap)); }
   }

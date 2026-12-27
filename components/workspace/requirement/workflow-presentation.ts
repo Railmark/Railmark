@@ -5,7 +5,7 @@ import type { Plan, Step } from '@/lib/orchestration/plan'
 import type { Entry, Run } from '@/lib/orchestration/run'
 
 export const eventNames: Record<Entry['kind'], string> = {
-  get transfer() { return t('转交') }, get proposal() { return t('自动起草') }, get edit() { return t('副本改码') }, get verify() { return t('独立验证') },
+  get transfer() { return t('转交') }, get proposal() { return t('自动起草') }, get edit() { return t('副本编码') }, get verify() { return t('独立验证') },
   get draft() { return t('生成建议') }, get error() { return t('执行失败') }, get pass() { return t('人工确认') }, get reject() { return t('退回修改') }, get freeze() { return t('产品确认') },
 }
 

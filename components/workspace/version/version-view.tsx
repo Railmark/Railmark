@@ -219,7 +219,7 @@ export function VersionView(props: VersionProps) {
             setFilters(gap.id, { ...emptyVersionFilters, viewMode: 'staffing' })
             useWorkspace.getState().openVersion(gap.id)
             setGapVersionId(undefined)
-          }}>{t('补排人员')}</Button>
+          }}>{t('补充排期')}</Button>
           <Button type="button" size="xs" variant="ghost" className="rounded-full" onClick={() => setGapVersionId(undefined)}>{t('关闭')}</Button>
         </div>
       )}
@@ -250,6 +250,7 @@ export function VersionView(props: VersionProps) {
           viewMode === 'board' ? (
             <RequirementBoard
               versionId={targetId}
+              defaultCategory={filters.category}
               defaultSquadId={Math.max(squadId, 0)}
               readOnly={readOnly}
               requirements={filtered}
