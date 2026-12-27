@@ -6,7 +6,13 @@ import { isAbsolute, join, resolve } from 'node:path'
 import { appIcon } from './resources.mjs'
 
 const { version, author: publisher } = JSON.parse(readFileSync('package.json', 'utf8'))
-if (!/^\d+\.\d+\.\d+$/.test(version) || version.split('.').some(v => +v > 65535)) throw Error('Expected numeric PE version')
+const match = /^(\d+\.\d+\.\d+)(?:-beta\.([1-9]\d*))?$/.exec(version)
+if (!match || match[1].split('.').some(v => +v > 65535) || Number(match[2]) >= 65535) {
+  throw Error('Expected x.y.z or x.y.z-beta.N within Windows version limits')
+}
+// MyGo strips prerelease suffixes for PE numbers. Rank stable above every beta on upgrade.
+const numericVersion = match[1]
+const upgradeVersion = numericVersion + '.' + (match[2] ?? '65535')
 const windows = process.platform === 'win32'
 const testOnly = process.argv.includes('--test-only')
 const dir = resolve('dist/windows', testOnly ? 'test-x64' : 'x64')
@@ -61,7 +67,8 @@ function pack() {
     const nsis = windows && ['ProgramFiles(x86)', 'ProgramFiles']
       .map(key => process.env[key] && join(process.env[key], 'NSIS', 'makensis.exe')).find(p => p && existsSync(p))
     const flag = windows ? '/' : '-'
-    run(nsis || 'makensis', ['V3', 'WX', 'INPUTCHARSET', 'UTF8', 'DVERSION=' + version, 'DPUBLISHER=' + publisher]
+    run(nsis || 'makensis', ['V3', 'WX', 'INPUTCHARSET', 'UTF8', 'DVERSION=' + version,
+      'DNUMERIC_VERSION=' + numericVersion, 'DUPGRADE_VERSION=' + upgradeVersion, 'DPUBLISHER=' + publisher]
       .map(v => v === 'UTF8' ? v : flag + v).concat('installer.nsi'), temp, { stdio: 'inherit' })
     copyFileSync(join(temp, 'Railmark-setup.exe'), join(dir, setup))
     sign(setup)

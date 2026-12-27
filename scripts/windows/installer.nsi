@@ -13,7 +13,7 @@ Name "Railmark"
 OutFile "Railmark-setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Railmark"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${NUMERIC_VERSION}.0"
 VIAddVersionKey "ProductName" "Railmark"
 VIAddVersionKey "FileDescription" "Railmark Setup"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
@@ -91,7 +91,12 @@ Section
   ${If} $0 != ""
     StrCmp $0 "$INSTDIR" 0 conflict
     ReadRegStr $1 HKCU "${KEY}" "DisplayVersion"
-    ${VersionCompare} "$1" "${VERSION}" $2
+    ; Previous releases stored only a three-part stable DisplayVersion.
+    ${WordReplace} "$1" "-beta." "." "+*" $3
+    ${If} $3 == $1
+      StrCpy $3 "$1.65535"
+    ${EndIf}
+    ${VersionCompare} "$3" "${UPGRADE_VERSION}" $2
     StrCmp $2 1 conflict
   ${Else}
     IfFileExists "$INSTDIR\Railmark.exe" conflict
