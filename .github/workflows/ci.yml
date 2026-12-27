@@ -39,7 +39,7 @@ jobs:
 
   package-macos:
     name: 打包 macOS 安装镜像
-    if: github.event_name == 'workflow_dispatch' && inputs.target != 'windows-x64'
+    if: (github.event_name == 'workflow_dispatch' && inputs.target != 'windows-x64') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
@@ -102,10 +102,10 @@ jobs:
       - name: Run checks including audit:windows-git
         run: npm run ci
       - name: Compile Windows desktop on push and PR
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         run: go build ./...
       - name: Prepare NSIS and WebView2
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         run: |
           choco install nsis --yes --no-progress
           if ($LASTEXITCODE) { throw 'Failed to install NSIS' }
@@ -121,26 +121,26 @@ jobs:
             $result = Start-Process $bootstrap -ArgumentList '/silent /install' -Wait -PassThru
             if ($result.ExitCode -ne 0) { throw 'WebView2 installation failed' }
           }
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run package:windows
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         run: npm run verify:windows
       - name: Install, open WebView2, upgrade and uninstall
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         env:
           RAILMARK_RUNNER: ${{ runner.environment }}
         run: ./scripts/windows/smoke.ps1
       - name: Exercise profile recovery against temporary SQLite
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         run: npm run test:desktop-profile
       - name: Check static Windows layouts and keyboard navigation
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         run: npm run test:windows
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
         with:
           name: railmark-windows-x64-unsigned-candidate
           path: |
