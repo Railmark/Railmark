@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -63,29 +64,10 @@ func installFakeTokenSave(t *testing.T) string {
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	checked(t, err)
 	bin := filepath.Join(dir, "tokensave")
-	script := `#!/bin/sh
-case "$1" in
-  --version) echo "tokensave 7.19.1" ;;
-  init) exit 0 ;;
-  tool)
-    if [ "$2" = "search" ]; then
-      if [ -f refund.go ]; then
-        printf '%s\n' '{"content":[{"type":"text","text":"[{\"name\":\"RefundRetry\",\"file\":\"refund.go\",\"line\":2}]"}]}'
-      elif [ -f retry.ts ]; then
-        printf '%s\n' '{"content":[{"type":"text","text":"[{\"name\":\"refundRetry\",\"file\":\"retry.ts\",\"line\":1}]"}]}'
-      else
-        printf '%s\n' '{"content":[{"type":"text","text":"[]"}]}'
-      fi
-    elif [ "$2" = "callers" ]; then
-      printf '%s\n' '{"content":[{"type":"text","text":"{\"matches\":[]}"}]}'
-    else
-      exit 1
-    fi
-    ;;
-  *) exit 1 ;;
-esac
-`
-	checked(t, testcli.Write(bin, []byte(script)))
+	checked(t, testcli.InstallSelf(bin))
+	if runtime.GOOS == "windows" {
+		return bin + ".exe"
+	}
 	return bin
 }
 
