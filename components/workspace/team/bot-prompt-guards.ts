@@ -41,7 +41,7 @@ export const PROMPT_GUARD_PRESETS: readonly PromptGuardPreset[] = [
     id: 'dual-axis-verdict',
     get label() { return t('双轴严审 + 裁决') },
     matchKey: 'PASS / CONTESTED / REJECT',
-    text: '按规格契合与工程规范双轴审查，输出 PASS / CONTESTED / REJECT 裁决，打回必附文件路径与定位信息。',
+    text: '按规格契合与工程规范双轴审查，输出 PASS / CONTESTED / REJECT 裁决，退回必附文件路径与定位信息。',
   },
   {
     id: 'minimal-diff-300',

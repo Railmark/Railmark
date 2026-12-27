@@ -2,38 +2,85 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { SidebarProvider } from '@/components/ui/sidebar-provider'
+import { WorkspaceHeaderProvider } from '@/components/workspace/shell/workspace-header-layout'
+import { WorkspaceToolbar } from '@/components/workspace/shell/workspace-toolbar'
 import { Sidebar } from '@/components/workspace/sidebar/sidebar'
 import { AuthDialog } from '@/components/workspace/team/auth-dialog'
 import { MyWorkPage } from '@/components/workspace/team/my-work-page'
+import { scopeKey } from '@/lib/cloud/scope'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { useCollab } from '@/lib/collab/store'
+import type { CollabSession } from '@/lib/collab/types'
 import { setAppLocale } from '@/lib/i18n'
 import type { Workspace } from '@/lib/mygo'
+import { encodeHandoffSource } from '@/lib/planning/handoff'
 import { useWorkspace } from '@/lib/workspace-store'
 
 function makeWorkspace(actorId: number, displayName: string): Workspace {
+  const req10 = {
+    id: 10, key: 'RM-10', title: '完成个人工作台', state: 'in_progress', priority: 'high', versionId: 1,
+    parentId: 0, assignee: displayName, assigneeActorId: actorId, engineerId: actorId, productActorId: actorId,
+    background: '重构双栏个人执行舱并支持就地推进状态。', implementation: '', scope: '',
+    acceptance: '- [x] 双栏队列与执行舱联动\n- [ ] 状态切换零跳动',
+    direction: '', plannedDate: '2026-12-24', sortOrder: 1, revision: 3, squadId: 1, workflowId: 0,
+    category: 'feature', labels: [], sourceUrl: '', updatedAt: '2026-12-26T10:00:00Z', latestLog: '已完成 W1 原型确认',
+    projects: [{ directoryId: 11, projectId: 5, projectName: 'railmark-web', path: '/tmp/web', group: 'frontend', state: 'in_progress', branch: 'feat/w1-my-work', baseBranch: 'main', pushTarget: 'origin', conflicts: [] }],
+  }
+  const req11 = {
+    id: 11, key: 'RM-11', title: '确认交接验收方案', state: 'todo', priority: 'medium', versionId: 1,
+    parentId: 0, assignee: displayName, assigneeActorId: actorId, engineerId: actorId, productActorId: actorId,
+    background: '待研发接手并继续开发。', implementation: '', scope: '', acceptance: '',
+    direction: '', plannedDate: '2026-12-28', sortOrder: 2, revision: 2, squadId: 1, workflowId: 0,
+    category: 'feature', labels: [], sourceUrl: '', updatedAt: '2026-12-26T10:00:00Z', latestLog: '', projects: [],
+  }
+  const snapshot11 = encodeHandoffSource({ ...req11, children: [] } as never)
   return {
     versions: [{ id: 1, name: 'v1.0', state: 'open', startDate: '2026-12-01', releaseDate: '2026-12-30', health: 'on_track', description: '', pinned: false, sortOrder: 1, revision: 1 }],
-    requirements: [{
-      id: 10, key: 'RM-10', title: '完成个人工作台', state: 'in_progress', priority: 'high', versionId: 1,
-      parentId: 0, assignee: displayName, assigneeActorId: actorId, description: '', direction: '',
-      plannedDate: '2026-12-24', sortOrder: 1, revision: 1, projects: [], logs: [], deliveries: [],
-    }] as unknown as Workspace['requirements'],
-    projects: [],
+    requirements: [req10, req11] as unknown as Workspace['requirements'],
+    projects: [{ id: 5, name: 'railmark-web', sortOrder: 1, defaultGroup: 'frontend', defaultBaseBranch: 'main', branchPrefix: 'feat/', verifyCommand: '', directories: [] }],
     lastVersionId: 1,
     projectGrouping: false,
     versionSortMode: 'custom',
     planning: {
-      revision: 1,
+      revision: 7,
+      lines: [],
+      goals: [],
       assignments: [{ id: 1, revision: 1, versionId: 1, actorId, squadId: 1, role: '前端', startDate: '2026-12-01', endDate: '2026-12-30', percent: 60 }],
-      handoffs: [],
+      handoffs: [{
+        requirementId: 11, revision: 2, summary: '接口字段已确认完毕', reason: '可进入实现阶段',
+        questions: [{ id: 'q1', revision: 1, question: '状态变更是否原地生效？', clause: '§2.1', suggestion: '', impact: '', required: true, answer: '是，原地更新并提示状态变化。' }],
+        status: 'confirmed', productActorId: actorId, engineerId: actorId, actorId, actorName: displayName,
+        action: 'confirm', snapshot: snapshot11, createdAt: '2026-12-26T09:00:00Z', local: false,
+      }],
     },
   } as unknown as Workspace
 }
 
-describe('MyWorkPage & AuthDialog V3 (browser)', () => {
+function makeGateSession(actorId: number): CollabSession {
+  return {
+    id: 'sess-gate-1',
+    requirementId: 10,
+    requirementKey: 'RM-10',
+    name: '验收个人工作台 W1',
+    workflowId: 1,
+    stages: [{ title: '最终验收', actorId, slot: 'acceptance' }],
+    stageIndex: 0,
+    status: 'blocked',
+    gate: { id: 'g-1', kind: 'acceptance', ownerActorId: actorId, reason: '请确认 W1 交互与正式文案无误' },
+    messages: [{ id: 'm1', type: 'summary', actorId, text: '所有自测用例均已通过。', createdAt: '2026-12-26T10:00:00Z' }],
+    docs: [],
+    comments: [],
+    assets: [],
+    updatedAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+    revision: 1,
+  }
+}
+
+describe('MyWorkPage W1 & AuthDialog V3 (browser)', () => {
   beforeEach(async () => {
     setAppLocale('zh-CN')
     await page.viewport(1280, 820)
+    localStorage.clear()
     useTeamStore.setState({ initialized: false, cloudConfigured: false, user: null })
     await useTeamStore.getState().bootstrap()
   })
@@ -53,28 +100,101 @@ describe('MyWorkPage & AuthDialog V3 (browser)', () => {
     expect(onMyWork).toHaveBeenCalledTimes(1)
   })
 
-  it('renders MyWorkPage sections, capacity KPI, and jumps to joined squad', async () => {
+  it('renders W1 dual-column studio with formal wording, capacity popover, in-place state update, and handoff accept', async ({ onTestFinished }) => {
     const state = useTeamStore.getState()
     const myActor = state.actors.find(a => a.kind === 'human')!
     const squad = state.squads[0]
     const data = makeWorkspace(myActor.id, myActor.displayName)
-    useWorkspace.setState({ data })
+    const updateSpy = vi.fn().mockResolvedValue(undefined)
+    const planSpy = vi.fn().mockResolvedValue(undefined)
+    useWorkspace.setState({ data, updateRequirementState: updateSpy, plan: planSpy })
+    const prevCollab = useCollab.getState()
+    onTestFinished(() => useCollab.setState(prevCollab, true))
+    const gateSession = makeGateSession(myActor.id)
+    useCollab.setState({ key: scopeKey(), sessions: [gateSession] })
     const onOpenReq = vi.fn()
     const onOpenSquad = vi.fn()
+    const onGit = vi.fn()
 
     await render(
-      <MyWorkPage data={data} onOpenRequirement={onOpenReq} onOpenSquad={onOpenSquad} onOpenTeam={vi.fn()} />,
+      <SidebarProvider>
+        <WorkspaceHeaderProvider>
+          <div style={{ height: '780px', width: '100%', display: 'flex', flexDirection: 'column' }}>
+            <WorkspaceToolbar
+              area="我的工作" details={false} onHome={vi.fn()} onSearch={vi.fn()}
+              loaded settingsOpen={false} onSettings={vi.fn()}
+            />
+            <MyWorkPage
+              data={data}
+              onOpenRequirement={onOpenReq}
+              onOpenSquad={onOpenSquad}
+              onOpenTeam={vi.fn()}
+              onGit={onGit}
+            />
+          </div>
+        </WorkspaceHeaderProvider>
+      </SidebarProvider>,
     )
 
-    await expect.element(page.getByText('当前总负荷 60%')).toBeVisible()
-    await expect.element(page.getByText('完成个人工作台')).toBeVisible()
-    await expect.element(page.getByRole('complementary', { name: '个人负荷与编组' })).toBeVisible()
-    await page.getByRole('button', { name: /完成个人工作台/ }).click()
-    expect(onOpenReq).toHaveBeenCalledTimes(1)
+    // Strict terminology check: zero "拍板" anywhere in rendered DOM
+    expect(document.body.textContent ?? '').not.toContain('拍板')
+
+    // Four formal top-bar tabs + active label sits strictly above .tabs__indicator
+    const allTab = page.getByRole('tab', { name: /全部事项/ })
+    await expect.element(allTab).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: /待我处理/ })).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: /进行中/ })).toBeVisible()
+    await expect.element(page.getByRole('tab', { name: /跟进验收/ })).toBeVisible()
+    const tabEl = allTab.element() as HTMLElement
+    const indicator = tabEl.querySelector<HTMLElement>('.tabs__indicator, [data-slot="tabs-indicator"]')
+    const labelSpan = tabEl.querySelector<HTMLElement>('span')
+    expect(labelSpan).toBeTruthy()
+    if (indicator && labelSpan) {
+      const rect = labelSpan.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+      expect(hit).not.toBe(indicator)
+      expect(getComputedStyle(labelSpan).color).not.toBe(getComputedStyle(indicator).backgroundColor)
+    }
+
+    // Collab gate item selected first with formal wording ("验收审批" + "前往协作处理")
+    await expect.element(page.getByRole('heading', { name: '验收个人工作台 W1' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '前往协作处理' })).toBeVisible()
+
+    // Capacity capsule opens anchored popover without layout shift & jumps to joined squad
+    const capBtn = page.getByRole('button', { name: /当前总负荷 60%/ })
+    await expect.element(capBtn).toBeVisible()
+    const beforeRect = document.querySelector('[data-list-pane]')!.getBoundingClientRect()
+    await capBtn.click()
+    await expect.element(page.getByRole('dialog', { name: '个人负荷与排期' })).toBeVisible()
+    const afterRect = document.querySelector('[data-list-pane]')!.getBoundingClientRect()
+    expect(Math.abs(afterRect.top - beforeRect.top)).toBeLessThanOrEqual(1)
     if (squad) {
       await page.getByRole('button', { name: new RegExp(squad.name) }).click()
       expect(onOpenSquad).toHaveBeenCalledWith(squad.id)
     }
+
+    // Confirmed handoff item -> in-place accept & continue
+    await page.getByRole('button', { name: /交接就绪.*RM-11/ }).click()
+    await expect.element(page.getByRole('button', { name: '确认接手并继续' })).toBeVisible()
+    await page.getByRole('button', { name: '确认接手并继续' }).click()
+    expect(planSpy).toHaveBeenCalledWith(
+      { kind: 'handoff', action: 'continue', requirementId: 11, expectedRound: 2 },
+      7,
+    )
+    await expect.element(page.getByText('已确认接手：RM-11')).toBeVisible()
+
+    // Select RM-10 requirement from queue, verify linked branch, advance state in-place, and open details
+    await page.getByRole('button', { name: /RM-10.*完成个人工作台/ }).click()
+    await expect.element(page.getByText('重构双栏个人执行舱并支持就地推进状态。')).toBeVisible()
+    await page.getByRole('button', { name: /railmark-web/ }).click()
+    expect(onGit).toHaveBeenCalledTimes(1)
+
+    await page.getByRole('button', { name: '提交评审' }).click()
+    expect(updateSpy).toHaveBeenCalledWith(10, 'in_review', 3)
+    await expect.element(page.getByText('状态已更新：RM-10 → 待评审')).toBeVisible()
+
+    await page.getByRole('button', { name: '打开需求详情' }).click()
+    expect(onOpenReq).toHaveBeenCalledTimes(1)
   })
 
   it('keeps AuthDialog tabs 1:1 symmetric and OAuth full-width in zh-CN & en', async () => {

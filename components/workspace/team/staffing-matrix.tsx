@@ -60,7 +60,7 @@ export function StaffingMatrix({ data, rows, includeEmpty, editable, onEdit }: {
   const titles = ordered.map(([id, v]) => v?.name || (id ? t('待核对 #{0}', id) : t('待排期')))
 
   if (!columns.size || !people.size) return <p className="py-4 text-sm text-muted">
-    {!data.versions.length && includeEmpty ? t('创建版本后可以排人。') : t('没有匹配的安排')}
+    {!data.versions.length && includeEmpty ? t('创建版本后可安排人员投入。') : t('没有匹配的安排')}
   </p>
 
   const detail = active && (

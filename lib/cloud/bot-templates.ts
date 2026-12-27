@@ -34,7 +34,7 @@ export const BOT_ENGINE_META: Record<BotEngine, {
   codex: {
     label: BOT_ENGINE_LABELS.codex,
     get runtime() { return t('本机 CLI') },
-    get summary() { return t('隔离 Worktree 最小化改码与自动修复，适合高确定性编码交付') },
+    get summary() { return t('隔离 Worktree 最小化变更与自动修复，适合高确定性编码交付') },
     supportsLocalCli: true,
     get modelPlaceholder() { return t('留空沿用 ~/.codex/config.toml，如 gpt-5.4 / o3') },
   },
@@ -76,7 +76,7 @@ export const BOT_ENGINE_META: Record<BotEngine, {
   grok: {
     label: BOT_ENGINE_LABELS.grok,
     get runtime() { return t('云端 API') },
-    get summary() { return t('云端高速推理，适合轻量需求梳理、拆单与快速问答') },
+    get summary() { return t('云端高速推理，适合轻量需求梳理、任务拆解与快速问答') },
     supportsLocalCli: false,
     get modelPlaceholder() { return t('如 grok-4 / grok-3-fast（选填）') },
   },

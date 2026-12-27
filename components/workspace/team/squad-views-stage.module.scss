@@ -48,8 +48,8 @@
   border: 1px solid var(--wb-border); background: var(--wb-card);
   box-shadow: light-dark(0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.24));
   cursor: pointer; display: flex; flex-direction: column; gap: 3px;
-  transition: transform var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
-  &:hover { transform: translateY(-1px); border-color: color-mix(in oklab, var(--accent) 48%, var(--border-hover)); }
+  transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace);
+  &:hover { border-color: color-mix(in oklab, var(--accent) 48%, var(--border-hover)); }
   &[data-highlighted='true'] { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   &[data-loop-target='true'] { background: var(--warning-soft); border-color: var(--warning); }
   &:focus-visible { @include tokens.focus-ring(true); }
@@ -86,7 +86,7 @@
 .loopArc {
   fill: none; stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 3.5 2.5; opacity: 0.72;
   transition: opacity var(--dur-micro) var(--ease-workspace), stroke-width var(--dur-micro) var(--ease-workspace);
-  &[data-active='true'] { opacity: 1; stroke-width: 2.2; stroke-dasharray: none; }
+  &[data-active='true'] { opacity: 1; stroke-width: 1.8; stroke-dasharray: none; }
 }
 
 .wfTrayFoot {
@@ -99,6 +99,6 @@
 .readyWarn { color: var(--warning-soft-foreground); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sideNode { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out; &:hover { transform: none; } }
+  .sideNode { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out; }
   .loopArc { transition: opacity var(--dur-reduced) ease-out; }
 }

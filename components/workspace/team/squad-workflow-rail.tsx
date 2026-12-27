@@ -100,12 +100,13 @@ export function SquadWorkflowRail({
         const tr = tgtEl.getBoundingClientRect()
         const x1 = sr.right - box.left
         const y1 = sr.top + sr.height / 2 - box.top
-        const x2 = tr.right - box.left + 2
+        const x2 = tr.right - box.left + 3
         const y2 = tr.top + tr.height / 2 - box.top
         const laneX = Math.min(box.width - 4, Math.max(x1, x2) + 18 + (idx % 3) * 6)
+        const radius = Math.min(8, (y1 - y2) / 2)
         arcs.push({
           key: `${edge.source}->${edge.target}`, source: edge.source, target: edge.target,
-          d: `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${laneX.toFixed(1)} ${y1.toFixed(1)}, ${laneX.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+          d: `M ${x1} ${y1} H ${laneX - radius} Q ${laneX} ${y1} ${laneX} ${y1 - radius} V ${y2 + radius} Q ${laneX} ${y2} ${laneX - radius} ${y2} H ${x2}`,
         })
       })
       setSvgBox({ w: box.width, h: box.height, arcs })
@@ -113,6 +114,7 @@ export function SquadWorkflowRail({
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(container)
+    nodeEls.current.forEach(node => observer.observe(node))
     return () => observer.disconnect()
   }, [rollbackEdges, workflow?.id, workflow?.nodes.length])
 
@@ -215,10 +217,14 @@ export function SquadWorkflowRail({
           {svgBox.arcs.length > 0 && (
             <svg className={styles.loopSvg} width={svgBox.w} height={svgBox.h} viewBox={`0 0 ${svgBox.w} ${svgBox.h}`} aria-hidden="true">
               <defs>
-                <marker id={arrowId} viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--warning)" />
+                <marker id={arrowId} markerUnits="userSpaceOnUse" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="9" markerHeight="9" orient="auto">
+                  <path d="M 1 1 L 8 4.5 L 1 8" stroke="var(--warning)" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </marker>
               </defs>
+              {svgBox.arcs.map(arc => (
+                <path key={arc.key} d={arc.d} fill="none" stroke="transparent" strokeWidth={10} pointerEvents="stroke"
+                  onMouseEnter={() => onHoverNode?.(arc.source)} onMouseLeave={() => onHoverNode?.(undefined)} />
+              ))}
               {svgBox.arcs.map(arc => (
                 <path key={arc.key} d={arc.d} data-rollback-edge={arc.key}
                   data-active={activeSourceIds.has(arc.source) || undefined}

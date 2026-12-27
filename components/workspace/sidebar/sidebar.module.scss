@@ -64,7 +64,7 @@
 }
 
 .content {
-  gap: 12px;
+  gap: 10px;
   padding: 2px 12px 12px;
   overscroll-behavior: contain;
 
@@ -92,20 +92,16 @@
     &:hover { background: var(--accent-soft-hover); }
   }
 
-  [data-sidebar='menu-button'].quickProject {
-    height: 50px;
-    gap: 8px;
-    padding-inline: 6px;
-
-    &[aria-current='page'] svg { color: var(--accent-soft-foreground); }
-  }
-
-  .section [data-sidebar='menu-button'],
-  .tree [data-sidebar='menu-button'] {
+  .section [data-sidebar='menu-button'] {
     height: 29px;
     gap: 8px;
     padding-inline: 8px;
   }
+}
+
+.workspaceNav {
+  border-block-start: 1px solid var(--border-subtle);
+  padding-block-start: 6px;
 }
 
 .counter {
@@ -117,56 +113,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.projectRoot {
-  position: relative;
-
-  > button[aria-expanded] {
-    position: absolute;
-    inset-block-start: 4px;
-    inset-inline-end: 2px;
-    color: var(--muted);
-  }
-}
-
-.tree {
-  padding-inline-start: 32px;
-
-  .tree { padding-inline-start: 18px; }
-
-  > li {
-    position: relative;
-    padding-block-start: 2px;
-
-    &::before,
-    &:not(:last-child)::after {
-      content: '';
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: -14px;
-      border-inline-start: 1px solid var(--sidebar-border);
-      block-size: 100%;
-      pointer-events: none;
-    }
-
-    &::before {
-      block-size: 16px;
-      inline-size: 12px;
-      border-block-end: 1px solid var(--sidebar-border);
-      border-end-start-radius: var(--rm-radius-lg);
-    }
-  }
-}
-
 .section {
   min-width: 0;
   padding: 6px 0 0;
   border-block-start: 1px solid var(--border-subtle);
-
-  [data-layout='pulse'] &,
-  [role='tabpanel'] &:first-child {
-    padding-block-start: 0;
-    border-block-start: none;
-  }
 }
 
 .version {
@@ -175,34 +125,6 @@
   color: var(--foreground);
 
   &:hover { background: var(--surface-row-hover); }
-}
-
-.shortcuts {
-  min-inline-size: 0;
-
-  :global(.tabs__list-container) {
-    border-radius: var(--rm-radius-lg);
-  }
-
-  [role='tablist'] {
-    width: 100%;
-    padding: 3px;
-  }
-
-  [role='tab'] {
-    flex: 1;
-    height: 29px;
-    padding-inline: 2px;
-    font-size: 0.75rem;
-  }
-
-  [role='tab'],
-  :global(.tabs__indicator) { border-radius: var(--rm-radius-md); }
-
-  [role='tabpanel'] {
-    padding: 0;
-    min-inline-size: 0;
-  }
 }
 
 .teamSubmenu {

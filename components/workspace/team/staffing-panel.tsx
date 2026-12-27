@@ -2,14 +2,15 @@
 
 import { t } from '@/lib/i18n'
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import type { Assignment } from '@/lib/planning/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
-import { StaffingTableSkeleton } from '../dashboard/dashboard-loading'
+import { LoadingSwap } from '../shared/loading-swap'
+import { StaffingTableSkeleton } from './team-skeleton'
 import { AssignmentEditor } from './assignment-editor'
 import { pendingAssignment, scheduledDates, staffRows, type StaffRow } from './staffing-data'
 import { StaffingImport } from './staffing-import'
@@ -45,7 +46,13 @@ export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }
     for (const a of actors) counts.set(a.displayName, (counts.get(a.displayName) ?? 0) + 1)
     return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([name]) => name))
   }, [actors])
-  if (!data) return <StaffingTableSkeleton />
+  const renderPanel = (content: ReactNode) => (
+    <LoadingSwap loading={!data} label={t('正在读取工作区…')}
+      fallback={<StaffingTableSkeleton standalone={standalone && !versionId && !actorId} />}>
+      {content}
+    </LoadingSwap>
+  )
+  if (!data) return renderPanel(null)
   const selected = versionId || Number(chosen)
   const version = data.versions.find(v => v.id === selected)
   const editable = isTeamAdminRole(teams.find(t => t.id === activeTeamId)?.role)
@@ -70,7 +77,7 @@ export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }
   const releasedRows = splitReleased ? visible.filter(r => r.version?.state === 'released') : []
 
   if (standalone && !versionId && !actorId) {
-    return (
+    return renderPanel(
       <div className="flex h-full min-h-0 flex-1 flex-col">
         <StaffingIslandView
           data={data} rows={rows} actors={actors} squads={squads} editable={editable} namesakes={namesakes}
@@ -82,7 +89,7 @@ export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }
     )
   }
 
-  return (
+  return renderPanel(
     <section aria-label={t('人员投入')} className="@container space-y-2.5 pt-2">
       <div className={styles.toolbar}>
         <div className={styles.toolbarLeft}>
@@ -179,7 +186,7 @@ export function StaffingPanel({ versionId = 0, actorId = 0, standalone = false }
           )}
           {!activeRows.length && !releasedRows.length && <p className="p-4 text-sm text-muted">
             {filtered ? t('没有匹配的安排') : t('暂无人员安排')}
-            {!data.versions.length && t('，创建版本后可以排人。')}
+            {!data.versions.length && t('，创建版本后可安排人员投入。')}
           </p>}
         </div>
       )}

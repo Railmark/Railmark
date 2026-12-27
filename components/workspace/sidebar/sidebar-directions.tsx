@@ -23,7 +23,6 @@ export function SidebarDirections({
   onSelect,
   onNewDirection,
   collapsed,
-  activity,
 }: {
   requirements: Requirement[]
   activeDirection: string
@@ -31,7 +30,6 @@ export function SidebarDirections({
   onSelect: (direction: string) => void
   onNewDirection: () => void
   collapsed?: boolean
-  activity?: Map<string, number[]>
 }) {
   const { setOpenMobile } = useSidebar()
   const catalog = useBusinessLines(state => state.catalog)
@@ -51,7 +49,7 @@ export function SidebarDirections({
   }
 
   return (
-    <SidebarSection label={activity ? t('业务线 · 未完成') : t('业务线')} active={directionActive ? activeDirection : ''} collapsed={collapsed}
+    <SidebarSection label={t('业务线')} active={directionActive ? activeDirection : ''} collapsed={collapsed}
       actions={canManage && <SidebarGroupAction title={t('新建业务线')} aria-label={t('新建业务线')} onClick={createLine}><Plus /></SidebarGroupAction>}>
       {lines.length > 0 || unassignedCount > 0 ? (
         <SidebarMenu className="gap-0.5">
@@ -65,7 +63,6 @@ export function SidebarDirections({
                   <span className="min-w-0 flex-1 truncate text-start" title={line.name}>{line.name}</span>
                   {line.archivedAt && <span className="shrink-0 text-[11px] text-muted">{t('已归档')}</span>}
                   {line.pinned && <Pin aria-hidden="true" className="size-2.5! shrink-0 text-muted opacity-70" />}
-                  {activity && <UpdateSparkline counts={activity.get(line.name)} />}
                   <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
                     title={t('{0} 项未完成，共 {1} 项', line.open, line.total)}>{line.open}</span>
                 </SidebarMenuButton>
@@ -81,7 +78,6 @@ export function SidebarDirections({
               >
                 <Compass aria-hidden="true" className="text-muted" />
                 <span className="min-w-0 flex-1 truncate text-start text-muted">{t('未归属')}</span>
-                {activity && <UpdateSparkline counts={activity.get(UNASSIGNED_DIRECTION)} />}
                 <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
                   title={t('{0} 项未完成，共 {1} 项', unassignedOpen, unassignedCount)}>{unassignedOpen}</span>
               </SidebarMenuButton>
@@ -96,19 +92,5 @@ export function SidebarDirections({
         </Button>
       ) : <span className="px-2 text-xs text-muted">{t('暂无业务线')}</span>}
     </SidebarSection>
-  )
-}
-
-function UpdateSparkline({ counts = [0, 0, 0, 0, 0, 0, 0] }: { counts?: number[] }) {
-  const peak = Math.max(...counts, 1)
-  const label = t('未完成主需求按最后更新日统计，近 7 天依次为 {0} 条', counts.join('、'))
-  return (
-    <span className="inline-flex shrink-0 text-accent-soft-foreground" title={label}>
-      <svg className="h-4.5! w-13.5!" width="54" height="18" viewBox="0 0 56 18" role="img" aria-label={label}>
-        <polyline fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
-          opacity={counts.some(Boolean) ? 0.85 : 0.35}
-          points={counts.map((value, index) => `${index * 9 + 1},${15 - value * 12 / peak}`).join(' ')} />
-      </svg>
-    </span>
   )
 }
