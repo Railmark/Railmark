@@ -173,6 +173,10 @@ export function saveWebRequirement(input: SaveRequirementInput): number {
     id, title: input.title.trim(), revision: (prev?.revision ?? 0) + 1,
     projects: buildWebDeliveries(snap, input), updatedAt: new Date().toISOString(),
   }
+  if (prev?.state === 'canceled' || snap.requirements.some(p => p.id === next.parentId && p.state === 'canceled')) {
+    check(prev && prev.background === next.background && prev.scope === next.scope && prev.acceptance === next.acceptance &&
+      prev.implementation === next.implementation && prev.bodyDocument === next.bodyDocument, t('需求已取消'))
+  }
   validateIssue(snap, next, prev)
   const pending = activeRound(snap.planning, id)
   if (pending) check(pending.productActorId === next.productActorId && pending.engineerId === next.engineerId, t('请从待确认事项转交'))

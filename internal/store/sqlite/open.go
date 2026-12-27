@@ -61,7 +61,7 @@ func OpenRegistered(path, key string, id int64) (*sql.DB, error) {
 		db.Close()
 		return nil, i18n.Errorf("升级双端枚举约束：%w", err)
 	}
-	if err := allowUnscheduled(db); err != nil {
+	if err := expandRequirementConstraints(db); err != nil {
 		db.Close()
 		return nil, err
 	}
