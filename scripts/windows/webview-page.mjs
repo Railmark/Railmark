@@ -90,10 +90,10 @@ export function appControls(send) {
     })
   }
 
-  // Wait for the exact accessible button name and dispatch real pointer input.
-  function button(name) {
+  // Wait for the exact accessible name and role, then dispatch real pointer input.
+  function button(name, role = 'button') {
     return element(name, async nodeId => {
-      const { nodes } = await send('Accessibility.queryAXTree', { nodeId, role: 'button', accessibleName: name })
+      const { nodes } = await send('Accessibility.queryAXTree', { nodeId, role, accessibleName: name })
       const match = nodes.find(n => !n.ignored && !n.properties?.some(p => p.name === 'disabled' && p.value.value))
       if (match?.backendDOMNodeId) return { backendNodeId: match.backendDOMNodeId }
     })
@@ -104,16 +104,24 @@ export function appControls(send) {
       if (input.nodeId) return input
     })
   }
-  async function click(name) {
-    const target = await button(name)
+  async function press(target) {
     const point = { ...target.point, button: 'left', clickCount: 1 }
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point })
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point })
   }
+  async function click(name, role = 'button') {
+    await press(await button(name, role))
+  }
+  async function clickField(selector) {
+    await press(await field(selector))
+  }
+  async function insertText(text) {
+    await send('Input.insertText', { text })
+  }
   async function fill(selector, text) {
     const { node } = await field(selector)
     await send('DOM.focus', node)
-    await send('Input.insertText', { text })
+    await insertText(text)
   }
-  return { evaluate, button, field, click, fill }
+  return { evaluate, button, field, click, clickField, fill, insertText }
 }

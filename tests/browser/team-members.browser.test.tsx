@@ -106,6 +106,7 @@ describe('TeamMembersPage (browser)', () => {
     await expect.element(profileDialog).toBeVisible()
     expect(Math.abs(loadSection.element().getBoundingClientRect().top - loadTopBefore)).toBeLessThanOrEqual(1)
     await userEvent.keyboard('{Escape}')
+    await expect.element(profileDialog).not.toBeInTheDocument()
 
     // Anti-line-wrap pill height guardrail <= 30px
     const pills = document.querySelectorAll('[class*="statusPill"], [class*="prefixPill"]')

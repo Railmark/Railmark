@@ -18,9 +18,10 @@ const env = { ...process.env, LOCALAPPDATA: process.env.RAILMARK_LOCAL, APPDATA:
 const app = spawn(exe, [], { env })
 const finished = once(app, 'exit')
 let connection
+let page
 try {
   connection = await connectApp(port)
-  const page = appControls(connection.send)
+  page = appControls(connection.send)
   await waitFor('desktop bridge', () => page.evaluate('window.mygo?.platform'))
   assert.equal(await page.evaluate('location.origin'), 'http://mygo.localhost')
   assert.equal(await page.evaluate('window.mygo.platform'), 'win32')
@@ -34,6 +35,14 @@ try {
   if (!reopen) {
     await page.click(label('新建需求', 'New issue'))
     await page.fill('#request-title', title)
+    await page.clickField('[data-business-line]')
+    await page.click(label('新建业务线…', 'New workstream…'), 'option')
+    await page.fill('input[data-business-line]', '回归')
+    await page.clickField('#request-background p')
+    await page.insertText('安装升级回归验收说明')
+    const toggle = label('属性与创建', 'Properties and create')
+    const hasToggle = await page.evaluate(`Array.from(document.querySelectorAll('button')).some(b => b.textContent?.trim() === ${JSON.stringify(toggle)} && b.getClientRects().length > 0)`)
+    if (hasToggle) await page.click(toggle)
     await page.click(label('创建需求', 'Create issue'))
     await waitFor('new requirement in review pane', () =>
       page.evaluate(`Array.from(document.querySelectorAll('h2')).some(h => h.textContent === ${JSON.stringify(title)} && h.getClientRects().length)`))
@@ -61,6 +70,17 @@ try {
     'if (!(Get-Process -Id ' + app.pid + ').CloseMainWindow()) {exit 1}'])
   await Promise.race([finished, delay(12000, null, { ref: false })])
   assert.equal(app.exitCode, 0)
+} catch (error) {
+  if (page && connection) {
+    try {
+      const diag = await page.evaluate(`({
+        alerts: Array.from(document.querySelectorAll('[role="alert"]')).filter(el => el.getClientRects().length).map(el => el.textContent?.trim()).filter(Boolean),
+        headings: Array.from(document.querySelectorAll('h2')).filter(el => el.getClientRects().length).map(el => el.textContent?.trim()).filter(Boolean),
+      })`)
+      console.error('Smoke diagnostics:', JSON.stringify(diag))
+    } catch { /* Best-effort diagnostics only. */ }
+  }
+  throw error
 } finally {
   connection?.close()
   if (app.exitCode === null) app.kill()

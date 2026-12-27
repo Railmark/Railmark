@@ -14,13 +14,13 @@ import { BotCharacterAvatar } from '../team/bot-character-avatar'
 import type { Thread } from './use-discussion'
 import styles from './discussion.module.scss'
 
-export function Composer({ thread }: { thread: Thread }) {
+export function Composer({ thread, pool }: { thread: Thread; pool?: boolean }) {
   const { subscribe, snapshot } = thread.drafts
   const { current, others } = useSyncExternalStore(subscribe, snapshot, snapshot)
-  return <DraftEditor key={destination(current)} thread={thread} draft={current} others={others} />
+  return <DraftEditor key={destination(current)} thread={thread} pool={pool} draft={current} others={others} />
 }
 
-function DraftEditor({ thread, draft, others }: { thread: Thread; draft: Draft; others: Draft[] }) {
+function DraftEditor({ thread, pool, draft, others }: { thread: Thread; pool?: boolean; draft: Draft; others: Draft[] }) {
   const { submit, chord } = usePlatform()
   const { actors, squads, teams, activeTeamId: t } = useTeamStore()
   const cloud = teams.some((team) => team.id === t && team.source === 'cloud')
@@ -155,7 +155,7 @@ function DraftEditor({ thread, draft, others }: { thread: Thread; draft: Draft; 
       )}
       <Textarea
         ref={input}
-        id="comment-input"
+        id={pool ? 'pool-comment-input' : 'comment-input'}
         aria-label={translate('评论内容')}
         placeholder={translate('写评论，输入 @ 提及成员或 Bot')}
         rows={2}

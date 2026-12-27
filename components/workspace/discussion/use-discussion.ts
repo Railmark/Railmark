@@ -19,7 +19,7 @@ export function locate(id = 'discussion') {
   return true
 }
 
-export function useDiscussion(id: number) {
+export function useDiscussion(id: number, pool = false) {
   const scope = commentKey(id)
   const drafts = useMemo(() => createDrafts(scope), [scope])
   const [sending, setSending] = useState('')
@@ -29,7 +29,7 @@ export function useDiscussion(id: number) {
   const [status, filter] = useState<'all'|'open'|'resolved'>('all')
   function resume(target: Pick<Draft, 'anchor' | 'replyTo'>, move = false) {
     drafts.select(target, move)
-    requestAnimationFrame(() => locate('comment-input'))
+    requestAnimationFrame(() => locate(pool ? 'pool-comment-input' : 'comment-input'))
   }
   function respond(replyTo: string) {
     resume(replyTo ? { replyTo } : { anchor: drafts.snapshot().returnTo })
@@ -112,7 +112,7 @@ export function useDiscussion(id: number) {
   function jump(commentId?: string) {
     setMine(false)
     if (commentId) goToSource({ requirementId: id, commentId })
-    else locate()
+    else locate(pool ? 'pool-discussion' : 'discussion')
   }
   function jumpFromPassage(ids: string[]) {
     setPassageIds(ids)

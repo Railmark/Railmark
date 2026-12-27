@@ -79,7 +79,7 @@ export function Discussion({ thread, frozen, root, island, pool }: { pool?: bool
     return !thread.mine || group.some(r => r.mine || thread.related.some(n => n.id === r.id))
   }).flat()
   return (
-    <section id="discussion" tabIndex={-1} aria-label={translate('讨论')} className={styles.section}>
+    <section id={pool ? 'pool-discussion' : 'discussion'} tabIndex={-1} aria-label={translate('讨论')} className={styles.section}>
       {!island && <div className="flex flex-wrap items-center gap-2">
         <MessagesSquare className="size-4 text-muted" />
         <h2 className="text-[13px] font-semibold">{translate('讨论')}</h2>
@@ -89,7 +89,7 @@ export function Discussion({ thread, frozen, root, island, pool }: { pool?: bool
           className="ms-auto"
           variant="ghost"
           size="xs"
-          onClick={() => locate('requirement-detail-title')}
+          onClick={() => locate(pool ? 'pool-requirement-title' : 'requirement-detail-title')}
         >
           <ArrowUp />
           {translate('回到需求')}
@@ -218,7 +218,7 @@ export function Discussion({ thread, frozen, root, island, pool }: { pool?: bool
         })}
       {allowed && source && <QuoteDialog source={source} root={root} rows={rows} open={open} onClose={() => quote('')} />}
       {frozen && <p className="py-3 text-xs text-muted">{translate('正文只读，仍可评论和咨询 Bot。')}</p>}
-      <Composer thread={thread} />
+      <Composer thread={thread} pool={pool} />
     </section>
   )
 }

@@ -163,7 +163,7 @@ export function useReaderEdit({ item, data, navigation, onEditing }: ReaderProps
   }
 
   function keys(event: KeyboardEvent) {
-    if (event.target instanceof Element && event.target.closest('#discussion,[role=menu],[role=dialog],[role=listbox],[role=combobox],[data-slot=popover-content]')) return
+    if (event.target instanceof Element && event.target.closest('#discussion,#pool-discussion,[role=menu],[role=dialog],[role=listbox],[role=combobox],[data-slot=popover-content]')) return
     if (event.key === 'Escape') {
       event.preventDefault()
       if (question) resume()

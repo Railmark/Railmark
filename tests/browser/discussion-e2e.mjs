@@ -140,6 +140,7 @@ try {
   await button('暂存结论').click()
   await p.getByText('结论已暂存').waitFor()
   await open(p)
+  await button('产品确认').click()
   assert.match(await field('产品结论 1').inputValue(), /首次不计入/)
   await button('退回补充').click()
   await field('退回原因').fill('请补充不适用的渠道')

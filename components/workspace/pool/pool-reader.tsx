@@ -107,7 +107,7 @@ function Properties({ props, readOnly }: { props: ReaderProps, readOnly: boolean
 export function PoolReader(props: ReaderProps & { island?: boolean }) {
   const { data, rows, item, childrenItems, source, paneToggle, onBack, onRead, onOpen, island } = props
   const [copied, setCopied] = useState('')
-  const thread = useDiscussion(item.id)
+  const thread = useDiscussion(item.id, true)
   const disclosure = useStageDisclosure()
   const parent = item.parentId ? data.requirements.find(r => r.id === item.parentId) : undefined
   const session = useRequirementSession(item.id)
@@ -174,7 +174,7 @@ export function PoolReader(props: ReaderProps & { island?: boolean }) {
     {editing && <EditStatus edit={edit} />}
     <ScrollArea className="min-h-0 flex-1" viewportProps={{ ref: edit.viewport, size: 0, className: reader.viewport }}>
       <div className={reader.paper}>
-        <h2 id="requirement-detail-title" tabIndex={-1} className={reader.title} aria-label={item.title}>{writing ? <EditTitle edit={edit} /> : locked || editing ? item.title :
+        <h2 id="pool-requirement-title" tabIndex={-1} className={reader.title} aria-label={item.title}>{writing ? <EditTitle edit={edit} /> : locked || editing ? item.title :
           <button type="button" aria-label={t('编辑需求属性')} data-edit-trigger="title" onClick={() => edit.start('request-title')}>{item.title}</button>}
         </h2>
         {!island && !writing && <div ref={edit.strip}><Properties props={props} readOnly={locked || editing} /></div>}

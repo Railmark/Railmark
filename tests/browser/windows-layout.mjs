@@ -48,7 +48,7 @@ export async function review(browser, url, title) {
     await page.goto(url)
     await button('搜索或命令 (Ctrl + K)').waitFor()
     if (width < 768) await button('打开导航菜单').click()
-    await button('需求池').click()
+    await page.getByRole('button', { name: /支付/ }).first().click()
     await button(title).click()
     await page.locator('#comment-input').waitFor()
     for (const colorScheme of ['light', 'dark']) {
@@ -56,12 +56,12 @@ export async function review(browser, url, title) {
       await page.waitForFunction(theme => document.documentElement.dataset.theme === theme, colorScheme)
       await shot(colorScheme)
       const info = await page.evaluate(() => {
-        const detail = document.querySelector('article[data-properties]')
-        const scroll = detail.closest('[data-slot="scroll-area-viewport"]')
+        const detail = document.querySelector('article[data-properties-expanded]')
+        const scroll = detail.querySelector('[data-slot="scroll-area-viewport"]')
         const timeline = detail.querySelector('ol[aria-label="交接时间线"]')
         const vertical = timeline.scrollHeight - timeline.clientHeight
         const visible = detail.checkVisibility({ checkOpacity: true })
-        const columns = detail.dataset.queue === 'true' ? 3 : detail.dataset.properties === 'true' ? 2 : 1
+        const columns = detail.dataset.queueExpanded === 'true' ? 3 : detail.dataset.propertiesExpanded === 'true' ? 2 : 1
         const overflow = [document.documentElement, detail, scroll, ...detail.querySelectorAll('aside')]
           .map(node => node.scrollWidth - node.clientWidth)
         const fade = parseFloat(getComputedStyle(scroll).getPropertyValue('--scroll-shadow-size'))
