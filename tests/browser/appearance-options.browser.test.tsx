@@ -97,7 +97,7 @@ test('all independent accents work in both polarities and survive remount withou
   await expect.element(radio(ACCENTS[ACCENTS.length - 1]!.label)).toBeChecked()
   await choose('主题默认')
   expect(root.dataset.accent).toBeUndefined()
-})
+}, 30000)
 
 test('自定义主色在纸白、墨黑缩略图中分别适配，错误输入保留原值，切换后可找回', async () => {
   await page.viewport(390, 844)

@@ -197,7 +197,7 @@ export function Discussion({ thread, frozen, root, island, pool }: { pool?: bool
                         open(root)
                       }}
                     >
-                      {link.label} {translate('· 第')} {link.revision} {translate('版')}
+                      {link.label} {translate('· 第 {0} 版', link.revision)}
                     </button>
                   ))}
                   {allowed && (

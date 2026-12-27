@@ -264,7 +264,8 @@ test.each(['studio', 'island'] as const)('%s 长队列悬停时滑块与行间�
   expect(slider.width).toBeCloseTo(2.5)
   expect(slider.left - after.right).toBeCloseTo(6.25)
   const edge = island ? page.getByRole('region', { name: '需求审阅' }).element() : document.querySelector('[data-slot="resizable-handle"]')!
-  expect(edge.getBoundingClientRect().left - slider.right).toBeCloseTo(island ? 6.25 : 3.25, 1)
+  // Studio reserves a 1px tray border between the scroll viewport and the resize handle.
+  expect(edge.getBoundingClientRect().left - slider.right).toBeCloseTo(island ? 6.25 : 3.25 + 1, 1)
   expect(parseFloat(getComputedStyle(thumb, '::before').width)).toBeCloseTo(island ? 12 : 9)
   const center = slider.left + slider.width / 2
   const y = slider.top + 12

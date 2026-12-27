@@ -39,33 +39,37 @@ it('aligns tab text and indicator with the dashboard headings through hover and 
     range.selectNodeContents(el)
     return range.getBoundingClientRect()
   }
-  const checkUnderline = async (name: string) => {
+  const checkIndicator = async (name: string, shape: 'pill' | 'underline') => {
     const tab = page.getByRole('tab', { name })
     await expect.element(tab).toHaveAttribute('aria-selected', 'true')
-    const indicator = tab.element().querySelector('[data-slot=tabs-indicator]')
-    if (indicator && getComputedStyle(indicator).display !== 'none') {
-      const label = textRect(tab.element().querySelector('span')!)
-      await expect.poll(() => {
-        const line = indicator.getBoundingClientRect()
-        return Math.max(Math.abs(line.left - label.left), Math.abs(line.right - label.right))
-      }).toBeLessThan(1)
-    } else {
-      await expect.poll(() => getComputedStyle(tab.element()).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
-    }
+    await expect.poll(() => {
+      const el = tab.element()
+      const indicator = el.querySelector('[data-slot=tabs-indicator]')
+      if (!indicator) return Infinity
+      const mark = indicator.getBoundingClientRect()
+      const label = textRect(el.querySelector('span')!)
+      if (shape === 'underline') return Math.max(Math.abs(mark.left - label.left), Math.abs(mark.right - label.right))
+      const pill = el.getBoundingClientRect()
+      return Math.max(
+        Math.abs(mark.left - pill.left), Math.abs(mark.right - pill.right),
+        Math.abs(mark.top - pill.top), Math.abs(mark.bottom - pill.bottom),
+        Math.abs((label.left + label.right - mark.left - mark.right) / 2),
+      )
+    }).toBeLessThan(1)
   }
   await list.hover()
   const left = textRect(heading).left
   expect(Math.abs(textRect(title).left - left)).toBeLessThan(1)
   expect(textRect(list.element().querySelector('span')!).left).toBeGreaterThan(textRect(title).right)
-  await checkUnderline('版本列表')
+  await checkIndicator('版本列表', 'pill')
   await list.click()
   await userEvent.keyboard('{ArrowRight}')
-  await checkUnderline('发布排期')
+  await checkIndicator('发布排期', 'pill')
   await userEvent.keyboard('{ArrowRight}')
-  await checkUnderline('业务看板')
+  await checkIndicator('业务看板', 'pill')
   await page.viewport(320, 700)
   await list.click()
-  await checkUnderline('版本列表')
+  await checkIndicator('版本列表', 'underline')
 })
 
 it('opens distinct pending and full lists without changing the expanded version or losing keyboard focus', async () => {

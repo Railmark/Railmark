@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
@@ -58,6 +59,8 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('test'),
   },
   test: {
+    // Keep concurrent Chromium renderers and module transforms within desktop resources.
+    maxWorkers: Math.min(3, availableParallelism()),
     clearMocks: true,
     restoreMocks: true,
     projects: [
@@ -65,6 +68,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
+          sequence: { groupOrder: 0 },
           include: ['tests/unit/**/*.test.ts'],
           environment: 'node',
         },
@@ -73,6 +77,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'browser',
+          sequence: { groupOrder: 1 },
           include: ['tests/browser/**/*.browser.test.{ts,tsx}'],
           setupFiles: ['./tests/browser/setup.ts'],
           browser: {

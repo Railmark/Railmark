@@ -55,7 +55,8 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false, c
     if (target?.requirementId!==requirement.id || !target.revision || editor) return
     setExpanded(true)
     if (target.revision === latest?.revision && latest.status === 'product') setAnswering(true)
-    setViewed(target.revision)
+    // Only a historical link should pin a snapshot across a resubmission.
+    setViewed(target.revision === latest?.revision ? undefined : target.revision)
     const frame=requestAnimationFrame(()=>{
       const node=section.current
       if(!node || useInbox.getState().target!==target) return

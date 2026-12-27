@@ -158,8 +158,10 @@ button.allocRow {
   }
 }
 
-@container island-split (max-width: 831px) {
+// Keep all six columns readable before the 31% inspector squeezes the roster below 790px.
+@container island-split (width < 73.5rem) {
   .split > [data-has-inspector] {
+    grid-template-columns: minmax(0, 1fr);
     align-content: stretch;
     overflow: hidden;
 
