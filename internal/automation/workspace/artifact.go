@@ -18,6 +18,7 @@ import (
 )
 
 type WorkOrder struct {
+	AllowExisting                                    bool
 	Thinking                                         string
 	SignedRevision                                   int64
 	Target, Previous, Model, Context, Implementation string
@@ -45,8 +46,11 @@ func inspect(ctx context.Context, copy *deliveryCopy, base string) ([]fileDelta,
 		return nil, "", staleArtifact
 	}
 	changes, more := changesFromStatus(status)
-	if more || len(changes) == 0 {
+	if more {
 		return nil, "", i18n.New("没有可核对的修改或超过 60 个文件")
+	}
+	if len(changes) == 0 {
+		return nil, fmt.Sprintf("%x", sha256.Sum256([]byte("existing:"+base))), nil
 	}
 	root := copy.root
 	var files []fileDelta
@@ -90,7 +94,11 @@ func (w WorkOrder) seal(ctx context.Context, location string, copy *deliveryCopy
 	for _, f := range files {
 		changes = append(changes, f.Change)
 	}
-	if !reflect.DeepEqual(changes, r.Changes) {
+	if len(files) == 0 {
+		if !w.AllowExisting || !r.Existing || len(r.Changes) != 0 || w.Previous != "" {
+			return i18n.New("未产生文件变更，不能作为交付")
+		}
+	} else if r.Existing || !reflect.DeepEqual(changes, r.Changes) {
 		return staleArtifact
 	}
 	data, _ := json.Marshal(receipt{w.Target, r.BaseCommit, digest})
@@ -163,12 +171,16 @@ func (w WorkOrder) restore(ctx context.Context, location string, root *os.Root, 
 }
 
 type Verification struct {
-	Artifact string `json:"artifact"`
-	Digest   string `json:"digest"`
-	Base     string `json:"base"`
-	Status   string `json:"status"`
-	Report   string `json:"report"`
-	Diff     string `json:"diff"`
+	Existing   bool         `json:"existing,omitempty"`
+	DiffDigest string       `json:"diffDigest,omitempty"`
+	Runs       []TestRun    `json:"runs,omitempty"`
+	Scope      *ChangeScope `json:"scope,omitempty"`
+	Artifact   string       `json:"artifact"`
+	Digest     string       `json:"digest"`
+	Base       string       `json:"base"`
+	Status     string       `json:"status"`
+	Report     string       `json:"report"`
+	Diff       string       `json:"diff"`
 }
 
 func Verify(ctx context.Context, location string, task Task, test bool) (Verification, error) {
@@ -198,9 +210,12 @@ func Verify(ctx context.Context, location string, task Task, test bool) (Verific
 		}
 	}
 	diff, err := copyGit(ctx, copy, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "HEAD", "--")
-	if err != nil || diff == "" {
+	if err != nil || (diff == "") != (len(files) == 0) {
 		return Verification{}, staleArtifact
 	}
+	result.Existing = len(files) == 0
+	result.DiffDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(diff)))
+	result.Scope = measureScope(files, diff)
 	switch {
 	case evidence.Sensitive(diff):
 		result.Diff = "变更含疑似凭据，已隐藏，请在副本中复核"
@@ -218,7 +233,17 @@ func Verify(ctx context.Context, location string, task Task, test bool) (Verific
 		if w.Shared {
 			localLog = log.append
 		}
-		result.Status, result.Report = verifyRootPackages(ctx, copy.root, files, localLog)
+		if result.Existing {
+			files, err = existingTests(ctx, copy)
+			if err != nil {
+				return Verification{}, err
+			}
+		}
+		if len(files) == 0 {
+			result.Report = "基准分支无可用的隔离测试，请人工核验"
+		} else {
+			result.Status, result.Report = verifyRootPackages(withRuns(ctx, &result.Runs), copy.root, files, localLog)
+		}
 		if log.err != nil {
 			result.Report += "；本机诊断日志保存失败"
 		}

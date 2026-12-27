@@ -53,7 +53,7 @@ func verifyNode(ctx context.Context, root *os.Root, dir string, packages []strin
 	return "passed", "隔离 node --test\n" + strings.Join(reports, "\n")
 }
 
-func verifyNodeDir(ctx context.Context, root *os.Root, pkg, binary string, localLog func([]byte)) (string, string) {
+func verifyNodeDir(ctx context.Context, root *os.Root, pkg, binary string, localLog func([]byte)) (status, report string) {
 	temp, err := os.MkdirTemp("", "railmark-node-")
 	if err != nil {
 		return "manual", "无法创建验证目录"
@@ -89,6 +89,7 @@ func verifyNodeDir(ctx context.Context, root *os.Root, pkg, binary string, local
 	env := []string{"HOME=" + work, "TMPDIR=" + work, "PATH=" + filepath.Dir(binary)}
 	args := []string{"-D", "NODE=" + binary, "-D", "WORK=" + work, "-p", nodeProfile, binary, "--test", "--test-reporter=tap"}
 	out, err := cli.Command(ctx, "/usr/bin/sandbox-exec", work, env, nil, append(args, tests...)...)
+	defer func() { recordRun(ctx, "node --test", status, out, err) }()
 	if localLog != nil && (err != nil || !passedTests.Match(out)) {
 		localLog(out)
 	}

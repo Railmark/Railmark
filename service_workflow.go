@@ -67,36 +67,45 @@ func (a *Automation) WorkflowDraft(ctx context.Context, req WorkflowDraftRequest
 }
 
 type WorkflowTarget struct {
-	EventSpaceKey string `json:"eventSpaceKey,omitempty"`
-	EventRunID    string `json:"eventRunId,omitempty"`
-	SessionID     string `json:"sessionId,omitempty"`
-	ActorID       string `json:"actorId,omitempty"`
-	Stage         string `json:"stage,omitempty"`
-	Thinking      string `json:"thinking,omitempty"`
-	Mode          string `json:"mode,omitempty"`
-	SpaceKey      string `json:"spaceKey"`
-	GitScope      string `json:"gitScope,omitempty"`
-	CloudTeamID   int64  `json:"cloudTeamId,omitempty"`
-	JobID         string `json:"jobId,omitempty"`
-	RunID         string `json:"runId,omitempty"`
-	StepID        string `json:"stepId,omitempty"`
-	Epoch         int    `json:"epoch,omitempty"`
-	Round         int    `json:"round,omitempty"`
-	LeaseID       string `json:"leaseId,omitempty"`
-	LeaseToken    string `json:"leaseToken,omitempty"`
-	ProjectID     int64  `json:"projectId,omitempty"`
-	ProjectName   string `json:"projectName,omitempty"`
-	RequirementID int64  `json:"requirementId"`
-	DirectoryID   int64  `json:"directoryId"`
-	Group         string `json:"group"`
-	Branch        string `json:"branch"`
-	Revision      int64  `json:"revision"`
-	Snapshot      string `json:"snapshot"`
-	SnapshotHash  string `json:"snapshotHash,omitempty"`
-	Artifact      string `json:"artifact"`
-	Provider      string `json:"provider"`
-	Model         string `json:"model"`
-	Context       string `json:"context"`
+	EventStageID   string `json:"eventStageId,omitempty"`
+	LocalLimit     int    `json:"localLimit,omitempty"`
+	AllowExisting  bool   `json:"allowExisting,omitempty"`
+	SelfTest       bool   `json:"selfTest,omitempty"`
+	Review         bool   `json:"review,omitempty"`
+	DiffDigest     string `json:"diffDigest,omitempty"`
+	DeliveryDigest string `json:"deliveryDigest,omitempty"`
+	BaseCommit     string `json:"baseCommit,omitempty"`
+	EventSpaceKey  string `json:"eventSpaceKey,omitempty"`
+	EventRunID     string `json:"eventRunId,omitempty"`
+	EventActorID   string `json:"eventActorId,omitempty"`
+	SessionID      string `json:"sessionId,omitempty"`
+	ActorID        string `json:"actorId,omitempty"`
+	Stage          string `json:"stage,omitempty"`
+	Thinking       string `json:"thinking,omitempty"`
+	Mode           string `json:"mode,omitempty"`
+	SpaceKey       string `json:"spaceKey"`
+	GitScope       string `json:"gitScope,omitempty"`
+	CloudTeamID    int64  `json:"cloudTeamId,omitempty"`
+	JobID          string `json:"jobId,omitempty"`
+	RunID          string `json:"runId,omitempty"`
+	StepID         string `json:"stepId,omitempty"`
+	Epoch          int    `json:"epoch,omitempty"`
+	Round          int    `json:"round,omitempty"`
+	LeaseID        string `json:"leaseId,omitempty"`
+	LeaseToken     string `json:"leaseToken,omitempty"`
+	ProjectID      int64  `json:"projectId,omitempty"`
+	ProjectName    string `json:"projectName,omitempty"`
+	RequirementID  int64  `json:"requirementId"`
+	DirectoryID    int64  `json:"directoryId"`
+	Group          string `json:"group"`
+	Branch         string `json:"branch"`
+	Revision       int64  `json:"revision"`
+	Snapshot       string `json:"snapshot"`
+	SnapshotHash   string `json:"snapshotHash,omitempty"`
+	Artifact       string `json:"artifact"`
+	Provider       string `json:"provider"`
+	Model          string `json:"model"`
+	Context        string `json:"context"`
 }
 
 func (req WorkflowTarget) agentRequest() AgentRequest {
@@ -107,7 +116,7 @@ func (req WorkflowTarget) agentRequest() AgentRequest {
 	if req.EventRunID != "" {
 		run = req.EventRunID
 	}
-	return AgentRequest{SessionID: req.SessionID, RunID: run, ActorID: req.ActorID, Stage: req.Stage, Engine: req.Provider, SpaceKey: space, subtask: true}
+	return AgentRequest{SessionID: req.SessionID, RunID: run, ActorID: req.ActorID, Stage: req.Stage, StageID: req.EventStageID, Engine: req.Provider, SpaceKey: space, subtask: true, LocalLimit: req.LocalLimit, subtaskOwner: req.EventActorID}
 }
 
 func (req WorkflowTarget) targetID(c railmark.CodeSnapshot) string {
@@ -131,7 +140,7 @@ func (a *Automation) EditWorkflow(ctx context.Context, req WorkflowTarget, progr
 		})
 		return i18n.Result(result, err)
 	}
-	release, err := a.enterWorkflow(ctx)
+	release, err := a.enterWorkflowLimit(ctx, req.LocalLimit)
 	if err != nil {
 		return automation.RunResult{}, i18n.Display(err)
 	}
@@ -176,7 +185,7 @@ func (a *Automation) VerifyWorkflow(ctx context.Context, req WorkflowTarget, tes
 		})
 		return i18n.Result(result, err)
 	}
-	release, err := a.enterWorkflow(ctx)
+	release, err := a.enterWorkflowLimit(ctx, req.LocalLimit)
 	if err != nil {
 		return workspace.Verification{}, i18n.Display(err)
 	}
@@ -211,16 +220,22 @@ func (a *Automation) WorkflowRecord(ctx context.Context, spaceKey, key string, r
 
 // Workflow calls use isolated copies / temporary directories. Limit concurrent
 // CLI cost and keep unrelated standalone commands exclusive.
-var workflowSlots = make(chan struct{}, 2)
-
 func (a *Automation) enterWorkflow(ctx context.Context) (func(), error) {
-	select {
-	case workflowSlots <- struct{}{}:
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	return a.enterWorkflowLimit(ctx, 2)
+}
+
+func (a *Automation) enterWorkflowLimit(ctx context.Context, limit int) (func(), error) {
+	if limit == 0 {
+		limit = 2
+	}
+	if limit != 1 && limit != 2 {
+		return nil, i18n.New("并发上限无效")
+	}
+	if err := reserveExecution(ctx, limit); err != nil {
+		return nil, err
 	}
 	a.busy.RLock()
-	release := func() { a.busy.RUnlock(); <-workflowSlots }
+	release := func() { a.busy.RUnlock(); releaseExecution(limit) }
 	if ctx.Err() != nil {
 		release()
 		return nil, ctx.Err()

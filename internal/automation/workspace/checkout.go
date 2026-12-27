@@ -17,7 +17,12 @@ import (
 	"railmark/lib/i18n"
 )
 
+// EditGate is applied after checkout and revision checks, just before
+// launching the editing engine. A team engine only receives controlled files.
+type EditGate func(context.Context, string, agent.Files, func(context.Context, string) ([]byte, error)) ([]byte, error)
+
 type Task struct {
+	EditGate                                                                EditGate
 	Workflow                                                                *WorkOrder
 	History                                                                 []evidence.Transition
 	Title, Background, Scope, Acceptance, Project, Directory, Branch, Group string
@@ -35,6 +40,7 @@ type Change struct {
 }
 
 type RunResult struct {
+	Existing    bool     `json:"existing,omitempty"`
 	Artifact    string   `json:"artifact"`
 	Digest      string   `json:"digest"`
 	Directory   string   `json:"directory"`
@@ -46,6 +52,11 @@ type RunResult struct {
 }
 
 func RunCode(ctx context.Context, provider, location string, task Task, progress func(string)) (RunResult, error) {
+	release, err := queueRepository(ctx, task.Directory)
+	if err != nil {
+		return RunResult{}, err
+	}
+	defer release()
 	notify := progress
 	progress = func(text string) {
 		agent.Send(ctx, "tool.update", agent.Payload{ToolName: "checkout", Summary: text})
@@ -115,21 +126,28 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 		}
 		edit = func(ctx context.Context, provider, dir, state, prompt, schema string, mode cli.AgentMode) ([]byte, error) {
 			files := controlledFiles(copy.root, true, func(c context.Context) error { return task.checkBase(c, base) })
-			if provider == "pi" {
-				return pi.Run(ctx, binary, state, w.Model, w.Thinking, prompt, files)
-			}
-			if directAPI {
-				resolved, err := direct.ResolveProvider(filepath.Join(filepath.Dir(location), "ai-providers.json"), provider, w.Model)
-				if err != nil {
-					return nil, err
+			personal := func(ctx context.Context, model string) ([]byte, error) {
+				if provider == "pi" {
+					return pi.Run(ctx, binary, state, model, w.Thinking, prompt, files)
 				}
-				text, err := direct.Stream(ctx, resolved, "在独立副本中按签署范围修改。只调用受控文件工具，完成后用中文说明改动和未核对项。", prompt, files)
-				return []byte(text), err
+				if directAPI {
+					resolved, err := direct.ResolveProvider(filepath.Join(filepath.Dir(location), "ai-providers.json"), provider, model)
+					if err != nil {
+						return nil, err
+					}
+					agent.Started(ctx)
+					text, err := direct.Stream(ctx, resolved, "在独立副本中按签署范围修改。只调用受控文件工具，完成后用中文说明改动和未核对项。", prompt, files)
+					return []byte(text), err
+				}
+				if provider == "antigravity" {
+					return editAntigravity(ctx, binary, copy.root, state, prompt, task)
+				}
+				return cli.RunAgentModel(ctx, provider, dir, state, prompt, schema, mode, model)
 			}
-			if provider == "antigravity" {
-				return editAntigravity(ctx, binary, copy.root, state, prompt, task)
+			if task.EditGate != nil {
+				return task.EditGate(ctx, prompt, files, personal)
 			}
-			return cli.RunAgentModel(ctx, provider, dir, state, prompt, schema, mode, w.Model)
+			return personal(ctx, w.Model)
 		}
 	}
 	out, err := prepareEdit(ctx, task, provider, dir, state, base, progress, edit)
@@ -153,11 +171,14 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 	result := RunResult{Directory: directory, Branch: task.Branch, BaseCommit: base,
 		Summary: string(summary[:min(len(summary), 6000)]), Changes: changes, MoreChanges: more}
 	if task.Workflow != nil {
+		if !more && len(changes) == 0 && task.Workflow.AllowExisting && task.Workflow.Previous == "" {
+			result.Existing, result.Directory = true, dir
+		}
 		if err := task.Workflow.seal(ctx, location, copy, &result); err != nil {
 			return RunResult{}, err
 		}
 	}
-	keep = directory != ""
+	keep = result.Directory != ""
 	return result, nil
 }
 

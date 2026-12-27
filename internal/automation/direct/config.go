@@ -100,12 +100,17 @@ func ReadConfig(configPath string) (ConfigFile, error) {
 }
 
 func WriteConfig(configPath string, cfg ConfigFile) error {
-	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
-		return i18n.New("无法创建直连 AI 配置目录")
-	}
 	raw, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return i18n.New("无法序列化直连 AI 配置")
+	}
+	return WritePrivate(configPath, raw)
+}
+
+// WritePrivate atomically stores credentials for the current OS user only.
+func WritePrivate(configPath string, raw []byte) error {
+	if err := os.MkdirAll(filepath.Dir(configPath), 0700); err != nil {
+		return i18n.New("无法创建直连 AI 配置目录")
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(configPath), "ai-providers-*.tmp")
 	if err != nil {

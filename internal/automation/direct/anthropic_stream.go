@@ -12,7 +12,7 @@ import (
 )
 
 func anthropicStream(ctx context.Context, p ResolvedProvider, system, prompt string, files agent.Files) turn {
-	opts := []option.RequestOption{option.WithAPIKey(p.APIKey)}
+	opts := []option.RequestOption{option.WithAPIKey(p.APIKey), option.WithMaxRetries(0)}
 	if p.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(p.BaseURL))
 	}
@@ -27,8 +27,19 @@ func anthropicStream(ctx context.Context, p ResolvedProvider, system, prompt str
 		stream := client.Messages.NewStreaming(ctx, params)
 		defer stream.Close()
 		var message anthropic.Message
+		var usage agent.Usage
+		defer func() { agent.ReportUsage(ctx, usage) }()
 		for stream.Next() {
 			event := stream.Current()
+			if event.Type == "message_start" {
+				usage = agent.ParsedUsage([]byte(event.Message.Usage.RawJSON()), string(event.Message.Model))
+			}
+			if event.Type == "message_delta" {
+				delta := agent.ParsedUsage([]byte(event.Usage.RawJSON()), usage.Model)
+				if delta.Output != nil {
+					usage.Output = delta.Output
+				}
+			}
 			if err := message.Accumulate(event); err != nil {
 				return "", false, err
 			}

@@ -27,7 +27,9 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
     <section
       aria-labelledby={embedded ? undefined : browserSettingsHeadingId}
       aria-label={embedded ? t('网页读取设置') : undefined}
-      className="rm-enter max-w-4xl space-y-5"
+      className={embedded
+        ? 'rm-enter w-full space-y-3 rounded-[18px] border border-[var(--wb-border,var(--border-subtle))] bg-[var(--wb-shell,var(--surface))] p-4 sm:p-5'
+        : 'rm-enter max-w-4xl space-y-5'}
     >
       {!embedded && (
         <header className="space-y-1.5 border-b border-separator pb-3">
@@ -45,7 +47,7 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
       <section aria-labelledby="browser-tools-heading" className="space-y-2.5">
         <SectionHeader
           id="browser-tools-heading"
-          title={t('浏览器')}
+          title={embedded ? t('文档网页读取（Ego Lite）') : t('浏览器')}
           actions={
             <Button type="button" variant="ghost" size="sm" className="text-muted hover:text-foreground"
               isPending={detecting} disabled={detecting} onClick={() => { if (!detecting) void detect() }}>
@@ -53,7 +55,12 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
             </Button>
           }
         />
-        <Card variant="default" className="gap-0 overflow-hidden border border-border/70 p-0 shadow-none">
+        {embedded && (
+          <p className="text-xs text-muted [text-wrap:pretty]">
+            {t('导入需登录的外部链接时优先复用 Ego Lite 登录态，不可用时回退公开 CLI 或手动粘贴正文。')}
+          </p>
+        )}
+        <Card variant="default" className="gap-0 overflow-hidden border border-[var(--wb-border,var(--border))] bg-[var(--wb-card,var(--surface))] p-0 shadow-none">
           <ItemGroup className="gap-0">
             <Item role="listitem" size="sm" className="gap-3 rounded-none border-0 px-3.5 py-3">
               <ItemMedia className="self-start pt-0.5 text-muted"><Globe aria-hidden="true" className="size-4" /></ItemMedia>
@@ -94,14 +101,16 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
           </Alert>
         )}
       </section>
-      <section aria-labelledby="browser-order-heading" className="space-y-2">
-        <SectionHeader id="browser-order-heading" title={t('读取顺序')} />
-        <ol className="list-decimal space-y-1 ps-5 text-sm text-muted">
-          <li>{t('Ego Lite 打开链接读取正文；页面要求登录或显示为错误页时直接提示，不再往下尝试。')}</li>
-          <li>{t('Ego Lite 不可用或没读到时，交给')} {cli}{t('，只能读公开网页。')}</li>
-          <li>{t('都读不到时，复制正文改用「粘贴正文」。')}</li>
-        </ol>
-      </section>
+      {!embedded && (
+        <section aria-labelledby="browser-order-heading" className="space-y-2">
+          <SectionHeader id="browser-order-heading" title={t('读取顺序')} />
+          <ol className="list-decimal space-y-1 ps-5 text-sm text-muted">
+            <li>{t('Ego Lite 打开链接读取正文；页面要求登录或显示为错误页时直接提示，不再往下尝试。')}</li>
+            <li>{t('Ego Lite 不可用或没读到时，交给')} {cli}{t('，只能读公开网页。')}</li>
+            <li>{t('都读不到时，复制正文改用「粘贴正文」。')}</li>
+          </ol>
+        </section>
+      )}
       <p role="status" className="sr-only">{state === 'ready' ? t('Ego Lite 已就绪') : state === 'missing' ? t('未检测到 Ego Lite') : ''}</p>
     </section>
   )

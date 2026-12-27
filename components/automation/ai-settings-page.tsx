@@ -31,7 +31,9 @@ export function AISettingsPage({ onBack, embedded = false }: { onBack: () => voi
     <section
       aria-labelledby={embedded ? undefined : aiSettingsHeadingId}
       aria-label={embedded ? t('AI 引擎与模型设置') : undefined}
-      className="@container rm-enter w-full space-y-5"
+      className={embedded
+        ? '@container rm-enter w-full space-y-5 rounded-[18px] border border-[var(--wb-border,var(--border-subtle))] bg-[var(--wb-shell,var(--surface))] p-4 sm:p-5'
+        : '@container rm-enter w-full space-y-5'}
     >
       {!embedded && (
         <header className="space-y-1.5 border-b border-separator pb-3">
@@ -83,8 +85,8 @@ export function AISettingsPage({ onBack, embedded = false }: { onBack: () => voi
         {preferenceError && <ErrorLine message={t('无法读取 AI 设置：{0}', preferenceError)} />}
         {detectionError && <ErrorLine message={t('无法检测 CLI：{0}', detectionError)} />}
         {saveError && <ErrorLine message={t('无法保存默认工具：{0}', saveError)} />}
-        <Card variant="default" className="gap-0 overflow-hidden border border-border/70 p-0 shadow-none">
-          <ItemGroup className="gap-0 divide-y divide-border/70">
+        <Card variant="default" className="gap-0 overflow-hidden border border-[var(--wb-border,var(--border))] bg-[var(--wb-card,var(--surface))] p-0 shadow-none">
+          <ItemGroup className="gap-0 divide-y divide-[var(--wb-divider,var(--separator))]">
             {providerIds.map(id => {
               const tool = capabilities?.providers.find(item => item.id === id)
               const selected = id === provider

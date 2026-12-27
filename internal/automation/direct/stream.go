@@ -25,7 +25,13 @@ func Stream(ctx context.Context, p ResolvedProvider, system, prompt string, file
 	if err != nil {
 		return "", i18n.New("直连模型初始化失败")
 	}
-	for range 32 {
+	for round := range 32 {
+		if round > 0 {
+			if err := agent.Continue(ctx); err != nil {
+				return "", err
+			}
+			agent.Started(ctx)
+		}
 		text, more, err := next()
 		if err != nil {
 			return "", i18n.New("直连模型调用失败，请检查配置与网络后重试")

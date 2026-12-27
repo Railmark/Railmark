@@ -117,6 +117,7 @@ func verifyRootPackages(ctx context.Context, root *os.Root, files []fileDelta, l
 			filepath.Join(goroot, "bin", "go"), "test", "-json", "-count=1", "-timeout=20s", "-vet=off", ".")
 
 		status, report := testReport(out, err)
+		recordRun(ctx, "go test -json -count=1 -timeout=20s -vet=off .", status, out, err)
 		if localLog != nil {
 			if status != "passed" {
 				localLog(out)

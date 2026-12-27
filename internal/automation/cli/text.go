@@ -10,6 +10,14 @@ import (
 )
 
 func Text(ctx context.Context, provider, dir, model, prompt string) ([]byte, error) {
+	return text(ctx, provider, dir, model, prompt, false)
+}
+
+func ProgramText(ctx context.Context, provider, dir, model, prompt string) ([]byte, error) {
+	return text(ctx, provider, dir, model, prompt, true)
+}
+
+func text(ctx context.Context, provider, dir, model, prompt string, program bool) ([]byte, error) {
 	if provider == "claude" || provider == "codex" {
 		return RunAgentModel(ctx, provider, dir, dir, prompt, "", AgentText, model)
 	}
@@ -23,6 +31,19 @@ func Text(ctx context.Context, provider, dir, model, prompt string) ([]byte, err
 		return nil, i18n.New("未找到所选 CLI，请安装后重试")
 	}
 	if provider == "antigravity" {
+		if program {
+			prompt += "\n将本轮所有调用原样写入 JSON 对象的 program 字符串字段，按行分隔。"
+			schema := `{"type":"object","properties":{"program":{"type":"string"}},"required":["program"],"additionalProperties":false}`
+			out, err := Antigravity(ctx, path, dir, model, prompt, schema)
+			if err != nil {
+				return nil, err
+			}
+			var wrapped map[string]string
+			if json.Unmarshal(out, &wrapped) == nil && len(wrapped) == 1 && wrapped["program"] != "" {
+				return []byte(wrapped["program"]), nil
+			}
+			return out, nil
+		}
 		return Antigravity(ctx, path, dir, model, prompt, `{"type":"object"}`)
 	}
 	env := CLIEnv(home)
@@ -42,7 +63,7 @@ func Text(ctx context.Context, provider, dir, model, prompt string) ([]byte, err
 	if model != "" {
 		args = append(args, "--model", model)
 	}
-	stream := cliStream{ctx: ctx, provider: provider}
+	stream := cliStream{ctx: ctx, provider: provider, model: model}
 	diag, err := CommandLines(ctx, path, dir, env, strings.NewReader(prompt), stream.consume, args...)
 	if err != nil {
 		return nil, ProviderFailure(ctx, provider, diag)

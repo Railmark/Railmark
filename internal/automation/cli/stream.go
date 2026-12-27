@@ -47,7 +47,11 @@ func CommandLines(ctx context.Context, path, dir string, env []string, stdin io.
 	stderr := &tailOutput{limit: 4 << 10}
 	lines := &lineWriter{consume: consume}
 	cmd.Stderr, cmd.Stdout = stderr, lines
-	err := cmd.Run()
+	err := cmd.Start()
+	if err == nil {
+		agent.Started(ctx)
+		err = cmd.Wait()
+	}
 	lines.flush()
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
@@ -56,6 +60,7 @@ func CommandLines(ctx context.Context, path, dir string, env []string, stdin io.
 }
 
 type cliStream struct {
+	model    string
 	ctx      context.Context
 	provider string
 	final    []byte
@@ -65,6 +70,13 @@ type cliStream struct {
 
 func (s *cliStream) consume(line []byte) {
 	var frame struct {
+		Model string
+		Usage json.RawMessage
+		Stats struct {
+			Input  *int64 `json:"input_tokens"`
+			Output *int64 `json:"output_tokens"`
+			Total  *int64 `json:"total_tokens"`
+		}
 		Type, Event, Role, ID, Content, Text string
 		Delta                                bool
 		Item                                 struct {
@@ -105,6 +117,16 @@ func (s *cliStream) consume(line []byte) {
 	}
 	raw, _ := json.Marshal(envelope)
 	_ = json.Unmarshal(raw, &frame)
+	if frame.Model != "" {
+		s.model = frame.Model
+	}
+	if frame.Type == "turn.completed" || frame.Type == "result" {
+		usage := agent.ParsedUsage(frame.Usage, s.model)
+		if frame.Stats.Total != nil || frame.Stats.Input != nil || frame.Stats.Output != nil {
+			usage = agent.Usage{Model: s.model, Input: frame.Stats.Input, Output: frame.Stats.Output, Total: frame.Stats.Total}
+		}
+		agent.ReportUsage(s.ctx, usage)
+	}
 	switch frame.Type {
 	case "result":
 		s.final = bytes.Clone(line)

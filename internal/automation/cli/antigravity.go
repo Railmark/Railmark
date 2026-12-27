@@ -24,7 +24,7 @@ func Antigravity(ctx context.Context, binary, dir, model, prompt, schema string)
 	}
 	input, _ := json.Marshal(map[string]any{"event": "user", "message": map[string]string{"content": prompt}})
 	home, _ := os.UserHomeDir()
-	stream := cliStream{ctx: ctx, provider: "antigravity"}
+	stream := cliStream{ctx: ctx, provider: "antigravity", model: model}
 	diag, err := CommandLines(ctx, binary, dir, CLIEnv(home), bytes.NewReader(append(input, '\n')), stream.consume, append(args, "--print", "")...)
 	if err != nil {
 		return nil, ProviderFailure(ctx, "Antigravity", diag)

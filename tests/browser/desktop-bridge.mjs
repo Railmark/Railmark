@@ -64,6 +64,12 @@ try {
   await create('支付研发')
   await button('新建需求').click()
   await page.locator('#request-title').fill(title)
+  await page.locator('[data-business-line]').click()
+  await page.getByRole('option', { name: /新建业务线/ }).click()
+  await page.getByRole('textbox', { name: '新业务线名称' }).fill('支付')
+  await page.getByRole('textbox', { name: '需求正文' }).locator('p').first().click()
+  await page.keyboard.insertText('核对退款流水')
+  if (await button('属性与创建').isVisible()) await button('属性与创建').click()
   await button('创建需求').click()
   // A narrow pool shows the selected review pane in place of the queue after creation.
   await page.getByRole('heading', { name: title, exact: true }).waitFor()

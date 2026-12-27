@@ -11,12 +11,27 @@ import (
 )
 
 func openAIStream(ctx context.Context, p ResolvedProvider, system, prompt string, files agent.Files) turn {
-	opts := []option.RequestOption{option.WithAPIKey(p.APIKey)}
+	return openAIRequest(ctx, p, system, prompt, files, false)
+}
+
+// A failed stream may already have been billed. Never allow the SDK or a
+// model-supplied tool request to issue another paid request for a branch.
+func ReadOnlyStream(ctx context.Context, p ResolvedProvider, system, prompt string) (string, error) {
+	text, more, err := openAIRequest(ctx, p, system, prompt, agent.Files{}, true)()
+	if err != nil || more {
+		return "", errors.New("只读分支执行失败，请核对模型调用记录")
+	}
+	return text, nil
+}
+
+func openAIRequest(ctx context.Context, p ResolvedProvider, system, prompt string, files agent.Files, readOnly bool) turn {
+	opts := []option.RequestOption{option.WithAPIKey(p.APIKey), option.WithMaxRetries(0)}
 	if p.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(p.BaseURL))
 	}
 	client := openai.NewClient(opts...)
 	params := openai.ChatCompletionNewParams{Model: p.Model, Messages: []openai.ChatCompletionMessageParamUnion{openai.SystemMessage(system), openai.UserMessage(prompt)}}
+	params.StreamOptions = openai.ChatCompletionStreamOptionsParam{IncludeUsage: openai.Bool(true)}
 	for _, tool := range files.Tools {
 		params.Tools = append(params.Tools, openai.ChatCompletionToolParam{Function: openai.FunctionDefinitionParam{Name: tool.Name, Description: openai.String(tool.Description), Parameters: toolSchema(tool)}})
 	}
@@ -24,8 +39,20 @@ func openAIStream(ctx context.Context, p ResolvedProvider, system, prompt string
 		stream := client.Chat.Completions.NewStreaming(ctx, params)
 		defer stream.Close()
 		var acc openai.ChatCompletionAccumulator
+		var usage agent.Usage
+		var fee string
+		defer func() { agent.RecordFee(ctx, fee) }()
+		defer func() { agent.ReportUsage(ctx, usage) }()
 		for stream.Next() {
 			chunk := stream.Current()
+			if chunk.Usage.RawJSON() != "" {
+				model := chunk.Model
+				if model == "" {
+					model = p.Model
+				}
+				fee = chunk.Usage.RawJSON()
+				usage = agent.ParsedUsage([]byte(fee), model)
+			}
 			if !acc.AddChunk(chunk) {
 				return "", false, errors.New("invalid chunk")
 			}
@@ -51,7 +78,7 @@ func openAIStream(ctx context.Context, p ResolvedProvider, system, prompt string
 		if choice.FinishReason == "stop" && len(msg.ToolCalls) == 0 {
 			return msg.Content, false, nil
 		}
-		if choice.FinishReason != "tool_calls" || len(msg.ToolCalls) == 0 || len(msg.ToolCalls) > 32 {
+		if readOnly || choice.FinishReason != "tool_calls" || len(msg.ToolCalls) == 0 || len(msg.ToolCalls) > 32 {
 			return "", false, errors.New("incomplete message")
 		}
 		params.Messages = append(params.Messages, msg.ToParam())

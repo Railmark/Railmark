@@ -14,6 +14,7 @@ import (
 // A single turn can include several edits, verification and a structured reply.
 // The editor's success alone does not complete the turn.
 type agentTurn struct {
+	replay  AgentReplay
 	steps   int
 	started time.Time
 	stage   string
@@ -81,6 +82,7 @@ func (s *agentSession) finish(emit agent.Emit, status, reason string) {
 		return
 	}
 	s.turn.closed = true
+	s.turn.replay = AgentReplay{}
 	s.turn.blocked = s.turn.blocked && status == "run.failed"
 	s.completed = status == "run.completed"
 	emit(status, agent.Payload{Stage: s.turn.stage, Reason: reason, DurationMs: time.Since(s.turn.started).Milliseconds()})
@@ -92,6 +94,15 @@ func (a *Automation) FinishAgentTurn(spaceKey, sessionID, runID, status, reason 
 	a.agents.mu.Lock()
 	defer a.agents.mu.Unlock()
 	s := a.agents.sessions[spaceKey+"\x00"+sessionID]
+	if s != nil && s.branches[runID] != nil {
+		branch := s.branches[runID]
+		if branch.cancel != nil || (status == "run.completed" && branch.result == "") {
+			return i18n.Display(i18n.New("当前轮次已结束"))
+		}
+		branch.finish(s, status, agent.ProjectText(reason))
+		delete(s.branches, runID)
+		return nil
+	}
 	if s == nil || s.runID != runID || s.cancel != nil || s.turn.closed ||
 		(status != "run.failed" && status != "run.canceled" && (status != "run.completed" || !s.turn.ready)) {
 		return i18n.Display(i18n.New("当前轮次已结束"))
@@ -125,6 +136,9 @@ func (a *Automation) completeAgentStep(ctx context.Context, s *agentSession, req
 		s.turn.blocked = true
 	}
 	if !req.subtask {
+		if req.awaitCommit && req.ReplayKey != "" && len(req.ReplayData) <= 128<<10 {
+			s.turn.replay = AgentReplay{Key: req.ReplayKey, Reply: result, Data: req.ReplayData}
+		}
 		agent.Milestones(ctx, result)
 		s.turn.ready = true
 		if !req.awaitCommit {

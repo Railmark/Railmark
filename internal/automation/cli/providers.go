@@ -157,7 +157,7 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 		}
 		args = append(args, "--output-schema", schemaFile)
 	}
-	stream := cliStream{ctx: ctx, provider: "codex"}
+	stream := cliStream{ctx: ctx, provider: "codex", model: model}
 	diagnostic, err := CommandLines(ctx, path, stateDir, env, strings.NewReader(prompt), stream.consume, append(args, "-")...)
 	if err != nil {
 		return nil, ProviderFailure(ctx, "Codex", diagnostic)
@@ -166,7 +166,10 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 }
 
 func runClaude(ctx context.Context, path, dir string, env []string, home, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
-	settings := LoadClaudeSettings(home)
+	return claudeWithSettings(ctx, path, dir, env, LoadClaudeSettings(home), prompt, schema, mode, model)
+}
+
+func claudeWithSettings(ctx context.Context, path, dir string, env []string, settings ClaudeSettings, prompt, schema string, mode AgentMode, model string) ([]byte, error) {
 	for key, value := range settings.Env {
 		env = WithEnv(env, key, value)
 	}
@@ -194,7 +197,7 @@ func runClaude(ctx context.Context, path, dir string, env []string, home, prompt
 	if schema != "" {
 		args = append(args, "--json-schema", schema)
 	}
-	stream := cliStream{ctx: ctx, provider: "claude"}
+	stream := cliStream{ctx: ctx, provider: "claude", model: model}
 	_, err = CommandLines(ctx, path, dir, env, strings.NewReader(prompt), stream.consume, args...)
 	out := stream.final
 	if err != nil {

@@ -1,4 +1,10 @@
 {
+  "[COLLAB_ACTIVE] 此需求和编排已有进行中的协作": "[COLLAB_ACTIVE] This requirement and workflow already have an active collaboration",
+  "Code Mode 调用或参数无效，请核对本轮输出格式": "Invalid Code Mode call or arguments. Check the output format for this turn",
+  "仓库程序读取次数超过上限": "The repository program exceeded the read limit",
+  "仓库程序读取失败，请检查授权和相对路径": "The repository program could not read the file. Check permissions and relative paths",
+  "仓库程序结果超过上限，请缩小读取范围": "The repository program returned too much data. Narrow the read scope",
+  "未命中": "No match",
   "请输入有效的 Bot 目标描述（最多 4000 字节）": "Enter a valid Bot goal (up to 4,000 bytes)",
   "模型名称格式无效": "Invalid model name format",
   "所选执行引擎暂不支持本地 AI 辅助生成": "The selected engine does not support local AI-assisted generation",

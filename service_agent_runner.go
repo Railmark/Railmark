@@ -41,7 +41,20 @@ func (a *Automation) executeAgent(ctx context.Context, req AgentRequest) (string
 	if req.Model != "" && !cli.ModelName.MatchString(req.Model) {
 		return "", i18n.New("模型名称无效")
 	}
-	run := func(files agent.Files) (string, error) { return runEngine(ctx, req, files) }
+	run := func(files agent.Files) (string, error) {
+		return req.runReply(ctx, files, func(ctx context.Context, prompt string, files agent.Files) (string, error) {
+			req.Prompt = prompt
+			return a.dispatchEngine(ctx, req, files, func(c context.Context, current AgentRequest) (string, error) {
+				return runEngine(c, current, files)
+			})
+		})
+	}
+	if len(req.ReviewTargets) > 0 {
+		return a.reviewCopies(ctx, req, func(prompt string) (string, error) {
+			req.Prompt = prompt
+			return run(agent.Files{})
+		})
+	}
 	if len(req.Copies) > 0 {
 		if len(req.Targets) != 0 {
 			return "", i18n.New("不能混用开发分支和交付副本")
@@ -131,7 +144,8 @@ func runEngine(ctx context.Context, req AgentRequest, files agent.Files) (string
 		if err != nil {
 			return "", err
 		}
-		return direct.Stream(ctx, provider, "按本轮任务输出结构化 JSON，禁止泄露凭据、源码全文或本机路径。", req.Prompt, files)
+		agent.Started(ctx)
+		return direct.Stream(ctx, provider, req.systemPrompt(), req.Prompt, files)
 	}
 	dir, err := os.MkdirTemp("", "railmark-collab-")
 	if err != nil {
@@ -148,8 +162,17 @@ func runEngine(ctx context.Context, req AgentRequest, files agent.Files) (string
 		return string(out), err
 	}
 	prompt := files.Prompt(req.Prompt)
-	for range 32 {
-		out, err := cli.Text(ctx, engine, dir, req.Model, prompt)
+	text := cli.Text
+	if req.CodeMode {
+		text = cli.ProgramText
+	}
+	for round := range 32 {
+		if round > 0 {
+			if err := agent.Continue(ctx); err != nil {
+				return "", err
+			}
+		}
+		out, err := text(ctx, engine, dir, req.Model, prompt)
 		if err != nil {
 			return "", err
 		}

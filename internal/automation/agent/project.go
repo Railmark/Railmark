@@ -11,6 +11,7 @@ import (
 )
 
 var (
+	programSyntax  = regexp.MustCompile(`(?m)(?:^|[ \t])(?:reply|question|questions|output|replacement|scope|modules|contracts|rollback|validation|environment|requirements|acceptance|mysqlChecks|results|defects|passed|finding|decision|cite|correction|task|probe|find|read|check|follow)\(\s*(?:"|\[|true|false)[^\n]*`)
 	sensitiveExtra = regexp.MustCompile(`(?i)(?:sb_secret_|glpat-|xox[baprs]-|AIza|sk_|xai-|A(SIA|KIA)|ya29\.|npm_|hf_|pypi-|gh[oprsu]_|eyJ)[a-z0-9_.-]{6,}|(?:cookie|api[-_ ]?key|passphrase|access[-_ ]?key|private[-_ ]?key|client[-_ ]?secret|pwd|凭据|口令)["']?\s*[:=：]`)
 	localPath      = regexp.MustCompile(`(?i)(?:[a-z]:[\\/]|\\\\|/(?:users|home|private|tmp|var|opt|etc|mnt|volumes|root|dev|documents and settings)/|~/)[^\s"'<>，。；]+(?: [^\s"'<>，。；]+)*`)
 	code           = regexp.MustCompile("(?s:(?:```|~~~).*?(?:```|~~~|$))|(?im)^[ \t]*(?:diff --git |@@ |(?:package|import|export|class|const|let|var|func|function|def|public|private|use|typedef|#include)\\s+[a-zA-Z_$]|[a-zA-Z_$][a-zA-Z0-9_$]*\\s*[:=]\\s*[^\\n]+;|[<>]?[a-zA-Z_$]+\\([^\\n]*\\)\\s*[{;])[^\\n]*")
@@ -21,6 +22,7 @@ func ProjectText(text string) string {
 		return "内容含疑似凭据，已隐藏"
 	}
 	text = code.ReplaceAllString(text, "[源码已隐藏]")
+	text = programSyntax.ReplaceAllString(text, "[源码已隐藏]")
 	return evidence.ScrubHostPaths(localPath.ReplaceAllString(text, "<local-path>"))
 }
 
@@ -78,7 +80,7 @@ func Project(ev AgentEvent) (AgentEvent, bool) {
 	var safe Payload
 	switch ev.Type {
 	case "run.started", "run.completed", "run.canceled", "run.failed":
-		safe = Payload{Stage: p.Stage, DurationMs: p.DurationMs, Reason: p.Reason}
+		safe = Payload{Stage: p.Stage, StageID: p.StageID, DurationMs: p.DurationMs, Reason: p.Reason}
 	case "milestone.plan", "milestone.question", "milestone.summary":
 		safe = Payload{Text: p.Text, Options: p.Options, OwnerActorID: p.OwnerActorID, UnverifiedItems: p.UnverifiedItems}
 	case "doc.published":

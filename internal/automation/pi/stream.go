@@ -12,11 +12,19 @@ import (
 )
 
 type message struct {
+	Model string
+	Usage struct {
+		Input  *int64
+		Output *int64
+		Total  *int64 `json:"totalTokens"`
+		Cached *int64 `json:"cacheRead"`
+	}
 	Role, StopReason string
 	Content          []struct{ Type, Text string }
 }
 
 type stream struct {
+	reported       int
 	text           strings.Builder
 	turn           int
 	started        bool
@@ -115,6 +123,11 @@ func (s *stream) consume(ctx context.Context, line []byte) (bool, error) {
 			return false, nil
 		}
 		if msg.Role == "assistant" {
+			s.ensureTurn()
+			if s.reported != s.turn && agent.ReportUsage(ctx, agent.Usage{Model: msg.Model,
+				Input: msg.Usage.Input, Output: msg.Usage.Output, Total: msg.Usage.Total, Cached: msg.Usage.Cached}) {
+				s.reported = s.turn
+			}
 			var text strings.Builder
 			for _, part := range msg.Content {
 				if part.Type == "text" {
