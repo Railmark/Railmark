@@ -1,6 +1,6 @@
 import { t } from '@/lib/i18n'
 import { ChevronDown, ChevronRight, GitBranch, Layers } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useGitChecks } from '@/lib/git-checks'
 import type { Directory, Requirement, Version } from '@/lib/mygo'
 import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
@@ -55,18 +55,23 @@ function projectRequirements({ projectId, requirements, versions }: Props, sort:
 
 type Group = ReturnType<typeof projectRequirements>['groups'][number]
 
-function RequirementRow({ projectId, item, activeBranches, onRequirement }: Pick<Props, 'projectId' | 'onRequirement'> & {
-  item: Requirement
-  activeBranches: ReadonlySet<string>
-}) {
+function RequirementRow({ projectId, item, activeBranches, onRequirement, variant = 'parent', parentRef }:
+  Pick<Props, 'projectId' | 'onRequirement'> & {
+    item: Requirement
+    activeBranches: ReadonlySet<string>
+    variant?: 'parent' | 'child' | 'orphan'
+    parentRef?: string
+  }) {
   const branches = new Set(item.projects.filter(link => link.projectId === projectId).map(link => link.branch.trim()))
+  const rowClass = variant === 'child' ? ` ${styles.childRow}` : variant === 'orphan' ? ` ${styles.orphanRow}` : ''
   return (
-    <button type="button" id={`project-requirement-${item.id}`} className={`${styles.issue} rm-interactive-row`}
+    <button type="button" id={`project-requirement-${item.id}`} className={`${styles.issue}${rowClass} rm-interactive-row`}
       onClick={() => onRequirement(item)}>
       <span className={styles.issueTitle}>
         <IssueKeyBadge issueKey={item.key || '#' + item.id} className="min-w-0 font-normal wrap-anywhere" />
-        <span title={item.title}>
-          {!!item.parentId && <span className={styles.subBadge}>{t('子需求')}</span>}{item.title}
+        <span className={styles.titleText} title={item.title}>
+          {!!item.parentId && <span className="sr-only">{t('子需求')} </span>}
+          {parentRef ? <><span className={styles.parentCrumb}>↳ {parentRef}</span><span>{item.title}</span></> : item.title}
         </span>
       </span>
       <span className={styles.branches}>
@@ -76,7 +81,7 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement }: Pick
             <span key={branch} className={branch ? 'font-mono' : 'text-warning-soft-foreground'}>
               <GitBranch aria-hidden size={13} />
               <span className="sr-only">{t('交付分支')} </span>
-              <span className="min-w-0">{branch || t('待绑定分支')}</span>
+              <span className={`truncate ${styles.branchName}`} title={branch || undefined}>{branch || t('待绑定分支')}</span>
               {isCurrent && <span className={styles.currentBranchPill}>{t('当前分支')}</span>}
             </span>
           )
@@ -89,13 +94,22 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement }: Pick
   )
 }
 
-function VersionGroup({ group, items, projectId, activeBranches, onRequirement }:
-  Pick<Props, 'projectId' | 'onRequirement'> & { group: Group, items: Requirement[], activeBranches: ReadonlySet<string> }) {
+function VersionGroup({ group, items, allRequirementsById, projectId, activeBranches, onRequirement }:
+  Pick<Props, 'projectId' | 'onRequirement'> & {
+    group: Group
+    items: Requirement[]
+    allRequirementsById: ReadonlyMap<number, Requirement>
+    activeBranches: ReadonlySet<string>
+  }) {
   const { id, version, done, total } = group
   const name = version?.name || (id ? t('版本 #') + id : t('待排期'))
   const [open, setOpen] = useState(true)
   const controls = `project-version-${id}`
   const schedule = version && (version.state === 'released' ? t('已发布') : matrixSchedule(version))
+  const parents = items.filter(item => !item.parentId)
+  const parentIds = new Set(parents.map(p => p.id))
+  const childrenByParent = Map.groupBy(items.filter(item => item.parentId > 0 && parentIds.has(item.parentId)), item => item.parentId)
+  const orphans = items.filter(item => item.parentId > 0 && !parentIds.has(item.parentId))
   return (
     <section className={styles.group}>
       <h3>
@@ -115,9 +129,29 @@ function VersionGroup({ group, items, projectId, activeBranches, onRequirement }
         </button>
       </h3>
       <Fold open={open} id={controls}>
-        {items.map(item => (
-          <RequirementRow key={item.id} item={item} projectId={projectId} activeBranches={activeBranches} onRequirement={onRequirement} />
-        ))}
+        {parents.map(parent => {
+          const children = childrenByParent.get(parent.id)
+          return (
+            <Fragment key={parent.id}>
+              <RequirementRow item={parent} projectId={projectId} activeBranches={activeBranches} onRequirement={onRequirement} />
+              {!!children?.length && (
+                <div className={styles.childGroup} role="group" aria-label={parent.title}>
+                  {children.map(child => (
+                    <RequirementRow key={child.id} item={child} variant="child" projectId={projectId}
+                      activeBranches={activeBranches} onRequirement={onRequirement} />
+                  ))}
+                </div>
+              )}
+            </Fragment>
+          )
+        })}
+        {orphans.map(item => {
+          const parentReq = allRequirementsById.get(item.parentId)
+          return (
+            <RequirementRow key={item.id} item={item} variant="orphan" parentRef={parentReq?.key || ('#' + item.parentId)}
+              projectId={projectId} activeBranches={activeBranches} onRequirement={onRequirement} />
+          )
+        })}
       </Fold>
     </section>
   )
@@ -132,6 +166,7 @@ export function ProjectDetailRequirements(props: Props) {
   const selectedVersionId = props.onSelectVersion ? props.selectedVersionId : localVersionId
   const onSelectVersion = props.onSelectVersion ?? setLocalVersionId
 
+  const allRequirementsById = new Map(props.requirements.map(r => [r.id, r] as const))
   const activeBranches = new Set(
     (props.directories ?? []).map(dir => checks[dir.id]?.status?.branch).filter((b): b is string => !!b).map(localBranchName),
   )
@@ -160,8 +195,8 @@ export function ProjectDetailRequirements(props: Props) {
       {visibleGroups.map(group => {
         const items = pendingOnly ? group.pending : group.items
         return !!items.length && (
-          <VersionGroup key={group.id} group={group} items={items} projectId={props.projectId}
-            activeBranches={activeBranches} onRequirement={props.onRequirement} />
+          <VersionGroup key={group.id} group={group} items={items} allRequirementsById={allRequirementsById}
+            projectId={props.projectId} activeBranches={activeBranches} onRequirement={props.onRequirement} />
         )
       })}
       {!total ? <EmptyPanel variant="inline" surface="outline" icon={<Layers aria-hidden size={16} />}

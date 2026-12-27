@@ -164,7 +164,7 @@ export function GitChangedFilesBar({ files, fileIndex, counts, onSelectFile }: {
 
       <div
         ref={stripRef}
-        data-git-files
+        data-git-file-strip
         data-fade={fadeState}
         onScroll={measureFade}
         className={styles.filePillStrip}

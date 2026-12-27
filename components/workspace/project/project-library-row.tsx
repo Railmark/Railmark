@@ -18,7 +18,7 @@ export function ProjectRow({ project, count, current }: { project: Project, coun
     : dirty > 0
       ? { label: t('{0} 项变更', dirty), tone: 'warning' as const }
       : status
-        ? { label: t('干净'), tone: 'success' as const }
+        ? { label: t('无变更'), tone: 'success' as const }
         : undefined
 
   return (

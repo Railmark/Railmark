@@ -242,3 +242,34 @@ it('长分支独占一行，查看 Git 与文件夹操作保持同行', async ()
   expect(button('打开所在文件夹').element().getBoundingClientRect().top).toBeCloseTo(git.top, 0)
   await page.getByRole('complementary', { name: '项目信息' }).screenshot({ path: '../../.vitest/review/studio-directory-branch.png' })
 })
+
+it('嵌套子需求紧贴父需求按树形缩进排列，右侧列与父行严格对齐', async () => {
+  await page.viewport(1100, 840)
+  await render(<ProjectDetail {...props} />)
+  await button('全部').click()
+  const rows = Array.from(document.querySelectorAll('#project-version-4 button[id^="project-requirement-"]'))
+  expect(rows.map(el => el.id)).toEqual(['project-requirement-1', 'project-requirement-5', 'project-requirement-2'])
+  const [parentEl, childEl] = rows
+  expect(childEl.closest('[role="group"]')).not.toBeNull()
+  const parentKey = parentEl.querySelector('span > span')!.getBoundingClientRect()
+  const childKey = childEl.querySelector('span > span')!.getBoundingClientRect()
+  expect(childKey.left - parentKey.left).toBeGreaterThanOrEqual(18)
+  for (const idx of [1, 2, 3]) {
+    expect(childEl.children[idx].getBoundingClientRect().left).toBeCloseTo(parentEl.children[idx].getBoundingClientRect().left, 0)
+  }
+  await page.getByRole('article').screenshot({ path: '../../.vitest/review/project-req-tree-desktop.png' })
+})
+
+it('父需求被过滤或未关联本项目时，孤立子需求显示父级键引用且 390px 无水平溢出', async () => {
+  const orphanFromDone = makeReq({ id: 8, versionId: 4, parentId: 2, title: '已完结父项的跟进子需求，窄屏自动折行且保持清晰层级', projects: [delivery] })
+  const orphanCross = makeReq({ id: 9, versionId: 4, parentId: 6, title: '跨项目父需求下的独立子项', projects: [delivery] })
+  await page.viewport(390, 844)
+  await render(<ProjectDetail {...props} requirements={[...requirements, orphanFromDone, orphanCross]} />)
+  await expect.element(page.getByText('↳ RM-2', { exact: true })).toBeVisible()
+  await expect.element(page.getByText('↳ RM-6', { exact: true })).toBeVisible()
+  const detail = page.getByRole('article').element()
+  expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
+  await page.getByRole('region', { name: /关联需求/ }).screenshot({ path: '../../.vitest/review/project-req-tree-mobile.png' })
+  await button(/子需求.*已完结父项/).click()
+  expect(props.onRequirement).toHaveBeenCalledWith(orphanFromDone)
+})

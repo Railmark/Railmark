@@ -28,6 +28,7 @@ export function GitWorkspaceHistory({ request, directoryId, panel, dirtyCount }:
 }) {
   const conflict = !panel.branch && !!dirtyCount && !!(panel.status?.conflicted || panel.status?.inProgressOp)
   const [tab, setTab] = useState(conflict ? 'worktree' : 'history')
+  const [verticalLayout, setVerticalLayout] = useState<Layout>()
   const [range, setRange] = useState('all')
   const [workFiles, setWorkFiles] = useState<GitWorktreeFile[]>([])
   const [checkedPaths, setCheckedPaths] = useState<string[]>([])
@@ -60,6 +61,8 @@ export function GitWorkspaceHistory({ request, directoryId, panel, dirtyCount }:
   return (
     <HistoryStage
       key={worktree ? 'worktree' : `${range}:${selected.head}:${selected.exclude}`}
+      verticalLayout={verticalLayout}
+      setVerticalLayout={setVerticalLayout}
       request={request}
       panel={panel}
       directoryId={directoryId}
@@ -94,6 +97,7 @@ export function GitWorkspaceHistory({ request, directoryId, panel, dirtyCount }:
 }
 
 function HistoryStage({
+  verticalLayout, setVerticalLayout,
   request, panel, directoryId, group, worktree, tab, onTabChange, range, onRangeChange,
   label, hasComparison, dirtyCount, head, base, baseHash,
   stagedCount, totalWorkFiles, bulkLabel, bulkEnabled, stageDisabled, onBulkStage, onWorkFilesLoaded, onSelectionChange,
@@ -101,6 +105,8 @@ function HistoryStage({
   request: GitRequest
   panel: Panel
   directoryId: number
+  verticalLayout?: Layout
+  setVerticalLayout: (next: Layout) => void
   group: GitCommitGroup
   worktree: boolean
   tab: string
@@ -124,7 +130,6 @@ function HistoryStage({
 }) {
   const [commit, setCommit] = useState<GitCommit | undefined>(worktree ? undefined : group.commits?.[0])
   const [file, setFile] = useState<GitWorktreeFile>()
-  const [verticalLayout, setVerticalLayout] = useState<Layout>()
   const containerRef = useRef<HTMLDivElement>(null)
   const focusDetails = useRef(false)
   const details = useRef<HTMLDivElement>(null)
@@ -184,14 +189,14 @@ function HistoryStage({
       >
         <ResizablePanel
           id="project-git-deck"
-          defaultSize={worktree ? '27%' : '21%'}
-          minSize={worktree ? '8.5rem' : '5.25rem'}
+          defaultSize="21%"
+          minSize="8.5rem"
           maxSize="65%"
           style={{ overflow: 'hidden' }}
         >
           <div className={styles.topDeck}>
             <div className={styles.midSubHeader}>
-              <Tabs variant="secondary" value={tab} onValueChange={onTabChange}>
+              <Tabs value={tab} onValueChange={onTabChange}>
                 <TabsList aria-label={t('提交与工作区视图')} className={styles.tabs}>
                   <TabsTrigger value="history"><GitGraph size={13} aria-hidden />{t('提交历史')}</TabsTrigger>
                   {!panel.branch && (
@@ -242,7 +247,7 @@ function HistoryStage({
 
         <ResizablePanel
           id="project-git-diff"
-          defaultSize={worktree ? '73%' : '79%'}
+          defaultSize="79%"
           minSize="10rem"
           style={{ overflow: 'hidden' }}
         >

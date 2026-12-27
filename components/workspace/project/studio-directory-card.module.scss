@@ -95,8 +95,8 @@
 }
 .branch {
   line-height: 16px;
-  > span[title] { gap: 5px; }
-  > span[title] > svg { width: 14px; height: 14px; }
+  span[title] { gap: 5px; }
+  span[title] > svg { width: 14px; height: 14px; }
   flex: 1 1 max-content;
   max-width: 100%;
   min-width: 0;

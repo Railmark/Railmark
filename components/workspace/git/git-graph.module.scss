@@ -16,7 +16,7 @@
 .header {
   position: sticky;
   top: 0;
-  background: var(--surface-canvas);
+  background: var(--wb-card, var(--surface));
   z-index: 1;
   height: 1.8125rem;
   font-size: 0.6875rem;

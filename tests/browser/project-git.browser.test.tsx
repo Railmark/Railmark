@@ -177,6 +177,18 @@ it('preserves 0px width and height layout shift across commits, tabs, Escape, an
     hh: Math.round(headerEl.getBoundingClientRect().height),
   })
   const baseRect = snapRect()
+  const diffBarRect = () => {
+    const bar = workspaceEl.querySelector('[role="region"] > div > header')
+    if (!bar) return null
+    const { top, height } = bar.getBoundingClientRect()
+    return { top: Math.round(top), height }
+  }
+  await expect.element(button('浏览全部改动文件')).toBeVisible()
+  const filesRect = diffBarRect()
+  expect(filesRect).not.toBeNull()
+  const summary = button('浏览全部改动文件').element()
+  await expect.poll(() => workspaceEl.querySelector('[data-git-file-strip] button')?.getBoundingClientRect().height)
+    .toBe(summary.getBoundingClientRect().height)
 
   // Switch commit -> 0px shift
   await button(/新增主题入口/).click()
@@ -191,6 +203,7 @@ it('preserves 0px width and height layout shift across commits, tabs, Escape, an
   // Toggle 提交历史 -> 未提交改动 -> 0px shift
   await page.getByRole('tab', { name: /未提交改动/ }).click()
   await expect.element(page.getByText('已暂存 1 / 2')).toBeVisible()
+  await expect.poll(diffBarRect).toEqual(filesRect)
   expect(snapRect()).toEqual(baseRect)
 
   // Open anchored 冲突预演 & 储藏 popovers -> 0px shift

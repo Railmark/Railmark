@@ -86,7 +86,7 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, hid
     return (
       <div className="flex h-full min-h-40 items-center justify-center p-4">
         <EmptyPanel variant="inline" icon={<CheckCircle2 size={16} />}
-          title={t('工作区干净')} body={t('当前工作区干净，没有未提交改动')} />
+          title={t('无未提交变更')} body={t('当前工作区无未提交或未跟踪的变更')} />
       </div>
     )
   }
