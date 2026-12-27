@@ -1,0 +1,138 @@
+/* 青瓷亮色 (celadon-light) & 峡湾极夜 (fjord-dark)：竹青护眼纸面与北欧冷青石板蓝 */
+:root[data-palette='celadon-light'] {
+  color-scheme: light;
+  --background: #e9efec;
+  --background-secondary: #e2eae6;
+  --background-tertiary: #dbe5e0;
+  --surface-sidebar: transparent;
+  --surface-canvas: #f4f8f6;
+  --surface: #fcfefd;
+  --surface-secondary: #edf3f0;
+  --surface-tertiary: #e3ece7;
+  --surface-hover: #eaf1ed;
+  --surface-lane: #e7eeea;
+  --surface-row-hover: rgba(33, 68, 53, 0.065);
+  --surface-card-hover: #f0f5f2;
+  --table-tray-bg: #e5ede8;
+  --table-tray-border: color-mix(in oklab, var(--border-subtle) 78%, transparent);
+  --table-cell-divider: #e1eae5;
+  --table-row-hover: #eff5f2;
+  --table-row-selected: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  --table-row-selected-hover: color-mix(in oklab, var(--accent) 15%, var(--surface));
+  --wb-pod-bezel: #dce5e0;
+  --wb-stage: #f4f8f6;
+  --wb-island: #e8efeb;
+  --wb-tray: #e5ede8;
+  --wb-shell: #fcfefd;
+  --wb-well: #eff5f2;
+  --wb-card: #ffffff;
+  --wb-border: #d5e0da;
+  --wb-divider: #e1eae5;
+  --overlay: #fcfefd;
+
+  --foreground: #212c27;
+  --surface-foreground: var(--foreground);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --field-foreground: var(--foreground);
+  --muted: #576860;
+  --field-placeholder: #6a7b73;
+  --link: #1f533d;
+
+  --default: #e0e8e3; --default-hover: #d4dfd9; --default-foreground: #212c27;
+  --default-soft: rgba(33, 68, 53, 0.07); --default-soft-hover: rgba(33, 68, 53, 0.12); --default-soft-foreground: #3a4d44;
+  --segment: #fcfefd; --segment-foreground: #212c27;
+
+  --accent: #28644b; --accent-foreground: #ffffff; --accent-hover: #1f533d; --focus: #28644b;
+  --accent-soft: #dceee5; --accent-soft-hover: #cce4d8; --accent-soft-foreground: #1f533d;
+
+  --success: #1f7443; --success-foreground: #ffffff; --success-hover: #175c34;
+  --success-soft: #dcf1e4; --success-soft-hover: #cae8d6; --success-soft-foreground: #175c34;
+  --warning: #9a6518; --warning-foreground: #ffffff; --warning-hover: #7d5111;
+  --warning-soft: #f7ebd3; --warning-soft-hover: #f0dfbd; --warning-soft-foreground: #734a0e;
+  --danger: #b53f49; --danger-foreground: #ffffff; --danger-hover: #96323b;
+  --danger-soft: #f9e6e8; --danger-soft-hover: #f3d5d8; --danger-soft-foreground: #8f2d36;
+
+  --border: #ccd8d1; --border-secondary: #d5e0da; --border-tertiary: #a9b8b0;
+  --border-hover: #98a9a0; --border-subtle: #d5e0da;
+  --separator: #dbe5df; --separator-secondary: #ccd8d1;
+  --shell-border: #cedad3; --sidebar-border: #d2ddd7;
+  --backdrop: rgba(24, 38, 31, 0.28);
+  --canvas-shadow: 0 1px 3px rgba(24, 38, 31, 0.045);
+  --surface-shadow: 0 1px 2px rgba(24, 38, 31, 0.045);
+  --overlay-shadow: 0 0 0 1px #d5e0da, 0 10px 28px rgba(24, 38, 31, 0.14);
+  --field-shadow: none;
+  --field-well: #fcfefd; --field-well-hover: #f2f7f4; --field-well-focus: #ffffff;
+  --field-background: var(--field-well); --field-hover: var(--field-well-hover); --field-focus: var(--field-well-focus);
+  --field-border-width: 1px; --field-border: #c2d0c8; --field-border-hover: #98a9a0; --field-border-focus: #28644b;
+}
+
+:root[data-palette='fjord-dark'] {
+  color-scheme: dark;
+  --background: #0f141d;
+  --background-secondary: #121822;
+  --background-tertiary: #19212f;
+  --surface-sidebar: transparent;
+  --surface-canvas: #141a25;
+  --surface: #20293a;
+  --surface-secondary: #263145;
+  --surface-tertiary: #2d3a51;
+  --surface-hover: #29354a;
+  --surface-lane: #121822;
+  --surface-row-hover: rgba(154, 198, 224, 0.085);
+  --surface-card-hover: #283347;
+  --table-tray-bg: #18202d;
+  --table-tray-border: #2b384e;
+  --table-cell-divider: #283448;
+  --table-row-hover: #263145;
+  --table-row-selected: rgba(111, 203, 220, 0.18);
+  --table-row-selected-hover: rgba(111, 203, 220, 0.25);
+  --wb-pod-bezel: #161d29;
+  --wb-stage: #141a25;
+  --wb-island: #1a2230;
+  --wb-tray: #18202d;
+  --wb-shell: #20293a;
+  --wb-well: #161e2b;
+  --wb-card: #273246;
+  --wb-border: #324058;
+  --wb-divider: #283448;
+  --overlay: #273246;
+
+  --foreground: #e7eef8;
+  --surface-foreground: var(--foreground);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay-foreground: var(--foreground);
+  --field-foreground: var(--foreground);
+  --muted: #99aac2;
+  --field-placeholder: #7a8da8;
+  --link: #a6e4f0;
+
+  --default: #2d3a51; --default-hover: #36455f; --default-foreground: var(--foreground);
+  --default-soft: rgba(162, 194, 232, 0.1); --default-soft-hover: rgba(162, 194, 232, 0.16); --default-soft-foreground: #d1def0;
+  --segment: #384863; --segment-foreground: #f2f7fd;
+
+  --accent: #6fcbdc; --accent-foreground: #0d2229; --accent-hover: #8bd7e5; --focus: #6fcbdc;
+  --accent-soft: rgba(111, 203, 220, 0.18); --accent-soft-hover: rgba(111, 203, 220, 0.26); --accent-soft-foreground: #a6e4f0;
+
+  --success: #6bd1a5; --success-foreground: #0d2a1e; --success-hover: #86dcb7;
+  --success-soft: rgba(107, 209, 165, 0.15); --success-soft-hover: rgba(107, 209, 165, 0.22); --success-soft-foreground: #96e4c2;
+  --warning: #ecc06d; --warning-foreground: #2e2008; --warning-hover: #f2cf8d;
+  --warning-soft: rgba(236, 192, 109, 0.15); --warning-soft-hover: rgba(236, 192, 109, 0.22); --warning-soft-foreground: #f5d393;
+  --danger: #f08a96; --danger-foreground: #331118; --danger-hover: #f5a4ae;
+  --danger-soft: rgba(240, 138, 150, 0.16); --danger-soft-hover: rgba(240, 138, 150, 0.24); --danger-soft-foreground: #ffb4bd;
+
+  --border: #35445d; --border-secondary: #2b384e; --border-tertiary: #465978;
+  --border-hover: #53698d; --border-subtle: #2e3b50;
+  --separator: #2c394f; --separator-secondary: #35445d;
+  --shell-border: #324058; --sidebar-border: #2a364a;
+  --backdrop: rgba(6, 10, 18, 0.72);
+  --canvas-shadow: inset 0 1px 0 rgba(231, 238, 248, 0.05), 0 8px 28px rgba(3, 7, 15, 0.46);
+  --surface-shadow: inset 0 1px 0 rgba(231, 238, 248, 0.045), 0 1px 2px rgba(3, 7, 15, 0.34);
+  --overlay-shadow: 0 0 0 1px #394964, 0 16px 40px rgba(3, 7, 15, 0.6);
+  --field-shadow: none;
+  --field-well: #161e2b; --field-well-hover: #1b2434; --field-well-focus: #121925;
+  --field-background: var(--field-well); --field-hover: var(--field-well-hover); --field-focus: var(--field-well-focus);
+  --field-border-width: 1px; --field-border: #3d4f6b; --field-border-hover: #556c91; --field-border-focus: #6fcbdc;
+}

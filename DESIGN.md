@@ -62,6 +62,11 @@
 - **用户确认**　保留 B 稿队列/中央详情/右侧属性结构、C 稿横向交接时间线（`components/workspace/requirement/handoff-timeline.tsx`）与 A 稿结论优先原则；产品确认人、研发接收人与操作人明确区分，历史版只读，退回按独立问题 ID 与修订号追踪差异（`lib/planning/handoff.ts`、`lib/planning/questions.ts`）。
 - **用户确认**　手机优先展示标题、交接时间线、当前结论与主操作，队列和属性按需展开为抽屉。
 
+### 协作空间（`components/workspace/collab/`）
+
+- **用户确认**　会话标题显示当前步骤与责任人。点击进度进入只读编排画布，可从节点定位原消息。文档批注贴近对应段落，题单定位只短暂强调卡片本身。
+- **用户确认**　Bot 头像靠消息左下方，名称和时间在正文上方。群聊、流程回复和咨询共用输入区。发送前标明接收对象与附件范围，咨询进度跟随本轮消息，取消后保留已收到的回答。
+
 ## 样板页面
 
 - `components/workspace/shell/archetype-settings.tsx`：全局双母版切换与按模块例外覆盖样板。
