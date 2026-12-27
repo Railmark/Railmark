@@ -24,17 +24,20 @@ try {
   await waitFor('desktop bridge', () => page.evaluate('window.mygo?.platform'))
   assert.equal(await page.evaluate('location.origin'), 'http://mygo.localhost')
   assert.equal(await page.evaluate('window.mygo.platform'), 'win32')
-  await page.click('需求池')
-  await page.button('搜索或命令 (Ctrl + K)')
-  console.log('Connected to the Windows desktop workspace')
+  const locale = await page.evaluate('window.mygo.locale || document.documentElement.lang || ""')
+  const en = String(locale).toLowerCase().startsWith('en')
+  const label = (zh, english) => (en ? english : zh)
+  await page.click(label('需求池', 'Backlog'))
+  await page.button(label('搜索或命令 (Ctrl + K)', 'Search or run a command (Ctrl + K)'))
+  console.log('Connected to the Windows desktop workspace (' + (locale || 'unknown') + ')')
   const title = '安装升级回归 RM-01'
   if (!reopen) {
-    await page.click('新建需求')
+    await page.click(label('新建需求', 'New issue'))
     await page.fill('#request-title', title)
-    await page.click('创建需求')
+    await page.click(label('创建需求', 'Create issue'))
     await waitFor('new requirement in review pane', () =>
       page.evaluate(`Array.from(document.querySelectorAll('h2')).some(h => h.textContent === ${JSON.stringify(title)} && h.getClientRects().length)`))
-    await page.click('打开详情')
+    await page.click(label('打开详情', 'Open details'))
   } else {
     await page.click(title)
   }
