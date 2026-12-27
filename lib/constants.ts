@@ -37,7 +37,9 @@ export const VERSION_HEALTHS = [
 
 export const REQUIREMENT_CATEGORIES = [
   { value: 'business', get label() { return t('业务需求') } },
+  { value: 'fix', get label() { return t('问题修复') } },
   { value: 'technical', get label() { return t('技术项目') } },
+  { value: 'experience', get label() { return t('体验优化') } },
   { value: 'uncategorized', get label() { return t('未分类') } },
 ] as const
 

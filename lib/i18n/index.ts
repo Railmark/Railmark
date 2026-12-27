@@ -1,4 +1,8 @@
+import poolPlanningEnglish from './pool-planning.en.json'
 import { createInstance } from 'i18next'
+import dispatchEnglish from './dispatch.en.json'
+import threadEnglish from './discussion-v2.en.json'
+import backlogEnglish from './backlog.en.json'
 import baseEnglish from './en.json'
 import singular from './en-plurals.json'
 import workflowEnglish from './workflow.en.json'
@@ -8,11 +12,25 @@ import archetypePoolEnglish from './archetype-pool.en.json'
 import archetypeProjectsEnglish from './archetype-projects.en.json'
 import archetypeTeamEnglish from './archetype-team.en.json'
 
+import queueEnglish from './queue.en.json'
+import deliveryEnglish from './collab-delivery.en.json'
+import executionEnglish from './execution.en.json'
+import suggestionEnglish from './consult-suggestions.en.json'
+import roomSettingsEnglish from './room-settings.en.json'
+import questionsEnglish from './questions.en.json'
+import recordsEnglish from './records.en.json'
 import collabEnglish from './collab.en.json'
 import detailEnglish from './requirement-detail.en.json'
 import canvasEnglish from './canvas.en.json'
 
 const english = {
+  ...poolPlanningEnglish, ...backlogEnglish,
+  ...dispatchEnglish, ...threadEnglish,
+  ...deliveryEnglish,
+  ...suggestionEnglish,
+  ...executionEnglish,
+  ...roomSettingsEnglish,
+  ...queueEnglish, ...questionsEnglish, ...recordsEnglish,
   ...collabEnglish,
   ...canvasEnglish,
   ...detailEnglish,

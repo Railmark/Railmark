@@ -38,7 +38,7 @@
   "请填写日志内容": "Enter a log entry",
   "业务线已归档": "The business line is archived",
   "成员不可用": "The member is unavailable",
-  "需指定人类成员": "Choose a human member",
+  "需指定团队成员": "Choose a team member",
   "父需求已不存在": "The parent issue no longer exists",
   "暂不支持二级子任务嵌套": "Subtasks cannot be nested more than one level deep",
   "请选择有效的版本": "Choose a valid version",
