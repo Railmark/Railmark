@@ -10,7 +10,8 @@ import { addLocalMember, loadLocalTeamSnapshot, createInviteToken, createLocalIn
   toggleLocalSquadActor, updateLocalMemberRole,
 } from './local-team-store'
 import { removeCloudSquad, saveCloudSquad, toggleCloudSquadActor } from './squad-repository'
-import { getSupabase, isSupabaseConfigured, mapAuthUser } from './supabase-client'
+import { isSupabaseConfigured } from './supabase-client'
+import { createTeamBootstrap } from './team-bootstrap'
 import {
   acceptCloudInvite, addCloudPlaceholderMember, createCloudInvite, createCloudTeam, loadCloudTeamDetails,
   loadCloudTeams, removeCloudActor, saveCloudBot, saveCloudWorkflow, toggleCloudBot, updateCloudMemberRole,
@@ -29,7 +30,6 @@ function canLeaveWorkspace() {
   return typeof document === 'undefined' || !document.querySelector('[data-workspace-dirty="true"]')
     || window.confirm(t('有未保存的草稿，仍要切换并放弃更改吗？'))
 }
-let authListening = false
 let selection = 0
 export const useTeamStore = create<TeamStoreState>((set, get) => ({
   initialized: false,
@@ -43,43 +43,7 @@ export const useTeamStore = create<TeamStoreState>((set, get) => ({
   invites: [],
   busy: false,
   error: '',
-  async bootstrap() {
-    const id = ++selection
-    const cloudConfigured = isSupabaseConfigured()
-    set({ cloudConfigured, error: '' })
-    if (!cloudConfigured) {
-      set(selectLocalTeam())
-      return
-    }
-    const sb = getSupabase()
-    if (!authListening) {
-      authListening = true
-      sb.auth.onAuthStateChange(event => {
-        if (event !== 'INITIAL_SESSION') void get().bootstrap()
-      })
-    }
-    try {
-      const { data } = await sb.auth.getUser()
-      const user = mapAuthUser(data.user)
-      if (id !== selection) return
-      if (user?.id !== get().user?.id) set({ user, teams: [], actors: [], squads: [], invites: [], workflows: [], initialized: false })
-      if (!user) {
-        set(selectLocalTeam())
-        return
-      }
-      const cloudTeams = await loadCloudTeams(user)
-      if (id !== selection) return
-      if (!cloudTeams.length) {
-        set({ ...selectLocalTeam(), user, initialized: true })
-        return
-      }
-      const target = cloudTeams.find(t => t.id === get().activeTeamId) ?? cloudTeams[0]
-      const details = await loadCloudTeamDetails(target.id, target.role)
-      if (id === selection) set({ initialized: true, user, teams: cloudTeams, activeTeamId: target.id, ...details, error: '' })
-    } catch (problem) {
-      if (id === selection) set({ error: readableError(problem), busy:false })
-    }
-  },
+  bootstrap: createTeamBootstrap(set, get, () => ++selection, id => id === selection),
   async selectTeam(teamId) {
     const team = get().teams.find(t => t.id === teamId)
     if (!team || !canLeaveWorkspace()) return

@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { SidebarProvider } from '@/components/ui/sidebar-provider'
 import { useWorkspaceSettingsRoute } from '@/components/workspace/shell/use-ai-settings-route'
+import { WorkspaceHeaderProvider, WorkspaceHeaderSlot } from '@/components/workspace/shell/workspace-header-layout'
 import { WorkspaceSettingsPage } from '@/components/workspace/shell/workspace-settings-page'
 import { WorkspaceToolbar } from '@/components/workspace/shell/workspace-toolbar'
 
@@ -59,6 +60,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
 
     await gearBtn.click()
     await expect.element(page.getByRole('heading', { name: '工作区设置' })).toBeVisible()
+    expect(page.getByText('页面视图母版').elements().length).toBe(0)
 
     const lightCard = page.getByRole('radio', { name: /GitHub 亮色/ })
     await lightCard.click()
@@ -91,11 +93,57 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await mistDark.click()
     await page.screenshot({ path: '../../.vitest/review/appearance-mist-dark.png' })
 
-    await page.getByRole('tab', { name: 'AI 引擎与模型' }).click()
+    await page.getByRole('tab', { name: 'AI 与网页读取' }).click()
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
     expect(window.location.hash).toBe('#/settings/ai')
 
     await userEvent.keyboard('{Escape}')
     await expect.element(page.getByText('工作区内容视图')).toBeVisible()
+  })
+
+  test('desktop WorkspaceHeaderProvider lifts 2 settings tabs and back button into top header while suppressing workspace slots', async () => {
+    await page.viewport(1280, 800)
+    function DesktopHeaderHarness() {
+      const route = useWorkspaceSettingsRoute()
+      return (
+        <SidebarProvider>
+          <WorkspaceHeaderProvider settingsOpen={route.open}>
+            <div className="w-full min-w-0">
+              <WorkspaceToolbar
+                area={route.open ? '工作区设置' : '版本工作台'}
+                details={false}
+                onHome={() => route.close(false)}
+                onSearch={vi.fn()}
+                loaded
+                settingsOpen={route.open}
+                onSettings={route.toggle}
+              />
+              <WorkspaceHeaderSlot tabs={<span data-testid="bg-ws-tab">背景页标签</span>} actions={<button type="button">背景动作</button>} />
+              {route.open && (
+                <WorkspaceSettingsPage
+                  section={route.section}
+                  onSection={route.openSection}
+                  onBack={() => route.close()}
+                  onError={vi.fn()}
+                />
+              )}
+            </div>
+          </WorkspaceHeaderProvider>
+        </SidebarProvider>
+      )
+    }
+    await render(<DesktopHeaderHarness />)
+    const header = page.getByRole('banner')
+    await expect.element(header.getByText('背景页标签')).toBeVisible()
+    await page.getByRole('link', { name: /工作区设置/ }).click()
+    await expect.element(header.getByRole('tab', { name: '外观与主题' })).toBeVisible()
+    await expect.element(header.getByRole('tab', { name: 'AI 与网页读取' })).toBeVisible()
+    await expect.element(header.getByRole('button', { name: '返回工作区' })).toBeVisible()
+    await expect.element(header.getByText('背景页标签')).not.toBeInTheDocument()
+    await expect.element(header.getByRole('button', { name: '背景动作' })).not.toBeInTheDocument()
+    await header.getByRole('tab', { name: 'AI 与网页读取' }).click()
+    await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
+    await header.getByRole('button', { name: '返回工作区' }).click()
+    await expect.element(header.getByText('背景页标签')).toBeVisible()
   })
 })

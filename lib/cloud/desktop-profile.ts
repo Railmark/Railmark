@@ -1,4 +1,5 @@
 import { t } from '../i18n'
+import { startupRead } from '../startup-read'
 import type { LocalTeamSnapshot } from './local-team-store'
 import type { Profiles } from '../planning/roster'
 
@@ -21,7 +22,9 @@ export function desktopProfile() {
 }
 
 export async function startProfile(action: 'create' | 'recover' | 'repair' | 'open', input: string) {
-  const saved = JSON.parse(await (await desk()).startProfile(action, input)) as LocalTeamSnapshot
+  const open = async () => (await desk()).startProfile(action, input)
+  const raw = action === 'open' ? await startupRead(open) : await open()
+  const saved = JSON.parse(raw) as LocalTeamSnapshot
   if (!saved.profile || !saved.teams.every(t => t.spaceKey)) throw new Error(t('本地资料缺少工作区身份'))
   try { window.localStorage.setItem(profileKey, saved.profile) } catch (e) {
     console.warn(t('无法保存桌面资料选择，下次启动时请重新选择'), e)

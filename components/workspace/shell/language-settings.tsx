@@ -54,7 +54,10 @@ export function LanguageSettings({ onError }: { onError: (message: string) => vo
   }
 
   return <div className="flex flex-wrap items-center justify-between gap-2">
-    <h3 id="language-settings-heading" className="text-sm font-semibold">{t('界面语言')}</h3>
+    <div className="min-w-0 space-y-0.5">
+      <h3 id="language-settings-heading" className="text-sm font-semibold">{t('界面语言')}</h3>
+      <p className="text-xs text-muted">{t('菜单、操作按钮与提示文案的显示语言')}</p>
+    </div>
     <Select aria-labelledby="language-settings-heading" value={preference} disabled={busy} onValueChange={next => void selectLanguage(next)}>
       <SelectTrigger className="min-w-40" aria-labelledby="language-settings-heading"><SelectValue /></SelectTrigger>
       <SelectContent>

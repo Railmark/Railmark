@@ -32,6 +32,7 @@
 
   :global([role='tablist']) {
     position: relative;
+    isolation: isolate;
     z-index: 0;
     display: inline-flex;
     align-items: center;
@@ -99,7 +100,7 @@
     border-radius: 9999px;
     background: var(--surface);
     box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
-    z-index: 0;
+    z-index: -1;
     pointer-events: none;
     transition-property: translate, width, height, opacity;
     transition-duration: 190ms;

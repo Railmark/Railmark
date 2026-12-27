@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n'
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { requirementSource, type OpenSource, type RequirementSource } from '@/lib/requirement-source'
@@ -47,7 +47,8 @@ function nextReturn(entry: ReturnEntry | undefined, data: Workspace | null): Ret
   return entry
 }
 
-export function useWorkspaceNavigation({ view, activeDirection, versionId, requirementId, projectId, data, enterProject }: {
+export function useWorkspaceNavigation({ pool, view, activeDirection, versionId, requirementId, projectId, data, enterProject }: {
+  pool?: RefObject<RequirementNavigation | null>
   enterProject: (id?: number) => void
   view: View
   activeDirection: string
@@ -78,6 +79,7 @@ export function useWorkspaceNavigation({ view, activeDirection, versionId, requi
       action()
     }
     if (detailNavigation.current) detailNavigation.current.leave(run)
+    else if (view === 'version' && !versionId && pool?.current) pool.current.leave(run)
     // The workflow editor asks before leaving its tab while it has unsaved changes.
     else if (workflowNavigation.current && destination !== 'team-workflow') workflowNavigation.current.leave(run)
     else run()

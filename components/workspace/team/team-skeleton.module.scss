@@ -1,0 +1,81 @@
+.root {
+  height: 100%;
+  overflow: clip;
+  pointer-events: none;
+  * { animation: none !important; scrollbar-width: none; }
+}
+.tabRow {
+  height: 40px;
+  padding-inline: 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  + div { height: calc(100% - 40px); }
+}
+.bar {
+  flex-shrink: 1;
+  max-width: 100%;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  border-radius: 9999px;
+}
+.identity, .section, .entry, .card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.identity {
+  flex: 1;
+  > :last-child { display: grid; flex: 1; gap: 7px; }
+}
+.entry, .section {
+  justify-content: space-between;
+  padding-inline: 17px;
+  min-height: 54px;
+}
+.section { min-height: 22px; }
+.card {
+  padding-inline: 10px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--wb-card);
+}
+.sheet {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+  overflow: clip;
+}
+.table, .tray {
+  min-height: 0;
+  max-height: 100%;
+  border-radius: 20px;
+  background: var(--table-tray-bg);
+  border: 1px solid var(--table-tray-border);
+  padding: 4px;
+  overflow: clip;
+}
+.row {
+  display: grid;
+  grid-template-columns: 23% 13% 19% 16% 14% 15%;
+  align-items: center;
+  height: 52px;
+  padding-inline: 12px;
+  &:first-child { height: 36px; }
+  &:not(:first-child) { background: var(--surface); }
+  &:nth-child(2) { border-radius: 15px 15px 0 0; }
+  &:last-child { border-radius: 0 0 15px 15px; }
+}
+.graph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  flex: 1;
+  > div { width: min(27%, 212px); }
+}
+* + .graph { margin-inline-start: 292px; }

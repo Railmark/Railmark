@@ -46,10 +46,10 @@ export const WorkspaceAdapter = {
       return webPlan(command, expectedRevision, key)
     })
   },
-  async loadWorkspace(): Promise<Workspace> {
+  async loadWorkspace(signal?: AbortSignal): Promise<Workspace> {
     const ctx = resolveMode()
-    if (ctx.mode === 'cloud') return loadCloudWorkspace(ctx.teamId)
-    if (ctx.mode === 'desktop') return desktopRead()
+    if (ctx.mode === 'cloud') return loadCloudWorkspace(ctx.teamId, signal)
+    if (ctx.mode === 'desktop') return desktopRead(signal)
     return loadWebWorkspace()
   },
 

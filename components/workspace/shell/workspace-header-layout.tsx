@@ -22,18 +22,19 @@ interface WorkspaceHeaderContextValue {
   actionsNode: HTMLDivElement | null
   setTabsNode: (node: HTMLDivElement | null) => void
   setActionsNode: (node: HTMLDivElement | null) => void
+  settingsOpen: boolean
 }
 
 const WorkspaceHeaderContext = createContext<WorkspaceHeaderContextValue | null>(null)
 
-export function WorkspaceHeaderProvider({ children }: { children: ReactNode }) {
+export function WorkspaceHeaderProvider({ children, settingsOpen = false }: { children: ReactNode, settingsOpen?: boolean }) {
   const [tabsNode, setTabsEl] = useState<HTMLDivElement | null>(null)
   const [actionsNode, setActionsEl] = useState<HTMLDivElement | null>(null)
   const setTabsNode = useCallback((node: HTMLDivElement | null) => setTabsEl(node), [])
   const setActionsNode = useCallback((node: HTMLDivElement | null) => setActionsEl(node), [])
   const value = useMemo(
-    () => ({ tabsNode, actionsNode, setTabsNode, setActionsNode }),
-    [tabsNode, actionsNode, setTabsNode, setActionsNode],
+    () => ({ tabsNode, actionsNode, setTabsNode, setActionsNode, settingsOpen }),
+    [tabsNode, actionsNode, setTabsNode, setActionsNode, settingsOpen],
   )
   return <WorkspaceHeaderContext.Provider value={value}>{children}</WorkspaceHeaderContext.Provider>
 }
@@ -72,13 +73,15 @@ export function WorkspaceHeaderSlot({
   tabs,
   actions,
   active = true,
+  layer = 'workspace',
 }: {
   tabs?: ReactNode
   actions?: ReactNode
   active?: boolean
+  layer?: 'workspace' | 'settings'
 }) {
   const ctx = useContext(WorkspaceHeaderContext)
-  if (!ctx || !active) return null
+  if (!ctx || !active || (layer === 'workspace' && ctx.settingsOpen)) return null
   return (
     <>
       {tabs && ctx.tabsNode ? createPortal(tabs, ctx.tabsNode) : null}

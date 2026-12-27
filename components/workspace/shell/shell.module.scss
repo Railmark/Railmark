@@ -58,6 +58,22 @@
   }
 }
 
+.canvasIsland[data-workbench='true'] {
+  background: var(--wb-stage, var(--surface-canvas));
+
+  .searchTrigger {
+    @media (min-width: 40rem) {
+      border-color: var(--wb-border, var(--border-subtle));
+      background: var(--wb-card, var(--field-well));
+    }
+  }
+
+  .myWorkTopbarPill {
+    border-color: var(--wb-border, var(--border-subtle));
+    background: var(--wb-card, var(--field-well));
+  }
+}
+
 .canvasIsland[data-dashboard=true] {
   .canvasHeader {
     min-block-size: max(2.75rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
@@ -220,75 +236,46 @@
 }
 
 .gitHandle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 100%;
-  block-size: 0.625rem;
-  cursor: row-resize;
-  border-block-start: 1px solid var(--border);
-  background: var(--surface-lane);
+  display: flex; align-items: center; justify-content: center;
+  inline-size: 100%; block-size: 0.625rem; cursor: row-resize;
+  border-block-start: 1px solid var(--border); background: var(--surface-lane);
   transition: border-color var(--dur-micro) var(--ease-workspace);
-
-  &:hover,
-  &:focus-visible,
-  &[data-separator='active'] {
-    border-block-start-color: var(--foreground);
-  }
+  &:hover, &:focus-visible, &[data-separator='active'] { border-block-start-color: var(--foreground); }
 }
 
-.gitDock {
-  block-size: 100%;
-  min-block-size: 0;
-  background: var(--surface-lane);
-}
+.gitDock { block-size: 100%; min-block-size: 0; background: var(--surface-lane); }
 
 .searchTrigger {
-  height: 28px !important;
-  min-height: 28px !important;
-  border-radius: 9999px !important;
-  padding-inline: 10px 6px !important;
-  gap: 6px !important;
-  justify-content: flex-start !important;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  transition:
-    background-color var(--dur-micro) var(--ease-workspace),
-    border-color var(--dur-micro) var(--ease-workspace),
-    color var(--dur-micro) var(--ease-workspace);
-
-  @media (min-width: 40rem) {
-    min-inline-size: 112px;
-    border-color: var(--border-subtle);
-    background: var(--field-well, var(--surface-lane));
-  }
-
-  @media (min-width: 80rem) {
-    min-inline-size: 132px;
-  }
-
-  &:hover:not(:disabled) {
-    background: var(--surface-row-hover);
-    border-color: var(--border-hover);
-    color: var(--foreground);
-  }
+  height: 28px !important; min-height: 28px !important; border-radius: 9999px !important;
+  padding-inline: 10px 6px !important; gap: 6px !important; justify-content: flex-start !important;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+  @media (min-width: 40rem) { min-inline-size: 112px; border-color: var(--border-subtle); background: var(--field-well, var(--surface-lane)); }
+  @media (min-width: 80rem) { min-inline-size: 132px; }
+  &:hover:not(:disabled) { background: var(--surface-row-hover); border-color: var(--border-hover); color: var(--foreground); }
 }
+
+.myWorkTopbarPill {
+  height: 28px; min-height: 28px; padding: 0 9px; border-radius: 9999px; gap: 5px;
+  display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+  font-size: 12px; font-weight: 550; cursor: pointer;
+  border: 1px solid var(--border-subtle); background: var(--field-well, var(--surface-lane)); color: var(--foreground);
+  transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--surface-row-hover); border-color: var(--border-hover); }
+  &[data-active='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 42%, transparent); color: var(--accent-soft-foreground); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+.myWorkTopbarBadge {
+  height: 18px; padding: 0 6px; border-radius: 9999px; display: inline-flex; align-items: center;
+  background: var(--warning-soft); color: var(--warning-soft-foreground);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.myWorkTopbarCount { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.settingsHint[data-exiting] { animation: hint-out 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes hint-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .canvasExpandEnter {
-    animation: canvasExpandFade var(--dur-reduced) ease-out both;
-  }
-}
-
-.settingsHint[data-exiting] {
-  animation: hint-out 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes hint-out {
-  to { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
+  .canvasExpandEnter { animation: canvasExpandFade var(--dur-reduced) ease-out both; }
+  .myWorkTopbarPill { transition-duration: var(--dur-reduced); }
   .settingsHint[data-exiting] { animation: none; scale: none; transform: none; }
 }

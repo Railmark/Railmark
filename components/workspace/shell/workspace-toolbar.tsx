@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { usePlatform } from '@/lib/platform'
-import { ChevronRight, Search, Settings } from 'lucide-react'
+import { ChevronRight, Search, Settings, UserCheck } from 'lucide-react'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@heroui/react/breadcrumbs'
@@ -17,7 +17,7 @@ import { WorkspaceHeaderActionsTarget, WorkspaceHeaderTabsTarget } from './works
 
 export function WorkspaceToolbar({
   messages, area, context, details, onHome, onContext, onSearch, loaded,
-  settingsOpen, onSettings,
+  settingsOpen, onSettings, onMyWork, myWorkSummary,
 }: {
   messages?: ReactNode
   area?: string
@@ -29,6 +29,8 @@ export function WorkspaceToolbar({
   loaded: boolean
   settingsOpen: boolean
   onSettings: () => void
+  onMyWork?: () => void
+  myWorkSummary?: { active: boolean; pendingCount: number; openCount: number }
 }) {
   const { chord } = usePlatform()
   const searchLabel = t('搜索或命令 ({0})', chord("K"))
@@ -74,10 +76,28 @@ export function WorkspaceToolbar({
             {details && <Breadcrumbs.Item id="detail"><span className={styles.breadcrumbLabel}>{t('需求详情')}</span></Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
-        {!settingsOpen && <WorkspaceHeaderTabsTarget />}
+        <WorkspaceHeaderTabsTarget />
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        {!settingsOpen && <WorkspaceHeaderActionsTarget />}
+        <WorkspaceHeaderActionsTarget />
+        {!isMobile && state === 'collapsed' && !settingsOpen && onMyWork && myWorkSummary && (
+          <button
+            type="button"
+            onClick={onMyWork}
+            aria-label={t('我的工作')}
+            aria-current={myWorkSummary.active ? 'page' : undefined}
+            data-active={myWorkSummary.active || undefined}
+            className={styles.myWorkTopbarPill}
+          >
+            <UserCheck aria-hidden="true" className="size-3.5 shrink-0" />
+            <span>{t('我的工作')}</span>
+            {myWorkSummary.pendingCount > 0 ? (
+              <span className={styles.myWorkTopbarBadge}>{t('{0} 待处理', myWorkSummary.pendingCount)}</span>
+            ) : myWorkSummary.openCount > 0 ? (
+              <span className={styles.myWorkTopbarCount}>{myWorkSummary.openCount}</span>
+            ) : null}
+          </button>
+        )}
         <Button type="button" variant="ghost" size="xs" disabled={!loaded} onClick={onSearch}
           aria-label={searchLabel}
           className={`${styles.searchTrigger} font-normal`}>
