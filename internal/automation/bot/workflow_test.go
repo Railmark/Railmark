@@ -1,41 +1,64 @@
 package bot
 
 import (
+	"bufio"
 	"context"
+	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"railmark/internal/testcli"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestMain(m *testing.M) {
+	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
+	switch name {
+	case "claude":
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		fmt.Print(`{"type":"result","subtype":"success","structured_output":{"output":" review "}}`)
+		os.Exit(0)
+	case "codex":
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		i := slices.Index(os.Args[1:], "--output-last-message")
+		if i < 0 || i+2 >= len(os.Args) {
+			os.Exit(1)
+		}
+		if err := os.WriteFile(os.Args[i+2], []byte(`{"output":" review "}`), 0600); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	case "agy":
+		joined := strings.Join(os.Args[1:], " ")
+		for _, want := range []string{"--no-server", "--sandbox", "--input-format", "stream-json", "--model", "test-model"} {
+			if !strings.Contains(joined, want) {
+				os.Exit(2)
+			}
+		}
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil && len(line) == 0 {
+			os.Exit(3)
+		}
+		if !strings.Contains(line, `"event":"user"`) || !strings.Contains(line, `"content":`) {
+			os.Exit(3)
+		}
+		fmt.Print(`{"event":"result","result":{"status":"SUCCESS","structured_output":{"output":"{\"output\":\" review \"}"}}}`)
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
 
 func TestWorkflowDraft(t *testing.T) {
 	bin := t.TempDir()
 	testcli.Home(t, t.TempDir())
 	t.Setenv("PATH", bin)
-	writeExecScript(t, filepath.Join(bin, "claude"), `#!/bin/sh
-set -eu
-cat >/dev/null
-printf '%s' '{"type":"result","subtype":"success","structured_output":{"output":" review "}}'
-`)
-	writeExecScript(t, filepath.Join(bin, "codex"), `#!/bin/sh
-set -eu
-cat >/dev/null
-while [ "$#" -gt 0 ]; do
-  if [ "$1" = "--output-last-message" ]; then
-    printf '%s' '{"output":" review "}' > "$2"
-    exit 0
-  fi
-  shift
-done
-exit 1
-`)
-	writeExecScript(t, filepath.Join(bin, "agy"), `#!/bin/sh
-set -eu
-case "$*" in *--no-server*--sandbox*--input-format*stream-json*--model*test-model*) ;; *) exit 2;; esac
-read -r input
-case "$input" in *'"event":"user"'*'"content":'*) ;; *) exit 3;; esac
-printf '%s' '{"event":"result","result":{"status":"SUCCESS","structured_output":{"output":"{\"output\":\" review \"}"}}}'
-`)
+	for _, name := range []string{"claude", "codex", "agy"} {
+		if err := testcli.InstallSelf(filepath.Join(bin, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, provider := range []string{"codex", "claude", "antigravity"} {
 		output, err := WorkflowDraft(context.Background(), "", provider, "test-model", "{}")
 		if err != nil || output.Output != "review" {
