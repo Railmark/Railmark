@@ -196,12 +196,20 @@ jobs:
   release:
     name: 发布 GitHub Release
     needs: [package-macos, windows]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: |
+      always() &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      (needs.package-macos.result == 'success' || needs.windows.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: 下载双端构建产物
+      - name: 读取仓库版本号
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: package.json
+      - name: 下载构建产物
         uses: actions/download-artifact@v7
         with:
           path: release-assets
@@ -210,9 +218,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            ver="${INPUT_VERSION#v}"
+            TAG="v$ver"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+          else
+            ver="$(node -p "require('./package.json').version")"
+            TAG="v$ver"
+          fi
+          echo "Publishing release for $TAG"
           ls -la release-assets
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
@@ -223,6 +244,7 @@ jobs:
             esac
             gh release create "$TAG" release-assets/* \
               --repo "$REPO" \
+              --target "$TARGET_SHA" \
               --title "$TAG" \
               --generate-notes \
               "${prerelease_flag[@]}"
