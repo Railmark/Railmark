@@ -72,6 +72,12 @@ try {
   await button('需求池').click()
   await button('新建需求').click()
   await p.locator('#request-title').fill(title)
+  await p.locator('[data-business-line]').click()
+  await p.getByRole('option', { name: /新建业务线/ }).click()
+  await p.getByRole('textbox', { name: '新业务线名称' }).fill('支付')
+  await p.getByRole('textbox', { name: '需求正文' }).locator('p').first().click()
+  await p.keyboard.insertText('核对退款流水')
+  if (await button('属性与创建').isVisible()) await button('属性与创建').click()
   await button('创建需求').click()
   await button(title).waitFor()
   await p.evaluate(() => {

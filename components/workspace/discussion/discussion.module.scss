@@ -15,7 +15,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-block: 4px;
+  margin-block: 6px;
   font-size: 11px;
 
   button {
@@ -32,11 +32,11 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 9px 0;
+  padding: 9px 8px;
   border-radius: var(--rm-radius-lg);
   transition: background-color var(--dur-micro) var(--ease-workspace);
   &:focus {
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--accent-soft) 50%, transparent);
     outline: none;
   }
   &:focus-visible {
@@ -46,6 +46,7 @@
 .avatar {
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -199,4 +200,61 @@
   .link {
     min-height: 2.25rem;
   }
+}
+
+.pendingQuote, .source {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-secondary);
+  border-inline-start: 2px solid var(--accent);
+  border-radius: 2px var(--rm-radius-md) var(--rm-radius-md) 2px;
+  padding: 5px 8px;
+  line-height: 1.5;
+  p { white-space: pre-line; }
+  strong { display: block; margin-top: 6px; color: var(--foreground); }
+}
+.pendingQuote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.source { margin-block: 4px; }
+.selectText {
+  position: fixed;
+  z-index: 88;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--overlay);
+  box-shadow: var(--canvas-shadow);
+}
+.choices {
+  width: min(18rem, calc(100vw - 3rem));
+  max-height: min(40dvh, 20rem);
+  button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+    font-size: 0.8125rem;
+    border-radius: var(--rm-radius-md);
+    &:hover, &[aria-current='true'] { background: var(--surface-row-hover); }
+    &:focus-visible { @include mixins.focus-ring(true); }
+  }
+}
+:global(.tiptap) ::highlight(rm-comment) {
+  background: color-mix(in srgb, var(--warning) 19%, transparent);
+  text-decoration: underline color-mix(in srgb, var(--warning) 78%, transparent);
+}
+:global(.tiptap) ::highlight(rm-active-comment) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  text-decoration: underline var(--accent);
 }
