@@ -127,7 +127,7 @@ export function useWorkflowEditorState({
     if (!rfInstance || !el || el.clientWidth <= 0 || el.clientHeight <= 0) return
     const next = computeWorkflowViewport(targetNodes ?? nodesRef.current, el.clientWidth, el.clientHeight, getInitialViewportOptions())
     setZoomPercent(Math.round(next.zoom * 100))
-    void rfInstance.setViewport(next, { duration })
+    void rfInstance.setViewport(next, { duration, interpolate: 'linear' })
   }, [rfInstance, getInitialViewportOptions])
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function useWorkflowEditorState({
     const el = viewportRef.current
     if (!el || el.clientWidth <= 0) return
     const panned = panNodeIntoViewIfOccluded(selectedNode, rfInstance.getViewport(), el.clientWidth)
-    if (panned) void rfInstance.setViewport(panned, { duration: 160 })
+    if (panned) void rfInstance.setViewport(panned, { duration: 160, interpolate: 'linear' })
   }, [rfInstance, inspectorOpen, selectedNode?.id, isMobile])
 
   const closeInspector = useCallback(() => {
