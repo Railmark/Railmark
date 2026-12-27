@@ -1,0 +1,69 @@
+.part {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.content {
+  min-width: 0;
+  border-radius: 16px;
+  transition: background-color var(--dur-micro);
+  .part:is(:hover, :focus-within) & { background: var(--table-row-hover); }
+  .part[data-part='unchecked'] & {
+    border-radius: 8px;
+    padding: 5px 8px;
+  }
+}
+
+.actions {
+  flex: none;
+  position: sticky;
+  top: 64px;
+  bottom: calc(var(--dock, 0px) + 14px);
+  padding-inline-start: 4px;
+  color: var(--muted);
+}
+
+.inline, .menu {
+  display: flex;
+  align-items: center;
+  > button {
+    width: 30px;
+    height: 30px;
+    color: var(--muted);
+    &:is(:hover, :focus-visible) { color: var(--foreground); }
+    svg { width: 16px; height: 16px; }
+  }
+  > [role='alert'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.inline {
+  position: relative;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-micro);
+  .part:is(:hover, :focus-within) &, &:has([role='alert']) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.compact { display: none; }
+
+@mixin compact {
+  .inline { display: none; }
+  .compact { display: block; }
+}
+
+@container collab (width < 440px) { @include compact; }
+@media (hover: none), (pointer: coarse) { @include compact; }
+@media (prefers-reduced-motion: reduce) {
+  .inline, .content { transition-duration: var(--dur-reduced); }
+}

@@ -99,7 +99,7 @@ describe('Phase 1-B-F3 Browser 行为验证', () => {
       />,
     )
 
-    const btn = screen.getByRole('button', { name: /并行改码/ })
+    const btn = screen.getByRole('button', { name: /并行编码/ })
     await btn.click()
 
     await vi.waitFor(() => {

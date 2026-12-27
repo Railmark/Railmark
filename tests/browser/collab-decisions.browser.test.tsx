@@ -37,7 +37,7 @@ test('验收依据变化时锁住通过操作，责任人可按新版重新测�
   const { send } = await show(session)
   await expect.element(button('验收通过')).not.toBeInTheDocument()
   await button('按最新版本重新测试').click()
-  expect(send).toHaveBeenCalledWith('按最新版本重新测试', 'retest')
+  expect(send).toHaveBeenCalledWith('按最新版本重新测试', 'retest', undefined, expect.any(Function))
 })
 
 test('非责任人只能查看过期报告和重新测试提示', async () => {
@@ -62,7 +62,7 @@ for (const contract of ['shared', 'delivery'] as const) {
     await expect.element(page.getByText('[2] api/main')).toBeVisible()
     await input.fill(edited)
     await button(title).click()
-    expect(send).toHaveBeenCalledWith(edited, 'contract')
+    expect(send).toHaveBeenCalledWith(edited, 'contract', undefined, expect.any(Function))
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
   })
 }
@@ -101,13 +101,14 @@ test('可合并的改名与批注允许直接合并，失败后可再次操作',
 test('窄屏下逐仓补证，再由责任人送验', async () => {
   await page.viewport(390, 844)
   const { send } = await show({ ...session, stageIndex: 0,
+    docs: [session.docs[0], { ...session.docs[1], requirementDocId: 'req-2' }],
     gate: { ...session.gate!, kind: 'question', verification: 'manual' } }, { staleReport: false })
   const input = page.getByRole('textbox', { name: '人工核验依据' })
   await input.fill('[1] 登录通过')
   await expect.element(button('提交依据并送验')).toBeDisabled()
   await input.fill('[1] 登录通过\n[2] 退款通过')
   await button('提交依据并送验').click()
-  expect(send).toHaveBeenCalledWith('[1] 登录通过\n[2] 退款通过', 'manualEvidence')
+  expect(send).toHaveBeenCalledWith('[1] 登录通过\n[2] 退款通过', 'manualEvidence', undefined, expect.any(Function))
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
 })
 
@@ -119,5 +120,5 @@ test('独立验证失败只能重试或退回，禁止人工补证放行', async
   await expect.element(button('提交依据并送验')).not.toBeInTheDocument()
   await expect.element(button('验收通过')).not.toBeInTheDocument()
   await button('退回研发').click()
-  expect(send).toHaveBeenCalledWith('请修复独立验证失败项', 'returnCode')
+  expect(send).toHaveBeenCalledWith('请修复独立验证失败项', 'returnCode', undefined, expect.any(Function))
 })

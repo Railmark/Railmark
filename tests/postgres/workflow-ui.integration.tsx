@@ -77,7 +77,7 @@ for(const [index,scenario] of ['human delivery and two-account acceptance','desk
     await screen.unmount();screen=await login(2)
     await fill('节点产物','依次核对接口与边界');await pass();await cursor(2)
     if(index===3){
-      await native('block-editor');await btn('在独立副本改码').click();await native('await-editor')
+      await native('block-editor');await btn('在独立副本编码').click();await native('await-editor')
       const ws=await rpc('planning_workspace',{t:1}) as {requirements:{id:number,revision:number}[]}
       await commands.workflowRequest('/rest/v1/rpc/workspace_command',__WORKFLOW_TOKENS__[0],{p_team_id:1,p_expected:null,p_key:crypto.randomUUID(),p_cmd:{kind:'state',input:{id,state:'canceled',revision:ws.requirements.find(r=>r.id===id)!.revision}}})
       await native('assert-exited')
@@ -87,14 +87,14 @@ for(const [index,scenario] of ['human delivery and two-account acceptance','desk
     }
     if(multi){
       await fill('节点产物','value:number');await pass();await cursor(3)
-      await page.getByRole('button',{name:/并行改码/}).click()
+      await page.getByRole('button',{name:/并行编码/}).click()
       await expect.poll(async()=>(await state()).run?.log.filter(e=>e.kind==='edit').length).toBe(2)
       await expect.element(btn('人工核对并继续')).toBeEnabled()
       await fill('API 实际契约','value:number');await fill('Web 实际契约','value:string');await pass()
       await expect.element(page.getByText(/跨仓字段缺失或类型不一致/).first()).toBeVisible()
       await fill('Web 实际契约','value:number')
     }else if(machine){
-      await btn('在独立副本改码').click()
+      await btn('在独立副本编码').click()
       await expect.poll(async()=>(await state()).run?.log.some(e=>e.kind==='edit'),{timeout:10000}).toBe(true)
       await expect.element(btn('人工核对并继续')).toBeEnabled()
     }else await fill('节点产物','PR #423')

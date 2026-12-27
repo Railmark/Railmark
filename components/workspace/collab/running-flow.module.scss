@@ -1,0 +1,70 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 16px;
+  gap: 16px;
+  font-size: 13px;
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  h2 { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  > div { flex: 1; }
+  > span { flex: 1; text-align: end; }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100%;
+}
+
+.summary, .track, .revision, .detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary {
+  padding-inline: 8px;
+  h3 { font-size: 16px; font-weight: 600; }
+}
+
+.track, .revision {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.revision {
+  padding-inline: 4px;
+  svg { flex-shrink: 0; }
+}
+
+.detail {
+  min-height: 100%;
+  strong { font-weight: 550; }
+  span { margin-inline-start: 10px; color: var(--muted); }
+}
+
+@container (width < 530px) {
+  .summary { flex-wrap: wrap; }
+  .track { flex-basis: 100%; justify-content: space-between; }
+  .head > div { flex: none; }
+  .head > span { text-align: end; }
+}
+
+@container (width < 380px) {
+  .head > span { display: none; }
+  .detail { flex-wrap: wrap; }
+  .detail p { flex-basis: 100%; }
+  .revision { flex-wrap: wrap; }
+  .revision p { flex-basis: 45%; }
+}

@@ -1,166 +1,293 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { AtSign, SendHorizontal } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUp, AtSign, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Chip } from '@heroui/react/chip'
+import { WorkStatus } from './work-status'
+import { DockActions } from './dock-actions'
 import { t } from '@/lib/i18n'
-import { BotCharacterAvatar } from '../team/bot-character-avatar'
-import { actorName, currentStage, useSession } from './context'
-import { matchesMention, mentions, queryAt, references, type Mention } from './mentions'
-import { useDraft } from './drafts'
-import styles from './conversation.module.scss'
-
-function PiComposer({ runId, dock }: { runId: string, dock: boolean }) {
-  const view = useSession()
-  const [text, setText] = useDraft('railmark.collab.pi.' + view.myActorId + '.' + runId + (dock ? '.dock' : ''))
-  const [pending, setPending] = useState(false)
-  const [feedback, setFeedback] = useState('')
-  const disabled = pending || view.readOnly
-
-  async function submit(action: 'steer' | 'follow_up') {
-    if (disabled || !text.trim() || !view.control) return
-    setPending(true)
-    try {
-      await view.control(view.session.id, runId, action, text.trim())
-      setText('')
-      setFeedback(t('已提交给 Pi'))
-    } catch {
-      setFeedback('')
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return <div className={styles.composer} data-dock={dock}>
-    <div className={styles.well}>
-      <Textarea rows={dock ? 1 : 2} value={text} readOnly={disabled} className={styles.input}
-        aria-label={t('向 Pi 发送指令')} placeholder={t('输入纠偏指令或追加消息')}
-        onChange={event => { setText(event.target.value); setFeedback('') }} />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="me-auto text-xs text-muted" role="status">{feedback || t('Pi 执行中')}</span>
-        <Button size="xs" variant="secondary" disabled={disabled || !text.trim()} onClick={() => submit('follow_up')}>
-          {t('追加消息')}
-        </Button>
-        <Button size="xs" disabled={disabled || !text.trim()} onClick={() => submit('steer')}>{t('纠偏')}</Button>
-      </div>
-    </div>
-  </div>
-}
+import { useSession } from './context'
+import { queryAt } from './mentions'
+import { readComposerDrafts, writeComposerDraft } from './drafts'
+import { Quote } from './room-messages'
+import { PendingMessages } from './room-files'
+import { useComposerFiles } from './use-composer-files'
+import { ComposerFileTray, UploadFile, composerFileEvents } from './composer-files'
+import { useFileScope } from './composer-file-scope'
+import { AttachmentSend } from './composer-send'
+import { useTurn } from './use-turn'
+import { useRouting, clearConsultTargets, hasQuestionSheet } from './composer-routing'
+import { composerChoices } from './composer-choices'
+import { BatchConsult, ComposerSubmit, ComposerTarget } from './composer-target'
+import { useInlineConsult } from './consult-inline'
+import { ComposerPicker } from './composer-picker'
+import { TurnStatus } from './turn-actions'
+import { readableError } from '@/lib/utils'
+import { canGrant, pendingRequest } from '@/lib/collab/interventions'
+import { samePart } from '@/lib/collab/guest-consult'
+import { replyPartText } from '@/lib/collab/reply-part'
+import styles from './composer.module.scss'
 
 export function Composer({ dock = false }: { dock?: boolean }) {
   const view = useSession()
+  return <SessionComposer key={JSON.stringify([view.myActorId, view.session.id, dock])} dock={dock} />
+}
+
+function SessionComposer({ dock }: { dock: boolean }) {
+  const view = useSession()
   const { session, busy, readOnly } = view
-  const [text, setText] = useDraft('railmark.collab.draft.' + view.myActorId + '.' + session.id + (dock ? '.dock' : ''))
+  const files = useComposerFiles(dock)
+  const attached = files.items.length > 0
+  const [sending, setSending] = useState(false)
+  const draftKey = 'railmark.collab.draft.' + view.myActorId + '.' + session.id + (dock ? '.dock' : '')
+  const [drafts, setDrafts] = useState(() => readComposerDrafts(draftKey))
   const [cursor, setCursor] = useState<number>()
   const [selection, setSelection] = useState(0)
   const input = useRef<HTMLTextAreaElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
   const id = useId()
-  const query = cursor == null ? undefined : queryAt(text, cursor)
-  const items = useMemo(() => mentions(view), [session, view.actors, view.branches])
-  const choices = query ? items.filter(item => matchesMention(item, query.term)) : []
-  const selected = choices[selection]
-  const speaker = references(text, items).find(item => typeof item !== 'string' && item.actor)
-  const actor = typeof speaker === 'object' ? speaker.actor : undefined
-  const disabled = busy || readOnly || session.status === 'completed'
+  const [picker, setPicker] = useState<'actors' | 'refs'>()
+  const [warning, setWarning] = useState('')
+  const canDiscuss = !dock && !!view.room?.isMember && !view.room.readOnly
+  const [discuss, setDiscuss] = useState(drafts.preferred === 'discussion')
+  const turn = useTurn(view, dock)
+  const flowDisabled = busy || readOnly || session.status === 'completed' || session.gate?.approval || !!pendingRequest(session)
     || (session.status === 'blocked' && session.gate?.ownerActorId !== view.myActorId)
-  const pending = useRef(false)
-
+  const sheetDiscussion = canDiscuss && !flowDisabled && !turn.key && !view.replyTo && !drafts.flow.trim() &&
+    hasQuestionSheet(session)
+  const roomOnly = !dock && (discuss || !!view.replyTo || sheetDiscussion || (canDiscuss && !!flowDisabled && !turn.key))
+  const instruct = !!turn.key && !roomOnly
+  const channel = roomOnly ? 'discussion' : 'flow'
+  const consult = useInlineConsult(view, dock, input, ({ origin, referenceId, part }) => {
+    if (!origin || readComposerDrafts(draftKey)[origin.channel] !== origin.text) return
+    writeComposerDraft(draftKey, origin.channel, '')
+    setDrafts(current => current[origin.channel] === origin.text ? { ...current, [origin.channel]: '' } : current)
+    if (view.replyTo && view.replyTo === referenceId && samePart(view.replyPart, part)) view.reply()
+  })
+  const scope = useFileScope(view, files, dock || consult.active || !!turn.key || !!flowDisabled || sending)
+  const model = !consult.active && scope.selection
+  const text = consult.active ? consult.text : model ? model.question : instruct ? turn.text : drafts[channel]
+  const routing = useRouting(view, text, roomOnly, canDiscuss, instruct ? turn : undefined, sheetDiscussion)
+  const { all, parts, actor, guest, queue, sheet, consultOnly, canConsult, discussion,
+    withDiscussion, invalidMessage, body, hint, target, blocked, batch } = routing
+  const disabled = instruct ? !turn.active?.ready || turn.pending || turn.stale : discussion ? !canDiscuss : flowDisabled
+  const inputDisabled = instruct ? turn.pending || turn.stale : (!!flowDisabled || roomOnly) && !canDiscuss
+  const query = picker || cursor == null ? undefined : queryAt(text, cursor)
+  const open = !model && !consult.active && !inputDisabled && !!(picker || query)
+  const options = composerChoices(view, routing, picker, query?.term, consult.available)
+  const { choices } = options
+  const selected = choices[selection]
+  const pending = useRef({ flow: false, discussion: false })
+  const versions = useRef({ flow: 0, discussion: 0 })
+  const latest = useRef(view)
+  useLayoutEffect(() => { latest.current = view }, [view])
+  const request = view.mentionRequest
   useEffect(() => {
-    menu.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [selection, query?.term])
+    if (dock || request?.sessionId !== session.id) return
+    if (model) return view.clearMention?.()
+    const member = view.actors.find(item => item.id === request.actorId && item.enabled)
+    const human = member?.kind === 'human'
+    if (!member || (human ? !canDiscuss : flowDisabled)) {
+      view.clearMention?.()
+      return
+    }
+    if ((roomOnly !== human && !sheetDiscussion) || instruct) {
+      setDiscuss(human)
+      if (!human) {
+        view.reply()
+        turn.resume()
+      }
+      close()
+      return
+    }
+    insert(member.displayName)
+    view.clearMention?.()
+  }, [request, dock, roomOnly, canDiscuss, flowDisabled, instruct, session.id, view.actors, sheetDiscussion, model])
 
-  // A Pi turn can return to a decision gate before the original send promise settles.
-  // Keep the message draft mounted so its completion clears the visible input.
-  if (view.piRunId && view.control) return <PiComposer key={view.piRunId} runId={view.piRunId} dock={dock} />
+  function setText(next: string) {
+    if (instruct) return turn.update(next)
+    writeComposerDraft(draftKey, channel, next)
+    setDrafts(current => ({ ...current, [channel]: next }))
+  }
 
   function update(next: string, pos?: number) {
+    if (consult.active) return consult.update(next)
+    if (model) return scope.update({ question: next })
+    if (!instruct) versions.current[channel]++
+    if (next && roomOnly && !view.replyTo) setDiscuss(true)
+    setWarning('')
     setText(next)
+    close()
     setCursor(pos)
-    setSelection(0)
   }
 
   function insert(value: string) {
+    if (!value) { close(); view.openConsult({}); return }
     const el = input.current
     if (!el) return
     const start = query?.start ?? el.selectionStart
-    const end = cursor ?? el.selectionEnd
+    const end = query ? cursor! : el.selectionEnd
     const prefix = start && !/[\s，。；：]/.test(text[start - 1]) ? ' ' : ''
-    const result = prefix + '@' + value
+    const result = prefix + '@' + value + ' '
     const pos = start + result.length
-    update(text.slice(0, start) + result + text.slice(end), value ? undefined : pos)
+    update(text.slice(0, start) + result + text.slice(end))
     requestAnimationFrame(() => {
       el.focus()
       el.setSelectionRange(pos, pos)
     })
   }
 
-  async function send() {
-    if (!text.trim() || disabled || pending.current) return
-    pending.current = true
+  function close() {
+    setCursor(undefined)
+    setPicker(undefined)
+    setSelection(0)
+  }
+
+  function toggle(next: 'actors' | 'refs') {
+    focusInput()
+    close()
+    setPicker(picker === next ? undefined : next)
+  }
+
+  async function send(ask = consultOnly && !discussion) {
+    if (consult.active) return consult.send()
+    if (model) return scope.send()
+    if (sending || files.busy) return
+    focusInput()
+    if (open) {
+      if (selected) insert(selected.token)
+      else {
+        close()
+        if (query) setWarning(t('未匹配到成员，再次发送将作为普通文本'))
+      }
+      return
+    }
+    if (invalidMessage) return
+    if (attached) {
+      if (!files.ready) return
+      if (!withDiscussion) {
+        await files.send()
+        return
+      }
+    } else if (disabled || blocked || (ask && !canConsult)) return
+    if (instruct && !attached) return turn.submit()
+    const route = discussion ? 'discussion' : 'flow'
+    if (pending.current[route]) return
+    if (!attached && (guest || queue)) {
+      const question = parts.map(part => typeof part === 'string' ? part : part.actor ? '' : '@' + part.token).join('').trim()
+      const { replyTo: referenceId, replyPart: part } = view
+      const quote = part && referenceId ? replyPartText(session, referenceId, part) : undefined
+      view.openConsult({ actorId: actor.id, question, referenceId, part, quote, origin: { channel, text } })
+      return
+    }
+    pending.current[route] = true
+    const version = versions.current[channel]
+    const sameReply = () => latest.current.replyTo === view.replyTo && latest.current.replyPart === view.replyPart
     try {
-      await view.send(text.trim())
-      update('')
-    } catch {
-      input.current?.focus()
+      if (attached) {
+        setSending(true)
+        if (!await files.send()) return
+        const current = latest.current
+        if (current.session.id !== session.id || !current.room?.isMember || current.room.readOnly || !sameReply()) return
+      }
+      if (discussion) {
+        const roomData = latest.current.roomData
+        if (!roomData) return
+        await roomData.send(session.id, body, view.replyTo)
+        if (version === versions.current[channel] && sameReply()) view.reply()
+      } else if (ask) await view.consult!(session.id, routing.message)
+      else await view.send(body)
+      if (version === versions.current[channel] && (!discussion || sameReply()) &&
+        (input.current || readComposerDrafts(draftKey)[channel] === text)) setText('')
+    } catch (error) {
+      if (discussion) setWarning(readableError(error))
     } finally {
-      pending.current = false
+      if (attached) setSending(false)
+      pending.current[route] = false
     }
   }
 
-  return <div className={styles.composer} data-dock={dock}>
-    <div className={styles.well}>
-      <Textarea ref={input} rows={dock ? 1 : 2} value={text} readOnly={disabled} aria-label={t('发送消息')}
-        aria-controls={query ? id : undefined} aria-activedescendant={selected ? id + '-' + selection : undefined}
-        placeholder={view.piWaiting ? t('当前阶段暂不接收 Pi 指令，请等待 Pi 开始回复') : t('补充意见或输入 @ 提及角色、引用条目')} className={styles.input}
-        onBlur={() => setCursor(undefined)}
+  const fee = !batch && !guest && !queue && !discussion && consultOnly && canConsult ? t('可能产生模型费用') : ''
+  const notice = consult.notice || (!model && (attached && !invalidMessage ? warning : hint || warning || fee))
+  const label = consult.active || model ? t('咨询内容') : instruct ? t('向 {0} 发送指令', target) : t('发送消息')
+  const canSwitch = canDiscuss && !sheetDiscussion && (!flowDisabled || !!turn.active)
+  function focusInput() { input.current?.focus({ preventScroll: true }) }
+  function switchMode(toDiscussion: boolean) {
+    setDiscuss(toDiscussion)
+    if (!toDiscussion) turn.resume()
+    view.reply()
+    close()
+    setWarning('')
+    focusInput()
+  }
+  if (dock && !turn.active && (flowDisabled || sheet || view.room?.readOnly || (view.room && !view.room.isMember)))
+    return <DockActions files={files} text={text} sending={sending} />
+  return <div className={styles.composer} data-dock={dock}
+    {...composerFileEvents(consult.active || model ? { ...files, allowed: false } : files)}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close() }}>
+    <WorkStatus />
+    {consult.history}
+    {(!consult.active && (instruct || (!dock && view.replyTo)) || notice) && <ScrollArea className={styles.context} viewportProps={{ tabIndex: 0 }}>
+      {!consult.active && !model && instruct && <TurnStatus turn={turn} />}
+      {!consult.active && !dock && view.replyTo && <Quote id={view.replyTo} part={view.replyPart} dismiss={() => view.reply()} />}
+      {notice && <div className="px-2 text-xs text-muted wrap-anywhere" role="status">{notice}</div>}
+    </ScrollArea>}
+    {!dock && <PendingMessages />}
+    <div className={styles.well} data-consulting={consult.active}>
+      {consult.active ? consult.header : <>
+        {!model && batch && <BatchConsult routing={routing} clear={() => { update(clearConsultTargets(routing)); focusInput() }} />}
+        <ComposerFileTray files={files} scope={dock ? undefined : scope} canAuthorize={attached && !!view.room && !busy && !readOnly && !view.offline &&
+          canGrant(session, view.actors, view.myActorId, view.room)} />
+      </>}
+      <Textarea ref={input} data-chat-input data-discussion-entry={roomOnly && !consult.active && !model ? '' : undefined} rows={1} value={text}
+        readOnly={consult.active ? consult.disabled : model ? scope.locked : inputDisabled} aria-label={label}
+        aria-controls={open ? id : undefined} aria-activedescendant={open && selected ? id + '-' + selection : undefined}
+        placeholder={model ? t('可补充咨询问题') : consult.active ? t('输入咨询内容') : sheetDiscussion ? t('发到群聊，输入 @ 选择成员或 Bot') :
+          roomOnly ? t('输入群消息，@ 提及群成员') : instruct ? t('输入纠偏指令或追加消息') :
+          sheet ? t('请在题单作答，或 @ Bot 咨询') : session.gate?.verification || flowDisabled ?
+            t('输入消息，@ 提及角色或引用条目') : t('回复本轮，交给当前主责处理')} className={styles.input}
         onChange={event => update(event.target.value, event.target.selectionStart)}
-        onClick={event => setCursor(event.currentTarget.selectionStart)}
+        onClick={event => { close(); setCursor(event.currentTarget.selectionStart) }}
+        onKeyUp={event => {
+          if (event.nativeEvent.isComposing || picker || (open && ['ArrowUp', 'ArrowDown'].includes(event.key))) return
+          const { selectionStart, selectionEnd } = event.currentTarget
+          if (selectionStart === selectionEnd && !['ArrowLeft', 'ArrowRight', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+          if (selectionStart === cursor && selectionStart === selectionEnd) return
+          setCursor(selectionStart === selectionEnd ? selectionStart : undefined)
+          setSelection(0)
+        }}
         onKeyDown={event => {
-          if (event.nativeEvent.isComposing) return
-          if (query && event.key === 'Escape') {
-            setCursor(undefined)
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
+          if (consult.active && event.key === 'Escape') {
             event.stopPropagation()
-          } else if (query && choices.length && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+            consult.exit()
+          } else if (open && event.key === 'Escape') {
+            close()
+            event.stopPropagation()
+          } else if (open && choices.length && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
             event.preventDefault()
-            setSelection((selection + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length)
+            setSelection(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length)
           } else if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
-            if (selected) insert(selected.token + ' ')
-            else if (!query || !choices.length) void send()
+            if (!event.repeat) void send()
           }
         }} />
-      <div className="flex items-center gap-1.5">
-        <Button size="icon-xs" variant="secondary" onClick={() => insert('')} title={t('提及角色或条目')}
-          disabled={disabled} aria-expanded={!!query}><AtSign /></Button>
-        <Chip size="sm" variant="soft" className="min-w-0">
-          <Chip.Label className="truncate text-xs">
-            {actor ? t('{0} 主答', actor.displayName) : t('当前主责：{0}', actorName(view, currentStage(session)?.actorId))}
-          </Chip.Label>
-        </Chip>
-        <Button size="xs" className="ml-auto shrink-0" onClick={send} disabled={disabled || !text.trim()}>
-          <SendHorizontal />{t('发送消息')}
-        </Button>
+      <div className={styles.toolbar}>
+        {consult.active ? consult.controls : model ? <Button size="sm" className="ms-auto" disabled={!scope.ready}
+          isPending={scope.sending} onClick={() => scope.send()}><ArrowUp />{t('发送咨询')}</Button> : <>
+          <Button size="icon-sm" variant="ghost" onClick={() => toggle('refs')} title={t('引用条目')}
+            disabled={inputDisabled} aria-expanded={picker === 'refs'}><Plus /></Button>
+          {files.allowed && <UploadFile files={files} />}
+          <Button size="icon-sm" variant="ghost" onClick={() => toggle('actors')} title={t('提及角色或条目')}
+            disabled={inputDisabled} aria-expanded={picker === 'actors' || !!query}><AtSign /></Button>
+          <ComposerTarget routing={routing} turn={turn} instruct={instruct} roomOnly={roomOnly} attached={attached && !open}
+            canSwitch={canSwitch} switchMode={switchMode} focus={focusInput} />
+          {attached && !open ? <AttachmentSend files={files} text={text} discussion={withDiscussion}
+            disabled={sending || invalidMessage} onSend={() => send()} /> :
+            <ComposerSubmit routing={routing} open={open} canSelect={!!(selected || query)}
+              disabled={sending || (!open && !!disabled)} send={send} />}
+        </>}
       </div>
     </div>
-    {query && <div className={styles.choices} ref={menu} id={id} role="listbox" aria-label={t('提及角色或条目')}>
-      <ScrollArea className="max-h-[min(340px,40vh)]" viewportProps={{ className: 'max-h-[min(340px,40vh)]' }}>
-        {['actors', 'refs'].map(group => {
-          const rows = choices.filter(item => Boolean(item.actor) === (group === 'actors'))
-          return rows.length ? <div key={group} role="group">
-            <div className={styles.label}>{group === 'actors' ? t('成员与 Bot 角色') : t('关联项目分支与需求条目')}</div>
-            {rows.map(item => <button type="button" key={choices.indexOf(item)} role="option" tabIndex={-1}
-              id={id + '-' + choices.indexOf(item)} aria-selected={selected === item} className={styles.choice}
-              onMouseDown={event => event.preventDefault()} onClick={() => insert(item.token + ' ')}>
-              {item.actor?.kind === 'bot' && <BotCharacterAvatar avatar={item.actor.botConfig?.avatar} seed={{ id: item.actor.id, name: item.actor.displayName, role: item.actor.botRole }} size={24} />}
-              <span className="truncate">{item.label}</span>
-              <span className="ml-auto truncate text-xs text-muted">{item.detail}</span>
-            </button>)}
-          </div> : null
-        })}
-        {!choices.length && <div className={styles.label}>{t('未找到匹配项')}</div>}
-      </ScrollArea>
-    </div>}
+    {open && <ComposerPicker id={id} {...options} selected={selected} all={all} insert={insert} />}
   </div>
 }

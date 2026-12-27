@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { Chip } from '@heroui/react/chip'
-import { Pencil, Plus, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Dropdown } from '@heroui/react/dropdown'
+import { Archive, ArchiveRestore, BellOff, Ellipsis, Pencil, Pin, PinOff, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { PopoverContent, PopoverTitle } from '@/components/ui/popover'
-import type { CollabSession } from '@/lib/collab/types'
+import { renderScrollViewport, ScrollArea } from '@/components/ui/scroll-area'
+import type { CollabSession, CollabView } from '@/lib/collab/types'
+import { effectivePreferences, filtersForSession, isArchived, queueKey, queueResults, queueRows, readPreferences, savePreference } from '@/lib/collab/queue-preferences'
+import { scopeKey } from '@/lib/cloud/scope'
+import { useTeamStore } from '@/lib/cloud/team-store'
 import { t } from '@/lib/i18n'
 import { SeamlessPaneToggle } from '../shared/list-detail-split'
-import { actorName, currentStage, date, statusLabel, useWorkspace } from './context'
-import styles from './layout.module.scss'
+import { useHasWorkspaceHeader } from '../shell/workspace-header-layout'
+import { actorName, currentStage, date, statusLabel, time, useWorkspace } from './context'
+import { GroupAvatar } from './group-avatar'
+import { NewCollab } from './new-collab'
+import { useDraftPreview } from './drafts'
+import type { RoomData } from './rooms'
+import { flowParticipant, isConsultationCancellation } from '@/lib/collab/consultation'
+import { progress } from '@/lib/collab/questions'
+import { sessionAttention } from '@/lib/collab/session-progress'
+import styles from './queue.module.scss'
 
 export function QueueToggle() {
   const { pane, openQueue } = useWorkspace()
@@ -18,84 +28,215 @@ export function QueueToggle() {
   return pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null
 }
 
-export function SessionQueue({ close }: { close: () => void }) {
-  const view = useWorkspace()
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState(view.session?.status === 'completed' ? 'archived' : 'active')
-  const [editing, setEditing] = useState<string>()
-  const [menu, setMenu] = useState<string>()
-  const menuRef = useRef<HTMLElement>(null)
-  const key = query.trim().toLowerCase()
-  const rows = view.sessions.filter(session => {
-    if (filter === 'decision' && session.gate?.ownerActorId !== view.myActorId) return false
-    if (filter === 'decision' && session.status !== 'blocked') return false
-    if ((filter === 'archived') !== (session.status === 'completed')) return false
-    return (session.name + ' ' + session.requirementKey).toLowerCase().includes(key)
+export function useSessionQueue(view: CollabView, roomData?: RoomData) {
+  const storageKey = queueKey(useTeamStore(scopeKey), view.myActorId)
+  const rooms = roomData?.rooms
+  function initial() {
+    const local = readPreferences(storageKey)
+    const filters = filtersForSession(view, effectivePreferences(local, roomData), rooms)
+    return { storageKey, local, filters }
+  }
+  const [state, setState] = useState(initial)
+  if (state.storageKey !== storageKey) setState(initial())
+  const { local, filters } = state
+  const preferences = effectivePreferences(local, roomData)
+  const results = queueResults(view, preferences, filters, rooms)
+  const previous = useRef({ id: view.session?.id, anchor: view.anchor, docId: view.docId })
+
+  function clear() {
+    setState(current => ({ ...current, filters: filtersForSession(view, preferences, rooms) }))
+  }
+
+  // Only navigation can reveal an excluded session. Filter changes never select another row.
+  useLayoutEffect(() => {
+    const id = view.session?.id
+    const target = previous.current
+    previous.current = { id, anchor: view.anchor, docId: view.docId }
+    const jumped = id !== target.id || (view.anchor && view.anchor !== target.anchor) ||
+      (view.docId && view.docId !== target.docId)
+    if (id && jumped && !results.selected) clear()
   })
 
-  function choose(id: string) {
-    view.select(id)
+  function update(id: string, change: { pinnedAt?: number, archived?: boolean }) {
+    function save() {
+      setState(current => current.storageKey !== storageKey ? current :
+        { ...current, local: savePreference(storageKey, current.local, id, change) })
+    }
+    if (rooms?.[id] && roomData) void roomData.prefer(id, change).then(() => {
+      if (!roomData.cloud) save()
+    }).catch(() => {})
+    else save()
+  }
+
+  return { ...results, storageKey, preferences, filters, clear, update,
+    change: (patch: Partial<typeof filters>) => setState(current => ({ ...current, filters: { ...current.filters, ...patch } })) }
+}
+
+export function SessionQueue({ queue, close }: { queue: ReturnType<typeof useSessionQueue>, close: () => void }) {
+  const view = useWorkspace()
+  const { preferences, filters, rows, mentions, update, change } = queue
+  const { filter, query, mine } = filters
+  const rooms = view.roomData?.rooms
+  const [editing, setEditing] = useState<string>()
+  const [menuId, setMenu] = useState<string>()
+  const hasHeader = useHasWorkspaceHeader()
+  const list = useRef<HTMLDivElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const decisions = queueRows(view, preferences, 'decision', query, rooms, mine).length
+  const mentioned = queueRows(view, preferences, 'mentions', query, rooms, mine).length
+  const canRename = (session: CollabSession) => !view.readOnly &&
+    (!view.roomData?.cloud || !!view.roomData.rooms[session.id]) &&
+    flowParticipant(session, view.myActorId, view.roomData?.rooms[session.id]?.invitedIds)
+
+  useLayoutEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [view.session?.id, queue.selected, view.pane.collapsed])
+
+  function choose(session: CollabSession) {
+    const action = sessionAttention(session, view.myActorId)
+    view.select(session.id, undefined, action?.mine || action?.kind === 'failed' ? action.anchor : undefined)
     close()
   }
 
   return <aside className={styles.queue} aria-label={t('会话目录')}>
     <div className={styles.top}>
-      <strong className="mr-auto">{t('协作空间')}</strong>
-      <Button size="xs" variant="secondary" onClick={view.openPool}><Plus />{t('新协作')}</Button>
+      <div className={styles.search}>
+        <Search size={14} aria-hidden />
+        <input ref={search} type="search" aria-label={t('搜索会话')} title={t('搜索会话、需求编号、成员或阶段')}
+          placeholder={t('搜索会话或需求编号')} value={query} onChange={event => change({ query: event.target.value })} />
+        {query && <button type="button" aria-label={t('清空搜索')} onClick={() => { change({ query: '' }); search.current?.focus() }}>
+          <X size={13} />
+        </button>}
+      </div>
+      {!hasHeader && view.sessions.length > 0 && <NewCollab compact onEnter={close} />}
       {view.pane.desktop ? <SeamlessPaneToggle pane={view.pane} /> :
         <Button size="icon-xs" variant="ghost" title={t('关闭')} onClick={close}><X /></Button>}
     </div>
-    <div className={styles.search}>
-      <Input type="search" aria-label={t('搜索会话')} placeholder={t('搜索会话或需求编号')} value={query}
-        onChange={event => setQuery(event.target.value)} className="h-8 rounded-full text-xs" />
-      <Tabs value={filter} onValueChange={setFilter}>
-        <TabsList aria-label={t('会话筛选')} className="w-full">
-          <TabsTrigger className="flex-1 px-1 text-xs" value="active">{t('进行中')}</TabsTrigger>
-          <TabsTrigger className="flex-1 px-1 text-xs" value="decision">{t('待我拍板')}</TabsTrigger>
-          <TabsTrigger className="flex-1 px-1 text-xs" value="archived">{t('已归档')}</TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </div>
-    <ScrollArea className={styles.list} viewportProps={{ className: styles.listBody, 'aria-label': t('会话列表') }}>
-      {rows.map(session => {
-        const stage = currentStage(session)
+    {rooms && <Tabs value={mine ? 'mine' : 'team'} onValueChange={value => change({ mine: value === 'mine' })}
+      className="mx-[9px] mb-2 shrink-0">
+      <TabsList aria-label={t('群聊范围')} className="h-[29px] w-full rounded-full p-0.5">
+        <TabsTrigger className={styles.tab} value="mine">{t('我参与')}</TabsTrigger>
+        <TabsTrigger className={styles.tab} value="team">{t('团队')}</TabsTrigger>
+      </TabsList>
+    </Tabs>}
+    <Tabs value={filter} onValueChange={filter => change({ filter })} className="mx-[9px] mb-2 shrink-0">
+      <TabsList aria-label={t('会话筛选')} className="h-[29px] w-full rounded-full p-0.5">
+        <TabsTrigger className={styles.tab} value="active">{t('进行中')}</TabsTrigger>
+        <TabsTrigger className={styles.tab} value="decision">
+          {t('待我确认')}{decisions > 0 && <small className="text-warning-soft-foreground">{decisions}</small>}
+        </TabsTrigger>
+        {rooms && <TabsTrigger className={styles.tab} value="mentions">
+          {t('提及我')}{mentioned > 0 && <small>{mentioned}</small>}
+        </TabsTrigger>}
+        <TabsTrigger className={styles.tab} value="archived">{t('已归档')}</TabsTrigger>
+      </TabsList>
+    </Tabs>
+    <ScrollArea className="flex-1" viewportProps={{ ref: list, className: styles.listBody, 'aria-label': t('会话列表'),
+      onScroll: () => setMenu(undefined) }}>
+      {mentions ? mentions.map(({ session, message, read }) => <button type="button" key={session.id + ':' + message.id}
+        className="grid w-full gap-1 rounded-lg p-3 text-start text-xs hover:bg-default"
+        onClick={() => { view.select(session.id, undefined, message.id); close() }}>
+        <strong className="truncate">{session.name} · {actorName(view, message.actorId)}</strong>
+        <span className="text-muted">{read ? t('已读') : t('未读')} · {new Date(message.createdAt).toLocaleString()}</span>
+        <span className="line-clamp-3 wrap-anywhere">{message.text}</span>
+      </button>) : rows.map(session => {
         const selected = view.session?.id === session.id
-        const tone = { blocked: 'warning', running: 'success', completed: 'default', failed: 'danger' } as const
+        const archived = isArchived(session, preferences)
+        const isPinned = !!preferences[session.id]?.pinnedAt && !archived
+        const room = rooms?.[session.id]
+        const latest = room?.messages.at(-1)?.createdAt
+        const updated = new Date(latest && Date.parse(latest) > Date.parse(session.updatedAt) ? latest : session.updatedAt)
+        function showMenu(row: HTMLElement) {
+          row.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus({ preventScroll: true })
+          setMenu(session.id)
+        }
         return <div key={session.id} className={styles.item} data-selected={selected}
           onContextMenu={event => {
-            if (view.readOnly) return
+            if (editing === session.id || !event.currentTarget.contains(event.target as Node)) return
             event.preventDefault()
-            menuRef.current = event.currentTarget
-            setMenu(session.id)
+            showMenu(event.currentTarget)
+          }}
+          onKeyDown={event => {
+            if (editing === session.id || !event.currentTarget.contains(event.target as Node)) return
+            if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+            event.preventDefault()
+            showMenu(event.currentTarget)
           }}>
-          <div className="flex items-center gap-1">
-            {editing === session.id ? <RenameInput session={session} done={() => setEditing(undefined)} /> :
-              <Button variant="ghost" className={styles.name} aria-current={selected}
-                onClick={() => choose(session.id)}
-                onDoubleClick={() => { if (!view.readOnly) setEditing(session.id) }}>
-                <span className="truncate" title={session.name}>{session.name}</span>
-              </Button>}
-            <Chip size="sm" variant="soft" color={tone[session.status]}>
-              <Chip.Label className="text-[11px]">{statusLabel(session, view.myActorId)}</Chip.Label>
-            </Chip>
-          </div>
-          <button type="button" className={styles.meta} onClick={() => choose(session.id)}>
-            <span className="truncate font-mono text-(--board-link)">{session.requirementKey}</span>
-            <span className="flex-1 truncate text-start">{stage && actorName(view, stage.actorId)}</span>
-            <time>{date(new Date(session.updatedAt))}</time>
-          </button>
+          {editing === session.id ?
+            <><GroupAvatar session={session} size={36} /><RenameInput session={session} done={() => setEditing(undefined)} /></> :
+            <>
+              <button type="button" className={styles.link} aria-current={selected} aria-label={session.name}
+                aria-keyshortcuts="Shift+F10"
+                onClick={() => choose(session)} onDoubleClick={() => { if (canRename(session)) setEditing(session.id) }}>
+                <GroupAvatar session={session} size={36} />
+                <span className={styles.copy}>
+                  <span className={styles.name}>
+                    <strong className="truncate" title={session.requirementKey + ' · ' + session.name}>{session.name}</strong>
+                    {isPinned && <Pin size={11} aria-label={t('置顶')} />}
+                    {room?.preference.muted && <BellOff size={11} aria-label={t('群免打扰')} />}
+                    {!!room?.unread && <small aria-label={t('{0} 条未读', room.unread)}>{room.unread}</small>}
+                    {(session.status === 'blocked' && session.gate?.ownerActorId !== view.myActorId || session.status === 'failed') &&
+                      <small data-failed={session.status === 'failed'}>{statusLabel(session, view.myActorId)}</small>}
+                    <time dateTime={session.updatedAt}>{Number.isFinite(updated.valueOf()) &&
+                      (updated.toDateString() === new Date().toDateString() ? time(updated) : date(updated))}</time>
+                  </span>
+                  <Preview session={session} />
+                </span>
+              </button>
+              <Dropdown isOpen={menuId === session.id} onOpenChange={open =>
+                setMenu(id => open ? session.id : id === session.id ? undefined : id)}>
+                <Button variant="ghost" size="icon-xs" className={styles.more}
+                  aria-label={t('{0}的会话操作', session.name)}>
+                  <Ellipsis />
+                </Button>
+                <Dropdown.Popover className={styles.menu} placement="bottom end" offset={4}>
+                  <Dropdown.Menu render={renderScrollViewport} aria-label={t('会话操作')}>
+                    {!archived && <Dropdown.Item id="pin" textValue={isPinned ? t('取消置顶') : t('置顶')}
+                      onAction={() => update(session.id, { pinnedAt: isPinned ? 0 : Date.now() })}>
+                      {isPinned ? <PinOff /> : <Pin />}{isPinned ? t('取消置顶') : t('置顶')}
+                    </Dropdown.Item>}
+                    {canRename(session) && <Dropdown.Item id="rename" textValue={t('重命名会话')}
+                      onAction={() => setEditing(session.id)}>
+                      <Pencil />{t('重命名会话')}
+                    </Dropdown.Item>}
+                    <Dropdown.Item id="archive" textValue={archived ? t('恢复会话') : t('归档会话')}
+                      onAction={() => update(session.id, { archived: !archived })}>
+                      {archived ? <ArchiveRestore /> : <Archive />}{archived ? t('恢复会话') : t('归档会话')}
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            </>}
         </div>
       })}
-      {!rows.length && <p className="p-5 text-center text-xs text-muted">{t('当前筛选下暂无会话')}</p>}
+      {queue.empty && view.sessions.length > 0 && <div className="grid justify-items-center gap-2 p-5 text-center text-xs text-muted">
+        <p>{t('当前筛选下暂无会话')}</p>
+        {!view.pane.desktop && <Button size="xs" variant="secondary" onClick={queue.clear}>{t('清除筛选')}</Button>}
+      </div>}
     </ScrollArea>
-    <PopoverContent isOpen={!!menu} triggerRef={menuRef} onOpenChange={open => { if (!open) setMenu(undefined) }}
-      side="bottom" align="start">
-      <PopoverTitle className="sr-only">{t('重命名会话')}</PopoverTitle>
-      <Button variant="ghost" size="xs" onClick={() => { setEditing(menu); setMenu(undefined) }}>
-        <Pencil />{t('重命名会话')}
-      </Button>
-    </PopoverContent>
   </aside>
+}
+
+function Preview({ session }: { session: CollabSession }) {
+  const view = useWorkspace()
+  const key = 'railmark.collab.draft.' + view.myActorId + '.' + session.id
+  const saved = useDraftPreview(key)
+  const draft = view.consultFor?.(session.id)?.question?.trim() || saved
+  const discussion = view.roomData?.rooms[session.id]?.messages.at(-1)
+  const action = sessionAttention(session, view.myActorId)
+  const target = action?.anchor && session.messages.find(m => m.id === action.anchor)
+  const owner = action?.gate?.ownerActorId
+  const priority = (target && target.questions && progress(session, target).visible[0]?.question) || action?.reason || (target && target.text)
+  const latest = session.messages.at(-1)
+  const last = discussion && (!latest || Date.parse(discussion.createdAt) >= Date.parse(latest.createdAt)) ? discussion : latest
+  return <span className={styles.preview}>
+    {action && priority ? <>
+      {action.mine ? <span className="text-accent-soft-foreground">{t('待我确认')} · </span>
+        : owner ? actorName(view, owner) + ' · ' : null}{priority}
+    </> : draft ? <><span className="text-warning-soft-foreground">{t('草稿')}</span> · {draft}</> :
+      last && 'type' in last && isConsultationCancellation(last) ? t('已取消咨询') :
+      last?.text ? actorName(view, last.actorId) + ' · ' + last.text : currentStage(session)?.title || session.requirementKey}
+  </span>
 }
 
 export function RenameInput({ session, done }: { session: CollabSession, done: () => void }) {

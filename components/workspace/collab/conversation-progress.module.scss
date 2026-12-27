@@ -1,0 +1,67 @@
+@use '../../../styles/mixins';
+
+.progress {
+  align-self: start;
+  margin-left: 45px;
+  max-width: calc(100% - 45px);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  &[data-running='true'] {
+    margin-bottom: 8px;
+    margin-left: 12px;
+    max-width: calc(100% - 12px);
+  }
+}
+
+.line, .toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  > svg, > button { flex: none; }
+}
+
+.line {
+  flex-wrap: wrap;
+  > span { min-width: 0; }
+  .cancel {
+    color: var(--muted);
+    background: var(--default-soft);
+    &:hover, &:focus-visible {
+      color: var(--danger-soft-foreground);
+      background: var(--danger-soft);
+    }
+  }
+}
+
+.toggle, .reason, .details {
+  margin: 5px 0 0 25px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.toggle {
+  min-height: 25px;
+  border-radius: 9999px;
+  text-align: start;
+  &:hover { color: var(--foreground); }
+  &:focus-visible { @include mixins.focus-ring; }
+  &[aria-expanded='true'] svg { transform: rotate(180deg); }
+}
+
+.details {
+  max-height: min(128px, 18cqh);
+  > [data-scroll-viewport] { max-height: inherit; }
+  dl {
+    padding-left: 12px;
+    border-left: 2px solid var(--border);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 7px 14px;
+  }
+  dl > div { display: contents; }
+  dd { color: var(--foreground); }
+}
+
+@container collab (width < 540px) {
+  .progress { margin-left: 0; max-width: 100%; }
+}
