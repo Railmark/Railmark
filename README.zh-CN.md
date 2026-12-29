@@ -14,7 +14,7 @@
 
 ## 安装桌面客户端
 
-- **macOS（Apple 芯片）** 打开 DMG，把 Railmark 拖到「应用程序」。
+- **macOS** 使用 Apple 芯片的 Mac 下载 `*-arm64.dmg`，使用 Intel 芯片的 Mac 下载 `*-amd64.dmg`。打开 DMG，把 Railmark 拖到「应用程序」。
 - **Windows 10 / 11 x64** 安装 WebView2 Runtime 和 Git for Windows，再运行候选版安装程序。详见 [Windows 安装指南](docs/windows.md)。
 
 ## 版本规划与产品决策
@@ -62,7 +62,7 @@ Bot 可通过受限调用描述任务依赖和验收场景。仓库读取遵循�
 <summary>从源码启动</summary>
 
 ### 环境要求（从源码开发）
-- **macOS 桌面端**：macOS（Apple Silicon / Darwin）、Go `>= 1.27.3`、Node.js `>= 22.6`、本机 `git`
+- **macOS 桌面端**：macOS（Apple 芯片或 Intel 芯片）、Go `>= 1.27.3`、Node.js `>= 22.6`、本机 `git`
 - **Windows x64 候选版**：Windows 10/11、WebView2 Runtime 与 Git for Windows；详见 [Windows 构建与安装](docs/windows.md) 和 [验证矩阵](docs/review/windows-support/compatibility-matrix.md)。
 
 ### 桌面端开发（完整本地 Git 与 CLI 能力）
@@ -72,6 +72,8 @@ npm ci
 npm run generate
 npm run dev
 ```
+
+在 macOS 上，运行 `npm run build` 打包 Apple 芯片版，运行 `npm run build:mac:intel` 打包 Intel 版，或运行 `npm run build:mac:all` 同时打包两版。DMG 分别输出到 `build/darwin-arm64/` 和 `build/darwin-amd64/`。
 
 </details>
 
