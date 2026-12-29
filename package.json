@@ -12,6 +12,8 @@
     "dev:web": "next dev --hostname 127.0.0.1 --port 3419",
     "build": "node scripts/desktop-build.mjs build -platform darwin/arm64",
     "build:mac": "npm run build",
+    "build:mac:intel": "node scripts/desktop-build.mjs build -platform darwin/amd64",
+    "build:mac:all": "node scripts/desktop-build.mjs build -platform darwin/arm64,darwin/amd64",
     "build:windows": "node scripts/windows/build.mjs",
     "package:windows": "npm run audit:windows-git && npm run build:windows && node scripts/windows/package.mjs",
     "package:windows:test": "node scripts/windows/build.mjs --test-only && node scripts/windows/package.mjs --test-only",

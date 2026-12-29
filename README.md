@@ -14,7 +14,7 @@ The version dashboard shows which releases are at risk, who owns each issue and 
 
 ## Install the desktop app
 
-- **macOS on Apple Silicon** — Open the DMG and drag Railmark into Applications.
+- **macOS** — Download `*-arm64.dmg` for Apple Silicon or `*-amd64.dmg` for Intel Macs. Open the DMG and drag Railmark into Applications.
 - **Windows 10 or 11 x64** — Install the candidate build with WebView2 Runtime and Git for Windows. See the [Windows guide](docs/windows.md).
 
 ## Release planning and product decisions
@@ -62,7 +62,7 @@ Marking an individual test as passed in the acceptance report requires a verifie
 <summary>Run from source</summary>
 
 ### Prerequisites (From Source)
-- **macOS Desktop mode**: macOS (Apple Silicon / Darwin), Go `>= 1.27.3`, Node.js `>= 22.6`, local `git`
+- **macOS Desktop mode**: macOS (Apple Silicon or Intel), Go `>= 1.27.3`, Node.js `>= 22.6`, local `git`
 - **Windows x64 candidate**: Windows 10/11, WebView2 Runtime, and Git for Windows. See the [Windows guide](docs/windows.md) and [verification matrix](docs/review/windows-support/compatibility-matrix.md).
 
 ### Desktop Development (Full Local Git & CLI)
@@ -72,6 +72,8 @@ npm ci
 npm run generate
 npm run dev
 ```
+
+On macOS, run `npm run build` for Apple Silicon, `npm run build:mac:intel` for Intel, or `npm run build:mac:all` for both. The DMGs are written to `build/darwin-arm64/` and `build/darwin-amd64/`, respectively.
 
 </details>
 

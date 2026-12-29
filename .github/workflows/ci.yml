@@ -14,7 +14,7 @@ on:
       target:
         description: Desktop package
         type: choice
-        options: [both, windows-x64, macos-arm64]
+        options: [both, windows-x64, macos-arm64, macos-amd64]
         default: both
         required: true
 
@@ -78,19 +78,39 @@ jobs:
           fi
       - run: npm ci
       - run: npm run audit:windows-git
-      - run: npm run build
+      - name: 打包并验证 macOS 架构
+        run: |
+          case "$TARGET" in
+            macos-arm64) npm run build ;;
+            macos-amd64) npm run build:mac:intel ;;
+            *) npm run build:mac:all ;;
+          esac
+          if [[ "$TARGET" != macos-amd64 ]]; then
+            lipo build/darwin-arm64/Railmark.app/Contents/MacOS/Railmark -verify_arch arm64
+          fi
+          if [[ "$TARGET" != macos-arm64 ]]; then
+            lipo build/darwin-amd64/Railmark.app/Contents/MacOS/Railmark -verify_arch x86_64
+          fi
         env:
+          TARGET: ${{ inputs.target }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-artifact@v7
+        if: inputs.target != 'macos-amd64'
         with:
           name: railmark-darwin-arm64
-          path: build/darwin-arm64/*.dmg
+          path: build/darwin-arm64/*-arm64.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: inputs.target != 'macos-arm64'
+        with:
+          name: railmark-darwin-amd64
+          path: build/darwin-amd64/*-amd64.dmg
           if-no-files-found: error
 
   windows:
     name: Windows x64
-    if: github.event_name == 'push' || inputs.target != 'macos-arm64'
+    if: github.event_name == 'push' || !startsWith(inputs.target, 'macos-')
     runs-on: windows-2025
     timeout-minutes: 50
     env:
