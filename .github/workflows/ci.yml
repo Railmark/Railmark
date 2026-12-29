@@ -254,9 +254,24 @@ jobs:
             ver="$(node -p "require('./package.json').version")"
             TAG="v$ver"
           fi
+          # 附注标签取解引用后的提交，轻量标签直接取 ref 指向的提交。
+          ref="refs/tags/$TAG"
+          tag_sha=$(git ls-remote origin "$ref" "$ref^{}" | awk -v ref="$ref" '
+            $2 == ref { direct = $1 }
+            $2 == ref "^{}" { peeled = $1 }
+            END { print peeled ? peeled : direct }
+          ')
+          if [ -n "$tag_sha" ] && [ "$tag_sha" != "$TARGET_SHA" ]; then
+            echo "::error::$TAG points to $tag_sha, but this build is from $TARGET_SHA. Use a new version or rebuild the tagged commit."
+            exit 1
+          fi
           echo "Publishing release for $TAG"
           ls -la release-assets
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            if [ -z "$tag_sha" ]; then
+              echo "::error::Cannot verify the tag for existing release $TAG."
+              exit 1
+            fi
             gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
           else
             prerelease_flag=()
