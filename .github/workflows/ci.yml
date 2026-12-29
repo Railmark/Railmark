@@ -195,9 +195,10 @@ jobs:
 
   release:
     name: 发布 GitHub Release
-    needs: [package-macos, windows]
+    needs: [check, package-macos, windows]
     if: |
       always() &&
+      (github.event_name == 'workflow_dispatch' || needs.check.result == 'success') &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') &&
       (needs.package-macos.result == 'success' || needs.windows.result == 'success')
