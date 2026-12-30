@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { Alert } from '@heroui/react/alert'
 import { ArrowLeft, Globe, RefreshCw } from 'lucide-react'
 import { SectionHeader } from '../workspace/shared/section-header'
@@ -19,6 +20,7 @@ const installSteps = [
 ] as const
 
 export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () => void, embedded?: boolean }) {
+  const desktop = useIsDesktopRuntime()
   const { capabilities, detecting, detectionError, detect, providerLabel } = useAutomationConfiguration()
   const state = egoState({ ego: capabilities?.ego, detecting, error: detectionError })
   const cli = providerLabel || t('默认 CLI')
@@ -50,12 +52,12 @@ export function BrowserSettingsPage({ onBack, embedded = false }: { onBack: () =
           title={embedded ? t('文档网页读取（Ego Lite）') : t('浏览器')}
           actions={
             <Button type="button" variant="ghost" size="sm" className="text-muted hover:text-foreground"
-              isPending={detecting} disabled={detecting} onClick={() => { if (!detecting) void detect() }}>
+              isPending={detecting} disabled={detecting || !desktop} onClick={() => { if (desktop && !detecting) void detect() }}>
               {detecting ? t('正在检测…') : <><RefreshCw aria-hidden="true" />{t('重新检测')}</>}
             </Button>
           }
         />
-        {embedded && (
+        {!desktop ? <p className="text-xs text-muted">{t('请在桌面端检测和管理本机工具。')}</p> : embedded && (
           <p className="text-xs text-muted [text-wrap:pretty]">
             {t('导入需登录的外部链接时优先复用 Ego Lite 登录态，不可用时回退公开 CLI 或手动粘贴正文。')}
           </p>

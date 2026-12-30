@@ -10,6 +10,7 @@ import { readableError } from '@/lib/utils'
 import { MemberAvatar } from './group-avatar'
 import { requirementStateLabel } from '@/lib/constants'
 import { previewSteps } from './flow-preview-steps'
+import { capabilitySummary } from '@/lib/capabilities/policy'
 import styles from './flow-preview.module.scss'
 
 const FlowPreviewCanvas = dynamic(() => import('./flow-preview-canvas'), {
@@ -75,6 +76,12 @@ export function FlowPreview({ result, children }: { result: ReturnType<typeof us
           </li>)}
         </ol>}
         {!expanded && <p>{launchSummary(plan)}</p>}
+        {plan.steps.some(step => step.policy?.capabilities?.length) && <section className="grid gap-1 text-xs">
+          <strong>{t('需要本机确认的能力')}</strong>
+          {plan.steps.map((step, index) => step.policy?.capabilities?.length
+            ? <p key={index}>{step.label} · {capabilitySummary(step.policy)}</p> : null)}
+          <p>{t('预览不会执行操作。运行时可选择仅本机比对或允许模型读取指定字段。')}</p>
+        </section>}
         {expanded && <FlowNotes snapshot={data.workflowSnapshot} state={result.req.state} />}
       </div> : !expanded && pending}
     </div>

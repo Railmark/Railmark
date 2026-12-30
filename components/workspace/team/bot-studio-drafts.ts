@@ -15,6 +15,7 @@ import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 
 export interface BotStudioDraft {
+  capabilities?: BotConfig['capabilities']
   name: string
   roleLabel: string
   botRole: BotRole
@@ -42,6 +43,7 @@ export function botToDraft(bot: TeamActor): BotStudioDraft {
   const role: BotRole = bot.botRole ?? 'custom'
   return {
     name: bot.displayName,
+    capabilities: bot.botConfig?.capabilities,
     roleLabel: bot.botConfig?.roleLabel ?? '',
     botRole: role,
     botEngine: bot.botEngine ?? 'codex',
@@ -83,6 +85,7 @@ export function draftToBotConfig(draft: BotStudioDraft): BotConfig | undefined {
     customCommand: draft.botEngine === 'custom' ? draft.customCommand.trim() || undefined : undefined,
     builtinSkillIds: draft.builtinSkillIds,
     customSkills: draft.customSkills,
+    capabilities: draft.capabilities,
     avatar: draft.avatar,
   })
 }

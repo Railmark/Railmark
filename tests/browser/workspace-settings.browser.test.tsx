@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { SidebarProvider } from '@/components/ui/sidebar-provider'
+import { setAppLocale } from '@/lib/i18n'
 import { useWorkspaceSettingsRoute } from '@/components/workspace/shell/use-ai-settings-route'
 import { WorkspaceHeaderProvider, WorkspaceHeaderSlot } from '@/components/workspace/shell/workspace-header-layout'
 import { WorkspaceSettingsPage } from '@/components/workspace/shell/workspace-settings-page'
@@ -93,15 +94,48 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await mistDark.click()
     await page.screenshot({ path: '../../.vitest/review/appearance-mist-dark.png' })
 
-    await page.getByRole('tab', { name: 'AI 与网页读取' }).click()
+    await page.getByRole('tab', { name: 'AI 与模型' }).click()
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
     expect(window.location.hash).toBe('#/settings/ai')
+    expect(page.getByRole('region', { name: '网页读取设置' }).elements()).toHaveLength(0)
+    await page.getByRole('tab', { name: '能力中心' }).click()
+    expect(window.location.hash).toBe('#/settings/capabilities')
+    await expect.element(page.getByText('请在桌面端检测和管理本机工具。')).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '添加目标' })).not.toBeInTheDocument()
+    await page.getByRole('button', { name: '网页读取设置' }).click()
+    expect(window.location.hash).toBe('#/settings/browser')
+    await expect.element(page.getByRole('region', { name: '网页读取设置' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '重新检测' })).toBeDisabled()
+    await page.getByRole('button', { name: '返回能力中心' }).click()
+    expect(window.location.hash).toBe('#/settings/capabilities')
 
     await userEvent.keyboard('{Escape}')
     await expect.element(page.getByText('工作区内容视图')).toBeVisible()
+    await expect.element(gearBtn).toHaveFocus()
   })
 
-  test('desktop WorkspaceHeaderProvider lifts 2 settings tabs and back button into top header while suppressing workspace slots', async () => {
+  test('legacy browser detail and all four categories stay accessible at 360px in English', async () => {
+    await page.viewport(360, 760)
+    window.history.replaceState(null, '', '#/settings/browser')
+    setAppLocale('en-US')
+    try {
+      await render(<UnifiedSettingsHarness />)
+      await expect.element(page.getByRole('tab', { name: 'Capability center' })).toHaveAttribute('aria-selected', 'true')
+      await expect.element(page.getByText('Ego Lite', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Back to capability center' }).click()
+      await expect.element(page.getByText('Use the desktop app to detect and manage local tools.')).toBeVisible()
+      expect(page.getByRole('tab').elements()).toHaveLength(4)
+      const settings = document.querySelector('section[aria-labelledby="workspace-settings-heading"]')!
+      expect(settings.scrollWidth).toBeLessThanOrEqual(settings.clientWidth)
+      await userEvent.keyboard('{Escape}')
+      await expect.element(page.getByText('工作区内容视图')).toBeVisible()
+      expect(window.location.hash).toBe('')
+    } finally {
+      setAppLocale('zh-CN')
+    }
+  })
+
+  test('desktop WorkspaceHeaderProvider lifts 4 settings tabs and back button into top header while suppressing workspace slots', async () => {
     await page.viewport(1280, 800)
     function DesktopHeaderHarness() {
       const route = useWorkspaceSettingsRoute()
@@ -137,11 +171,13 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await expect.element(header.getByText('背景页标签')).toBeVisible()
     await page.getByRole('link', { name: /工作区设置/ }).click()
     await expect.element(header.getByRole('tab', { name: '外观与主题' })).toBeVisible()
-    await expect.element(header.getByRole('tab', { name: 'AI 与网页读取' })).toBeVisible()
+    await expect.element(header.getByRole('tab', { name: 'AI 与模型' })).toBeVisible()
+    await expect.element(header.getByRole('tab', { name: '能力中心' })).toBeVisible()
+    await expect.element(header.getByRole('tab', { name: '协作与通知' })).toBeVisible()
     await expect.element(header.getByRole('button', { name: '返回工作区' })).toBeVisible()
     await expect.element(header.getByText('背景页标签')).not.toBeInTheDocument()
     await expect.element(header.getByRole('button', { name: '背景动作' })).not.toBeInTheDocument()
-    await header.getByRole('tab', { name: 'AI 与网页读取' }).click()
+    await header.getByRole('tab', { name: 'AI 与模型' }).click()
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
     await header.getByRole('button', { name: '返回工作区' }).click()
     await expect.element(header.getByText('背景页标签')).toBeVisible()

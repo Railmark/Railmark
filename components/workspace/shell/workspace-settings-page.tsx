@@ -1,10 +1,10 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { ArrowLeft, Bot, MessagesSquare, Palette } from 'lucide-react'
+import { ArrowLeft, Bot, MessagesSquare, Palette, Plug } from 'lucide-react'
 import { CollabSettingsPanel } from './collab-settings'
-import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { AISettingsPage } from '@/components/automation/ai-settings-page'
+import { CapabilityCenter } from '@/components/automation/capability-center'
 import { BrowserSettingsPage } from '@/components/automation/browser-settings-page'
 import { Button } from '@/components/ui/button'
 import { TabStage } from '@/components/ui/view-transition'
@@ -21,19 +21,18 @@ interface WorkspaceSettingsPageProps {
   onError: (message: string) => void
 }
 
-type SettingsTab = 'appearance' | 'ai' | 'collab'
+type SettingsTab = Exclude<SettingsSection, 'browser'>
 
 const NAV_ITEMS: Array<{ id: SettingsTab, label: string, Icon: typeof Palette }> = [
   { id: 'appearance', get label() { return t('外观与主题') }, Icon: Palette },
   { id: 'collab', get label() { return t('协作与通知') }, Icon: MessagesSquare },
-  { id: 'ai', get label() { return t('AI 与网页读取') }, Icon: Bot },
+  { id: 'ai', get label() { return t('AI 与模型') }, Icon: Bot },
+  { id: 'capabilities', get label() { return t('能力中心') }, Icon: Plug },
 ]
 
 export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: WorkspaceSettingsPageProps) {
   const hasHeader = useHasWorkspaceHeader()
-  const isDesktop = useIsDesktopRuntime()
-  const activeTab: SettingsTab = section === 'browser' ? 'ai' : section
-  const showBrowser = isDesktop || section === 'browser'
+  const activeTab: SettingsTab = section === 'browser' ? 'capabilities' : section
 
   const headerTabs = (
     <Tabs
@@ -72,7 +71,7 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
             aria-label={t('设置分类')}
             value={activeTab}
             onValueChange={next => onSection(next as SettingsSection)}
-            className="min-w-0"
+            className="min-w-0 max-w-full"
           >
             <TabsList className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--wb-border,var(--border-subtle))] bg-[var(--wb-tray,var(--surface-lane))] p-0.5">
               {NAV_ITEMS.map(item => (
@@ -90,16 +89,22 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
         </div>
       )}
 
-      <TabStage tabKey={activeTab}>
+      <TabStage tabKey={section}>
         {activeTab === 'appearance' ? (
           <AppearanceSettingsPanel onError={onError} />
         ) : activeTab === 'collab' ? (
           <CollabSettingsPanel />
-        ) : (
+        ) : activeTab === 'ai' ? (
+          <AISettingsPage embedded onBack={onBack} />
+        ) : section === 'browser' ? (
           <div className="space-y-4">
-            <AISettingsPage embedded onBack={onBack} />
-            {showBrowser && <BrowserSettingsPage embedded onBack={onBack} />}
+            <Button type="button" variant="ghost" size="sm" onClick={() => onSection('capabilities')}>
+              <ArrowLeft aria-hidden="true" />{t('返回能力中心')}
+            </Button>
+            <BrowserSettingsPage embedded onBack={onBack} />
           </div>
+        ) : (
+          <CapabilityCenter onBrowser={() => onSection('browser')} />
         )}
       </TabStage>
     </section>

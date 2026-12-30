@@ -21,12 +21,15 @@ import { codeInstructions, codeOutcomePolicy, type CodeContract } from './code-m
 import { approvedCopies, codeReview, measuredCases, type DeliveryContext } from './delivery-records'
 import { activeTasks } from './delivery-tasks'
 import { VerificationBlock } from './verification-block'
+import { authorizeNode } from '../capabilities/authorization'
+import { refreshCapabilityVerdicts } from './capability-verdicts'
 
 export async function execute(s: CollabSession, req: Requirement, actor: TeamActor, spaceKey: string, cloud: boolean,
   update: (event: AgentEvent) => void, signal: AbortSignal, revision = false, consult?: CollabMessage,
   readOnly?: { lookup: boolean, limit: number }, recovery = false) {
   const stage = s.stages[s.stageIndex]
-  const policy = !revision && !consult ? stage.nodePolicy : undefined
+  const effectivePolicy = !revision && !consult ? stage.nodePolicy : undefined
+  const policy = effectivePolicy && { ...effectivePolicy, capabilityActorId: undefined, capabilities: undefined }
   const questions = policy?.questions ?? ['clarifier', 'spec_reviewer'].includes(stage.slot)
   if (readOnly && (req.projects.length || revision || consult || !stage.wave || stage.approverId ||
     !['sre', 'sql_review', 'custom'].includes(stage.slot) || !['api:custom', 'api:grok'].includes(runnerId(actor))))
@@ -104,12 +107,16 @@ export async function execute(s: CollabSession, req: Requirement, actor: TeamAct
       comments: scoped || consult?.advice ? undefined : s.comments.slice(-12), evidence,
       docs: scoped || consult?.advice ? undefined : [latest(s, 'requirement'), latest(s, 'plan'), latest(s, 'report')].map(d => d?.markdown) }),
   ].join('\n')
+  const grant = scoped && !readOnly && !recovery && effectivePolicy?.capabilities?.length
+    ? await authorizeNode(s, actor, request, signal) : undefined
   const runAgent = async () => {
     signal.throwIfAborted()
+    grant?.check()
     if (review) approvedCopies(s, delivery.record)
     const channel = new Channel<AgentEvent>(update)
     try {
       return await Automation.runAgent({ ...request, prompt: prompt(), copies,
+        ...(grant && { capabilityGrant: grant.token }),
         ...(replayKey && { replayKey, replayData: JSON.stringify({ evidence, reports, record: delivery.record }) }),
         ...(delivery.reviewTargets.length && { reviewTargets: delivery.reviewTargets }),
         ...(codeMode && { codeMode: true }),
@@ -123,27 +130,33 @@ export async function execute(s: CollabSession, req: Requirement, actor: TeamAct
       return previous.reply
     } finally { channel.close() }
   }
-  if (review && cloud) delivery.review = runAgent
-  if (recovery && replayKey) {
-    const previous = await recover(request, replayKey)
-    signal.throwIfAborted()
-    delivery.reply = previous.reply
-    delivery.record = previous.record
-    reports.push(...previous.reports)
-    evidence.push(...previous.evidence)
-    if (review) approvedCopies(s, delivery.record)
-  } else if (!readOnly && !revision && !consult) {
-    try { evidence.push(...await deliveryEvidence(s, req, request, signal, copies, reports, delivery)) }
-    catch (error) {
-      if (error instanceof VerificationBlock && delivery.record.checks.length) error.delivery = delivery.record
-      throw error
+  let raw: string
+  try {
+    if (review && cloud) delivery.review = runAgent
+    if (recovery && replayKey) {
+      const previous = await recover(request, replayKey)
+      signal.throwIfAborted()
+      delivery.reply = previous.reply
+      delivery.record = previous.record
+      reports.push(...previous.reports)
+      evidence.push(...previous.evidence)
+      if (review) approvedCopies(s, delivery.record)
+    } else if (!readOnly && !revision && !consult) {
+      try { evidence.push(...await deliveryEvidence(s, req, request, signal, copies, reports, delivery)) }
+      catch (error) {
+        if (error instanceof VerificationBlock && delivery.record.checks.length) error.delivery = delivery.record
+        throw error
+      }
     }
-  }
-  if (delivery.record.checks.length) {
-    contract.measured = measuredCases(delivery.record, tags)
-    if (stage.slot === 'tester') contract.receipt = delivery.record
-  }
-  const raw = delivery.reply ?? await runAgent()
+    if (delivery.record.checks.length) {
+      if (cloud && stage.slot === 'tester' && stage.nodePolicy?.capabilities?.length)
+        await refreshCapabilityVerdicts(request.cloudTeamId, req.id, s.id, delivery.record, tags, signal)
+      contract.measured = measuredCases(delivery.record, tags)
+      if (stage.slot === 'tester') contract.receipt = delivery.record
+    }
+    raw = delivery.reply ?? await runAgent()
+    grant?.check()
+  } finally { grant?.close() }
   const result = parseOutcome(raw, codeMode ? codeOutcomePolicy(contract) : undefined)
   if (result.advice && !consultTargets.some(target => target.id === result.advice!.targetId))
     throw Error('主动咨询请求无效')

@@ -1,0 +1,16 @@
+{
+  "网页地址需包含订单号占位符，视图和查询均使用 order-status，参数为 orderId。": "Use the order ID placeholder in the page URL, order-status for both the view and query, and orderId for the parameter.",
+  "支付状态一致": "Payment statuses match",
+  "支付状态不一致": "Payment statuses differ",
+  "无法核对，请检查是否有唯一订单记录和可识别的支付状态。": "Unable to compare. Check for one matching order and a supported payment status.",
+  "核对未完成，请检查目标、查询模板和本次授权。": "Check the targets, query template and authorization for this comparison.",
+  "本机核对订单": "Compare an order locally",
+  "使用已验证的订单网页和同环境的只读库，各读取一次支付状态。仅显示本次核对结论，不计为正式验收。": "Read the payment status once from the verified page and a read-only database in the same environment. Only the comparison is shown. This does not verify delivery.",
+  "订单网页": "Order page",
+  "选择网页目标": "Select a web target",
+  "只读订单库": "Read-only order database",
+  "选择同环境数据源": "Select a matching source",
+  "订单号": "Order ID",
+  "正在核对…": "Comparing…",
+  "允许本次只读核对": "Allow this read-only comparison"
+}

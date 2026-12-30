@@ -135,6 +135,7 @@ export function BotCreatePane({
           </ScrollArea>
 
           <BotContextRail
+            capabilities={draft.capabilities} onChangeCapabilities={capabilities => onChangeDraft(prev => ({ ...prev, capabilities }))}
             mode="create" isAdmin botRole={draft.botRole} prompt={draft.prompt}
             builtinSkillIds={draft.builtinSkillIds} customSkills={draft.customSkills} skillsOpen={skillsOpen}
             botSquads={[]} allSquads={allSquads} selectedSquadIds={initialSquadIds} botWorkflows={[]}

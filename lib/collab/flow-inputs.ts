@@ -75,7 +75,7 @@ export function approvedSummary(s: CollabSession, index: number) {
 // failed attempt must still go through the ordinary execution path.
 export function reusableStage(s: CollabSession, index: number, actors: TeamActor[], revision?: number) {
   const stage = s.stages[index]
-  if (!s.workflowSnapshot || s.gate || !stage?.id || !stage.inputs ||
+  if (!s.workflowSnapshot || s.gate || !stage?.id || !stage.inputs || stage.nodePolicy?.capabilities?.length ||
     !['custom', 'sre', 'sql_review'].includes(stage.slot)) return false
   const actor = actors.find(a => a.enabled && a.id === stage.actorId)
   if (!actor || (stage.approverId && !actors.some(a => a.id === stage.approverId && a.enabled && a.kind === 'human')))

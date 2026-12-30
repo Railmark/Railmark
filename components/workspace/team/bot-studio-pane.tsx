@@ -229,6 +229,7 @@ export function BotStudioPane({
           </ScrollArea>
 
           <BotContextRail
+            capabilities={draft.capabilities} onChangeCapabilities={capabilities => onPatchDraft({ capabilities })}
             mode="studio" isAdmin={isAdmin} botRole={draft.botRole} prompt={draft.prompt}
             builtinSkillIds={draft.builtinSkillIds} customSkills={draft.customSkills} skillsOpen={skillsOpen}
             botSquads={botSquads} botWorkflows={botWorkflows}

@@ -12,6 +12,8 @@ import {
   type PromptGuardPreset,
 } from './bot-prompt-guards'
 import { BotSkillPicker } from './bot-skill-picker'
+import type { BotCapability } from '@/lib/capabilities/policy'
+import { BotCapabilities } from './bot-capabilities'
 import styles from './team-bots-studio.module.scss'
 
 export function BotContextRail({
@@ -21,6 +23,8 @@ export function BotContextRail({
   prompt,
   builtinSkillIds,
   customSkills,
+  capabilities,
+  onChangeCapabilities,
   skillsOpen,
   botSquads,
   allSquads,
@@ -43,6 +47,8 @@ export function BotContextRail({
   prompt: string
   builtinSkillIds: string[]
   customSkills: BotCustomSkill[]
+  capabilities?: BotCapability[]
+  onChangeCapabilities: (selection?: BotCapability[]) => void
   skillsOpen: boolean
   botSquads: TeamSquad[]
   allSquads?: TeamSquad[]
@@ -176,6 +182,7 @@ export function BotContextRail({
             </div>
           </section>
 
+          <BotCapabilities value={capabilities} onChange={onChangeCapabilities} disabled={!isAdmin} />
           <section className={styles.railSec} aria-label={t('常用约束')}>
             <div className={styles.railHead}>
               <span>{t('常用约束')} <span className="tabular-nums">{activeGuardCount}/{PROMPT_GUARD_PRESETS.length}</span></span>

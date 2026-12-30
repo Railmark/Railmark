@@ -1,4 +1,7 @@
 import poolPlanningEnglish from './pool-planning.en.json'
+import capabilitySettingsEnglish from './capability-settings.en.json'
+import capabilityComparisonEnglish from './capability-comparison.en.json'
+import capabilityBotEnglish from './capability-bot.en.json'
 import { createInstance } from 'i18next'
 import dispatchEnglish from './dispatch.en.json'
 import threadEnglish from './discussion-v2.en.json'
@@ -41,6 +44,9 @@ const english = {
   ...archetypePoolEnglish,
   ...archetypeProjectsEnglish,
   ...archetypeTeamEnglish,
+  ...capabilitySettingsEnglish,
+  ...capabilityComparisonEnglish,
+  ...capabilityBotEnglish,
 }
 
 export type AppLocale = 'zh-CN' | 'en-US'

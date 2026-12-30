@@ -30,7 +30,7 @@ export function waveTurns(s: CollabSession, req: Requirement, actors: TeamActor[
     const actor = actors.find(a => a.id === stage.actorId && a.enabled)
     const key = branchKey(s, index, req, me)
     const pending = localStorage.getItem(key)
-    if (stage.wave !== wave || stage.approverId || stage.nodePolicy?.questions || stage.nodePolicy?.review ||
+    if (stage.wave !== wave || stage.approverId || stage.nodePolicy?.questions || stage.nodePolicy?.review || stage.nodePolicy?.capabilities?.length ||
       !['sre', 'sql_review', 'custom'].includes(stage.slot) || actor?.kind !== 'bot' ||
       !['grok', 'custom'].includes(actor.botEngine ?? '') || turns.some(turn => turn.actor.id === actor.id)) {
       if (pending && index === s.stageIndex) throw Error('只读分支执行配置已变化，请先核对原轮次')
