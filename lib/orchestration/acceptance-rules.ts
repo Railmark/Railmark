@@ -23,6 +23,8 @@ export function isManualDeliveryReference(text: string | undefined): boolean {
 }
 
 export interface TrustedReceipt {
+  deliverySession?: string
+  capabilityChecks?: Array<{ tag: string, status: 'passed' | 'failed' | 'inconclusive', checks: number[] }>
   id?: number
   eventKind: 'freeze' | 'delivery_product' | 'manual_delivery' | 'verify_receipt' | 'tester_pass' | 'approval' | 'review_decision' | 'reject'
   teamId: number

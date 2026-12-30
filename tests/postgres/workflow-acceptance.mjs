@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { exerciseQueue } from './workflow-queue.mjs'
+import { checkCapabilityReceipts } from './capability-verification.mjs'
 import { createHash } from 'node:crypto'
 import { createServer } from 'vite'
 
@@ -66,6 +67,11 @@ export async function exerciseAcceptance({ db, rpc, draft, acquire, commit, auth
     await invalidWithinTransaction(() => machine(add(entry(2, 'verify', { check: { ...check, report: '\t\n' } }))), /INVALID_CHECK/)
   } finally { await db.exec('rollback'); run = prior.run; rev = prior.rev }
 
+  await db.exec('begin')
+  try {
+    await machine(add(entry(2, 'verify', { check })))
+    await checkCapabilityReceipts(db, receipts, invalidWithinTransaction)
+  } finally { await db.exec('rollback'); run = prior.run; rev = prior.rev }
   await machine(add(entry(2, 'verify', { check })), true)
   await assert.rejects(save({ ...run, log: run.log.map(e => e.kind === 'verify' ? { ...e, check: { ...e.check, status: 'failed' } } : e) }), /RECEIPT_TAMPER/)
   await assert.rejects(save(add(edit)), /RECEIPT_FORGERY_BLOCKED/)

@@ -5,6 +5,7 @@ import { assess } from '../orchestration/risk'
 import { sha256Hex } from '../orchestration/hash'
 import type { CollabSession } from './types'
 import { verificationDetails } from './verification-details'
+import { independentCases } from './capability-verdicts'
 
 export interface DeliveryTask {
   id: string
@@ -97,13 +98,15 @@ export function reportEvidence(record: DeliveryRecord) {
       '#' + check.target + '.' + (index + 1), run.command, '退出值 ' + (run.exitCode ?? '未取得'),
       ...(run.passed ?? []), ...(run.failed ?? []).map(id => id + ' 失败'),
     ].join(' · '))]
-  })
+  }).concat(independentCases(record).map(tag => tag + ' · 独立验证器已核对当前构建与交付范围'))
 }
 
 export function measuredCases(record: DeliveryRecord, tags: string[]) {
+  const independent = independentCases(record)
   const passed = tags.filter(tag => {
     const required = new Set(record.tasks?.filter(task => task.tags.includes(tag)).flatMap(task => task.targets))
     if (record.checks.some(check => check.status === 'failed' || check.runs?.some(run => run.failed?.includes(tag)))) return false
+    if (independent.includes(tag) && [...required].every(target => record.checks.some(check => check.target === target))) return true
     const verified = new Set(record.checks.filter(check => check.status === 'passed' && check.runs?.some(run =>
       run.status === 'passed' && run.exitCode === 0 && run.passed?.includes(tag))).map(check => check.target))
     return verified.size > 0 && [...required].every(target => verified.has(target))
