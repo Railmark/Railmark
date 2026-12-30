@@ -12,9 +12,10 @@ import (
 )
 
 type Automation struct {
-	desk   *Desk
-	busy   sync.RWMutex
-	agents agentRegistry
+	desk         *Desk
+	busy         sync.RWMutex
+	agents       agentRegistry
+	capabilities capabilityHost
 }
 
 func (d *Automation) Capabilities() automation.Capabilities {

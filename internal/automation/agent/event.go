@@ -71,8 +71,7 @@ func ProgramEvents(ctx context.Context) context.Context {
 		case "pi.control.ready", "pi.control.closed":
 			Send(ctx, kind, Payload{})
 		case "tool.start", "tool.update", "tool.end":
-			switch p.ToolName {
-			case inspectTool, "find_files", "read_file":
+			if p.ToolName == inspectTool || p.ToolName == "find_files" || p.ToolName == "read_file" || isCapability(p.ToolName) {
 				Send(ctx, kind, Payload{ToolCallID: p.ToolCallID, ToolName: p.ToolName, ExitCode: p.ExitCode})
 			}
 		}

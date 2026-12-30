@@ -35,6 +35,7 @@ export interface AgentReplay {
 }
 
 export interface AgentRequest {
+  capabilityGrant?: string;
   stageId?: string;
   replayKey?: string;
   replayData?: string;
