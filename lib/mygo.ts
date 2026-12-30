@@ -228,6 +228,9 @@ export const Desk = {
   renameProject(teamID: number, id: number, name: string): Promise<void> {
     return call("Desk.RenameProject", teamID, id, name);
   },
+  saveKickoff(teamID: number, spaceKey: string, request: string, plan: string, input: SaveRequirementInput): Promise<number> {
+    return call("Desk.SaveKickoff", teamID, spaceKey, request, plan, input);
+  },
   saveProfile(snapshot: string): Promise<string> {
     return call("Desk.SaveProfile", snapshot);
   },

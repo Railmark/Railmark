@@ -7,6 +7,7 @@ import { useCollab, useCollabList, mayOverride, select, send, answerQuestions, c
 import { useActivity } from '@/lib/collab/activity-sync'
 import { piControlReady } from '@/lib/collab/activity-events'
 import { needsRetest, sourceChanged } from '@/lib/collab/documents'
+import { sessionActors } from '@/lib/collab/session-actors'
 import { currentMember } from '@/lib/collab/plan'
 import type { Requirement } from '@/lib/mygo'
 import { readableError } from '@/lib/utils'
@@ -30,7 +31,7 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
   const data = useWorkspace(s => s.data)
   const sessions = useCollabList()
   const { id, docId, anchor, events, busy, error, offline, ledger, conflicts } = useCollab()
-  const { member } = currentMember(team)
+  const { member, cloud } = currentMember(team)
   const rooms = useRoomData()?.rooms
   const session = sessions.find(s => s.id === id) ?? sessions.find(s => member && s.gate?.ownerActorId === member.id)
     ?? sessions.find(s => rooms?.[s.id]?.isMember)
@@ -65,7 +66,7 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
       const state = useCollab.getState()
       if (state.id === sessionId && state.anchor === target) useCollab.setState({ anchor: undefined })
     }}
-    actors={team.actors} myActorId={member?.id ?? 0} events={session ? events[session.id] ?? [] : []}
+    actors={sessionActors(session,team.actors,cloud)} myActorId={member?.id ?? 0} events={session ? events[session.id] ?? [] : []}
     busy={active || !!lock} readOnly={!!conflict || !!lock || frozen || !member ||
       (!!session && !canRun)}
     offline={offline} canOverride={mayOverride(session)}

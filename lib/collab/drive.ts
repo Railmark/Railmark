@@ -1,3 +1,4 @@
+import { sessionActors } from './session-actors'
 import { currentTurn, turnQueue, instructionsText, clearInstructions } from './turn-queue'
 import { answerAdvice, pendingAdvice, requestAdvice } from './bot-advice'
 import { generation } from '../cloud/scope'
@@ -34,9 +35,10 @@ export async function drive(initial: CollabSession, req: Requirement, key: strin
   let resumeAdvice = !!pendingAdvice(initial)
   while (opening ? pending.length : s.status === 'running' || pendingAdvice(s)) {
     await check()
+    const actors = sessionActors(s, useTeamStore.getState().actors, cloud)
     const advice = !opening && pendingAdvice(s)
     if (advice) {
-      const actor = useTeamStore.getState().actors.find(a => a.enabled && a.id === advice.actorId)
+      const actor = actors.find(a => a.enabled && a.id === advice.actorId)
       if (!actor || actor.kind !== 'bot' || (limit > 0 && count >= limit)) return
       await check(true)
       const inquiry = { ...s, stageIndex: advice.index, runId: advice.request.id }
@@ -63,7 +65,6 @@ export async function drive(initial: CollabSession, req: Requirement, key: strin
     }
     const stageIndex = opening ? pending.shift()! : s.stageIndex
     const stage = s.stages[stageIndex]
-    const actors = useTeamStore.getState().actors
     const actor = actors.find(a => a.id === stage?.actorId && a.enabled)
     if (!actor || (opening && actor.kind !== 'bot')) throw Error('节点成员已停用')
     if (!opening && stage.slot !== 'clarifier' && stage.slot !== 'freeze' && sourceChanged(s, req)) {
@@ -175,7 +176,7 @@ export async function drive(initial: CollabSession, req: Requirement, key: strin
       : conclude(s, req, out, req.productActorId || s.creatorActorId || me, cloud)
     const full = limit > 0 && count >= limit
     const pauseBatch = !opening && full && next.status === 'running' &&
-      useTeamStore.getState().actors.some(a => a.id === next.stages[next.stageIndex]?.actorId && a.kind === 'bot')
+      actors.some(a => a.id === next.stages[next.stageIndex]?.actorId && a.kind === 'bot')
     if (pauseBatch) next.messages.at(-1)!.batchEnd = true
     s = await save(next)
     // A stop during the summary write must close the remaining recipients, not pause the batch.

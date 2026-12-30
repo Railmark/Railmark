@@ -12,6 +12,7 @@ import { EditorSheet } from './editor-sheet'
 import { ProjectFieldset } from './project-fieldset'
 import { RequirementBackgroundField, RequirementExtraFields, RequirementImplementationField } from './requirement-extra-fields'
 import { RequirementFields } from './requirement-fields'
+import { KickoffEntry } from '../workspace/kickoff/entry'
 import { useRequirementDraft } from './use-requirement-draft'
 
 interface EditorProps {
@@ -66,12 +67,12 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
         <Button type="button" variant="ghost" size="sm" onClick={showForm}>
           <ArrowLeft aria-hidden="true" />{t('返回表单')}
         </Button>
-      ) : isLocalGitAvailable() && (
+      ) : <><KickoffEntry seed={draft} links={links} onOpen={onSaved}/>{isLocalGitAvailable() && (
         <Button ref={entryAction} type="button" variant="outline" size="sm" disabled={busy}
           onClick={() => setView('import')}>
           <Sparkles aria-hidden="true" />{t('AI 解析文档')}
         </Button>
-      )}
+      )}</>}
       submitLabel={t('创建需求')} busy={busy} dirty={dirty} error={error} onClose={onClose}
       footerActions={importing ? <div ref={setImportFooter} className="contents" /> : undefined}
       submitDisabled={importing || !hasTitle} onBack={importing ? showForm : undefined}

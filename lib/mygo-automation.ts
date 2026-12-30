@@ -90,6 +90,9 @@ export const Automation = {
   generateRequirementDraft(provider: string, document: Document, progress: Channel<string>): Promise<Draft> {
     return call("Automation.GenerateRequirementDraft", provider, document, progress);
   },
+  kickoffTurn(provider: string, binding: string, input: string): Promise<string> {
+    return call("Automation.KickoffTurn", provider, binding, input);
+  },
   /**
    * LocalWorkflowArtifactStatuses probes each artifact ID inside the trusted
    * automation root and returns structured states distinguishing missing, present,

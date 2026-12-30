@@ -76,7 +76,7 @@ export interface Journal {
   confirmMigration?: () => Promise<void>
 }
 
-function parseRecord(raw: string | null, full: string, line: boolean, backend?: WorkflowRecordBackend): Checkpoint {
+export function parseRecord(raw: string | null, full: string, line: boolean, backend?: WorkflowRecordBackend): Checkpoint {
   if (raw && backend?.deserialize) return backend.deserialize(raw, line)
   const record: Checkpoint = line ? { policy: JSON.parse(raw ?? '{}') } : readCheckpoint({ getItem: () => raw }, full)
   if (!record.policy || typeof record.policy !== 'object') throw Error('工作流配置无效')

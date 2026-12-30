@@ -1,0 +1,12 @@
+{
+  "请缩短输入并移除敏感信息": "Shorten the request and remove sensitive information.",
+  "请选择可用的 Agent": "Select an available Agent.",
+  "Agent 配置已变化，请重新绑定": "Agent settings changed. Verify the link again.",
+  "Agent 返回无效，请重新核对": "The Agent response is invalid. Please check again.",
+  "Agent 验证失败，请重试或改选": "Agent verification failed. Retry or choose another Agent.",
+  "请提供可查证的关键词": "Enter a keyword to check.",
+  "没有足够的代码依据": "Not enough code evidence.",
+  "开工请求无效": "Invalid kickoff request.",
+  "开工请求与已确认的方案不同": "This kickoff request differs from the confirmed plan.",
+  "开工成员已失效": "The selected participant is no longer available."
+}

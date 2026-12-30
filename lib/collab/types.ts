@@ -64,6 +64,7 @@ export interface CollabStage extends Partial<Pick<Step, 'id' | 'inputs' | 'wave'
   slot: string
 }
 export interface WorkflowSnapshot {
+  privateRoles?: { requirementId:number, teamId:number, bots:TeamActor[] }
   acceptanceHash?: string
   stateBinding?: { revision: number, state: string }
   allowInvites?: boolean

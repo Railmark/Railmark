@@ -1,4 +1,5 @@
 import { useTeamStore } from '../cloud/team-store'
+import { sessionActors } from './session-actors'
 import { context, requirement, save, useCollab } from './store'
 import { intervene, type Action } from './interventions'
 import type { Room } from './room-model'
@@ -10,7 +11,7 @@ export async function commitIntervention(expected: CollabSession, room: Room, ac
   if (!session || session.revision !== expected.revision || offline || busy.includes(session.id) ||
       conflicts.some(c => c.local.id === session.id)) throw Error('会话已变化，请刷新后再核对')
   const req = requirement(session.requirementId)
-  const next = intervene(session, useTeamStore.getState().actors, member.id, room, req, action)
+  const next = intervene(session, sessionActors(session, useTeamStore.getState().actors), member.id, room, req, action)
   useCollab.setState({ busy: [...busy, session.id], error: '' })
   let token: string | undefined
   try {

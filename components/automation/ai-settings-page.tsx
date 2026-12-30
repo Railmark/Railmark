@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { AgentBinding } from '../workspace/kickoff/agent-binding'
 import { Chip } from '@heroui/react/chip'
 import { ArrowLeft, Check, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
@@ -51,6 +52,7 @@ export function AISettingsPage({ onBack, embedded = false }: { onBack: () => voi
         </header>
       )}
 
+      <AgentBinding />
       <div className="grid grid-cols-1 items-start gap-6 @min-[82rem]:grid-cols-2">
         <DirectProvidersSection
           providers={directProviders}

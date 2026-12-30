@@ -1,6 +1,7 @@
 import { ArrowLeft, Bug, CodeXml, FileText, GitBranch, Sparkles, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DocumentImport } from '@/components/automation/document-import'
+import { KickoffEntry } from '../kickoff/entry'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -198,6 +199,12 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
         {edited && (persisted ? t('已保留在本次会话') : t('仅保留到刷新前'))}
       </span>
       {!importing && <>
+        {visible && !pending && !conflict && <KickoffEntry seed={{ ...draft, direction: direction || '' }} links={links}
+          onOpen={id => {
+            setCreated(true)
+            savePoolDrafts(storageKey, others)
+            onCreated(id, true)
+          }} />}
         {isLocalGitAvailable() && <Button type="button" variant="ghost" size="icon-xs" disabled={pending || conflict}
           title={t('AI 解析文档')} onClick={() => setImporting(true)}><Sparkles aria-hidden /></Button>}
         <Button type="button" variant="ghost" size="icon-xs" disabled={pending} title={t('放弃草稿')}

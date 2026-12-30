@@ -9,7 +9,7 @@ import { flowControls } from './flow-controls'
 import { generation, scopeKey } from '../cloud/scope'
 import { isDesktopRuntime } from '../cloud/runtime'
 import { createCloudWorkflowBackend } from '../cloud/workflow-record-repository'
-import { createLocalWorkflowBackend, openJournal } from '../orchestration/journal'
+import { createLocalWorkflowBackend, openJournal, parseRecord } from '../orchestration/journal'
 import { Automation } from '../mygo-automation'
 import { workflowStorageKeys } from '../../components/workspace/requirement/use-workflow-record'
 import type { Policy } from '../orchestration/plan'
@@ -67,6 +67,24 @@ async function policies(req: Requirement) {
   const record = await openJournal(localStorage, keys.storage, backend(keys.reqKey))
   const line = keys.business ? await openJournal(localStorage, keys.business, backend(keys.lineKey), true) : undefined
   return { defaults: line?.current().policy, policy: record.current().policy }
+}
+
+// Recommendation must never upload a legacy record or acquire a lease.
+export async function readPreviewPolicies(req: Requirement) {
+  const { team } = currentMember()
+  const epoch = generation()
+  const keys = workflowStorageKeys(req, scopeKey(), team, isDesktopRuntime())
+  async function read(key: string, storage: string, line: boolean): Promise<Policy> {
+    if (!key || (!line && !req.id)) return {}
+    const backend = keys.cloudTeamId
+      ? createCloudWorkflowBackend(keys.cloudTeamId, key, epoch, { targets: req.projects })
+      : keys.space ? createLocalWorkflowBackend(keys.space, key, Automation.workflowRecord) : undefined
+    const row = await backend?.command(0, '', '')
+    if (row?.locked) throw Error('其他窗口正在执行任务')
+    const raw = row?.revision ? row.body : localStorage.getItem(storage)
+    return raw ? parseRecord(raw, storage, line, row?.revision ? backend : undefined).policy : {}
+  }
+  return { defaults: await read(keys.lineKey, keys.business, true), policy: await read(keys.reqKey, keys.storage, false) }
 }
 
 export function runnerId(actor: TeamActor) {

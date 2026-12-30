@@ -15,6 +15,10 @@ import (
 )
 
 func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (int64, error) {
+	return SaveOnce(ctx, db, input, "", "")
+}
+
+func SaveOnce(ctx context.Context, db *sql.DB, input model.SaveRequirementInput, request, plan string) (int64, error) {
 	if err := NormalizeRequirement(&input); err != nil {
 		return 0, err
 	}
@@ -34,6 +38,10 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 		return 0, err
 	}
 	defer tx.Rollback()
+	finish, prior, err := reserveKickoff(ctx, tx, input, request, plan)
+	if err != nil || prior != 0 {
+		return prior, err
+	}
 
 	var parentCanceled bool
 	if input.ParentID != 0 {
@@ -123,6 +131,11 @@ func Save(ctx context.Context, db *sql.DB, input model.SaveRequirementInput) (in
 	}
 	if message != "" {
 		if err := WriteLog(ctx, tx, id, "system", message, now); err != nil {
+			return 0, err
+		}
+	}
+	if finish != nil {
+		if err = finish(id); err != nil {
 			return 0, err
 		}
 	}

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from 'react'
+import { sessionActors } from './session-actors'
 import { failedInstructions } from './turn-queue'
 import { reviseAnswer } from './decision-history'
 import { pendingRequest } from './interventions'
@@ -51,9 +52,7 @@ export function decisions(list: Session[], id?: number) {
   const mine = list.filter(s => id && s.status === 'blocked' && s.gate?.ownerActorId === id)
   return [...new Map(mine.map(s => [s.gate!.id, s])).values()]
 }
-export function select(id: string, docId?: string, anchor?: string) {
-  set({ id, docId, anchor, error: '' })
-}
+export function select(id: string, docId?: string, anchor?: string) { set({ id, docId, anchor, error: '' }) }
 export function openSession(id: string, docId?: string, anchor?: string) {
   select(id, docId, anchor)
   useWorkspace.getState().openCollab()
@@ -148,7 +147,7 @@ export async function comment(docId: string, anchor: string, text: string) {
   if (!flowParticipant(s, member.id)) throw Error('仅流程成员可执行协作')
   requirement(s.requirementId)
   const row = { docId, anchor, text, actorId: member.id, createdAt: new Date().toISOString() }
-  const edit = commentEdit(s, row, useTeamStore.getState().actors)
+  const edit = commentEdit(s, row, sessionActors(s, useTeamStore.getState().actors))
   if (edit) await run(s, undefined, undefined, edit)
   else await save(ledger, { ...s, comments: [...s.comments, row] })
 }
@@ -162,13 +161,13 @@ export async function retryComment(id: string, index: number) {
   const conflicts = ledger.conflicts()
   set({ sessions, conflicts, offline: ledger.offline() })
   if (!fresh || ledger.offline() || conflicts.some(c => c.local.id === id)) throw Error('当前批注不可重试')
-  const edit = retryEdit(before, fresh, index, member.id, useTeamStore.getState().actors)
+  const edit = retryEdit(before, fresh, index, member.id, sessionActors(fresh, useTeamStore.getState().actors))
   if (edit) await run(fresh, undefined, undefined, edit)
 }
 export const controlPi: NonNullable<CollabView['control']> = async (id, runId, action, text) => {
   const { session } = context(id)
   const plan = session?.messages.at(-1)
-  const actor = useTeamStore.getState().actors.find(item => item.id === plan?.actorId)
+  const actor = sessionActors(session, useTeamStore.getState().actors).find(item => item.id === plan?.actorId)
   if (!session || session.runId !== runId || plan?.type !== 'plan' || actor?.botEngine !== 'pi' ||
       !get().busy.includes(id) || controls.get(id)?.signal.aborted !== false) throw Error('当前轮次已结束')
   if (!piControlReady(get().events[id], runId)) throw Error(t('当前阶段暂不接收 Pi 指令，请等待 Pi 开始回复'))
@@ -194,7 +193,7 @@ export const reviseDecision = (id: string, answerId: string, questionId: string,
   submit(id, { answerId, questionId, answer })
 export const consult: NonNullable<CollabView['consult']> = (id, text, referenceId, resumeId, stageId, target) =>
   submit(id, { text, referenceId, resumeId, stageId, target })
-async function run(initial: Session, text?: string, action?: Parameters<CollabView['send']>[1],
+export async function run(initial: Session, text?: string, action?: Parameters<CollabView['send']>[1],
   edit?: CommentEdit, request?: Request, transferTo?: number, onSaved?: OnSubmissionSaved) {
   const { id } = initial
   if (pendingRequest(initial)) throw Error('请等待指定负责人确认')
@@ -203,7 +202,7 @@ async function run(initial: Session, text?: string, action?: Parameters<CollabVi
     throw Error('仅流程成员可执行协作')
   if (get().busy.includes(id)) throw Error('当前会话正在执行')
   const epoch = generation()
-  const actors = useTeamStore.getState().actors
+  const actors = sessionActors(initial,useTeamStore.getState().actors,cloud)
   const req = requirement(initial.requirementId)
   const consultation = request && 'text' in request ? startConsultation(initial, member.id, actors, request) : undefined
   const resume = consultation || edit ? {} : confirmResume(initial, req, actors, member.id)

@@ -15,6 +15,7 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { DiscardChangesDialog } from '@/components/editors/discard-changes-dialog'
 import { useEditSession } from '../pool/edit-session'
+import { KickoffEntry } from '../kickoff/entry'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -160,6 +161,7 @@ function DetailBody({
             backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
             onSummarize={() => setSummarizing(true)} onLeave={leave}
           />
+          {editable && !handoffDirty && !requirement.parentId && requirement.state !== 'done' && <KickoffEntry issue={requirement} />}
           {fromPool && !editing && <>
             <RequirementStage item={requirement} version={version} thread={thread} readOnly={locked}
               childrenItems={subIssues} disclosure={disclosure} onLeave={leave}

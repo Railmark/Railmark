@@ -10,6 +10,10 @@ func (s *Store) SaveRequirement(ctx context.Context, input SaveRequirementInput)
 	return requirement.Save(ctx, s.db, input)
 }
 
+func (s *Store) SaveKickoff(ctx context.Context, input SaveRequirementInput, request, plan string) (int64, error) {
+	return requirement.SaveOnce(ctx, s.db, input, request, plan)
+}
+
 func (s *Store) UpdateRequirementState(ctx context.Context, id int64, state string, expectedRevision int64) (Workspace, error) {
 	return requirement.UpdateState(ctx, s.db, id, state, expectedRevision)
 }

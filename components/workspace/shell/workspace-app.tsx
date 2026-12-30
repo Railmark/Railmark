@@ -1,4 +1,5 @@
 'use client'
+import { KickoffNotice } from '../kickoff/agent-binding'
 import { useConsultNode } from '@/lib/consult/device'
 import { useCollabSync } from '@/lib/collab/store'
 import { t } from '@/lib/i18n'
@@ -86,9 +87,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   useEffect(() => {
     if (ready) void reload().catch(() => {})
   }, [ready, reload, token])
-
   useEffect(() => { void detectAutomation() }, [])
-
   useLinearShortcuts({
     enabled: !!data && !modalOpen && !settingsOpen && !searching,
     settingsEnabled: !!data && !modalOpen && !searching,
@@ -209,6 +208,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
               onMyWork={() => showWorkspace(showMyWork)}
               myWorkSummary={{ active: view === 'my-work', pendingCount: myWorkSummary.pendingActionCount, openCount: myWorkSummary.myOpenReqs }}
             />
+            {ready && data && !settingsOpen && <KickoffNotice open={() => settings.openSection('ai')} />}
             {settingsOpen && (
               <SettingsIsland error={actionError}>
                 <WorkspaceSettingsPage

@@ -38,7 +38,7 @@ export async function loadCloudTeams(user: CloudUser): Promise<Team[]> {
   }))
 }
 
-export async function loadCloudTeamDetails(teamId: number, role: TeamRole): Promise<{
+export async function loadCloudTeamDetails(teamId: number, role: TeamRole, seedStarter = true): Promise<{
   actors: TeamActor[]
   squads: TeamSquad[]
   workflows: TeamWorkflow[]
@@ -89,7 +89,7 @@ export async function loadCloudTeamDetails(teamId: number, role: TeamRole): Prom
     }
   })
 
-  if (workflows.length === 0 && (role === 'owner' || role === 'admin')) {
+  if (seedStarter && workflows.length === 0 && (role === 'owner' || role === 'admin')) {
     const starter = buildStarterWorkflow(teamId, actors.filter(a => a.kind === 'bot'), 0)
     const { data: inserted, error } = await sb.from('team_workflows').insert({
       team_id: teamId,

@@ -234,6 +234,13 @@ export const GitOps = {
   inspectGit(scope: string, projectID: number, directoryID: number, path: string): Promise<GitSnapshot> {
     return call("GitOps.InspectGit", scope, projectID, directoryID, path);
   },
+  /**
+   * Only local registered branches. Cloud access still requires a signed grant,
+   * never resolve a cloud issue against a same-numbered local record.
+   */
+  kickoffEvidence(scope: string, project: number, dir: number, path: string, req: number, group: string, branch: string, term: string, expected: string): Promise<string> {
+    return call("GitOps.KickoffEvidence", scope, project, dir, path, req, group, branch, term, expected);
+  },
   listStashes(directoryID: number): Promise<GitStashEntry[]> {
     return call("GitOps.ListStashes", directoryID);
   },
