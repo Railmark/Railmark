@@ -1,0 +1,11 @@
+=== RUN   TestCapabilityMultiRepoNativeE2E
+    service_capability_multirepo_test.go:162: O-42 signed and leased. Scripted approval and CLI, live web, database and desktop.
+    service_capability_multirepo_test.go:199: O-42 observations=[已支付 paid paid], tools=[capability_web_read capability_db_read capability_desktop_observe find_files read_file find_files read_file], locations=[backend.mjs frontend.mjs]
+    service_capability_multirepo_test.go:240: backend AC1 passed artifact=20261231-18143477193755162478 base=c8c4ff52b00626d425db822c4098b5f8bec145be digest=1820d9eb8f12f86e9dcc8eb447488432dffdda6021c72d3991fb108006586603
+    service_capability_multirepo_test.go:240: frontend AC1 passed artifact=20261231-289961562761720954 base=dff55a99d977e00813ed70936515c76852e1c15e digest=1b8b003a964b3d7d0282374caa0a465f69f5ff07ced29f1f61dc2d615561276b
+--- PASS: TestCapabilityMultiRepoNativeE2E (268.16s)
+=== RUN   TestCapabilityNativeCua
+    service_capability_native_darwin_test.go:107: Order O-42 {"status":"paid","role":"statictext"}
+    service_capability_native_darwin_test.go:129: confirmed toggle, refused replay {"status":"0","role":"checkbox"} → {"status":"1","role":"checkbox"}
+--- PASS: TestCapabilityNativeCua (61.38s)
+PASS
