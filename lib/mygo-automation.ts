@@ -34,6 +34,12 @@ export const Automation = {
   agentEvents(spaceKey: string, sessionID: string, afterSeq: number): Promise<AgentEvent[]> {
     return call("Automation.AgentEvents", spaceKey, sessionID, afterSeq);
   },
+  authorizeCapabilities(scope: string, request: string): Promise<string> {
+    return call("Automation.AuthorizeCapabilities", scope, request);
+  },
+  cancelCapabilityGrant(token: string): Promise<void> {
+    return call("Automation.CancelCapabilityGrant", token);
+  },
   /**
    * CancelWorkflowJob cancels all in-flight operations (draft, edit, verify, TokenSave,
    * and concurrent multi-repo branches) bound to the exact (scope, jobID) pair.
@@ -44,8 +50,22 @@ export const Automation = {
   capabilities(): Promise<Capabilities> {
     return call("Automation.Capabilities");
   },
+  /**
+   * CapabilityCenter provides a display-only snapshot and explicit device-bound
+   * configuration commands. There is deliberately no arbitrary execution action.
+   */
+  capabilityCenter(scope: string, request: string): Promise<string> {
+    return call("Automation.CapabilityCenter", scope, request);
+  },
   collabLedger(spaceKey: string, teamID: number, request: string): Promise<string> {
     return call("Automation.CollabLedger", spaceKey, teamID, request);
+  },
+  /**
+   * CompareCapabilityStatus is an explicit local action. Do not expose either raw provider
+   * response to the renderer, model, or delivery verifier.
+   */
+  compareCapabilityStatus(scope: string, web: string, webRevision: number, database: string, dbRevision: number, orderID: string): Promise<string> {
+    return call("Automation.CompareCapabilityStatus", scope, web, webRevision, database, dbRevision, orderID);
   },
   /**
    * ConfigureCloudSession binds an in-memory Supabase user session to the active

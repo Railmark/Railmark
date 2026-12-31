@@ -4,6 +4,7 @@ import type { CollabStage } from '@/lib/collab/types'
 import { getBotRoleDisplay } from '@/lib/cloud/bot-templates'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
+import { capabilitySummary } from '@/lib/capabilities/policy'
 import type { previewSteps } from './flow-preview-steps'
 import type { RunningFlowData } from './running-flow-data'
 import { MemberAvatar } from './group-avatar'
@@ -70,6 +71,7 @@ export function PreviewDetail({ data }: { data: PreviewNodeData }) {
     policy?.questions && t('结构化提问'),
     policy?.review && t('独立评审'),
     policy?.outputName && t('产物名称') + ' ' + policy.outputName,
+    capabilitySummary(policy),
     consult && t('允许主动咨询') + ' ' + consult,
     inputs.length > 0 && t('上游产物') + ' ' + inputs.join('、'),
   ]

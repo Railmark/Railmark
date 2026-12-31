@@ -134,7 +134,7 @@ export function useBotStudioState({
       const id = await saveBot({
         teamId, displayName: nextName,
         botRole: draft.botRole, botEngine: draft.botEngine, botPrompt: draft.prompt,
-        botConfig: draftToBotConfig({ ...draft, slotKey: undefined }), triggerMode: draft.triggerMode, enabled: true,
+        botConfig: draftToBotConfig({ ...draft, slotKey: undefined, capabilities: undefined }), triggerMode: draft.triggerMode, enabled: true,
       })
       if (useTeamStore.getState().activeTeamId === teamId) onSelectBot(id)
       flashNotice(t('已复制副本'))

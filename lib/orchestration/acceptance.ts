@@ -1,4 +1,5 @@
 import { sha256Hex } from './hash'
+import { capabilityVerdicts } from './acceptance-capabilities'
 import { sameSignedSnapshot } from './signed-snapshot'
 import { deliveryId, isCloudRun, isLocalBoundDelivery, products, type ArtifactProbeMap, type Product } from './delivery'
 import type { Delivery } from '../mygo'
@@ -56,6 +57,15 @@ function validateTrustedChain(
     return
   }
   const chain = scoped.filter(r => r.confirmEventId === freeze.confirmEventId && r.signedSourceHash === freeze.signedSourceHash && r.epoch === epoch)
+  try {
+    const independent = capabilityVerdicts(freeze, chain)
+    for (const [tag, status] of independent ?? []) {
+      if (status !== 'passed') issues.push({ code: 'CAPABILITY_EVIDENCE_MISSING',
+        message: tag + (status === 'failed' ? ' 独立验证失败，请退回修复' : ' 缺少当前构建的独立验证回执'), clauseId: tag })
+    }
+  } catch {
+    issues.push({ code: 'CAPABILITY_EVIDENCE_INVALID', message: '独立验证回执与交付目标不一致' })
+  }
   if (testerPass && !chain.some(r => r.eventKind === 'tester_pass' && r.round === testerPass.round && r.stepId === testerPass.step.id))
     issues.push({ code: 'TRUSTED_TESTER_MISSING', message: '缺少当前服务端正式测试通过回执' })
   if (!run.plan.targets?.length && !chain.some(r => r.eventKind === 'manual_delivery' && r.projectId == null))
@@ -90,8 +100,8 @@ function validateTrustedChain(
     const latest = ordered.at(-1)!
     if (ordered.some(r => r.status === 'failed') && p.check.status === 'manual') {
       issues.push({ code: 'TRUSTED_VERIFY_DOWNGRADE', message: `${p.target.projectName} 服务端存在失败回执，不能降级为 manual`, targetId: id })
-    } else if (latest.status === 'failed') {
-      issues.push({ code: 'TRUSTED_VERIFY_FAILED', message: `${p.target.projectName} 服务端最新验证回执为失败`, targetId: id })
+    } else if (ordered.some(r => r.status === 'failed')) {
+      issues.push({ code: 'TRUSTED_VERIFY_FAILED', message: `${p.target.projectName} 本轮交付已有失败回执，请修复后重新验证`, targetId: id })
     } else if (latest.status !== p.check.status) {
       issues.push({ code: 'TRUSTED_VERIFY_MISMATCH', message: `${p.target.projectName} 验证状态与服务端回执不一致`, targetId: id })
     }

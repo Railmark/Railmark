@@ -68,6 +68,12 @@ func runBridgeScript(t *testing.T, ctx context.Context, d *Desk, args ...string)
 	}
 	scanner := bufio.NewScanner(out)
 	scanner.Buffer(nil, 4<<20)
+	automation := &Automation{desk: d}
+	defer func() {
+		if automation.capabilities.current != nil {
+			automation.capabilities.current.Close()
+		}
+	}()
 	for scanner.Scan() {
 		var req struct {
 			ID     int
@@ -77,7 +83,14 @@ func runBridgeScript(t *testing.T, ctx context.Context, d *Desk, args ...string)
 		if err = json.Unmarshal(scanner.Bytes(), &req); err != nil {
 			t.Fatal(err)
 		}
-		value, problem := invokeTest(ctx, d, req.Method, req.Args)
+		var value any
+		var problem error
+		switch req.Method {
+		case "Automation.CapabilityCenter", "Automation.CompareCapabilityStatus":
+			value, problem = invokeCapabilityTest(ctx, automation, req.Method, req.Args)
+		default:
+			value, problem = invokeTest(ctx, d, req.Method, req.Args)
+		}
 		var message string
 		if problem != nil {
 			message = problem.Error()

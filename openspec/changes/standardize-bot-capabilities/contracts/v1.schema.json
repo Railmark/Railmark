@@ -1,0 +1,355 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Railmark Bot 本机能力 v1",
+  "description": "按调用方向绑定具体定义。结构有效不代表有权限或结果可信。",
+  "oneOf": [{"$ref":"#/definitions/request"},{"$ref":"#/definitions/result"},{"$ref":"#/definitions/receipt"}],
+  "definitions": {
+    "key": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[a-z][a-z0-9-]*$"},
+    "token": {"type":"string","minLength":1,"maxLength":128,"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]*$"},
+    "seq": {"type":"integer","minimum":1,"maximum":9007199254740991},
+    "time": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "digest": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[a-f0-9]{64}$"},
+    "params": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {"pattern":"^[a-zA-Z][a-zA-Z0-9_]{0,47}$"},
+      "additionalProperties": {
+        "anyOf": [
+          {"type":"string","minLength":1,"maxLength":256},
+          {"type":"boolean"},
+          {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+        ]
+      }
+    },
+    "interaction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action","snapshot","ref"],
+          "properties": {
+            "action": {"const":"click"},
+            "snapshot": {"$ref":"#/definitions/token"},
+            "ref": {"$ref":"#/definitions/token"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action","snapshot","ref","valueRef"],
+          "properties": {
+            "action": {"const":"fill"},
+            "snapshot": {"$ref":"#/definitions/token"},
+            "ref": {"$ref":"#/definitions/token"},
+            "valueRef": {"$ref":"#/definitions/token"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action","snapshot","ref","direction"],
+          "properties": {
+            "action": {"const":"scroll"},
+            "snapshot": {"$ref":"#/definitions/token"},
+            "ref": {"$ref":"#/definitions/token"},
+            "direction": {"enum":["up","down"]}
+          }
+        }
+      ]
+    },
+    "request": {
+      "title": "模型提交的单步请求",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","capability","target","input"],
+          "properties": {
+            "version": {"const":1},
+            "capability": {"enum":["web.read"]},
+            "target": {"$ref":"#/definitions/key"},
+            "input": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["view","params"],
+              "properties": {"view":{"$ref":"#/definitions/key"},"params":{"$ref":"#/definitions/params"}}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","capability","target","input"],
+          "properties": {
+            "version": {"const":1},
+            "capability": {"enum":["db.read"]},
+            "target": {"$ref":"#/definitions/key"},
+            "input": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["query","params"],
+              "properties": {"query":{"$ref":"#/definitions/key"},"params":{"$ref":"#/definitions/params"}}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","capability","target","input"],
+          "properties": {
+            "version": {"const":1},
+            "capability": {"enum":["desktop.observe"]},
+            "target": {"$ref":"#/definitions/key"},
+            "input": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["region"],
+              "properties": {"region":{"$ref":"#/definitions/key"}}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","capability","target","input"],
+          "properties": {
+            "version": {"const":1},
+            "capability": {"enum":["web.interact","desktop.interact"]},
+            "target": {"$ref":"#/definitions/key"},
+            "input": {"$ref":"#/definitions/interaction"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","capability","target","input"],
+          "properties": {
+            "version": {"const":1},
+            "capability": {"enum":["repo.read"]},
+            "target": {"$ref":"#/definitions/key"},
+            "input": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["operation","path"],
+                  "properties": {"operation":{"const":"read"},"path":{"type":"string","minLength":1,"maxLength":256}}
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["operation","path","literal"],
+                  "properties": {
+                    "operation": {"const":"find"},
+                    "path": {"type":"string","minLength":1,"maxLength":256},
+                    "literal": {"type":"string","minLength":1,"maxLength":128}
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind","provider","bindingRevision","observedAt"],
+      "properties": {
+        "kind": {"enum":["web","database","window","repository"]},
+        "provider": {"$ref":"#/definitions/key"},
+        "bindingRevision": {"$ref":"#/definitions/seq"},
+        "observedAt": {"$ref":"#/definitions/time"},
+        "businessAt": {"$ref":"#/definitions/time"}
+      }
+    },
+    "result": {
+      "title": "本机调用结果，返回模型前另行投影",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","callId","capability","target","status","source","dataRef","truncated"],
+          "properties": {
+            "version": {"const":1},
+            "callId": {"$ref":"#/definitions/token"},
+            "capability": {
+              "enum": ["web.read","db.read","desktop.observe","web.interact","desktop.interact","repo.read","repo.edit"]
+            },
+            "target": {"$ref":"#/definitions/key"},
+            "status": {"const":"ok"},
+            "source": {"$ref":"#/definitions/source"},
+            "dataRef": {"$ref":"#/definitions/token"},
+            "truncated": {"type":"boolean"}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","callId","capability","target","status","source","truncated"],
+          "properties": {
+            "version": {"const":1},
+            "callId": {"$ref":"#/definitions/token"},
+            "capability": {
+              "enum": ["web.read","db.read","desktop.observe","web.interact","desktop.interact","repo.read","repo.edit"]
+            },
+            "target": {"$ref":"#/definitions/key"},
+            "status": {"const":"empty"},
+            "source": {"$ref":"#/definitions/source"},
+            "truncated": {"const":false}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version","callId","capability","target","status","code"],
+          "properties": {
+            "version": {"const":1},
+            "callId": {"$ref":"#/definitions/token"},
+            "capability": {
+              "enum": ["web.read","db.read","desktop.observe","web.interact","desktop.interact","repo.read","repo.edit"]
+            },
+            "target": {"$ref":"#/definitions/key"},
+            "status": {"enum":["unavailable","denied","failed","canceled","unknown"]},
+            "code": {
+              "enum": [
+                "NOT_BOUND",
+                "UNAVAILABLE",
+                "UNSUPPORTED",
+                "SCOPE_DENIED",
+                "INVALID_INPUT",
+                "STALE_REF",
+                "LOGIN_REQUIRED",
+                "BUSY",
+                "BUDGET_EXCEEDED",
+                "TIMEOUT",
+                "PROVIDER_ERROR",
+                "CANCELED",
+                "EFFECT_UNKNOWN",
+                "NEEDS_REVIEW"
+              ]
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {"properties":{"capability":{"const":"web.read"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"web"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"db.read"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"database"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"desktop.observe"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"window"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"web.interact"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"web"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"desktop.interact"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"window"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"repo.read"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"repository"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"capability":{"const":"repo.edit"}}},
+          "then": {"properties":{"source":{"properties":{"kind":{"const":"repository"}},"type":"object"}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"denied"}}},
+          "then": {"properties":{"code":{"enum":["SCOPE_DENIED","INVALID_INPUT","STALE_REF","BUDGET_EXCEEDED"]}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"unavailable"}}},
+          "then": {
+            "properties": {"code":{"enum":["NOT_BOUND","UNAVAILABLE","UNSUPPORTED","LOGIN_REQUIRED","BUSY","NEEDS_REVIEW"]}}
+          }
+        },
+        {
+          "if": {"properties":{"status":{"const":"failed"}}},
+          "then": {"properties":{"code":{"enum":["TIMEOUT","PROVIDER_ERROR"]}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"canceled"}}},
+          "then": {"properties":{"code":{"enum":["CANCELED"]}}}
+        },
+        {
+          "if": {"properties":{"status":{"const":"unknown"}}},
+          "then": {"properties":{"code":{"enum":["EFFECT_UNKNOWN"]}}}
+        }
+      ],
+      "type": "object"
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["project","group","artifact","base","digest","revision"],
+      "properties": {
+        "project": {"$ref":"#/definitions/token"},
+        "group": {"$ref":"#/definitions/token"},
+        "artifact": {"type":"string","minLength":1,"maxLength":100,"pattern":"^[0-9]{8}-[0-9]+$"},
+        "base": {"type":"string","minLength":1,"maxLength":64,"pattern":"^([0-9a-f]{40}|[0-9a-f]{64})$"},
+        "digest": {"$ref":"#/definitions/digest"},
+        "revision": {"$ref":"#/definitions/seq"}
+      }
+    },
+    "receipt": {
+      "title": "独立验证器回执的最小内容，来源和有效性另验",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "receiptId",
+        "runId",
+        "scopeId",
+        "requirementId",
+        "stepId",
+        "round",
+        "freezeDigest",
+        "tag",
+        "environment",
+        "buildDigest",
+        "assertionId",
+        "assertionRevision",
+        "verifierId",
+        "verifierRevision",
+        "products",
+        "observationIds",
+        "observedAt",
+        "status"
+      ],
+      "properties": {
+        "version": {"const":1},
+        "receiptId": {"$ref":"#/definitions/token"},
+        "runId": {"$ref":"#/definitions/token"},
+        "scopeId": {"$ref":"#/definitions/token"},
+        "requirementId": {"$ref":"#/definitions/seq"},
+        "stepId": {"$ref":"#/definitions/token"},
+        "round": {"$ref":"#/definitions/seq"},
+        "freezeDigest": {"$ref":"#/definitions/digest"},
+        "tag": {"type":"string","minLength":1,"maxLength":15,"pattern":"^AC[1-9][0-9]{0,5}(V[1-9][0-9]{0,5})?$"},
+        "environment": {"$ref":"#/definitions/key"},
+        "buildDigest": {"$ref":"#/definitions/digest"},
+        "assertionId": {"$ref":"#/definitions/key"},
+        "assertionRevision": {"$ref":"#/definitions/seq"},
+        "verifierId": {"$ref":"#/definitions/key"},
+        "verifierRevision": {"$ref":"#/definitions/seq"},
+        "products": {"type":"array","items":{"$ref":"#/definitions/product"},"minItems":1,"uniqueItems":true},
+        "observationIds": {"type":"array","items":{"$ref":"#/definitions/token"},"minItems":1,"uniqueItems":true},
+        "observedAt": {"$ref":"#/definitions/time"},
+        "status": {"enum":["passed","failed","inconclusive"]}
+      }
+    }
+  }
+}

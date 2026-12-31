@@ -1,0 +1,636 @@
+[
+  {
+    "name": "页面字段",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "web.read",
+      "target": "orders-web-test",
+      "input": {"view":"order-status","params":{"orderId":"O-42"}}
+    }
+  },
+  {
+    "name": "只读模板",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "db.read",
+      "target": "orders-test",
+      "input": {"query":"order-status","params":{"orderId":"O-42"}}
+    }
+  },
+  {
+    "name": "观察结果区",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "desktop.observe",
+      "target": "orders-result-window",
+      "input": {"region":"status-cell"}
+    }
+  },
+  {
+    "name": "网页填写引用值",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "input": {"action":"fill","snapshot":"s2","ref":"c8","valueRef":"fixtureA"}
+    }
+  },
+  {
+    "name": "窗口点击",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "desktop.interact",
+      "target": "client-test",
+      "input": {"action":"click","snapshot":"s4","ref":"c2"}
+    }
+  },
+  {
+    "name": "窗口滚动",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "desktop.interact",
+      "target": "client-test",
+      "input": {"action":"scroll","snapshot":"s4","ref":"c2","direction":"down"}
+    }
+  },
+  {
+    "name": "只读副本",
+    "kind": "request",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "capability": "repo.read",
+      "target": "orders-api",
+      "input": {"operation":"read","path":"orders/status.go"}
+    }
+  },
+  {
+    "name": "未知版本",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 2,
+      "capability": "web.read",
+      "target": "orders-web-test",
+      "input": {"view":"order-status","params":{"orderId":"O-42"}}
+    }
+  },
+  {
+    "name": "冒充授权人",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "db.read",
+      "target": "orders-test",
+      "input": {"query":"order-status","params":{"orderId":"O-42"}},
+      "actorId": "admin"
+    }
+  },
+  {
+    "name": "强选实现",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "db.read",
+      "target": "orders-test",
+      "input": {"query":"order-status","params":{"orderId":"O-42"}},
+      "provider": "cua-driver"
+    }
+  },
+  {
+    "name": "自由 SQL",
+    "kind": "request",
+    "valid": false,
+    "value": {"version":1,"capability":"db.read","target":"orders-test","input":{"sql":"SELECT 1"}}
+  },
+  {
+    "name": "任意地址",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "web.read",
+      "target": "https://example.org",
+      "input": {"view":"order-status","params":{"orderId":"O-42"}}
+    }
+  },
+  {
+    "name": "观察时点击",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "desktop.observe",
+      "target": "orders-result-window",
+      "input": {"action":"click","snapshot":"s4","ref":"c2"}
+    }
+  },
+  {
+    "name": "缺快照",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "desktop.interact",
+      "target": "client-test",
+      "input": {"action":"click","ref":"c2"}
+    }
+  },
+  {
+    "name": "输入原文",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "input": {"action":"fill","snapshot":"s2","ref":"c8","valueRef":"fixtureA","text":"test"}
+    }
+  },
+  {
+    "name": "点击夹带坐标",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "desktop.interact",
+      "target": "client-test",
+      "input": {"action":"click","snapshot":"s4","ref":"c2","x":10}
+    }
+  },
+  {
+    "name": "模型发起交付写入",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "repo.edit",
+      "target": "orders-api",
+      "input": {"operation":"read","path":"orders/status.go"}
+    }
+  },
+  {
+    "name": "透传任意工具",
+    "kind": "request",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "capability": "mcp.call",
+      "target": "orders-test",
+      "input": {"query":"order-status","params":{"orderId":"O-42"}}
+    }
+  },
+  {
+    "name": "读取成功",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "ok",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "dataRef": "local-2",
+      "truncated": false
+    }
+  },
+  {
+    "name": "查无结果",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "empty",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "truncated": false
+    }
+  },
+  {
+    "name": "拒绝",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "denied",
+      "code": "SCOPE_DENIED"
+    }
+  },
+  {
+    "name": "可能已提交",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "unknown",
+      "code": "EFFECT_UNKNOWN"
+    }
+  },
+  {
+    "name": "主动取消",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "canceled",
+      "code": "CANCELED"
+    }
+  },
+  {
+    "name": "未绑定",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "unavailable",
+      "code": "NOT_BOUND"
+    }
+  },
+  {
+    "name": "确定失败",
+    "kind": "result",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "failed",
+      "code": "PROVIDER_ERROR"
+    }
+  },
+  {
+    "name": "窗口冒充数据库",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "ok",
+      "source": {"kind":"window","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "dataRef": "local-2",
+      "truncated": false
+    }
+  },
+  {
+    "name": "拒绝仍附返回值",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "denied",
+      "code": "SCOPE_DENIED",
+      "dataRef": "v"
+    }
+  },
+  {
+    "name": "未知误记取消",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-3",
+      "capability": "web.interact",
+      "target": "orders-web-test",
+      "status": "canceled",
+      "code": "EFFECT_UNKNOWN"
+    }
+  },
+  {
+    "name": "空结果却截断",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "empty",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "truncated": true
+    }
+  },
+  {
+    "name": "结果夹带原始行",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "ok",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "dataRef": "local-2",
+      "truncated": false,
+      "rows": []
+    }
+  },
+  {
+    "name": "缺采集时间",
+    "kind": "result",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "ok",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3},
+      "dataRef": "local-2",
+      "truncated": false
+    }
+  },
+  {
+    "name": "合规结构的回执",
+    "kind": "receipt",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  },
+  {
+    "name": "未完整核验",
+    "kind": "receipt",
+    "valid": true,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "inconclusive"
+    }
+  },
+  {
+    "name": "工具结果直接冒充回执",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "callId": "step-2",
+      "capability": "db.read",
+      "target": "orders-test",
+      "status": "ok",
+      "source": {"kind":"database","provider":"sqlite","bindingRevision":3,"observedAt":"2026-12-30T10:00:00Z"},
+      "dataRef": "local-2",
+      "truncated": false
+    },
+    "validAs": "result"
+  },
+  {
+    "name": "缺交付身份",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  },
+  {
+    "name": "断言版本缺失",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  },
+  {
+    "name": "无效标签",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V0",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  },
+  {
+    "name": "缺构建关联",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  },
+  {
+    "name": "重复交付目标",
+    "kind": "receipt",
+    "valid": false,
+    "value": {
+      "version": 1,
+      "receiptId": "r1",
+      "scopeId": "scope1",
+      "requirementId": 22,
+      "runId": "run2",
+      "stepId": "tester",
+      "round": 1,
+      "freezeDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tag": "AC1V2",
+      "environment": "test",
+      "buildDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "assertionId": "status-matches",
+      "assertionRevision": 2,
+      "verifierId": "trusted-local",
+      "verifierRevision": 3,
+      "products": [
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        },
+        {
+          "project": "orders-api",
+          "group": "main",
+          "artifact": "20261230-1",
+          "base": "cccccccccccccccccccccccccccccccccccccccc",
+          "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "revision": 4
+        }
+      ],
+      "observationIds": ["o1","o2"],
+      "observedAt": "2026-12-30T10:00:00Z",
+      "status": "passed"
+    }
+  }
+]

@@ -1,8 +1,11 @@
+import { nodeCapabilities, resolveCapabilities, type NodeCapability } from '../capabilities/policy'
 import type { TeamActor } from '../cloud/types'
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
 import type { CollabStage } from './types'
 
 export interface NodePolicy {
+  capabilityActorId?: number
+  capabilities?: NodeCapability[]
   consultTargets?: string[]
   questions: boolean
   review: boolean
@@ -24,6 +27,7 @@ export function nodeKey(scope: string, workflowId: number, id: string) {
 }
 
 export function validateNode(policy: NodePolicy) {
+  if (policy) nodeCapabilities(policy)
   if (policy?.consultTargets !== undefined && (!Array.isArray(policy.consultTargets) || policy.consultTargets.length > 32 ||
       new Set(policy.consultTargets).size !== policy.consultTargets.length || policy.consultTargets.some(id =>
         typeof id !== 'string' || !id.trim() || id.length > 128 || detectMachineLeakReason(id)))) throw Error('咨询对象配置无效')
@@ -47,6 +51,7 @@ export function configureNodes(stages: CollabStage[], actors: TeamActor[], scope
     const actor = actors.find(a => a.id === stage.actorId)
     if (!stage.id || actor?.kind !== 'bot') return stage
     const policy = nodeSettings(nodeKey(scope, workflowId, stage.id), stage.slot)
+    resolveCapabilities(policy, actor)
     if (policy.consultTargets?.some(id => !stages.some(target => target.id === id && target.actorId !== stage.actorId)))
       throw Error('咨询对象配置无效')
     if (policy.review && stage.slot !== 'spec_reviewer') {

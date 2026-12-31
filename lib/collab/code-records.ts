@@ -1,6 +1,7 @@
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
 import { table } from './documents'
 import type { DeliveryRecord, DeliveryTask } from './delivery-records'
+import { independentCases } from './capability-verdicts'
 
 function rows(value: unknown) {
   if (value === undefined) return []
@@ -89,6 +90,7 @@ export function codeRecords(value: Record<string, unknown>, tags: string[], veri
       const matches = scenarios.filter(item => item[0] === tag)
       const evidence = receipt.checks.flatMap(check => (check.runs ?? []).flatMap((run, index) =>
         run.status === 'passed' && run.exitCode === 0 && run.passed?.includes(tag) ? ['#' + check.target + '.' + (index + 1)] : []))
+      if (independentCases(receipt).includes(tag)) evidence.push('独立验证器 ' + tag)
       if (!verified.has(tag) || matches.length !== 1 || !evidence.length) {
         row[4] = '未实测'
         row.push('待核对')

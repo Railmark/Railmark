@@ -24,33 +24,34 @@ type AgentCopy struct {
 }
 
 type AgentRequest struct {
-	StageID       string `json:"stageId,omitempty"`
-	ReplayKey     string `json:"replayKey,omitempty"`
-	ReplayData    string `json:"replayData,omitempty"`
-	verification  bool
-	awaitCommit   bool
-	subtask       bool
-	subtaskOwner  string
-	Mode          string                `json:"mode"`
-	SpaceKey      string                `json:"spaceKey"`
-	SessionID     string                `json:"sessionId"`
-	RunID         string                `json:"runId"`
-	ActorID       string                `json:"actorId"`
-	Stage         string                `json:"stage"`
-	Engine        string                `json:"engine"`
-	Model         string                `json:"model"`
-	Thinking      string                `json:"thinking"`
-	Prompt        string                `json:"prompt"`
-	Targets       []WorkflowDeliveryRef `json:"targets,omitempty"`
-	Copies        []AgentCopy           `json:"copies,omitempty"`
-	ReviewTargets []WorkflowTarget      `json:"reviewTargets,omitempty"`
-	RequirementID int64                 `json:"requirementId,omitempty"`
-	GitScope      string                `json:"gitScope,omitempty"`
-	CloudTeamID   int64                 `json:"cloudTeamId,omitempty"`
-	ReadOnly      bool                  `json:"readOnly,omitempty"`
-	CodeMode      bool                  `json:"codeMode,omitempty"`
-	LookupOnly    bool                  `json:"lookupOnly,omitempty"`
-	LocalLimit    int                   `json:"localLimit,omitempty"`
+	CapabilityGrant string `json:"capabilityGrant,omitempty"`
+	StageID         string `json:"stageId,omitempty"`
+	ReplayKey       string `json:"replayKey,omitempty"`
+	ReplayData      string `json:"replayData,omitempty"`
+	verification    bool
+	awaitCommit     bool
+	subtask         bool
+	subtaskOwner    string
+	Mode            string                `json:"mode"`
+	SpaceKey        string                `json:"spaceKey"`
+	SessionID       string                `json:"sessionId"`
+	RunID           string                `json:"runId"`
+	ActorID         string                `json:"actorId"`
+	Stage           string                `json:"stage"`
+	Engine          string                `json:"engine"`
+	Model           string                `json:"model"`
+	Thinking        string                `json:"thinking"`
+	Prompt          string                `json:"prompt"`
+	Targets         []WorkflowDeliveryRef `json:"targets,omitempty"`
+	Copies          []AgentCopy           `json:"copies,omitempty"`
+	ReviewTargets   []WorkflowTarget      `json:"reviewTargets,omitempty"`
+	RequirementID   int64                 `json:"requirementId,omitempty"`
+	GitScope        string                `json:"gitScope,omitempty"`
+	CloudTeamID     int64                 `json:"cloudTeamId,omitempty"`
+	ReadOnly        bool                  `json:"readOnly,omitempty"`
+	CodeMode        bool                  `json:"codeMode,omitempty"`
+	LookupOnly      bool                  `json:"lookupOnly,omitempty"`
+	LocalLimit      int                   `json:"localLimit,omitempty"`
 }
 
 type agentSession struct {
@@ -162,6 +163,9 @@ func (a *Automation) RunAgent(ctx context.Context, req AgentRequest, events *myg
 	}
 	defer stop()
 	if req.ReadOnly || req.LookupOnly {
+		if req.CapabilityGrant != "" {
+			return "", changed
+		}
 		return i18n.Result(a.readOnlyAgent(ctx, req, events))
 	}
 	req.awaitCommit = true

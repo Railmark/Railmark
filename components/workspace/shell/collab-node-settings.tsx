@@ -14,6 +14,9 @@ import { t, displayError } from '@/lib/i18n'
 import { readableError } from '@/lib/utils'
 import { Toggle } from './collab-settings'
 import { NodeAssignments } from './collab-node-assignments'
+import { botCapabilities, resolveCapabilities } from '@/lib/capabilities/policy'
+import type { TeamActor } from '@/lib/cloud/types'
+import { NodeCapabilities } from '../team/bot-capabilities'
 
 export function NodeSettings({ workflowId }: { workflowId: number }) {
   const team = useTeamStore()
@@ -40,7 +43,8 @@ export function NodeSettings({ workflowId }: { workflowId: number }) {
         onChange={select} />
     </Field>
     <NodeAssignments key={assignment + ':' + node.slot} storageKey={assignment} slot={node.slot} people={people} cloud={!!cloud} />
-    {node.slot !== 'review' && <NodeEditor key={key + ':' + node.slot} storageKey={key} slot={node.slot}
+    {node.slot !== 'review' && <NodeEditor key={key + ':' + node.actorId} storageKey={key} slot={node.slot}
+      actor={team.actors.find(a => a.id === node.actorId && a.teamId === team.activeTeamId)!}
       targets={nodes.filter(item => item.id !== node.id && item.actorId !== node.actorId)} />}
   </section>
 }
@@ -50,7 +54,9 @@ function load(key: string, slot: string) {
   catch { return { policy: nodeDefaults(slot), error: t('节点配置读取失败，请核对后重新保存。') } }
 }
 
-function NodeEditor({ storageKey, slot, targets }: { storageKey: string, slot: string, targets: { id: string, label: string }[] }) {
+function NodeEditor({ storageKey, slot, targets, actor }: {
+  storageKey: string, slot: string, targets: { id: string, label: string }[], actor: TeamActor,
+}) {
   const [initial] = useState(() => load(storageKey, slot))
   const [policy, setPolicy] = useState(initial.policy)
   const [error, setError] = useState(initial.error)
@@ -65,6 +71,7 @@ function NodeEditor({ storageKey, slot, targets }: { storageKey: string, slot: s
   function save() {
     try {
       const next = validateNode({ ...policy, review: requiredReview || policy.review })
+      resolveCapabilities(next, actor)
       localStorage.setItem(storageKey, JSON.stringify(next))
       setPolicy(next)
       setSaved(true)
@@ -76,6 +83,12 @@ function NodeEditor({ storageKey, slot, targets }: { storageKey: string, slot: s
   }
 
   return <>
+    <NodeCapabilities
+      ceiling={policy.capabilityActorId && policy.capabilityActorId !== actor.id ? [] : botCapabilities(actor.botConfig?.capabilities)}
+      value={policy.capabilities ?? []}
+      onChange={items => change({
+        capabilities: items.length ? items : undefined, capabilityActorId: items.length ? actor.id : undefined,
+      })} />
     <Toggle label={t('结构化提问')} value={policy.questions} change={questions => change({ questions })}
       desc={questionsDefault ? t('默认开启。节点可用题单收集答复并记录到产物。关闭后不再发起节点提问。')
         : t('默认关闭。开启后节点可用题单收集答复并记录到产物。关闭后不再发起节点提问。')} />
@@ -104,7 +117,7 @@ function NodeEditor({ storageKey, slot, targets }: { storageKey: string, slot: s
     </Field>
     <div className="flex items-center gap-2">
       <Button size="sm" onClick={save}>{t('保存节点设置')}</Button>
-      <Button variant="ghost" size="sm" onClick={() => change(nodeDefaults(slot))}>{t('恢复默认')}</Button>
+      <Button variant="ghost" size="sm" onClick={() => { setSaved(false); setPolicy(nodeDefaults(slot)) }}>{t('恢复默认')}</Button>
       {saved && <span role="status" className="text-xs text-muted">{t('已保存')}</span>}
     </div>
     {error && <ErrorLine message={error} />}

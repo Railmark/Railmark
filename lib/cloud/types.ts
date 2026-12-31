@@ -40,6 +40,7 @@ export interface BotAvatarConfig {
 }
 
 export interface BotConfig {
+  capabilities?: import('../capabilities/policy').BotCapability[]
   slotKey?: import('../orchestration/catalog').Slot
   roleLabel?: string
   modelOverride?: string

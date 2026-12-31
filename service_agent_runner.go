@@ -43,10 +43,32 @@ func (a *Automation) executeAgent(ctx context.Context, req AgentRequest) (string
 	}
 	run := func(files agent.Files) (string, error) {
 		return req.runReply(ctx, files, func(ctx context.Context, prompt string, files agent.Files) (string, error) {
+			// Add independently approved tools after Code Mode has narrowed repository access.
+			var active capabilityTurn
+			if req.CapabilityGrant != "" {
+				if !supportsLocalCapabilities(req) {
+					return "", changed
+				}
+				extra, release, err := a.capabilityTools(ctx, req)
+				if err != nil {
+					return "", err
+				}
+				defer release()
+				active, ctx = extra, extra.ctx
+				files, err = files.WithCapabilities(extra.Files)
+				if err != nil {
+					return "", err
+				}
+				prompt += agent.CapabilityInstructions
+			}
 			req.Prompt = prompt
-			return a.dispatchEngine(ctx, req, files, func(c context.Context, current AgentRequest) (string, error) {
+			reply, err := a.dispatchEngine(ctx, req, files, func(c context.Context, current AgentRequest) (string, error) {
 				return runEngine(c, current, files)
 			})
+			if err == nil && active.grant != nil && (active.grant.Await(ctx) != nil || !active.grant.Valid(ctx)) {
+				return "", changed
+			}
+			return reply, err
 		})
 	}
 	if len(req.ReviewTargets) > 0 {
@@ -97,6 +119,17 @@ func (a *Automation) executeAgent(ctx context.Context, req AgentRequest) (string
 		return "", err
 	}
 	return workspace.WithAgentFiles(ctx, filepath.Join(sess.dir, "automation"), targets, guard, run)
+}
+
+func supportsLocalCapabilities(r AgentRequest) bool {
+	if r.ReadOnly || r.LookupOnly || r.subtask || r.StageID == "" || r.ActorID == "" || r.RequirementID <= 0 {
+		return false
+	}
+	switch r.Engine {
+	case "codex", "claude", "pi", "openai", "anthropic", "grok", "custom":
+		return true
+	}
+	return strings.HasPrefix(r.Engine, "api:")
 }
 
 func agentTargets(req AgentRequest, first railmark.WorkflowSnapshot) ([]workspace.AgentTarget, error) {

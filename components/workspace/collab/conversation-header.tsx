@@ -6,6 +6,7 @@ import { GroupAvatar } from './group-avatar'
 import { actorName, statusLabel, useSession } from './context'
 import { QueueToggle } from './session-queue'
 import { MessageSearch } from './message-search'
+import { CapabilityControls } from './capability-controls'
 import styles from './conversation-header.module.scss'
 
 export function ConversationHeader() {
@@ -38,6 +39,8 @@ export function ConversationHeader() {
     </Button>}
     {status === 'completed' && <Button size="icon-sm" variant="ghost" title={t('查看交付记录')}
       onClick={() => view.showDelivery(true)}><Files /></Button>}
+    {view.busy && !view.readOnly && status === 'running' && session.runId && !!stage?.nodePolicy?.capabilities?.length &&
+      <CapabilityControls key={session.runId} />}
     <MessageSearch />
     <Button size="icon-sm" variant={drawer ? 'secondary' : 'ghost'} data-group-trigger
       aria-label={t('动态与资料')} title={t('动态与资料')} aria-expanded={!!drawer}

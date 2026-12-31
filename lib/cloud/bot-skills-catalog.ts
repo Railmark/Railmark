@@ -1,3 +1,4 @@
+import { botCapabilities } from '../capabilities/policy'
 import { isSlot } from '../orchestration/catalog'
 import { t } from '../i18n'
 import { VALID_REASONING_EFFORTS } from './bot-model-options'
@@ -200,6 +201,9 @@ export function normalizeBotConfig(raw: unknown): BotConfig | undefined {
   }
 
   const result: BotConfig = {}
+  const capabilities = botCapabilities(src.capabilities)
+  if (capabilities.length || (Array.isArray(src.capabilities) && !src.capabilities.length))
+    result.capabilities = capabilities
   if (isSlot(src.slotKey)) result.slotKey = src.slotKey
   if (roleLabel) result.roleLabel = roleLabel
   if (modelOverride) result.modelOverride = modelOverride

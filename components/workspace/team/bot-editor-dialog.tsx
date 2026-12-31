@@ -20,6 +20,7 @@ import { BotSkillPicker } from './bot-skill-picker'
 import { BotStepper, type BotEditorStep } from './bot-stepper'
 import stepStyles from './bot-stepper.module.scss'
 import { useBotEditorForm } from './use-bot-editor-form'
+import { BotCapabilities } from './bot-capabilities'
 
 export function BotEditorDialog({
   open,
@@ -208,6 +209,9 @@ export function BotEditorDialog({
                 </div>
               ) : null}
 
+              {step === 1 ? (
+                <BotCapabilities value={form.capabilities} onChange={capabilities => patch({ capabilities })} />
+              ) : null}
               {step === 1 ? (
                 <BotSkillPicker
                   botRole={form.botRole}

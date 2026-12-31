@@ -7,6 +7,7 @@ import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import type { BotDraft } from '@/lib/mygo-automation'
 
 export interface BotFormState {
+  capabilities?: BotConfig['capabilities']
   name: string
   roleLabel: string
   botRole: BotRole
@@ -35,6 +36,7 @@ function buildInitialState(bot?: TeamActor): BotFormState {
     return {
       activeBlueprintId: bot.botConfig?.slotKey && 'slot-' + bot.botConfig.slotKey,
       name: bot.displayName,
+      capabilities: bot.botConfig?.capabilities,
       roleLabel: bot.botConfig?.roleLabel ?? '',
       botRole: role,
       botEngine: bot.botEngine ?? BOT_ROLE_PRESETS[role].defaultEngine,
@@ -210,6 +212,7 @@ export function useBotEditorForm(open: boolean, bot?: TeamActor) {
     customCommand: form.customCommand,
     builtinSkillIds: form.builtinSkillIds,
     customSkills: form.customSkills,
+    capabilities: form.capabilities,
   })
 
   const matchedBlueprint = form.activeBlueprintId
