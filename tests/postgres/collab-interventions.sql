@@ -37,6 +37,8 @@ begin
     raise exception 'forged input';
   exception when others then if sqlerrm not like '[INVALID_INTERVENTION]%' then raise; end if; end;
   perform collab_ledger(1,1,'save',sid,2,next,token);
+  if not (personal_inbox(1,auth.uid(),array['gate:interventions:question:question'])->'readIds'
+      ? 'gate:interventions:question:question') then raise exception 'missing initial gate'; end if;
   s := next;
   request := origin||'{"kind":"request","targetId":5,"quotedText":"降低重试次数","revision":3}'||jsonb_build_object('previousGate',s->'gate');
   next := jsonb_set(s||'{"revision":3,"gate":{"id":"req","ownerActorId":5,"reason":"是否同意","kind":"question"}}',
@@ -45,6 +47,8 @@ begin
   perform collab_ledger(1,1,'release',sid,0,null,token);
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
   perform collab_ledger(1,5,'acquire',sid,4,null,token);
+  if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"gate:interventions:req:req","kind":"gate"}]'
+    then raise exception 'missing personal request'; end if;
   begin
     perform collab_ledger(1,5,'save',sid,4,jsonb_set(next||'{"revision":4}','{messages}',next->'messages'||'{"id":"forged","type":"human","actorId":5,"stageIndex":0,"text":"越权"}'),token);
     raise exception 'bypassed request';
@@ -56,6 +60,10 @@ begin
   perform collab_room(1,5,sid,'remove','{"actorId":5}');
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
   perform collab_ledger(1,1,'acquire',sid,5,null,token);
+  if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"result:interventions:confirm","kind":"result","status":"approved"}]'
+    or not (personal_inbox(1,auth.uid())->'readIds' ? 'gate:interventions:question:question')
+    or (select count(*) from jsonb_array_elements(personal_inbox(1,auth.uid())->'events') e
+      where e->>'sessionId'=sid and e->>'kind'='gate')<>1 then raise exception 'restored gate or result incorrect'; end if;
   s := next;
   next := jsonb_set(s||'{"revision":5}','{messages}',s->'messages'||(note||'{"id":"assign","text":"交给新成员"}'||
     jsonb_build_object('intervention',version||'{"kind":"assign","targetId":5,"field":"actorId","from":1,"revision":5}')));
@@ -65,6 +73,8 @@ begin
     raise exception 'changed unrelated node';
   exception when others then if sqlerrm not like '[INVALID_INTERVENTION]%' then raise; end if; end;
   perform collab_ledger(1,1,'save',sid,5,next,token);
+  if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"gate:interventions:question:question","outcome":"transferred"}]'
+    then raise exception 'original gate still active'; end if;
   perform collab_ledger(1,1,'release',sid,0,null,token);
   perform collab_ledger(1,1,'acquire',sid,6,null,token);
   begin
@@ -74,10 +84,15 @@ begin
   exception when others then if sqlerrm not like '[INVALID_SESSION]%' and sqlerrm not like '[GATE_DENIED]%' then raise; end if; end;
   perform collab_ledger(1,1,'release',sid,0,null,token);
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"gate:interventions:question:assign","messageId":"question"}]'
+    or personal_inbox(1,auth.uid())->'readIds' ? 'gate:interventions:question:assign'
+    then raise exception 'missing new assignment or inherited read state'; end if;
   if not (collab_room(1,5,sid,'list','{}')->>'isMember')::boolean then raise exception 'missing member'; end if;
   perform collab_ledger(1,5,'acquire',sid,6,null,token);
   next := jsonb_set((next-'gate')||'{"revision":6,"stageIndex":1,"status":"running"}','{messages}',
     next->'messages'||(note||'{"id":"result","actorId":5,"text":"完成"}'||jsonb_build_object('inputRevision',req)));
   perform collab_ledger(1,5,'save',sid,6,next,token);
+  if not (personal_inbox(1,auth.uid())->'readIds' ? 'gate:interventions:question:assign')
+    then raise exception 'handled gate not read'; end if;
 end$$;
 rollback;

@@ -9,6 +9,7 @@ import { allowsInvites, saveInvites, allowsGuestBots, saveGuestBots, allowsSugge
 import { t } from '@/lib/i18n'
 import { BatchLimitField } from '../team/workflow-overview-body'
 import { ExecutionSettings } from './collab-execution-settings'
+import { DesktopNotificationSettings } from './desktop-notification-settings'
 import { NodeSettings } from './collab-node-settings'
 import { useNoticeSettings, useRoomData } from '../collab/rooms'
 
@@ -38,6 +39,7 @@ export function CollabSettingsPanel() {
   const [selected, select] = useState<number>()
   const flow = flows.find(item => item.id === selected) ?? flows[0]
   return <div className="space-y-4">
+    <DesktopNotificationSettings className={panel} />
     {actorId && <NoticePanel key={actorId} actorId={actorId} />}
     <section className={panel}>
       <h2 className="text-sm font-semibold">{t('编排流设置')}</h2>
@@ -105,7 +107,7 @@ function NoticePanel({ actorId }: { actorId: number }) {
   const room = session && data?.rooms[session.id]
   return <section className={panel}>
     <h2 className="text-sm font-semibold">{t('群消息通知')}</h2>
-    <Field id="collab-notices" label={t('消息中心提醒范围')}
+    <Field id="collab-notices" label={t('收件箱提醒范围')}
       description={t('仅对本机当前账号的协作群生效。默认提醒提及、引用回复和邀请。选择全部可收到所有群讨论提醒，选择仅待办会关闭群消息和执行结果提醒。正式待办始终保留。')}>
       <OptionSelect id="collab-notices" value={settings.mode}
         onChange={value => setFailed(!save({ mode: value as NoticeMode }))}
@@ -116,10 +118,10 @@ function NoticePanel({ actorId }: { actorId: number }) {
         ]} />
     </Field>
     <Toggle label={t('执行失败提醒')} value={settings.failed} disabled={settings.mode === 'tasks'}
-      desc={t('默认开启，当前账号参与的群执行失败时在消息中心提醒。关闭后仍可在会话列表查看失败状态。')}
+      desc={t('默认开启，当前账号参与的群执行失败时在收件箱提醒。关闭后仍可在会话列表查看失败状态。')}
       change={failed => setFailed(!save({ failed }))} />
     <Toggle label={t('执行完成提醒')} value={settings.completed} disabled={settings.mode === 'tasks'}
-      desc={t('默认开启，当前账号参与的群执行完成时在消息中心提醒。关闭后仍可在已归档会话中查看结果。')}
+      desc={t('默认开启，当前账号参与的群执行完成时在收件箱提醒。关闭后仍可在已归档会话中查看结果。')}
       change={completed => setFailed(!save({ completed }))} />
     <Toggle label={t('等待人工介入')} value={settings.intervention !== false} disabled={settings.mode === 'tasks'}
       desc={t('默认开启，群内其他成员等待确认时提醒。')}

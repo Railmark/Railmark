@@ -14,9 +14,9 @@ import { actorName, currentStage, useSession } from './context'
 import type { RoomMessage } from './rooms'
 
 function useSubmit() {
-  const { room, session, busy, offline, conflict } = useSession()
+  const { room, session, busy, offline, conflict, readOnly } = useSession()
   const [error, setError] = useState('')
-  const disabled = busy || offline || !!conflict || !room || room.readOnly
+  const disabled = busy || offline || !!conflict || !!readOnly || !room || room.readOnly
   async function submit(action: Action) {
     if (disabled || !room) return
     setError('')

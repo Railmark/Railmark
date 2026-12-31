@@ -37,6 +37,7 @@ type Ledger = ReturnType<typeof createCollabLedger<Session>>
 type State = {
   conflicts: ReturnType<Ledger['conflicts']>
   loading?: boolean, key: string, ledger?: Ledger, sessions: Session[], id?: string, docId?: string, anchor?: string,
+  inboxHistory?: boolean, refreshSessions?: () => Promise<void>,
   events: Record<string, ActivityEvent[]>, busy: string[], error: string, offline: boolean
 }
 const controls = new Map<string, AbortController>()
@@ -52,7 +53,7 @@ export function decisions(list: Session[], id?: number) {
   const mine = list.filter(s => id && s.status === 'blocked' && s.gate?.ownerActorId === id)
   return [...new Map(mine.map(s => [s.gate!.id, s])).values()]
 }
-export function select(id: string, docId?: string, anchor?: string) { set({ id, docId, anchor, error: '' }) }
+export function select(id: string, docId?: string, anchor?: string) { set({ id, docId, anchor, inboxHistory: false, error: '' }) }
 export function openSession(id: string, docId?: string, anchor?: string) {
   select(id, docId, anchor)
   useWorkspace.getState().openCollab()
@@ -67,16 +68,16 @@ export function useCollabSync() {
   const actorId = useTeamStore(s => currentMember(s).member?.id)
   useEffect(() => {
     const { team, cloud } = currentMember()
-    set({ ...empty, key, id: undefined, docId: undefined, anchor: undefined, ledger: undefined })
+    set({ ...empty, key, id: undefined, docId: undefined, anchor: undefined, ledger: undefined, refreshSessions: undefined, inboxHistory: false })
     if (!team || !initialized || !actorId) return
     const ledger = createCollabLedger<Session>({ teamId: team.id, spaceKey: team.spaceKey ?? '', actorId, cloud })
-    set({ ledger, loading: true })
     const refresh = async () => {
       try {
         const sessions = await ledger.list()
         if (get().ledger === ledger) set({ loading: false, sessions, conflicts: ledger.conflicts(), offline: ledger.offline(), error: ledger.syncError() || (get().offline ? '' : get().error) })
       } catch (e) { if (get().ledger === ledger) set({ loading: false, error: readableError(e) }) }
     }
+    set({ ledger, loading: true, refreshSessions: refresh })
     void refresh()
     return ledger.subscribe(refresh)
   }, [key, initialized, actorId])

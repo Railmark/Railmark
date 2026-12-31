@@ -41,7 +41,7 @@ try {
   await db.exec(sql('tests/postgres/collab-room.sql'))
   await db.exec(sql('tests/postgres/collab-interventions.sql'))
   await db.exec(sql('tests/postgres/collab-files.sql'))
-  for (const name of ['dispatch', 'collab-nodes', 'collab-approval-guard', 'collab-state-receipts']) {
+  for (const name of ['dispatch', 'collab-nodes', 'collab-approval-guard', 'collab-state-receipts', 'inbox-approvals']) {
     await db.exec('begin')
     await db.exec(sql('tests/postgres/' + name + '.sql'))
     await db.exec('rollback')

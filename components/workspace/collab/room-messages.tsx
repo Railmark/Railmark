@@ -59,11 +59,11 @@ export function DiscussionMessage({ message, highlighted }: { message: RoomMessa
   const label = actorName(view, message.actorId)
   const mine = view.myActorId === message.actorId
   const body = readDiscussionReply(view.session, message.replyTo, message.text)
-  if (message.kind === 'invite') return <div tabIndex={-1} data-message={message.id}
+  if (message.kind === 'invite') return <div tabIndex={-1} data-message={message.id} data-room-message
     className="text-center text-xs text-muted" data-highlight={highlighted}>
     {t('{0} 邀请了 {1} 加入群聊', label, actorName(view, message.mentions[0]))}
   </div>
-  return <article data-message={message.id} data-highlight={highlighted} data-human={mine}
+  return <article data-message={message.id} data-highlight={highlighted} data-human={mine} data-room-message
     className={styles.row} tabIndex={-1}>
     {!mine && <HumanAvatar name={label} id={message.actorId} size={32} />}
     <div className={styles.body}>

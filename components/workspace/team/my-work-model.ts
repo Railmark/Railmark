@@ -1,11 +1,11 @@
 import type { TeamActor } from '@/lib/cloud/types'
-import { decisions } from '@/lib/collab/store'
+import type { Room } from '@/lib/collab/room-model'
 import type { CollabSession } from '@/lib/collab/types'
 import { priorityRank, requirementStateLabel } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { Requirement, Version, Workspace } from '@/lib/mygo'
-import { eligibleRecipients } from '@/lib/planning/handoff-ownership'
-import { handoffTasks } from '@/lib/planning/handoff-tasks'
+import { pendingForMember } from '@/lib/inbox/model-pending'
+import type { handoffTasks } from '@/lib/planning/handoff-tasks'
 
 export type WorkTab = 'all' | 'pending' | 'active' | 'following'
 export type BadgeTone = 'danger' | 'warning' | 'accent' | 'neutral' | 'success'
@@ -129,11 +129,15 @@ export function buildWorkModel({
   actors,
   myActor,
   sessions,
+  cloud = false,
+  rooms,
 }: {
   data: Workspace
   actors: TeamActor[]
   myActor?: TeamActor
   sessions: CollabSession[]
+  cloud?: boolean
+  rooms?: Record<string, Room>
 }): WorkModel {
   const latestSessionByReqId = new Map<number, CollabSession>()
   for (const s of sessions) {
@@ -144,7 +148,7 @@ export function buildWorkModel({
     }
   }
 
-  if (!myActor) {
+  if (!myActor?.enabled || myActor.kind !== 'human' || (cloud && !myActor.userId)) {
     return { items: [], counts: { all: 0, pending: 0, active: 0, following: 0 }, latestSessionByReqId }
   }
 
@@ -152,7 +156,8 @@ export function buildWorkModel({
   const verById = new Map(data.versions.map(v => [v.id, v]))
   const items: WorkItem[] = []
 
-  for (const session of decisions(sessions, myActor.id)) {
+  const { gates, handoffs } = pendingForMember({ data, actors, actorId: myActor.id, cloud, sessions, rooms })
+  for (const session of gates) {
     const req = reqById.get(session.requirementId)
     const ver = req ? verById.get(req.versionId) : undefined
     const badge = gateBadge(session.gate?.kind)
@@ -173,9 +178,7 @@ export function buildWorkModel({
   }
 
   if (data.planning) {
-    const myTasks = handoffTasks(data, eligibleRecipients(actors))
-      .filter(task => !task.frozen && task.ownerId === myActor.id)
-    for (const task of myTasks) {
+    for (const task of handoffs) {
       const ver = verById.get(task.item.versionId)
       const badge = handoffBadge(task.state)
       items.push({

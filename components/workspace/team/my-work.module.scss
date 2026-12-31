@@ -124,7 +124,7 @@
 .schedTrack { width: 52px; height: 5px; border-radius: 9999px; background: var(--wb-tray); overflow: hidden; display: block; }
 .schedFill {
   display: block; height: 100%; border-radius: 9999px; background: var(--accent);
-  transition: width var(--dur-micro) var(--ease-workspace);
+  transition: transform var(--dur-micro) var(--ease-workspace);
   &[data-over='true'] { background: var(--danger); }
   &[data-zero='true'] { background: var(--wb-border); }
 }

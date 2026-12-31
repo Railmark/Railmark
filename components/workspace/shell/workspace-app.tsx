@@ -34,6 +34,7 @@ import { WorkspaceContent } from './workspace-content'
 import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
 import { WorkspaceSettingsPage } from './workspace-settings-page'
+import { InboxProvider } from '../inbox/provider'
 import { Messages } from '../discussion/messages'
 import { RoomProvider } from '../collab/rooms'
 import { WorkspaceHeaderProvider } from './workspace-header-layout'
@@ -80,13 +81,11 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const myWork = view === 'my-work'
   const teamView = teamOrganization || view === 'team-bots' || view === 'team-workflow'
   const modalOpen = versionEditor !== undefined || creatingRequirement || !!projectEditor || Boolean(directionEditor?.open)
-  const { viewport, detailNavigation, workflowNavigation, showDashboard, showMyWork, showCollab, showDirection, showVersion, showRequirement,
+  const { viewport, detailNavigation, workflowNavigation, showDashboard, showMyWork, showInbox, showInboxTarget, showCollab, showDirection, showVersion, showRequirement,
     showProjects, showProject, showMatrixBoard, showTeam, showTeamDetail, back, backLabel, backToOrigin, fromPool, fromProjects, origin, openQueue, showSource } =
     useWorkspaceNavigation({ pool, view, activeDirection, versionId, requirementId, projectId, data, enterProject: projects.enter })
 
-  useEffect(() => {
-    if (ready) void reload().catch(() => {})
-  }, [ready, reload, token])
+  useEffect(() => { if (ready) void reload().catch(() => {}) }, [ready, reload, token])
   useEffect(() => { void detectAutomation() }, [])
   useLinearShortcuts({
     enabled: !!data && !modalOpen && !settingsOpen && !searching,
@@ -107,12 +106,10 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
       setRequirementDirection(directionView && activeDirection !== UNASSIGNED_DIRECTION ? activeDirection : undefined)
       setCreatingRequirement(true)
     } })
-
   function showWorkspace(action: () => void): void {
     settings.close(false)
     action()
   }
-
   function reloadThen(navigate?: () => void): void {
     void reload().then(() => { if (token === generation()) navigate?.() }).catch(() => {})
   }
@@ -146,7 +143,6 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     setRequirementDirection(dir || undefined)
     setCreatingRequirement(true)
   }
-
   function openEditDirection(name: string): void {
     const summary = data ? deriveBusinessLines(data.requirements, catalog).lines.find(line => line.name === name) : undefined
     setDirectionEditor({ open: true, editing: summary })
@@ -172,12 +168,15 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const context = view === 'requirement' && fromProjects ? projects.project?.name
     : area === 'direction' ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
       : area.startsWith('team-') ? (area === 'team-bots' ? t('Bot 机器') : area === 'team-workflow' ? t('编排流') : t('团队与成员'))
-        : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
+        : source?.view === 'my-work' && source.section === 'inbox' ? t('收件箱')
+          : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
   const fullHeight = view === 'requirement' || inPool || projectView || teamView || collab || myWork
   const isVersionCanvas = !settingsOpen && (view === 'dashboard' || (view === 'version' && Boolean(versionId)))
   const myWorkSummary = useMyWorkSummary(data?.requirements)
 
   return (
+    <InboxProvider blocked={modalOpen || searching} show={() => showWorkspace(showInbox)}
+      navigate={(item, located, problem) => showWorkspace(() => showInboxTarget(item, located, problem))}>
     <SidebarProvider className={styles.layout}>
       <div className={styles.workspace}>
         <Sidebar
@@ -199,14 +198,14 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           <WorkspaceHeaderProvider settingsOpen={settingsOpen}>
           <div className={styles.canvasIsland} data-workbench={!isVersionCanvas || undefined} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || collab || myWork) && !settingsOpen}>
             <WorkspaceToolbar
-              messages={data && <Messages onOpen={req=>showWorkspace(()=>showRequirement(req))} onCollab={showWorkspace}/>}
+              messages={data && <Messages />}
               area={settingsOpen ? t('工作区设置') : breadcrumb}
               context={settingsOpen ? undefined : context}
               details={!settingsOpen && view === 'requirement'} onHome={goHome}
               onContext={settingsOpen || view !== 'requirement' ? undefined : source ? backToOrigin : () => showVersion(versionId)}
               onSearch={() => setSearching(true)} loaded={!!data} settingsOpen={settingsOpen} onSettings={settings.toggle}
               onMyWork={() => showWorkspace(showMyWork)}
-              myWorkSummary={{ active: view === 'my-work', pendingCount: myWorkSummary.pendingActionCount, openCount: myWorkSummary.myOpenReqs }}
+              myWorkSummary={{ active: area === 'my-work', pendingCount: myWorkSummary.pendingActionCount, openCount: myWorkSummary.myOpenReqs }}
             />
             {ready && data && !settingsOpen && <KickoffNotice open={() => settings.openSection('ai')} />}
             {settingsOpen && (
@@ -296,5 +295,6 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
       />
       <InviteClaimDialog onJoined={() => { showWorkspace(() => showTeam('team-squads')); void reload().catch(() => {}) }} />
     </SidebarProvider>
+    </InboxProvider>
   )
 }

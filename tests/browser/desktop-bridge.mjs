@@ -6,6 +6,7 @@ import { mkdir } from 'node:fs/promises'
 const url = process.argv[2], pending = new Map()
 const input = createInterface({ input: process.stdin })
 let id = 0
+let localInboxReads = 0
 input.on('line', line => {
   const result = JSON.parse(line)
   const callback = pending.get(result.id)
@@ -14,6 +15,7 @@ input.on('line', line => {
   else callback.resolve(result.value)
 })
 function call(method, ...args) {
+  if (method === 'Tracker.LocalInbox') localInboxReads++
   return new Promise((resolve, reject) => {
     pending.set(++id, { method, resolve, reject })
     process.stdout.write(JSON.stringify({ id, method, args }) + '\n')
@@ -77,8 +79,16 @@ try {
   await page.locator('#comment-input').fill('支付团队原评论')
   await button('发送评论').click()
   await page.locator('#discussion').getByText('支付团队原评论', { exact: true }).waitFor()
+  await button('收件箱，0 条未读').click()
+  const inbox = page.getByRole('region', { name: '收件箱', exact: true })
+  await inbox.getByText('暂无消息', { exact: true }).waitFor()
+  assert.ok(localInboxReads > 0, 'Desktop inbox must read the active SQLite profile')
+  assert.equal(await inbox.getByText('支付团队原评论').count(), 0, 'Local comments must not notify the author')
+  const beforeRestart = localInboxReads
   await restart()
   await button(/工作空间：支付研发/).waitFor()
+  await button('收件箱，0 条未读').waitFor()
+  assert.ok(localInboxReads > beforeRestart, 'Desktop must re-read the inbox after restart')
   await restart(true)
   await button(/支付研发/).waitFor()
   await page.screenshot({ path: '.vitest/desktop/choose.png' })

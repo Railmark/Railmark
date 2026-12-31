@@ -40,6 +40,11 @@ begin
   result := collab_room(1,5,'room','list','{}');
   if result->'preference'<>'{}' or result#>>'{messages,0,received}'<>'true'
     or result#>>'{messages,1,received}'<>'true' then raise exception 'invitation or notification missing'; end if;
+  result := personal_inbox(1,auth.uid(),array['group:room:'||(message->>'id'),'activity:room:question']);
+  if not (result->'readIds' ? ('group:room:'||(message->>'id'))) or not (result->'readIds' ? 'activity:room:question')
+     or collab_room(1,5,'room','list','{}')->>'readThrough'<>'0' then
+    raise exception 'inbox receipts advanced room or missing receipts';
+  end if;
   result := collab_room(1,5,'room','send',reply);
   if result#>>'{messages,2,replyActorId}'<>'1' then raise exception 'invalid reply author'; end if;
   result := collab_room(1,5,'room','send',reply||'{"id":"5e387c8f-2512-44ec-9156-677fb0bccc05","replyTo":"question"}');
@@ -52,6 +57,13 @@ begin
   result := collab_room(1,5,'room','read','{"through":1}');
   if result->>'readThrough'<>'2' then raise exception 'read cursor regressed'; end if;
   perform collab_room(1,5,'room','remove','{"actorId":5}');
+  if personal_inbox(1,auth.uid())->'readIds' ? ('group:room:'||(message->>'id')) then
+    raise exception 'revoked room receipts still visible';
+  end if;
+  begin
+    perform personal_inbox(1,auth.uid(),array['activity:room:question']);
+    raise exception 'revoked member wrote receipt';
+  exception when others then if sqlerrm not like '消息已失效%' then raise; end if; end;
   begin
     perform collab_room(1,5,'room','send',reply);
     raise exception 'former participant posted';

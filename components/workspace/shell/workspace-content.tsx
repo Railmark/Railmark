@@ -207,21 +207,25 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
                     onRequirement={onShowRequirement} onEdit={onEditProject} onVersion={props.onMatrixBoard} />
                 </Activity>
               )}
-              {view === 'collab' && <CollabRoute onRequirement={onShowRequirement} />}
-              {view === 'my-work' && (
-                <ViewTransition transitionKey="route:my-work" className="h-full min-h-0">
-                  <MyWorkPage
-                    data={data}
-                    onOpenRequirement={onShowRequirement}
-                    onOpenSquad={id => {
-                      setSquadTarget(prev => ({ id, visit: (prev?.visit ?? 0) + 1 }))
-                      onTeamSection('team-squads', false)
-                    }}
-                    onOpenTeam={() => onTeamSection('team-members')}
-                    onOpenProject={onShowProject}
-                    onGit={onGit}
-                  />
-                </ViewTransition>
+              {view === 'collab' && <CollabRoute onRequirement={onShowRequirement}
+                onBack={props.origin?.view === 'my-work' && props.origin.section === 'inbox' ? onBack : undefined} />}
+              {(view === 'my-work' || props.origin?.view === 'my-work') && (
+                <Activity mode={view === 'my-work' ? 'visible' : 'hidden'}>
+                  <ViewTransition transitionKey="route:my-work" className="h-full min-h-0">
+                    <MyWorkPage
+                      active={view === 'my-work'}
+                      data={data}
+                      onOpenRequirement={onShowRequirement}
+                      onOpenSquad={id => {
+                        setSquadTarget(prev => ({ id, visit: (prev?.visit ?? 0) + 1 }))
+                        onTeamSection('team-squads', false)
+                      }}
+                      onOpenTeam={() => onTeamSection('team-members')}
+                      onOpenProject={onShowProject}
+                      onGit={onGit}
+                    />
+                  </ViewTransition>
+                </Activity>
               )}
               {(organizing || view === 'team-bots' || view === 'team-workflow') && (
                 <Activity mode={organizing ? 'visible' : 'hidden'}>
