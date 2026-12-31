@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
 })
 try {
   server.listen(0,'127.0.0.1');await once(server,'listening'); const endpoint='http://127.0.0.1:'+server.address().port
-  const binary=join(dir,'worker');execFileSync('go',['test','-c','-tags','desktopintegration','-o',binary,'.'],{stdio:'inherit'})
+  const binary=join(dir,'worker');execFileSync('go',['test','-c','-tags','desktopintegration','-o',binary,'./internal/desktop/workflow'],{stdio:'inherit'})
   for(const device of ['A','B']){
     const child=spawn(binary,['-test.run','^TestCloudWorkflowIntegrationPipe$'],{env:{...process.env,RAILMARK_DEVICE:device,RAILMARK_INTEGRATION_ENDPOINT:endpoint},stdio:['pipe','pipe','inherit']})
     const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]()

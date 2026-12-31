@@ -8,10 +8,10 @@
 | --- | --- |
 | 启动及 AI 设置 | `components/workspace/shell/workspace-app.tsx` 启动时检测工具，`use-ai-settings-route.ts` 可定位到 `#/settings/ai`。`components/automation/automation-settings-state.ts` 读取默认工具、直连配置及 Runner 列表，纯 Web 路径有预览值。当前未见用于首次启动的 Controller 绑定门槛。 |
 | 草稿与正式需求 | `components/workspace/pool/pool-compose.tsx`、`components/workspace/requirement/requirement-detail.tsx` 复用 `useRequirementDraft`。新草稿 ID 为 0，`pool-compose-draft.ts` 用 sessionStorage 和内存回退。现有文档导入调用 `GenerateRequirementDraft`。正式保存经 `lib/workspace-adapter.ts` 的 `saveRequirement`，已有记录校验 revision，云端可传重试键。保存载荷含负责人、项目和 workflowId。 |
-| 证据 | `service_agent_runner.go`、`internal/automation/workspace/agent_files.go` 对本地已关联交付提供受控文件访问。`service_agent_branch.go` 的只读轮次拒绝仓库目标。`service_workflow_draft_cloud.go` 拒绝未签署且带目标的请求。不能把这些入口直接当作新草稿的读仓授权。 |
+| 证据 | `internal/desktop/workflow/agent_runner.go`、`internal/automation/workspace/agent_files.go` 对本地已关联交付提供受控文件访问。`internal/desktop/workflow/agent_branch.go` 的只读轮次拒绝仓库目标。`internal/desktop/workflow/workflow_draft_cloud.go` 拒绝未签署且带目标的请求。不能把这些入口直接当作新草稿的读仓授权。 |
 | 人与 Bot | `lib/collab/node-assignments.ts` 的 `eligibleHumans` 对本地节点限当前成员，云端要求关联用户。`lib/orchestration/plan.ts`、`registry.ts` 检查候选池、启用状态、能力与职责分离。`lib/bot-assist-client.ts` 有 CLI、直连和离线草案，`lib/cloud/team-store.ts` 的保存操作写团队资产。 |
 | 预览与执行 | `components/workspace/requirement/collab-launch.tsx` 按需求、小队、团队默认和可用列表选择流程。`lib/collab/plan.ts` 重新查团队流程，`compileFlow` 生成带版本的快照，`restoreFlow` 仍查有效成员。编码与测试节点要求 Bot。现有 `checkRunners` 创建桌面预检器，人工开工需要独立于执行 Bot 的检查路径。 |
-| 保存与恢复 | `lib/collab/ledger.ts` 分本地 SQLite、Web 和云端适配器。`openOrCreate` 按需求和流程复用活跃会话，`lib/collab/store.ts` 的 `launch` 保存后调用 `onReady`，新会话再异步 `run`。`service_agent.go` 的 `run.started` 早于执行额度检查，`service_agent_recovery.go` 的回执恢复依赖原进程。 |
+| 保存与恢复 | `lib/collab/ledger.ts` 分本地 SQLite、Web 和云端适配器。`openOrCreate` 按需求和流程复用活跃会话，`lib/collab/store.ts` 的 `launch` 保存后调用 `onReady`，新会话再异步 `run`。`internal/desktop/workflow/agent.go` 的 `run.started` 早于执行额度检查，`internal/desktop/workflow/agent_recovery.go` 的回执恢复依赖原进程。 |
 
 ## Goals / Non-Goals
 

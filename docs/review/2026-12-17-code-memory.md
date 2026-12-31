@@ -5,7 +5,7 @@
 ## 审查起点
 
 - 工作树 `/Users/zhaojisen/.codex/worktrees/code-memory/Railmark` 已关联本会话，分支 `codex/railmark-code-memory`。实施前主目录 HEAD、master、origin/master 均为 `7ffc0a08fc3c6d3300e36f52e6c1900cd05f7d89`，本地无 main。原目录及 Windows 工作树的独立变更保留。详见[隔离基线](code-memory-baseline.md)。
-- 先看 [桌面入口](../../service_code.go)、[签署回查](../../internal/railmark/code_snapshot.go)、[副本和执行器边界](../../internal/automation/workspace/prepare.go)及[输入包](../../internal/automation/evidence/context.go)。再看[实测场景](../../service_code_integration_test.go)和[真实提交记录排序](../../service_code_recall_test.go)。
+- 先看 [桌面入口](../../internal/desktop/workflow/code.go)、[签署回查](../../internal/railmark/code_snapshot.go)、[副本和执行器边界](../../internal/automation/workspace/prepare.go)及[输入包](../../internal/automation/evidence/context.go)。再看[实测场景](../../internal/desktop/workflow/code_integration_test.go)和[真实提交记录排序](../../internal/desktop/workflow/code_recall_test.go)。
 - `git diff --check 7ffc0a0..HEAD` 通过。`git diff --name-only 7ffc0a0..HEAD -- app components styles DESIGN.md lib next-env.d.ts` 应为空。UI、静态应用代码、现有应用依赖清单和 MyGo 绑定保持原样。
 
 | 卡 | 独立提交 | 失败与通过证据 |
@@ -110,14 +110,14 @@ echo "$D"
 
 ```sh
 RAILMARK_TEST_MEM0_FILE="$D/replay/mem-client.json" RAILMARK_TEST_TOKENSAVE="$D/tokensave" \
-go test -count=1 -v -run 'TestJoint|TestCode|TestTokenSave|TestMem0|TestOSS|TestReconcile|TestSeparate|TestRelated|TestDifference|TestMemoryTimeout|TestServiceSecrets|TestDiscussion' . ./internal/automation/... ./internal/platform ./internal/railmark
-go test -race -count=1 -run 'TestCode|TestMem0|TestMemory|TestJournal|TestReconcile|TestSeparate|TestServiceSecrets|TestTokenSave|TestDiscussion|TestDifference|TestRelated|TestGitGuard|TestCheckout' . ./internal/automation/{mem0,evidence,workspace} ./internal/railmark ./internal/platform
+go test -count=1 -v -run 'TestJoint|TestCode|TestTokenSave|TestMem0|TestOSS|TestReconcile|TestSeparate|TestRelated|TestDifference|TestMemoryTimeout|TestServiceSecrets|TestDiscussion' ./internal/desktop/... ./internal/automation/... ./internal/platform ./internal/railmark
+go test -race -count=1 -run 'TestCode|TestMem0|TestMemory|TestJournal|TestReconcile|TestSeparate|TestServiceSecrets|TestTokenSave|TestDiscussion|TestDifference|TestRelated|TestGitGuard|TestCheckout' ./internal/desktop/... ./internal/automation/{mem0,evidence,workspace} ./internal/railmark ./internal/platform
 go vet ./internal/automation/... ./internal/railmark ./internal/gitops ./internal/platform .
 export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='' NEXT_TELEMETRY_DISABLED=1
 npm run generate && npm run ci && npm run build:web
 for arch in amd64 arm64; do
   mkdir -p "$D/windows-$arch"
-  GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go test -c -o "$D/windows-$arch/desktop.test.exe" .
+  GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go test -c -o "$D/windows-$arch/desktop.test.exe" ./internal/desktop/workflow
   GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go test -c -o "$D/windows-$arch/" ./internal/automation/... ./internal/railmark ./internal/platform ./internal/gitops
 done
 ```

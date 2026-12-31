@@ -21,13 +21,13 @@
 
 [精确选择](../../../internal/gitops/index.go) 先通过 write-tree、read-tree 和 GIT_INDEX_FILE 在临时目录重建索引，用 ls-files --stage -z 验证模式、对象和路径，再按完全相同的字面 NUL 路径执行 add 或 restore。对原树运行 diff --cached --no-renames，要求差异路径与选择集合相等。真实写入前复核原票据、内容和整个索引。预演可以产生未引用的 Git 对象，不移动 HEAD，不先改真实暂存内容再回滚。
 
-[路径替换测试](../../../service_git_selection_test.go) 覆盖文件变目录、反向替换、混合多选、取消暂存、IDE 模式与内容以及复核回调期间外部暂存。[已有专项](../../../service_git_index_test.go) 继续覆盖首次提交、部分暂存、删除、重命名、工作树和特殊路径。无法准确预演的目录替换交给受信任的 Git 客户端。
+[路径替换测试](../../../internal/desktop/git/selection_test.go) 覆盖文件变目录、反向替换、混合多选、取消暂存、IDE 模式与内容以及复核回调期间外部暂存。[已有专项](../../../internal/desktop/git/index_test.go) 继续覆盖首次提交、部分暂存、删除、重命名、工作树和特殊路径。无法准确预演的目录替换交给受信任的 Git 客户端。
 
 ### R2
 
 原实现以是否安装过滤器作为是否检查属性的依据。现在用 ls-files 枚举跟踪、未跟踪和 IDE 已暂存路径，交给 check-attr --stdin -z 分别检查工作区与 --cached。暂存属性有变化时额外用 --source=HEAD 复核原规则。缺少对应能力时拒绝写入。提交预览和执行也会检查。没有自动配置 LFS 或处理指针文件。
 
-[过滤器用例](../../../service_git_filters_test.go) 包含未配置、已配置、自定义、IDE 预暂存、新增、修改、删除属性。另用无害测试过滤器在临时仓库写标记，证实旧 CountDirty 会在导入预览调用 clean，新版返回未检查且不产生标记。[安全读取](../../../internal/gitops/inspect.go) 使用 symbolic-ref、rev-parse、for-each-ref 与不启用签名展示、外部 Diff 和文本转换的 log。ReviewGit 继续拒绝授权，界面另取带异常的只读快照，发布核查仍能看到异常。
+[过滤器用例](../../../internal/desktop/git/filters_test.go) 包含未配置、已配置、自定义、IDE 预暂存、新增、修改、删除属性。另用无害测试过滤器在临时仓库写标记，证实旧 CountDirty 会在导入预览调用 clean，新版返回未检查且不产生标记。[安全读取](../../../internal/gitops/inspect.go) 使用 symbolic-ref、rev-parse、for-each-ref 与不启用签名展示、外部 Diff 和文本转换的 log。ReviewGit 继续拒绝授权，界面另取带异常的只读快照，发布核查仍能看到异常。
 
 ### R3
 
@@ -37,13 +37,13 @@
 
 ### R4
 
-[提交策略](../../../internal/gitops/commit.go) 使用与 commit 相同的受控环境和 user.useConfigOnly=true，通过 git var GIT_AUTHOR_IDENT、GIT_COMMITTER_IDENT 解析身份，仅去除时间尾部。两者与暂存树一起绑定到单次确认。执行前复核，执行后 git show 核实提交、父对象、树和两项身份。遇到不确定结果要求核对历史。[真实提交测试](../../../service_git_identity_test.go) · [浅色预览](commit-light.png) · [深色窄窗口](commit-narrow-dark.png)
+[提交策略](../../../internal/gitops/commit.go) 使用与 commit 相同的受控环境和 user.useConfigOnly=true，通过 git var GIT_AUTHOR_IDENT、GIT_COMMITTER_IDENT 解析身份，仅去除时间尾部。两者与暂存树一起绑定到单次确认。执行前复核，执行后 git show 核实提交、父对象、树和两项身份。遇到不确定结果要求核对历史。[真实提交测试](../../../internal/desktop/git/identity_test.go) · [浅色预览](commit-light.png) · [深色窄窗口](commit-narrow-dark.png)
 
 ### R5
 
-[原生比较查询](../../../service_git_comparison.go) 通过已登记项目、目录、路径、工作区和 origin 地址核对仓库。需求入口另回读 SQLite 的分组、绑定与推送目标。项目入口限当前同名分支。使用 symbolic-ref、rev-parse 和 for-each-ref 验证本地源、HEAD 与目标跟踪引用对应同一提交。只接受标准 origin 映射，无跟踪记录、别名、历史歧义、检出不符、领先、落后、分叉、换远端或其他交付提交均隐藏入口。
+[原生比较查询](../../../internal/desktop/git/comparison.go) 通过已登记项目、目录、路径、工作区和 origin 地址核对仓库。需求入口另回读 SQLite 的分组、绑定与推送目标。项目入口限当前同名分支。使用 symbolic-ref、rev-parse 和 for-each-ref 验证本地源、HEAD 与目标跟踪引用对应同一提交。只接受标准 origin 映射，无跟踪记录、别名、历史歧义、检出不符、领先、落后、分叉、换远端或其他交付提交均隐藏入口。
 
-[两处界面](../../../components/workspace/git/use-git-comparisons.ts) 复用同一查询和链接判断。查看以及点击时都仅读取本地证据，链接标明本机跟踪记录。远端在最后同步后发生的变化无法离线确认。不会自动拉取、推送或请求平台。[bare 回归](../../../service_git_comparison_test.go) · [两个界面与点击前复查](../../../tests/browser/git-intent.browser.test.tsx)
+[两处界面](../../../components/workspace/git/use-git-comparisons.ts) 复用同一查询和链接判断。查看以及点击时都仅读取本地证据，链接标明本机跟踪记录。远端在最后同步后发生的变化无法离线确认。不会自动拉取、推送或请求平台。[bare 回归](../../../internal/desktop/git/comparison_test.go) · [两个界面与点击前复查](../../../tests/browser/git-intent.browser.test.tsx)
 
 ## R6 门禁
 
@@ -81,9 +81,9 @@ npm run ci
 npm run build:web
 go test -count=1 ./...
 node_modules/.bin/vitest run --config tests/git-flow/vitest.config.ts
-go test -race -count=1 -v -run 'TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch' . ./internal/gitops ./internal/railmark
+go test -race -count=1 -v -run 'TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch' ./internal/desktop/git ./internal/gitops ./internal/railmark
 out=$(mktemp -d)
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/desktop.exe" .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/desktop.exe" ./internal/desktop/git
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/gitops.exe" ./internal/gitops
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/railmark.exe" ./internal/railmark
 file "$out"/*.exe

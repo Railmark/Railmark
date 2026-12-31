@@ -56,7 +56,7 @@
 
 ### 复测记录 · macOS 原生与跨工具交付
 
-[Ego 联调与原生点击日志](evidence/native-multirepo.log) · [Playwright 替换复测日志](evidence/playwright-native-multirepo.log) · [原生操作用例](../../../service_capability_native_darwin_test.go) · [多仓集成用例](../../../service_capability_multirepo_test.go) · [测试数据及模型脚本](../../../service_capability_multirepo_fixture_test.go)
+[Ego 联调与原生点击日志](evidence/native-multirepo.log) · [Playwright 替换复测日志](evidence/playwright-native-multirepo.log) · [原生操作用例](../../../internal/desktop/workflow/capability_native_darwin_test.go) · [多仓集成用例](../../../internal/desktop/workflow/capability_multirepo_test.go) · [测试数据及模型脚本](../../../internal/desktop/workflow/capability_multirepo_fixture_test.go)
 
 | 过程 | 实测结果 |
 | --- | --- |
@@ -95,8 +95,8 @@
 以下命令只用于已安装并授权 CuaDriver.app、有图形桌面、Ego、Node、Git 与 Apple 命令行开发工具的 Mac。测试会新建临时应用窗口、回环网页、SQLite 和两份 Git 仓库，执行结束后清理。模型和用户授权确认由脚本代替，工具与仓库验真实际运行。
 
 ```sh
-RAILMARK_NATIVE_E2E=1 go test -count=1 -v -timeout 18m -run '^TestCapability(NativeCua|MultiRepoNativeE2E)$' .
-RAILMARK_NATIVE_E2E=1 RAILMARK_ORDER_BROWSER=playwright RAILMARK_PLAYWRIGHT_DIR="$PWD/node_modules/playwright" go test -count=1 -v -timeout 18m -run '^TestCapabilityMultiRepoNativeE2E$' .
+RAILMARK_NATIVE_E2E=1 go test -count=1 -v -timeout 18m -run '^TestCapability(NativeCua|MultiRepoNativeE2E)$' ./internal/desktop/workflow
+RAILMARK_NATIVE_E2E=1 RAILMARK_ORDER_BROWSER=playwright RAILMARK_PLAYWRIGHT_DIR="$PWD/node_modules/playwright" go test -count=1 -v -timeout 18m -run '^TestCapabilityMultiRepoNativeE2E$' ./internal/desktop/workflow
 ```
 
 ### 其余检查
@@ -116,9 +116,9 @@ node tests/postgres/check.mjs "$PGLITE_ROOT"
 NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='' npm run build:web
 node tests/browser/capability-export.mjs out
 node tests/browser/capability-export.mjs https://railmark-d2mkzkjtm-zhaojisens-projects.vercel.app
-RAILMARK_OFFLINE_EXPORT="$PWD/out" go test -tags desktopintegration -count=1 -run '^TestCapabilityDesktopExport$' .
-RAILMARK_ORDER_BROWSER=ego go test -count=1 -run '^TestLocalOrderComparisonE2E$' .
-RAILMARK_ORDER_BROWSER=playwright RAILMARK_PLAYWRIGHT_DIR="$PWD/node_modules/playwright" go test -count=1 -run '^TestLocalOrderComparisonE2E$' .
+RAILMARK_OFFLINE_EXPORT="$PWD/out" go test -tags desktopintegration -count=1 -run '^TestCapabilityDesktopExport$' ./internal/desktop/workflow
+RAILMARK_ORDER_BROWSER=ego go test -count=1 -run '^TestLocalOrderComparisonE2E$' ./internal/desktop/capabilities
+RAILMARK_ORDER_BROWSER=playwright RAILMARK_PLAYWRIGHT_DIR="$PWD/node_modules/playwright" go test -count=1 -run '^TestLocalOrderComparisonE2E$' ./internal/desktop/capabilities
 ```
 
 `PGLITE_ROOT` 指向已安装 `@electric-sql/pglite` 的独立工具目录。MySQL 与 PostgreSQL 实例测试读取 `RAILMARK_TEST_MYSQL_BIN`、`RAILMARK_TEST_POSTGRES_BIN` 两个服务程序目录，创建临时实例后退出。真实桌面动作不属于默认测试。

@@ -40,7 +40,7 @@
 | abort | 普通 merge 检查 HEAD、ORIG_HEAD 和自动储藏。涉及自动储藏或无法确定恢复链的 rebase、cherry-pick、revert 中止交给外部客户端 |
 | 冲突预演 | 不更改工作区。merge-tree 前核查输入，禁用不可确认的外部驱动，仍保留历史和分支读取 |
 
-[真实 Git 测试](../../../service_git_tree_guard_test.go) 在临时仓库用无害过滤器生成标记并转换大小写。10 个场景检查标记未出现、HEAD、分支、索引模式及对象、文件原文、状态和储藏列表，包含目标移动与拉取后核验。正常分支、合并冲突及中止、储藏和工作树另由原回归覆盖。
+[真实 Git 测试](../../../internal/desktop/git/tree_guard_test.go) 在临时仓库用无害过滤器生成标记并转换大小写。10 个场景检查标记未出现、HEAD、分支、索引模式及对象、文件原文、状态和储藏列表，包含目标移动与拉取后核验。正常分支、合并冲突及中止、储藏和工作树另由原回归覆盖。
 
 ## C 明确不绑定与二次确认
 
@@ -56,7 +56,7 @@
 
 f089ec3。write-tree 只描述可提交内容，因此 read-tree 不能恢复意向添加和独立索引标志。[原生索引适配](../../../internal/gitops/index_flags.go) 用 [git diff](https://git-scm.com/docs/git-diff) 的意向可见模式将实际索引与 write-tree 结果比较，用 add -N 在临时索引恢复占位。ls-files -v 读取标志，交由 [update-index](https://git-scm.com/docs/git-update-index) 恢复 assume-unchanged 和 skip-worktree。随后复核完整索引路径、模式、对象、标志及意向差异，保留原有父子路径保护和最终核验。预览与提交忽略未选占位，不直接访问索引二进制。
 
-[专项测试](../../../service_git_special_index_test.go) 通过暂存、取消暂存、重选、核对提交树和再次明确选择 draft 检查意向状态。覆盖首次提交、linked worktree 和隐藏标志，原有部分暂存、目录替换和外部修改测试继续运行。稀疏检出只限制暂存区变更与本地提交，提示使用受信任客户端。
+[专项测试](../../../internal/desktop/git/special_index_test.go) 通过暂存、取消暂存、重选、核对提交树和再次明确选择 draft 检查意向状态。覆盖首次提交、linked worktree 和隐藏标志，原有部分暂存、目录替换和外部修改测试继续运行。稀疏检出只限制暂存区变更与本地提交，提示使用受信任客户端。
 
 ## F 全量结果与复跑
 
@@ -91,9 +91,9 @@ npm run ci
 npm run build:web
 go test -count=1 ./...
 node_modules/.bin/vitest run --config tests/git-flow/vitest.config.ts
-go test -race -count=1 -v -run 'TestRound3|TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|Test.*Branch|TestStash|TestGitExtra' . ./internal/gitops ./internal/railmark
+go test -race -count=1 -v -run 'TestRound3|TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|Test.*Branch|TestStash|TestGitExtra' ./internal/desktop/git ./internal/gitops ./internal/railmark
 out=$(mktemp -d)
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/desktop.exe" .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/desktop.exe" ./internal/desktop/git
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/gitops.exe" ./internal/gitops
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$out/railmark.exe" ./internal/railmark
 file "$out"/*.exe

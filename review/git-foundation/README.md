@@ -23,10 +23,10 @@
 
 在临时仓库新建 feature/a，切到 feature/b 并提交。旧的通用票据三次都能写远端，分别写入 feature/a、origin/feature/a、feature/b。Chrome 中也复现了需求绑定不符仍发起 applyGit。修复后普通票据无法直接推送，替换目标、重放、切工作区、检出/HEAD 变化或改派需求后拒绝。拒绝用例对比 bare 的实际引用。测试没有触碰开发者真实远端。
 
-- [业务确认](../../service_git_push.go) 与 [交付回读](../../internal/railmark/git_delivery_context.go) 以资料、空间、项目、目录、需求、分组、修订、实际分支和提交建立授权。项目预览只允许同名。需求冻结、取消、缺失或未绑定不可用。云端缺少可复核的服务端授权，桌面保留只读，禁用本次推送、暂存和提交，绝不查询同号本地需求。
+- [业务确认](../../internal/desktop/git/push.go) 与 [交付回读](../../internal/railmark/git_delivery_context.go) 以资料、空间、项目、目录、需求、分组、修订、实际分支和提交建立授权。项目预览只允许同名。需求冻结、取消、缺失或未绑定不可用。云端缺少可复核的服务端授权，桌面保留只读，禁用本次推送、暂存和提交，绝不查询同号本地需求。
 - [实际推送](../../internal/gitops/push.go) 由原生 Git 校验引用，使用已确认的对象 ID 和单个完整目标。保留唯一 origin、推送地址、镜像、工作区、冲突和上游检查。没有 -u，不写跟踪设置，不自动带标签、强推或重试。签名推送或 pre-push hook 交给外部客户端。
 - 留空使用同名，普通 feature/a 和 refs/heads/feature/a 均指向 feature/a，refs/remotes/origin/feature/a 解释为 origin 上的 feature/a。历史 origin/feature/a 必须选跟踪引用或保留字面分支名。新编辑器提供完整引用选择。其他远端的完整引用、删除、通配和强制语义拒绝。无法确认远程跟踪引用时隐藏比较链接。已确认异名时按远端分支生成链接。合入目标、当前上游和推送目标独立。
-- [Go 失败与真实引用检查](../../service_git_push_test.go) · [浏览器入口](../../tests/browser/git-intent.browser.test.tsx) · [比较分支](../../tests/unit/git-push.unit.test.ts) · [窄屏推送预览](push-narrow.png)
+- [Go 失败与真实引用检查](../../internal/desktop/git/push_test.go) · [浏览器入口](../../tests/browser/git-intent.browser.test.tsx) · [比较分支](../../tests/unit/git-push.unit.test.ts) · [窄屏推送预览](push-narrow.png)
 
 ### G2 仓库绑定与资料
 
@@ -48,11 +48,11 @@
 
 要求本地 Git 身份已配置。检测到签名要求、相关 hooks、外部过滤器或 LFS 时按能力拒绝操作，交受信任的外部客户端。后台不替用户配置全局身份。工作区并发保护覆盖 Railmark 进程。其他 IDE 与外部 Git 可独立运行，遇到中断先核对实际历史。大工作树的内容指纹计算会产生额外读取，尚未做大型二进制仓库压测。
 
-[写入与互斥](../../service_git_write.go) · [索引授权](../../service_git_index.go) · [精确文件范围](../../internal/gitops/index.go) · [提交树](../../internal/gitops/commit.go) · [原生测试](../../service_git_index_test.go) · [键盘、双份 Diff 与失败重试](../../tests/browser/git-index.browser.test.tsx)
+[写入与互斥](../../internal/desktop/git/write.go) · [索引授权](../../internal/desktop/git/index.go) · [精确文件范围](../../internal/gitops/index.go) · [提交树](../../internal/gitops/commit.go) · [原生测试](../../internal/desktop/git/index_test.go) · [键盘、双份 Diff 与失败重试](../../tests/browser/git-index.browser.test.tsx)
 
 ### G5 真实链路与并行交接
 
-[原生流程](../../service_git_roundtrip_test.go) 创建临时个人资料、SQLite 交付、本机仓库与 bare origin。IDE 已暂存 ide.txt，选择 review me.txt，核对并提交两份。later.txt 保持未跟踪，首次推送被保护拒绝。显式储藏后重新预览并确认推送，核实 bare 所有引用和 OID，再恢复 later.txt。[集成用例](../../tests/git-flow/delivery.integration.ts) 将 Go 实测快照及比较结果送入前端真实发布判定。桥接使用脱敏 JSON，原生窗口点击与远端写入分别验证。结果应为一个未合入项目、一个有未提交改动的项目、需要人工确认。
+[原生流程](../../internal/desktop/git/roundtrip_test.go) 创建临时个人资料、SQLite 交付、本机仓库与 bare origin。IDE 已暂存 ide.txt，选择 review me.txt，核对并提交两份。later.txt 保持未跟踪，首次推送被保护拒绝。显式储藏后重新预览并确认推送，核实 bare 所有引用和 OID，再恢复 later.txt。[集成用例](../../tests/git-flow/delivery.integration.ts) 将 Go 实测快照及比较结果送入前端真实发布判定。桥接使用脱敏 JSON，原生窗口点击与远端写入分别验证。结果应为一个未合入项目、一个有未提交改动的项目、需要人工确认。
 
 [项目工作区与双份差异](project-diff-light.png) · [需求入口和键盘操作](delivery-dark.png) · [本地提交](commit-light.png) · [窄屏长分支](commit-narrow-dark.png) · [失效后保留输入](commit-failure.png)
 
@@ -86,11 +86,11 @@ export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=''
 npm run generate
 npm run ci
 go test -count=1 ./...
-go test -race -count=1 -run 'TestG1|TestG4|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch' . ./internal/gitops ./internal/railmark
+go test -race -count=1 -run 'TestG1|TestG4|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch' ./internal/desktop/git ./internal/gitops ./internal/railmark
 npm run build:web
 npm run test:unit -- git ssh-boundary windows-remotes
 npm run test:browser -- git-binding project-git git-intent git-index
-go test -count=1 -v -run 'TestG[14]|TestGit|Test.*Branch|Test.*Worktree|Test.*Stash|Test.*Remote|TestPull' . ./internal/gitops ./internal/railmark
+go test -count=1 -v -run 'TestG[14]|TestGit|Test.*Branch|Test.*Worktree|Test.*Stash|Test.*Remote|TestPull' ./internal/desktop/git ./internal/gitops ./internal/railmark
 node_modules/.bin/vitest run --config tests/git-flow/vitest.config.ts
 git diff --check d42ffa5..HEAD
 ```

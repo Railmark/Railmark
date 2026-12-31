@@ -18,7 +18,7 @@ export function desktopBuild(args, overrides = {}) {
       if (!/^[\w.-]+$/.test(key) || jwt.length !== 3 || JSON.parse(Buffer.from(jwt[1], 'base64url').toString()).role !== 'anon')
         throw Error('Desktop builds require a publishable or anon key')
     }
-    env.MYGO_LDFLAGS = `${env.MYGO_LDFLAGS ?? ''} -X main.deploymentSupabaseURL=${endpoint} -X main.deploymentPublishableKey=${key}`
+    env.MYGO_LDFLAGS = `${env.MYGO_LDFLAGS ?? ''} -X railmark/internal/desktop/cloud.deploymentSupabaseURL=${endpoint} -X railmark/internal/desktop/cloud.deploymentPublishableKey=${key}`
   }
   execFileSync('go', ['tool', 'mygo', ...args], { stdio: 'inherit', env })
 }
