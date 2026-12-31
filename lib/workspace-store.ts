@@ -4,7 +4,7 @@ import { t } from './i18n'
 import { create } from 'zustand'
 import type { Delivery, Requirement, SaveRequirementInput, Version, Workspace } from './mygo'
 import type { VersionPlacement } from './version-order'
-import type { GitRequest, TeamView, View } from './types'
+import type { GitRequest, MyWorkSection, TeamView, View } from './types'
 import { useNoteDrafts } from './note-drafts'
 import { readableError } from './utils'
 import { WorkspaceAdapter } from './workspace-adapter'
@@ -29,6 +29,7 @@ interface WorkspaceState {
   newRequirementId: number
   activeDirection: string
   view: View
+  myWorkSection: MyWorkSection
   lastTeamView: TeamView
   git?: GitRequest
   setGit: (request?: GitRequest) => void
@@ -51,7 +52,8 @@ interface WorkspaceState {
   removeDirectory: (id: number) => Promise<void>
   openDashboard: () => void
   openCollab: () => void
-  openMyWork: () => void
+  openInbox: () => void
+  openMyWork: (section?: MyWorkSection) => void
   openDirection: (direction: string) => void
   openVersion: (id: number, newRequirementId?: number) => void
   openRequirement: (id: number, versionId: number, requirementSource?: RequirementSource) => void
@@ -72,7 +74,7 @@ let opening: { token: number, task: Promise<void> } | undefined
 
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
   data: null, error: '', versionId: 0, requirementId: 0, requirementSource: undefined, projectId: 0, newRequirementId: 0,
-  activeDirection: '', view: 'dashboard', lastTeamView: 'team-squads',
+  activeDirection: '', view: 'dashboard', myWorkSection: 'items', lastTeamView: 'team-squads',
   setGit: git => set({ git }),
   setProjectGrouping(projectGrouping) {
     return applyWorkspaceWrite(async guard => {
@@ -261,7 +263,8 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   },
   openDashboard() { set({ requirementSource: undefined, view: 'dashboard', git: undefined }) },
   openCollab() { set({ requirementSource: undefined, view: 'collab', git: undefined }) },
-  openMyWork() { set({ requirementSource: undefined, view: 'my-work', git: undefined }) },
+  openInbox() { get().openMyWork('inbox') },
+  openMyWork(myWorkSection = 'items') { set({ requirementSource: undefined, view: 'my-work', myWorkSection, git: undefined }) },
   openDirection(direction) { set({ requirementSource: undefined, view: 'direction', activeDirection: direction, git: undefined }) },
   openVersion(id, newRequirementId = 0) {
     set({ requirementSource: undefined, versionId: id, view: 'version', newRequirementId, git: undefined })

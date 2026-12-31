@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DISCUSSION_CHANGED, goToSource, refreshInbox, useInbox } from '@/lib/discussion/inbox'
+import { acknowledgeInboxSource } from '@/lib/inbox/navigation'
 import { WorkspaceAdapter as api } from '@/lib/workspace-adapter'
 import { readableError } from '@/lib/utils'
 import { commentKey, type Comment, type Message } from '@/lib/discussion/types'
@@ -16,7 +17,7 @@ export function locate(id = 'discussion') {
   if (!el) return false
   el.focus({ preventScroll: true })
   el.scrollIntoView({ block: 'center' })
-  return true
+  return document.activeElement === el
 }
 
 export function useDiscussion(id: number, pool = false) {
@@ -104,6 +105,7 @@ export function useDiscussion(id: number, pool = false) {
     activate(found.rootId || found.id)
     const frame = requestAnimationFrame(() => {
       if (useInbox.getState().target !== target || !locate(target.commentId)) return
+      if (acknowledgeInboxSource(target)) return
       goToSource(undefined)
       void refreshInbox([target.commentId!])
     })

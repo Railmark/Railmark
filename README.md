@@ -27,6 +27,14 @@ AI drafts issues from documents and web pages. Teams break them down into tasks,
 
 ![Backlog review with acceptance criteria, owner and linked project](./assets/readme/plan-en.jpg)
 
+## Inbox and desktop notifications
+
+Open **My work → Inbox** or select the bell to go there directly. Filter by mentions and replies, reviews and handoffs, or other collaboration. The bell counts unread notifications. **Pending** keeps work that still needs your attention. Opening an item marks it read once the app locates the original comment, conversation, or handoff revision. **Mark all as read** covers all pages of the current filter. It leaves approvals, handoffs and chat read positions unchanged.
+
+On macOS and Windows, open **Workspace settings → Collaboration and notifications → Desktop notifications** to opt in and send a test notification. Mentions, replies and assignments are enabled by default. You can also enable review results. While the app runs in the background, it groups nearby events and shows only categories and counts. After quitting, check Inbox when you next open the app.
+
+Cloud teams sync comment and review receipts between devices. Local workspaces show only activity verifiable on that device. For self-hosted upgrades, apply the three migrations starting with `202612310001` through `202612310003` in order before updating clients.
+
 ## Bot teams and custom workflows
 
 **Give each bot a specific role.** Start from a template or define a role from scratch. Choose the engine, model and reasoning effort for each bot, then add instructions and built-in or custom skills.

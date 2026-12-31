@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowUpRight, UserCheck } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Activity, useEffect, useMemo, useState } from 'react'
 import { isTeamAdminRole, useTeamStore } from '@/lib/cloud/team-store'
 import { useCollabList } from '@/lib/collab/store'
 import { t } from '@/lib/i18n'
@@ -10,6 +10,8 @@ import type { GitRequest } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { InboxPage } from '../inbox/page'
+import { usePersonalMessages } from '../inbox/provider'
 import { EmptyPanel } from '../shared/empty-panel'
 import { ListDetailSplit, useListPane } from '../shared/list-detail-split'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
@@ -17,26 +19,58 @@ import { MyWorkCapacityPopover } from './my-work-capacity-popover'
 import { buildWorkModel, type WorkTab } from './my-work-model'
 import { MyWorkQueue } from './my-work-queue'
 import { MyWorkStage } from './my-work-stage'
-import { findCurrentUserActor } from './squad-actor-picker'
+import { inboxMember } from '@/lib/inbox/model-pending'
+import { useRoomData } from '../collab/rooms'
 import { computeActorWorkloads } from './workload-utils'
 import styles from './my-work.module.scss'
 
-export function MyWorkPage({
-  data,
-  onOpenRequirement,
-  onOpenSquad,
-  onOpenTeam,
-  onOpenProject,
-  onGit,
-}: {
+interface WorkItemsProps {
   data: Workspace
   onOpenRequirement: (item: Requirement) => void
   onOpenSquad: (id: number) => void
   onOpenTeam: () => void
   onOpenProject?: (id: number) => void
   onGit?: (request?: GitRequest) => void
-}) {
+}
+
+export function MyWorkPage({ active = true, ...props }: WorkItemsProps & { active?: boolean }) {
   const hasHeader = useHasWorkspaceHeader()
+  const inbox = usePersonalMessages()
+  const section = useWorkspace(s => s.myWorkSection)
+  const showInbox = !!inbox && section === 'inbox'
+  const switcher = inbox && (
+    <Tabs value={section} variant="secondary"
+      onValueChange={key => key === 'inbox' ? inbox.open() : useWorkspace.getState().openMyWork()}>
+      <TabsList aria-label={t('我的工作')} className="rounded-full">
+        <TabsTrigger value="items" className="rounded-full text-xs">
+          <span>{t('工作事项')}</span>
+        </TabsTrigger>
+        <TabsTrigger value="inbox" className="rounded-full text-xs">
+          <span className="inline-flex items-center gap-1.5">
+            {t('收件箱')}
+            {inbox.counts.unread > 0 && <span className="tabular-nums">{inbox.counts.unread}</span>}
+          </span>
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )
+
+  return (
+    <section className={styles.pageRoot} aria-label={t('我的工作')}>
+      <h1 className="sr-only">{t('我的工作')}</h1>
+      {hasHeader ? <WorkspaceHeaderSlot active={active} tabs={switcher} />
+        : switcher && <div className={styles.standaloneBar}>{switcher}</div>}
+      <Activity mode={showInbox ? 'hidden' : 'visible'}>
+        <WorkItems {...props} />
+      </Activity>
+      {inbox && <Activity mode={showInbox ? 'visible' : 'hidden'}>
+        <InboxPage />
+      </Activity>}
+    </section>
+  )
+}
+
+function WorkItems({ data, onOpenRequirement, onOpenSquad, onOpenTeam, onOpenProject, onGit }: WorkItemsProps) {
   const openVersion = useWorkspace(s => s.openVersion)
   const { user, teams, activeTeamId, actors, squads } = useTeamStore()
   const sessions = useCollabList()
@@ -51,14 +85,12 @@ export function MyWorkPage({
   const cloud = activeTeam?.source === 'cloud'
   const isAdmin = isTeamAdminRole(activeTeam?.role)
 
-  const myActor = useMemo(() => (
-    findCurrentUserActor(actors, cloud ? user?.id : 'local-owner')
-      ?? (!cloud ? actors.find(actor => actor.kind === 'human' && actor.enabled) : undefined)
-  ), [actors, user?.id, cloud])
+  const myActor = inboxMember({ actors, teams, activeTeamId, user })
+  const rooms = useRoomData()?.rooms
 
   const model = useMemo(
-    () => buildWorkModel({ data, actors, myActor, sessions }),
-    [data, actors, myActor, sessions],
+    () => buildWorkModel({ data, actors, myActor, sessions, rooms, cloud }),
+    [data, actors, myActor, sessions, rooms, cloud],
   )
 
   const filteredItems = useMemo(() => {
@@ -95,23 +127,20 @@ export function MyWorkPage({
 
   if (!myActor) {
     return (
-      <section className={styles.pageRoot} aria-label={t('我的工作')}>
-        <h1 className="sr-only">{t('我的工作')}</h1>
-        <div className={styles.emptyWrap}>
-          <EmptyPanel
-            icon={<UserCheck className="size-4" />}
-            title={t('当前账号尚未绑定团队成员席位')}
-            body={t('前往「团队与成员」认领占位成员或加入小团队后，即可在此集中处理交接、需求与版本排期。')}
-            action={<Button type="button" size="sm" className="rounded-full" onClick={onOpenTeam}>{t('前往团队与成员')}</Button>}
-          />
-        </div>
-      </section>
+      <div className={styles.emptyWrap}>
+        <EmptyPanel
+          icon={<UserCheck className="size-4" />}
+          title={t('当前账号尚未绑定团队成员席位')}
+          body={t('前往「团队与成员」认领占位成员或加入小团队后，即可在此集中处理交接、需求与版本排期。')}
+          action={<Button type="button" size="sm" className="rounded-full" onClick={onOpenTeam}>{t('前往团队与成员')}</Button>}
+        />
+      </div>
     )
   }
 
   const filterTabs = (
-    <Tabs value={tab} variant="secondary" onValueChange={value => setTab(value as WorkTab)}>
-      <TabsList aria-label={t('我的工作')} className="rounded-full">
+    <Tabs value={tab} className="min-w-0 max-w-full" variant="secondary" onValueChange={value => setTab(value as WorkTab)}>
+      <TabsList aria-label={t('事项状态')} className="rounded-full">
         <TabsTrigger value="all" className="whitespace-nowrap rounded-full text-xs">
           <span className="inline-flex items-center gap-1">{t('全部事项')}<span className="tabular-nums opacity-75">{model.counts.all}</span></span>
         </TabsTrigger>
@@ -156,17 +185,11 @@ export function MyWorkPage({
   )
 
   return (
-    <section className={styles.pageRoot} aria-label={t('我的工作')}>
-      <h1 className="sr-only">{t('我的工作')}</h1>
-      {hasHeader ? (
-        <WorkspaceHeaderSlot tabs={filterTabs} actions={headerActions} />
-      ) : (
-        <div className={styles.standaloneBar}>
-          {filterTabs}
-          {headerActions}
-        </div>
-      )}
-
+    <>
+      <div className={styles.standaloneBar}>
+        {filterTabs}
+        {headerActions}
+      </div>
       <div className={styles.splitStage}>
         <ListDetailSplit
           pane={pane}
@@ -200,6 +223,6 @@ export function MyWorkPage({
           />
         </ListDetailSplit>
       </div>
-    </section>
+    </>
   )
 }

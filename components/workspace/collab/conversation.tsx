@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { CollabMessage } from '@/lib/collab/types'
 import { t } from '@/lib/i18n'
+import { acknowledgeInboxMessage, inboxMessageKind } from '@/lib/inbox/navigation'
 import { actorName, currentStage, time, useSession } from './context'
 import { ConversationHeader } from './conversation-header'
 import { isConsultationCanceled, isConsultationCancellation, pendingConsultation } from '@/lib/collab/consultation'
@@ -53,6 +54,7 @@ export function Conversation() {
   const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false)
   const view = useSession()
   const { session, anchor } = view
+  const inboxKind = inboxMessageKind(session.id, anchor)
   const covered = !!view.docId || view.flowOpen || view.deliveryOpen
   const suggestions = useSyncExternalStore(subscribeSuggestions, () => allowsSuggestions(session.workflowId, view.myActorId), () => false)
   const { viewport, footer, follow, away, bottom, onScroll } = useChatScroll()
@@ -65,7 +67,7 @@ export function Conversation() {
   const { mark, seen } = useSeenStatus(view.myActorId)
   const gate = session.status === 'blocked' ? session.messages.find(item => item.id === session.gate?.id) : undefined
   const last = session.messages.at(-1)
-  const result = anchor ? session.messages.find(m => m.id === anchor) : last
+  const result = inboxKind === 'room' ? undefined : anchor ? session.messages.find(m => m.id === anchor) : last
   const pending = pendingConsultation(session, view.myActorId)
   const paused = session.messages.findLast(m => !m.consultationId && m.commentIndex == null)?.batchEnd
   const cards = session.docs.filter(doc => !session.messages.some(message => message.docId === doc.id))
@@ -98,22 +100,27 @@ export function Conversation() {
       return () => observer.disconnect()
     }
     if (consumed.current === anchor) return
-    const target = Array.from(el.querySelectorAll<HTMLElement>('[data-message]')).find(item => item.dataset.message === anchor)
+    const target = Array.from(el.querySelectorAll<HTMLElement>('[data-message]')).find(item => item.dataset.message === anchor &&
+      (!inboxKind || item.hasAttribute('data-room-message') === (inboxKind === 'room')))
     if (!target) return
-    consumed.current = anchor
-    setHighlight({ id: anchor })
     if (anchor !== gate?.id || !focusQuestion(target)) {
       target.scrollIntoView({ block: 'center' })
       target.focus({ preventScroll: true })
     }
+    if (!target.contains(document.activeElement)) target.focus({ preventScroll: true })
+    if (inboxKind && !target.contains(document.activeElement)) return
+    consumed.current = anchor
+    setHighlight({ id: anchor })
     onScroll()
+    acknowledgeInboxMessage(session.id, anchor)
     view.consumeAnchor?.(session.id, anchor)
-  }, [anchor, last?.id, discussion, session.id, view.consumeAnchor, covered, visible, restored])
+  }, [anchor, last?.id, discussion, session.id, view.consumeAnchor, covered, visible, restored, inboxKind])
 
   useLayoutEffect(() => {
     const el = viewport.current
     if (!visible || !el?.clientHeight || covered || !view.room?.isMember || el.closest('[inert]')) return
-    const target = view.room.messages.find(message => message.id === anchor)
+    if (inboxKind && consumed.current !== anchor) return
+    const target = inboxKind === 'gate' ? undefined : view.room.messages.find(message => message.id === anchor)
     const through = target?.seq ?? (!away && !anchor && follow.current ? discussion?.at(-1)?.seq : undefined)
     if (through && view.room.unread && through > view.room.readThrough)
       void view.roomData?.read(session.id, through).catch(() => {})

@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement } from '@/lib/mygo'
 import { goToSource, useInbox } from '@/lib/discussion/inbox'
+import { acknowledgeInboxSource } from '@/lib/inbox/navigation'
+import { handoffOrigin } from '@/lib/inbox/model-review'
 import { activeRound, handoffSnapshot, latestHandoff } from '@/lib/planning/handoff'
 import { handoffTask } from '@/lib/planning/handoff-tasks'
 import { displayDate } from '@/lib/workspace-data'
@@ -46,29 +48,39 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false, c
   const latest = planning && latestHandoff(planning.handoffs, requirement.id)
   const section = useRef<HTMLElement>(null)
   const [viewed, setViewed] = useState<number>()
+  const [historyTarget, setHistoryTarget] = useState<Parameters<typeof goToSource>[0]>()
   const [expanded, setExpanded] = useState(false)
   const [answering, setAnswering] = useState(false)
   const detailId = useId()
   const { busy, error, run, clearError } = useAsyncAction()
-  const target=useInbox(s=>s.target)
-  useEffect(()=>{
-    if (target?.requirementId!==requirement.id || !target.revision || editor) return
+  const target = useInbox(s => s.target)
+  useEffect(() => {
+    if (target?.requirementId !== requirement.id || !target.revision || editor) return
+    const event = handoffOrigin(target, planning?.handoffs ?? [])
+    if (!event) return
+    // An assignment can be transferred and transferred back within one revision.
+    const recent = planning?.handoffs.findLast(h => h.requirementId === requirement.id && h.action !== 'draft')
+    const pinned = target.eventOrdinal !== undefined || !!target.eventAt
+    const historical = target.revision !== latest?.revision || (pinned && recent !== event)
+    const selected = historical ? target.revision : undefined
+    const snapshot = historical && pinned ? target : undefined
     setExpanded(true)
-    if (target.revision === latest?.revision && latest.status === 'product') setAnswering(true)
-    // Only a historical link should pin a snapshot across a resubmission.
-    setViewed(target.revision === latest?.revision ? undefined : target.revision)
-    const frame=requestAnimationFrame(()=>{
-      const node=section.current
-      if(!node || useInbox.getState().target!==target) return
-      const question=Array.from(node.querySelectorAll<HTMLElement>('[data-question]'))
-        .find(el=>el.dataset.question===target.questionId && el.getClientRects().length)
-      const dest=question??node
-      dest.focus({preventScroll:true})
-      dest.scrollIntoView({block:'center'})
-      goToSource(undefined)
+    if (!historical && latest?.status === 'product') setAnswering(true)
+    setViewed(selected)
+    setHistoryTarget(snapshot)
+    if (!expanded || viewed !== selected || historyTarget !== snapshot) return
+    const frame = requestAnimationFrame(() => {
+      const node = section.current
+      if (!node?.getClientRects().length || useInbox.getState().target !== target) return
+      const question = Array.from(node.querySelectorAll<HTMLElement>('[data-question]'))
+        .find(el => el.dataset.question === target.questionId && el.getClientRects().length)
+      const dest = question ?? node
+      dest.focus({ preventScroll: true })
+      dest.scrollIntoView({ block: 'center' })
+      if (document.activeElement === dest && !acknowledgeInboxSource(target)) goToSource(undefined)
     })
-    return ()=>cancelAnimationFrame(frame)
-  },[target,requirement.id,editor,viewed,latest?.revision,latest?.status])
+    return () => cancelAnimationFrame(frame)
+  }, [target, requirement.id, editor, expanded, viewed, historyTarget, planning, latest])
   const [dirtyRound, setDirtyRound] = useState(false)
   useEffect(() => { onDirty(!!editor || dirtyRound) }, [editor, dirtyRound, onDirty])
   if (!planning || requirement.parentId || (compact && !latest && !editor)) return null
@@ -77,7 +89,8 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false, c
   const history = planning.handoffs.filter(h => h.requirementId === requirement.id)
   const rounds = handoffRounds(history)
   const previous = rounds.at(-2)
-  const past = rounds.find(h => h.revision === viewed && h !== latest)
+  const past = historyTarget ? handoffOrigin(historyTarget, history)
+    : rounds.find(h => h.revision === viewed && h !== latest)
   const signature = history.findLast(h => h.revision === latest?.revision && h.action === 'confirm')
   const released = data.versions.some(v => v.id === requirement.versionId && v.state === 'released')
   const task = handoffTask(requirement, round, snapshot, released)
@@ -164,8 +177,9 @@ export function HandoffPanel({ requirement, readOnly, onDirty, island = false, c
           {t('版本已发布，交接已冻结。请由版本管理员重新打开版本后继续处理。')}
         </p>}
         {latest && rounds.length > 1 && <HandoffTimeline rounds={rounds} selected={past?.revision ?? latest.revision}
-          stale={stale} onSelect={r => setViewed(r === latest.revision ? undefined : r)} />}
+          stale={stale} onSelect={r => { setHistoryTarget(undefined); setViewed(r === latest.revision ? undefined : r) }} />}
         {past && latest && !editor && <HandoffSnapshot round={past} latest={latest.revision} onReturn={() => {
+          setHistoryTarget(undefined)
           setViewed(undefined)
           section.current?.querySelector<HTMLButtonElement>('[aria-current="step"]')?.focus({ preventScroll: true })
         }} />}

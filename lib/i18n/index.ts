@@ -1,3 +1,4 @@
+import inboxEnglish from './inbox.en.json'
 import poolPlanningEnglish from './pool-planning.en.json'
 import capabilitySettingsEnglish from './capability-settings.en.json'
 import capabilityComparisonEnglish from './capability-comparison.en.json'
@@ -27,6 +28,7 @@ import detailEnglish from './requirement-detail.en.json'
 import canvasEnglish from './canvas.en.json'
 
 const english = {
+  ...inboxEnglish,
   ...poolPlanningEnglish, ...backlogEnglish,
   ...dispatchEnglish, ...threadEnglish,
   ...deliveryEnglish,

@@ -132,6 +132,12 @@ func invokeTest(ctx context.Context, d *Desk, method string, args []json.RawMess
 		return d.SaveRequirement(ctx, id(0), r)
 	case "Desk.Discussion":
 		return d.Discussion(ctx, id(0), id(1), str(2))
+	case "Tracker.LocalInbox":
+		return (&Tracker{desk: d}).LocalInbox(ctx, str(0), id(1), id(2), str(3))
+	case "Tracker.NotificationReady":
+		return "", nil
+	case "Tracker.NotificationStatus", "Tracker.SyncNotifications", "Tracker.NotificationTest":
+		return "unsupported", nil
 	case "Desk.Logs":
 		return d.Logs(ctx, id(0), id(1))
 	case "Desk.Appearance":

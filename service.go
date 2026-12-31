@@ -11,9 +11,10 @@ import (
 )
 
 type Desk struct {
-	spaces       localSpaces
-	appearanceMu sync.Mutex
-	appIconMode  string
+	spaces        localSpaces
+	notifications notificationCenter
+	appearanceMu  sync.Mutex
+	appIconMode   string
 }
 
 func (d *Desk) Appearance() string {

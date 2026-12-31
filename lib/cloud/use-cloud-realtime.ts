@@ -8,7 +8,7 @@ import { getSupabase } from './supabase-client'
 import { membershipRemoved, useTeamStore } from './team-store'
 import { generation, scopeKey } from './scope'
 import { loadLocalTeamSnapshot, sliceLocalSnapshot } from './local-team-store'
-import { DISCUSSION_CHANGED, INBOX_CHANGED } from '../discussion/inbox'
+import { DISCUSSION_CHANGED, INBOX_CHANGED, INBOX_INTERRUPTED, INBOX_RECONNECTED } from '../discussion/inbox'
 import { scheduleRefresh } from './refresh'
 
 export const CLOUD_LOGS_EVENT = 'railmark:cloud-logs-updated'
@@ -94,17 +94,26 @@ export function useCloudRealtime(): void {
     const inbox = scheduleRefresh(()=>{ if(valid()) window.dispatchEvent(new Event(INBOX_CHANGED)) })
     channel.on('postgres_changes',{event:'*',schema:'public',table:'requirement_comments',filter},comments.notify)
     channel.on('postgres_changes',{event:'*',schema:'public',table:'discussion_notifications',filter},inbox.notify)
+    channel.on('postgres_changes',{event:'*',schema:'public',table:'personal_inbox_updates',filter},inbox.notify)
     const sync = () => {
       comments.notify()
       inbox.notify()
       if (valid()) team.notify()
     }
+    let interrupted = false
     const offline = () => {
-      if (valid()) useWorkspace.setState({ error: t('实时同步中断，连接恢复后将重新核对。') })
+      if (!valid()) return
+      interrupted = true
+      window.dispatchEvent(new Event(INBOX_INTERRUPTED))
+      useWorkspace.setState({ error: t('实时同步中断，连接恢复后将重新核对。') })
     }
     channel.subscribe((status, problem) => {
       if (!valid()) return
-      if (status === 'SUBSCRIBED') sync()
+      if (status === 'SUBSCRIBED') {
+        if (interrupted) window.dispatchEvent(new Event(INBOX_RECONNECTED))
+        interrupted = false
+        sync()
+      }
       else if (status === 'CHANNEL_ERROR' || status === 'CLOSED' || status === 'TIMED_OUT') {
         offline()
         if (problem) useTeamStore.setState({ error: readableError(problem) })

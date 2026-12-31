@@ -24,6 +24,7 @@ func main() {
 	}
 	mygo.App.SetLanguages(desktopLanguages...)
 	service := &Desk{}
+	mygo.App.OnNotificationClick(service.notifications.click)
 	generate := filepath.Base(os.Getenv("MYGO_GENERATE"))
 	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts" && generate != "mygo-git.ts") {
 		mygo.Bind(service)
@@ -82,6 +83,7 @@ func main() {
 		if win == nil {
 			return
 		}
+		service.notifications.attach(win)
 		service.applyWindowIcon(win)
 		if windowsDesktop {
 			watchFirstLoad(win)

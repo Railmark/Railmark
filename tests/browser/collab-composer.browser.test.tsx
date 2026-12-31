@@ -21,7 +21,7 @@ function writableRoom() {
       memberIds: [1, 2], invitedIds: [], messages: [], readThrough: 0, version: 0, preference: {},
       isMember: true, readOnly: false, canInvite: false, canManage: false, unread: 0, notices: [],
     } },
-    cloud: false, error: '', outbox: [], fileScope: 'test', ...handlers,
+    refresh: vi.fn(), initialized: true, cloud: false, error: '', outbox: [], fileScope: 'test', ...handlers,
     sendFile: vi.fn(), readFile: vi.fn(), invite: vi.fn(), remove: vi.fn(), read: vi.fn(),
     prefer: vi.fn(), discard: vi.fn(), retry: vi.fn(),
   })
