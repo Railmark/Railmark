@@ -1,7 +1,7 @@
 import type { Draft, Target } from './draft'
 import { label as l } from './draft'
 import type { Requirement, Workspace, Delivery } from '../mygo'
-import { requirementDocument } from '../requirement-document'
+import { requirementDocument, validLink } from '../requirement-document'
 import { currentMember } from '../collab/plan'
 import { eligibleHumans } from '../collab/node-assignments'
 import { useTeamStore } from '../cloud/team-store'
@@ -105,6 +105,7 @@ export function materialize(d: Draft, ws: Workspace): Requirement {
     projects: d.targets.map((t) => linkOf(t, ws)),
   }
   if (['done', 'canceled'].includes(req.state) || (!cloud && req.projects.some((p) => p.directoryId <= 0))) throw stale()
+  if (!validSource(req.sourceUrl)) throw Error(invalidSourceMessage())
   if (
     old &&
     JSON.stringify(old.projects.map((p) => [p.projectId, p.directoryId, p.group, p.branch]).sort()) !==
@@ -125,6 +126,25 @@ export function materialize(d: Draft, ws: Workspace): Requirement {
   if (!old || next.acceptance !== old.acceptance) next.bodyDocument = JSON.stringify(requirementDocument(next))
   return next
 }
+
+export function validSource(source?: string) {
+  const value = source?.trim()
+  if (!value) return true
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1]
+  if (!authority || /[@%]/.test(authority) || /[\\\s\u0000-\u001f\u007f]/u.test(value) || !validLink(value)) return false
+  // Match the desktop parser. The query is opaque, but path and fragment
+  // escapes must both be complete before we record a durable intent.
+  const [beforeHash, ...fragment] = value.split('#')
+  const badEscape = /%(?![\da-f]{2})/i
+  if (badEscape.test(beforeHash.split('?')[0]) || badEscape.test(fragment.join('#'))) return false
+  const parsed = new URL(value)
+  return !!parsed.hostname && !parsed.username && !parsed.password
+}
+export const invalidSourceMessage = () =>
+  l(
+    '请在「交接与来源」中填写有效的 HTTP 或 HTTPS 链接，或清空原始链接。',
+    'Enter a valid HTTP or HTTPS link in the handoff settings or clear the source link.',
+  )
 
 export type Proof = { commit: string; files: string[]; key: string; term: string }
 export const targetKey = (p: Target) => JSON.stringify([p.projectId, p.directoryId, p.branch, p.group])

@@ -19,6 +19,7 @@ type Props = Pick<PreviewNodeData, 'members' | 'stages'> & {
   runtime?: RunningFlowData
   title?: string
   detail?: (index: number) => ReactNode
+  fill?: boolean
 }
 
 function Stage({ data, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<StageNode>) {
@@ -45,7 +46,7 @@ function Stage({ data, positionAbsoluteX: x, positionAbsoluteY: y }: NodeProps<S
 const nodeTypes = { stage: Stage }
 const maxZoom = 1.6
 
-export default function FlowPreviewCanvas({ members, stages, steps, runtime, title, detail }: Props) {
+export default function FlowPreviewCanvas({ members, stages, steps, runtime, title, detail, fill }: Props) {
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -72,11 +73,16 @@ export default function FlowPreviewCanvas({ members, stages, steps, runtime, tit
   })), [layout])
 
   useLayoutEffect(() => {
+    let frame = 0
     const observer = new ResizeObserver(([{ contentRect }]) => {
-      setSize({ width: contentRect.width, height: contentRect.height })
+      const { width, height } = contentRect
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        setSize(prev => prev.width === width && prev.height === height ? prev : { width, height })
+      })
     })
     observer.observe(host.current!)
-    return () => observer.disconnect()
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [])
 
   const { initial, fit } = previewViewport(layout, width, height, runtime?.focus)
@@ -88,7 +94,7 @@ export default function FlowPreviewCanvas({ members, stages, steps, runtime, tit
   }, [instance, width, height, initial.x, initial.y, initial.zoom])
 
   const minZoom = Math.min(0.45, fit.zoom)
-  return <section className={styles.graph} data-running={!!runtime} aria-label={t('编排步骤')}>
+  return <section className={styles.graph} data-running={!!runtime} data-fill={fill} aria-label={t('编排步骤')}>
     <div className={styles.toolbar}>
       <h3 className="truncate" title={title}>{title || t('编排步骤')} {!title && <span>{stages.length}</span>}</h3>
       <div className="flex items-center gap-0.5">

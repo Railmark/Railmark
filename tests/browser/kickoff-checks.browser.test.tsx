@@ -91,9 +91,11 @@ it('rejects stale or inactive assets and existing active sessions, keeping the o
   const { Automation } = await import('@/lib/mygo-automation')
   const read = vi.mocked(Automation.workflowRecord)
   const original = read.getMockImplementation()!
-  read.mockImplementation((...args) => args[1] === 'req:7'
-    ? Promise.resolve({ revision: 1, locked: false, body: JSON.stringify({ policy: { approvals: { a: 1, other: 1 } } }) })
-    : original(...args))
+  read.mockImplementation((...args) =>
+    args[1] === 'req:7'
+      ? Promise.resolve({ revision: 1, locked: false, body: JSON.stringify({ policy: { approvals: { a: 1, other: 1 } } }) })
+      : original(...args),
+  )
   await expect(preview(d, ws)).rejects.toThrow(/独立审核/)
   read.mockImplementation(original)
   clean()
@@ -224,7 +226,7 @@ it('switches to manual after the runner disappears following save without creati
   const failed = await confirmKickoff(scope, d, p.signature)
   expect(failed.result).toMatchObject({ status: 'failed', id: 41 })
   await render(<KickoffEntry issue={useWorkspace.getState().data!.requirements[0]} />)
-  await page.getByRole('button', { name: '一句话开工' }).click()
+  await page.getByRole('button', { name: '需求助手' }).click()
   await page.getByRole('button', { name: '改走人工' }).click()
   await page.getByRole('button', { name: '确认开工' }).click()
   await expect.element(page.getByText('已交给负责人')).toBeVisible()
@@ -272,14 +274,16 @@ it('preserves the existing editor fields across a manual kickoff', async () => {
   )
   await page.getByRole('textbox', { name: /需求标题/ }).fill('批量导入')
   await fill('需求背景', '跨行导入')
-  await btn('一句话开工').click()
+  await btn('需求助手').click()
   await btn('开始澄清').click()
   await fill('补充回答', '仅重试失败行')
-  await btn('继续澄清').click()
+  await btn('发送').click()
+  await btn('核对草稿').click()
   await btn('确认需求').click()
-  await btn('下一步').click()
-  await btn('下一步').click()
-  await btn('人工开工预览').click()
+  await btn('安排开工').click()
+  await btn('交付流程').click()
+  await btn('人工处理').click()
+  await btn('预览开工').click()
   await btn('确认开工').click()
   await btn('查看需求').click()
   expect(save.mock.calls[0][4]).toMatchObject({

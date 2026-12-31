@@ -154,7 +154,6 @@
   min-width: 0;
   min-height: 0;
   background: color-mix(in oklab, var(--surface-lane) 60%, var(--surface));
-  border-inline-start: 1px solid var(--border-subtle);
   h3 {
     font-size: var(--board-body);
     font-weight: 650;
@@ -258,7 +257,7 @@
   }
   .form {
     grid-template-columns: minmax(0, 1fr);
-    &[data-attributes=true] .paper, &[data-attributes=false] .rail { display: none; }
+    &[data-attributes=true] .paper, &[data-attributes=false] > .rail { display: none; }
     .rail { border: none; }
     .scroll, .submit { width: 100%; max-width: 490px; margin-inline: auto; }
   }

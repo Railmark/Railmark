@@ -49,7 +49,7 @@ export function Button({ variant = 'default', size = 'default', asChild, childre
     className={cn(sizeClasses[size], isPending && 'relative', className)} isDisabled={disabled} isPending={isPending}>{isPending
       ? <>
           <span className="inline-flex items-center gap-1.5 opacity-0">{children}</span>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner /></span>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner color="current" /></span>
         </>
       : children}</HeroButton>
   return tip ? <Tooltip delay={400}>{button}<Tooltip.Content>{tip}</Tooltip.Content></Tooltip> : button

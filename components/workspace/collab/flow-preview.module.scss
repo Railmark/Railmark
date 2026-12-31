@@ -94,6 +94,18 @@
     .canvas { height: auto; min-height: 210px; flex: 1; }
     .detail { padding: 10px 0; }
   }
+
+  &[data-fill='true'] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    background: transparent;
+    .canvas { height: auto; min-height: 0; flex: 1; }
+    .detail { padding-block: 10px; height: min(42%, 114px); }
+    .detail:has(input) { height: min(58%, 178px); }
+    .runningDetail { height: 100%; }
+  }
 }
 
 .runningDetail {

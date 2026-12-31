@@ -54,6 +54,12 @@ func TestWorkflowSQLiteQueue(t *testing.T) {
 }
 
 func runBridgeScript(t *testing.T, ctx context.Context, d *desktop.Desk, args ...string) {
+	runScriptWithHandler(t, ctx, d, nil, args...)
+}
+
+type desktopTestHandler func(context.Context, *Automation, string, []json.RawMessage) (any, error)
+
+func runScriptWithHandler(t *testing.T, ctx context.Context, d *desktop.Desk, handler desktopTestHandler, args ...string) {
 	t.Helper()
 	cmd := exec.CommandContext(ctx, "node", args...)
 	cmd.Dir = projectRoot
@@ -84,8 +90,10 @@ func runBridgeScript(t *testing.T, ctx context.Context, d *desktop.Desk, args ..
 		}
 		var value any
 		var problem error
-		switch req.Method {
-		case "Automation.CapabilityCenter", "Automation.CompareCapabilityStatus":
+		switch {
+		case handler != nil:
+			value, problem = handler(ctx, automation, req.Method, req.Args)
+		case req.Method == "Automation.CapabilityCenter" || req.Method == "Automation.CompareCapabilityStatus":
 			value, problem = invokeCapabilityTest(ctx, automation, req.Method, req.Args)
 		default:
 			value, problem = invokeTest(ctx, automation, req.Method, req.Args)

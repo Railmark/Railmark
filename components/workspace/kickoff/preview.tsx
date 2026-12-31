@@ -1,154 +1,113 @@
 'use client'
 import dynamic from 'next/dynamic'
+import { Pencil, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { changeTask, preview } from '@/lib/kickoff/controller'
+import { label as l } from '@/lib/kickoff/draft'
+import { saveDraft } from '@/lib/kickoff/storage'
 import { previewSteps } from '../collab/flow-preview-steps'
-import { label as l, type Draft } from '@/lib/kickoff/draft'
-import type { Preview } from '@/lib/kickoff/controller'
-import { roster } from '@/lib/kickoff/requirement'
+import type { WizardState } from './use-wizard'
+import type { Plan } from './crew-summary'
+import styles from './crew.module.scss'
 
 const Canvas = dynamic(() => import('../collab/flow-preview-canvas'), { ssr: false })
 
-export function ReviewPlan({
-  draft: d,
-  review,
-  disabled,
-  revise,
-}: {
-  draft: Draft
-  review: Preview
-  disabled: boolean
-  revise: (node: string, instruction: string) => void
+function Task({ w, plan, index, step }: {
+  w: WizardState; plan: Plan; index: number; step: ReturnType<typeof previewSteps>['steps'][number]
 }) {
-  const [node, setNode] = useState('')
-  const [text, setText] = useState('')
-  const { plan, mode, req } = review
-  const { humans, cloud } = roster(d)
-  const flow = d.arrangement
-  const tasks = flow?.flow.nodes.filter((n) => n.data.kind === 'bot' && plan?.stages.some((s) => s.id === n.id))
-  const selected = tasks?.find((n) => n.id === node)
-  return (
-    <div className="space-y-3 text-sm wrap-anywhere">
-      <h3 className="font-medium">{req.title}</h3>
-      <p className="whitespace-pre-wrap">{req.acceptance}</p>
-      <p>
-        {l('负责人', 'Owner')} · {humans.find((a) => a.id === d.owner)?.displayName}
-      </p>
-      {!!d.product && (
-        <p>
-          {l('产品确认人', 'Product reviewer')} · {humans.find((a) => a.id === d.product)?.displayName}
-        </p>
-      )}
-      {!!d.engineer && (
-        <p>
-          {l('研发接收人', 'Engineering contact')} · {humans.find((a) => a.id === d.engineer)?.displayName}
-        </p>
-      )}
-      {d.targets.length ? (
-        d.targets.map((p, i) => (
-          <p key={i}>
-            {p.name} · {p.group} · <code>{p.branch}</code>
-          </p>
-        ))
-      ) : (
-        <p>{l('无目标仓库', 'No target repository')}</p>
-      )}
-      {plan && flow ? (
-        <>
-          <p>
-            {flow.flow.name} ·{' '}
-            {cloud && !flow.source ? l('专用 Bot 草稿', 'Draft bots') : l('本次将创建的专用 Bot', 'Private bots to create')} ·{' '}
-            {flow.bots.length}
-          </p>
-          {flow.bots.map((b) => (
-            <details key={b.id}>
-              <summary>
-                {b.displayName} · {b.botEngine}
-              </summary>
-              <p>{b.botPrompt}</p>
-            </details>
-          ))}
-          <Canvas
-            stages={plan.stages}
-            members={plan.actors}
-            steps={previewSteps(plan.stages, plan.workflowSnapshot, plan.actors, req.state).steps}
-          />
-          <ol className="list-decimal space-y-1 ps-5">
-            {plan.stages.map((s) => (
-              <li key={s.id}>
-                {s.title} · {plan.actors.find((a) => a.id === s.actorId)?.displayName}
-                {s.approverId && (
-                  <>
-                    {' '}
-                    · {l('审批', 'Approval')} {plan.actors.find((a) => a.id === s.approverId)?.displayName}
-                  </>
-                )}
-                {s.rejectTo && (
-                  <>
-                    {' '}
-                    · {l('退回', 'Return to')} {plan.stages.find((x) => x.id === s.rejectTo)?.title}
-                  </>
-                )}
-                {s.nodePolicy?.requirements && <p>{s.nodePolicy.requirements}</p>}
-              </li>
-            ))}
-          </ol>
-          {!!tasks?.length && !d.request && (
-            <>
-              <select
-                aria-label={l('指定节点', 'Choose node')}
-                className="w-full rounded-lg border bg-surface p-2"
-                disabled={disabled}
-                value={node}
-                onChange={(e) => {
-                  setNode(e.target.value)
-                  setText('')
-                }}
-              >
-                <option value="">{l('选择要调整的任务', 'Select a task to adjust')}</option>
-                {tasks.map((n) => (
-                  <option value={n.id} key={n.id}>
-                    {n.data.title}
-                  </option>
-                ))}
-              </select>
-              {selected && (
-                <div className="space-y-2">
-                  <Input
-                    value={text}
-                    disabled={disabled}
-                    onChange={(e) => setText(e.target.value)}
-                    aria-label={l('调整说明', 'Adjustment')}
-                    placeholder={l('描述只对该节点的调整', 'Describe the change to this task')}
-                  />
-                  <Button type="button" size="sm" disabled={disabled || !text.trim()} onClick={() => revise(node, text)}>
-                    {l('仅调整该节点', 'Adjust this node')}
-                  </Button>
-                </div>
-              )}
-              {d.diff && (
-                <p>
-                  {d.diff.name} · <del>{d.diff.before}</del> → <ins>{d.diff.after}</ins>
-                </p>
-              )}
-            </>
-          )}
-        </>
-      ) : (
-        <p>
-          {l('人工任务', 'Manual task')} · {req.title}
-        </p>
-      )}
-      <p className="font-medium">
-        {cloud && flow && !flow.source
-          ? l('仅预览，当前团队未授权专用流程执行。', 'Preview only. This team does not allow private workflows.')
-          : mode === 'manual'
-            ? l('确认后由负责人接手，不启动 Bot。', 'Assign to the owner without starting a bot.')
-            : mode === 'waiting'
-              ? l('首步等待人工确认，不立即执行 Bot。', 'First step requires human confirmation.')
-              : l('确认后立即请求启动首个 Bot。', 'Confirmation will request the first bot run.')}
-      </p>
+  const { d, busy } = w
+  const [instruction, setInstruction] = useState<string>()
+  const { stages } = plan
+  const stage = stages[index]
+  const id = stage.id
+  const node = d.arrangement?.flow.nodes.find(n => n.id === id && n.data.kind === 'bot')
+  const editable = d.phase === 'preview' && node && !d.request && !!w.agent
+  const targets = stages.filter(s => !s.wave || s.wave !== stage.wave)
+  const next = targets.find(s => stages.indexOf(s) > index)
+  const pass = next && (next.wave ? targets.filter(s => s.wave === next.wave) : [next]).map(s => s.title).join('、')
+  const back = stage.rejectTo && stages.find(s => s.id === stage.rejectTo)?.title
+  const inputs = stages.filter(s => s.id && stage.inputs?.includes(s.id)).map(s => s.title)
+  const actor = plan.actors.find(a => a.id === stage.actorId)
+  const task = step.policy?.requirements || node?.data.subtitle || actor?.botPrompt ||
+    (stage.slot === 'freeze' && d.acceptance)
+  const diff = d.diff && d.diff.name === stage.title && id && d.arrangement?.edits[id] === d.diff.after ? d.diff : undefined
+
+  function revise() {
+    if (!instruction || !node || !id) return
+    void w.action(async check => {
+      const arrangement = await changeTask(w.scope, d, id, instruction)
+      check()
+      const change = {
+        name: node.data.title,
+        before: d.arrangement?.edits[id] || node.data.subtitle || task || node.data.title,
+        after: arrangement.edits[id],
+      }
+      const next = { ...d, arrangement, diff: change }
+      const compiled = await preview(next, w.workspace)
+      check()
+      const saved = await saveDraft(w.scope, { ...next, proposalHash: compiled.signature })
+      check()
+      w.setPlan(compiled)
+      setInstruction(undefined)
+      return saved
+    })
+  }
+
+  return <div className={styles.task}>
+    <div className="flex items-center gap-2">
+      <strong>{stage.title}</strong><span className="text-muted">{actor?.displayName}</span>
+      {editable && <Button size="xs" variant="ghost" className={styles.adjust} disabled={busy}
+        onClick={() => setInstruction(instruction === undefined ? '' : undefined)}>
+        {instruction === undefined ? <><Pencil />{l('调整任务', 'Edit task')}</> : <><X />{l('取消', 'Cancel')}</>}
+      </Button>}
     </div>
-  )
+    {editable && instruction !== undefined &&
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Input autoFocus className="min-w-32 flex-1 rounded-full bg-surface" value={instruction}
+          disabled={busy} onChange={e => setInstruction(e.target.value)}
+          aria-label={l('调整说明', 'Adjustment')} placeholder={l('只调整当前任务', 'Change only this task')} />
+        <Button type="button" className={styles.primary} size="xs" disabled={busy || !instruction.trim()} onClick={revise}>
+          <Sparkles />{l('仅调整该节点', 'Adjust this node')}
+        </Button>
+      </div>}
+    <p className="text-muted">
+      {[
+        step.approval,
+        l('通过 → ', 'Pass → ') + (pass || l('完成', 'Complete')),
+        step.next,
+        back && l('退回 → ', 'Return → ') + back,
+        step.policy?.review && l('独立评审', 'Independent review'),
+        step.policy?.questions && l('结构化提问', 'Structured questions'),
+        step.policy?.outputName && l('产物 ', 'Output ') + step.policy.outputName,
+        inputs.length > 0 && l('上游产物 ', 'Inputs ') + inputs.join('、'),
+        step.consult && l('可咨询 ', 'Consult ') + step.consult,
+      ].filter(Boolean).join(' · ')}
+    </p>
+    {diff && <div role="status">
+      <del className="bg-(--diff-delete-bg)">{diff.before}</del> → <ins className="bg-(--diff-insert-bg)">{diff.after}</ins>
+    </div>}
+    {task && <p className="whitespace-pre-wrap">{task}</p>}
+  </div>
+}
+
+export function ReviewPlan({ w, plan, state }: { w: WizardState; plan: Plan; state: string }) {
+  const steps = previewSteps(plan.stages, plan.workflowSnapshot, plan.actors, state).steps
+  return <Canvas fill stages={plan.stages} members={plan.actors} steps={steps}
+    detail={index => <Task w={w} plan={plan} index={index} step={steps[index]} />} />
+}
+
+export function Manual({ w }: { w: WizardState }) {
+  const { d, humans } = w
+  return <ScrollArea className="flex-1" viewportProps={{ size: 6 }}>
+    <article className="space-y-4 px-1.5 py-2">
+      <h3>{l('人工处理', 'Manual handoff')}</h3>
+      <p>{l('负责人', 'Owner')} · {humans.find(h => h.id === d.owner)?.displayName || l('待选择', 'Unassigned')}</p>
+      <p>{l('确认后只交给负责人，不启动 Bot。', 'Confirmation assigns the issue to its owner. No bots will run.')}</p>
+      <h3>{l('验收条件', 'Acceptance criteria')}</h3>
+      <p className="whitespace-pre-wrap text-muted">{d.acceptance}</p>
+    </article>
+  </ScrollArea>
 }

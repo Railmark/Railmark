@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { canSaveDocument } from '@/lib/requirement-document'
-import { ArrowLeft, Check, Sparkles } from 'lucide-react'
+import { ArrowLeft, Check, FileInput } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import { isLocalGitAvailable, WorkspaceAdapter } from '@/lib/workspace-adapter'
@@ -70,7 +70,7 @@ export function RequirementEditor({ versionId, versions, projects, requirements,
       ) : <><KickoffEntry seed={draft} links={links} onOpen={onSaved}/>{isLocalGitAvailable() && (
         <Button ref={entryAction} type="button" variant="outline" size="sm" disabled={busy}
           onClick={() => setView('import')}>
-          <Sparkles aria-hidden="true" />{t('AI 解析文档')}
+          <FileInput aria-hidden="true" />{t('AI 解析文档')}
         </Button>
       )}</>}
       submitLabel={t('创建需求')} busy={busy} dirty={dirty} error={error} onClose={onClose}

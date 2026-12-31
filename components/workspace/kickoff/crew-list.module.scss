@@ -1,0 +1,92 @@
+@use '../../../styles/mixins';
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: 6px;
+  margin-bottom: 14px;
+  min-height: 37px;
+  flex: none;
+  h3 { flex: 1; }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: min(45%, 238px);
+  margin-left: auto;
+  svg { position: absolute; inset-inline-start: 13px; color: var(--muted); z-index: 1; }
+  input {
+    border: none;
+    height: 37px;
+    padding-inline-start: 38px;
+    font-size: var(--board-body);
+    background: var(--surface);
+    box-shadow: none;
+    border-radius: 9999px;
+    width: 100%;
+    &:focus-visible { @include mixins.field-focus; }
+  }
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  cursor: pointer;
+  padding: 11px 12px;
+  min-height: 55px;
+  gap: 12px;
+  text-align: start;
+  border-radius: var(--rm-radius-xl);
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+  color: var(--muted);
+  strong { font-size: var(--board-title); font-weight: 600; color: var(--foreground); }
+  svg { flex: none; }
+  &[aria-pressed='true'] { background: var(--surface); }
+  &:hover:not(:disabled) { background: var(--surface); }
+  &:focus-visible { @include mixins.focus-ring(true); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+.copy {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.flow .copy { grid-template-columns: minmax(0, 1fr); }
+
+.foot {
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  flex: none;
+  min-height: 45px;
+  padding-top: 8px;
+  color: var(--muted);
+  p { padding-inline: 6px; max-height: 4.5em; overflow: auto; }
+}
+
+@media (max-width: 895px) {
+  .copy { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .row { padding: 8px 12px; min-height: 58px; }
+  .bar {
+    flex-wrap: wrap;
+    margin-bottom: 11px;
+    padding-inline-start: 0;
+    h3 { padding-inline-start: 4px; }
+  }
+  .search {
+    order: 1;
+    width: 100%;
+    input { height: 42px; font-size: 1rem; }
+  }
+}

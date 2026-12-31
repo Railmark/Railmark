@@ -123,9 +123,9 @@ function ScheduleConflict({ date, version, method, choose }: {
   </div>
 }
 
-export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked }: {
+export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked, floating }: {
   data: Workspace; form: Form; version?: Version; invalid: boolean
-  method: Method; choose: (method: Method) => void; pending: boolean; blocked?: boolean
+  method: Method; choose: (method: Method) => void; pending: boolean; blocked?: boolean; floating?: boolean
 }) {
   const { draft, update, error } = form
   const hasSquads = useTeamStore(s => s.squads.length > 0)
@@ -139,7 +139,7 @@ export function PoolComposeRail({ data, form, version, invalid, method, choose, 
   return <aside className={styles.rail} aria-label={t('属性与排期')}>
     <ScrollArea className="min-h-0 flex-1" viewportProps={{ size: 0, className: styles.scroll }}>
       <fieldset disabled={pending || blocked} inert={blocked} className="min-w-0">
-        <h3>{t('需求属性')}</h3>
+        {!floating && <h3>{t('需求属性')}</h3>}
         <PropertyChoice label={t('状态')} value={draft.state} onChange={state => update({ state })} />
         <PropertyChoice label={t('优先级')} priority value={draft.priority} onChange={priority => update({ priority })} />
         <div className={styles.row}><span>{t('负责人')}</span>

@@ -54,4 +54,14 @@ printf '%s' "$result" > "$2"
 	if len(a.AgentEvents("local", "test", 0)) != 0 || f.git(t, "--git-dir="+remote, "for-each-ref", "--format=%(objectname) %(refname)") != "" {
 		t.Fatal("planning started execution")
 	}
+	checked(t, os.WriteFile(filepath.Join(dir, "codex"), []byte(`#!/bin/sh
+cat >/dev/null
+echo '{"type":"turn.failed","error":{"message":"401 Unauthorized private-trace"}}'
+exit 1
+`), 0700))
+	_, err = a.KickoffTurn(ctx, "codex", "", "")
+	if err == nil || strings.Contains(err.Error(), "private-trace") ||
+		(!strings.Contains(err.Error(), "认证失败") && !strings.Contains(strings.ToLower(err.Error()), "authentication")) {
+		t.Fatalf("expected a redacted sign-in error, got %v", err)
+	}
 }

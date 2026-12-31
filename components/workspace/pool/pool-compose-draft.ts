@@ -13,12 +13,15 @@ export interface PoolDraft {
   customLine: boolean
   decision?: { range: string; method: Method }
   retryKey?: string
+  assistantId?: string
+  assistantChecks?: Record<string, string>
 }
 
 function isNewDraft(value: PoolDraft) {
   const { draft, links } = value
   // Restoration must never turn a new issue into an update, even with stale data.
   return draft?.id === 0 && draft.parentId === 0 && Number.isSafeInteger(draft.versionId)
+    && (value.assistantId === undefined || typeof value.assistantId === 'string')
     && [draft.title, draft.direction, draft.category, draft.background, draft.implementation, draft.scope,
       draft.acceptance, draft.assignee, draft.sourceUrl].every(field => typeof field === 'string')
     && (!draft.plannedDate || /^\d{4}-\d{2}-\d{2}$/.test(draft.plannedDate))

@@ -14,9 +14,9 @@ import { isSlot, catalog } from '../orchestration/catalog'
 import type { Policy } from '../orchestration/plan'
 import { label as l, type Arrangement, type Draft, type Reply } from './draft'
 import { roster, stale } from './requirement'
+import { executionBindings, privateBot, privateId } from './builder-actors'
 
 export const digest = (data: unknown) => sha256Hex(JSON.stringify(data))
-const privateId = () => Number.parseInt(crypto.randomUUID().replaceAll('-', '').slice(0, 13), 16)
 export function existing(flow: TeamWorkflow): Arrangement {
   return { flow: structuredClone(flow), bots: [], edits: {}, source: digest(flow) }
 }
@@ -46,18 +46,11 @@ export function generateArrangement(d: Draft, reply: Reply, engine: BotEngine): 
     let bot = pool.find((a) => slotForBot(a) === role)
     if (!bot) {
       const preset = role === 'custom' ? undefined : catalog[role]
-      bot = {
-        id: privateId(),
-        teamId: team.id,
-        kind: 'bot',
-        enabled: true,
-        triggerMode: 'manual',
-        botEngine: engine,
-        displayName: step.title.slice(0, 48) + ' Bot',
-        botRole: preset?.botRole ?? 'custom',
-        botPrompt: step.instructions || preset?.defaultPrompt || step.title,
-        botConfig: { slotKey: role === 'custom' ? undefined : role, builtinSkillIds: preset?.builtinSkillIds ?? [] },
-      }
+      bot = privateBot(team.id, role, {
+        name: step.title.slice(0, 48) + ' Bot',
+        engine,
+        instructions: step.instructions || preset?.defaultPrompt || step.title,
+      })
       bots.push(bot)
     }
     const id = 'task-' + nodes.length
@@ -70,8 +63,8 @@ export function generateArrangement(d: Draft, reply: Reply, engine: BotEngine): 
     edges.push({ id: 'to-' + id, source: nodes[nodes.length - 2].id, target: id })
     if (step.instructions) edits[id] = step.instructions.slice(0, 1800)
   }
-  const coder = nodes.find((n) => n.data.botRole === 'coder')
-  const tester = nodes.find((n) => n.data.botRole === 'verifier')
+  const coder = nodes.find((_, i) => steps[i - 1]?.role === 'coder')
+  const tester = nodes.find((_, i) => steps[i - 1]?.role === 'tester')
   if (coder && tester) edges.push({ id: 'return', source: tester.id, target: coder.id })
   return {
     bots,
@@ -118,34 +111,46 @@ export function requiredReviewers(d: Draft, req: Requirement, { defaults, policy
 
 export function compile(d: Draft, req: Requirement, a: Arrangement, { defaults, policy }: Policies) {
   const { team, state, actors, humans, member, cloud, squad } = roster(d)
-  const { flow, bots } = a
+  const { flow, bots, base } = a
   if (!flow.enabled || flow.teamId !== team.id) throw stale()
+  if (base) {
+    const live = state.workflows.find(w => w.teamId === team.id && w.id === base.id && w.enabled)
+    if (a.source || !live || digest(live) !== digest(base)) throw stale()
+    for (const node of base.nodes) {
+      const { approverId } = readAssignment(assignmentKey(scopeKey(), base.id, node.id))
+      if ((approverId || node.data.kind === 'review') && !flow.nodes.some(n => n.id === node.id && n.data.kind === node.data.kind))
+        throw Error(l('流程必须保留原有的审核节点', 'Keep the required review stages.'))
+    }
+  }
   if (a.source) {
     const live = state.workflows.find((w) => w.teamId === team.id && w.id === flow.id && w.enabled)
     if (!live || digest(live) !== a.source || digest(flow) !== a.source || bots.length) throw stale()
   } else if (
-    state.workflows.some((w) => w.id === flow.id) ||
+    state.workflows.some((w) => w.id === flow.id) || new Set(bots.map(b => b.id)).size !== bots.length ||
     bots.some(
       (b) =>
         b.teamId !== team.id ||
         b.kind !== 'bot' ||
         !b.enabled ||
-        actors.some((a) => a.id === b.id) ||
+        state.actors.some((a) => a.id === b.id) ||
         !flow.nodes.some((n) => n.data.botActorId === b.id),
     )
   )
     throw stale()
   const available = [...actors, ...bots]
-  const inherited = assignmentDefaults(scopeKey(), flow, available, humans, assess(req), defaults, policy)
-  const pool = policy.actorIds ?? defaults.actorIds ?? squad?.actorIds
-  const selected = pool && bots.length ? [...pool, ...bots.map(bot => bot.id)] : policy.actorIds
-  const controls = flowControls(flow.id)
+  // Read node-level settings under the original workflow ID without changing
+  // the private ID used for persistence, dispatch and session lookup.
+  const settingsFlow = base ? { ...flow, id: base.id } : flow
+  const bindings = executionBindings(d, a, defaults, policy)
+  const inherited = assignmentDefaults(scopeKey(), settingsFlow, available, humans, assess(req), defaults, { ...policy, bindings })
+  const selected = policy.actorIds ?? defaults.actorIds ?? (squad && [...squad.actorIds, ...bots.map(bot => bot.id)])
+  const controls = flowControls(settingsFlow.id)
   const res = compileFlow(
-    { teamId: team.id, requirement: req, cloud, actors: available, squads: state.squads, workflows: [flow] },
-    flow,
+    { teamId: team.id, requirement: req, cloud, actors: available, squads: state.squads, workflows: [settingsFlow] },
+    settingsFlow,
     member.id,
     inherited,
-    { ...policy, actorIds: selected, optionalGates: controls },
+    { ...policy, bindings, actorIds: selected, optionalGates: controls },
     scopeKey(),
   )
   for (const stage of res.stages) {
@@ -160,8 +165,8 @@ export function compile(d: Draft, req: Requirement, a: Arrangement, { defaults, 
       stage.nodePolicy = { ...stage.nodePolicy, requirements: [stage.nodePolicy.requirements, edit].filter(Boolean).join('\n') }
   }
   const snap = res.workflowSnapshot
-  snap.allowInvites = allowsInvites(flow.id)
-  snap.allowGuestBots = allowsGuestBots(flow.id)
+  snap.allowInvites = allowsInvites(settingsFlow.id)
+  snap.allowGuestBots = allowsGuestBots(settingsFlow.id)
   if (!res.stages.some((s) => ['freeze', 'clarifier'].includes(s.slot))) snap.acceptanceHash = sha256Hex(req.acceptance)
   if (controls.state && req.revision && Object.keys(snap.onPassStates ?? {}).length)
     snap.stateBinding = { revision: req.revision, state: req.state }

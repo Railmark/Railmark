@@ -5,7 +5,7 @@ import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
 import { appLocale } from '../i18n'
 
 export const label = (cn: string, en: string) => (appLocale === 'zh-CN' ? cn : en)
-export type Turn = 'clarify' | 'people' | 'flows' | 'create' | 'revise'
+export type Turn = 'clarify' | 'people' | 'flows' | 'create' | 'revise' | 'bot'
 export type StepIdea = { title: string; role: string; instructions: string }
 export type Reply = Partial<
   Record<
@@ -23,7 +23,14 @@ export type Target = {
   baseBranch?: string
   pushTarget?: string
 }
-export type Arrangement = { flow: TeamWorkflow; bots: TeamActor[]; source?: string; edits: Record<string, string> }
+export type Arrangement = {
+  flow: TeamWorkflow
+  bots: TeamActor[]
+  source?: string
+  edits: Record<string, string>
+  assignments?: Record<string, number>
+  base?: TeamWorkflow
+}
 export type Outcome = {
   id: number
   versionId: number
@@ -54,6 +61,8 @@ export interface Draft {
   question: string
   assumption: string
   answers: { question: string; answer: string; topic?: string }[]
+  suggestions?: string[]
+  ownerReason?: string
   confirmed: boolean
   phase: 'clarify' | 'people' | 'flows' | 'preview'
   lookup?: string
@@ -113,14 +122,14 @@ export function draftFor(original: string, req?: Requirement): Draft {
 
 const instructions: Record<Turn, string> = {
   clarify:
-    '仅提出一个会改变业务规则、范围或验收的阻塞问题 question，附推荐选项。给出简短 title 和更新后的完整可验证 acceptance，保留已确认条款。无阻塞时 question 为空。推断只放 assumption。仅当代码现状会影响决策时用 lookup 给单个代码检索词。不得重复已答问题。用 topic 为 question 返回简短稳定的主题标识，同义问题沿用历史 topic。',
+    '仅提出一个会改变业务规则、范围或验收的阻塞问题 question。可选回答写入 steps，最多 3 项，每项 role=custom，title 为可直接采用的简短回答，instructions 为空，不在问题中重复列选项。给出简短 title 和更新后的完整可验证 acceptance，保留已确认条款。无阻塞时 question 为空且 steps 为空。推断只放 assumption。仅当代码现状会影响决策时用 lookup 给单个代码检索词。不得重复已答问题。用 topic 为 question 返回简短可读的主题名，同义问题沿用历史 topic。修改历史回答时，以最新回答为准，替换已过时的验收条款。',
   people:
     '仅在提供的人选中推荐缺位负责人，choice 为 ID 字符串，reason 为匹配理由。保留已有负责人。若未指定产品确认人或研发接收人，按成员职责分别在 productId 和 engineerId 字段提供相应成员 ID，无依据留空。',
-  flows:
-    '根据已确认条款、人员和项目从候选流程中选一条，choice 为 ID 字符串，reason 解释选择。无合适项则 choice 为空。不要创建。',
+  flows: '根据已确认条款、人员和项目从候选流程中选一条，choice 为 ID 字符串，reason 解释选择。无合适项则 choice 为空。不要创建。',
   create:
     '仅为当前需求设计串行交付。title 为流程名，steps 为必要的 Bot 步骤，每步写职责 role、任务 title、明确的 instructions。需要代码改动时使用 coder、tester 各一次并按此顺序。无需重复澄清，人工关卡由系统处理。',
   revise: '仅修改指定节点的任务说明，返回唯一一个 step，title 是新的任务说明。不要改变其他节点、身份、审批或上下游关系。',
+  bot: '仅针对指定角色起草一个需求专用 Bot。steps 只能返回一项，role 必须沿用 options 提供的角色，title 是简短 Bot 名称，instructions 说明该角色的职责、输入、产出及本需求约束。不得改变审批或自行授权。',
 }
 export function controllerInput(d: Draft, op: Turn, text: string, options: unknown = []) {
   const data = {
@@ -159,11 +168,7 @@ export function parseReply(raw: string): Reply {
     reply.steps.length > 16 ||
     reply.steps.some(
       (s: StepIdea) =>
-        !s ||
-        typeof s.title !== 'string' ||
-        !s.title.trim() ||
-        typeof s.role !== 'string' ||
-        typeof s.instructions !== 'string',
+        !s || typeof s.title !== 'string' || !s.title.trim() || typeof s.role !== 'string' || typeof s.instructions !== 'string',
     ) ||
     detectMachineLeakReason(raw)
   )
@@ -183,6 +188,17 @@ export function applyAnswer(d: Draft, text: string, reply: Reply): Draft {
     ...d,
     clarified: true,
     topic: repeated ? undefined : topic,
+    suggestions:
+      question && !repeated
+        ? [
+            ...new Set(
+              reply.steps
+                ?.filter((s) => s.role === 'custom')
+                .map((s) => s.title.trim())
+                .filter((t) => t.length <= 120),
+            ),
+          ].slice(0, 3)
+        : [],
     input: '',
     answers,
     question: repeated ? '' : question,

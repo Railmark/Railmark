@@ -1,20 +1,30 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronUp, History, PanelRightOpen, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ErrorLine } from '@/components/ui/form-parts'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { useCommentOnly } from '@/lib/discussion/permission'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
-import { openSession } from '@/lib/collab/store'
 import { label as l } from '@/lib/kickoff/draft'
 import { useKickoffScope } from '@/lib/kickoff/storage'
-import { publishCopy } from '@/lib/kickoff/arrangement'
 import { useWizard, type Props } from './use-wizard'
 import { KickoffSteps } from './steps'
 import { AgentBinding } from './agent-binding'
+import { CrewDialog } from './crew'
+import { Result } from './result'
+import styles from './assistant.module.scss'
+
+import { Options, type Page, type DockOptions } from './assistant-options'
+export type { DockOptions } from './assistant-options'
+
 export function KickoffEntry(props: Props) {
   const scope = useKickoffScope()
+  const [session, identify] = useState<{ key: string; id: string }>()
+  const context = JSON.stringify([scope, props.seed?.versionId])
   const [open, setOpen] = useState(false)
   const desktop = useIsDesktopRuntime()
   const restricted = useCommentOnly()
@@ -22,195 +32,246 @@ export function KickoffEntry(props: Props) {
   return (
     <>
       <Button type="button" size="xs" variant="outline" onClick={() => setOpen(true)}>
-        {l('一句话开工', 'Quick kickoff')}
+        <Sparkles aria-hidden />
+        {l('需求助手', 'Requirements assistant')}
       </Button>
-      {open && <Wizard {...props} key={scope} scope={scope} close={() => setOpen(false)} />}
+      {open && (
+        <Session
+          {...props}
+          key={context}
+          scope={scope}
+          close={() => setOpen(false)}
+          draftId={session?.key === context ? session.id : undefined}
+          onDraftId={(id) => identify({ key: context, id })}
+        />
+      )}
     </>
   )
 }
 
-function Wizard(props: Props & { scope: string; close: () => void }) {
-  const wizard = useWizard(props)
-  const { close, issue } = props
-  if (!wizard) {
+export function KickoffDock(props: Props & DockOptions) {
+  const scope = useKickoffScope()
+  const desktop = useIsDesktopRuntime()
+  const restricted = useCommentOnly()
+  if (!desktop || restricted) return null
+  return <Session {...props} embedded key={scope} scope={scope} close={props.onCollapse} dock={props} />
+}
+
+function Session(props: Props & { scope: string; close: () => void; dock?: DockOptions }) {
+  const w = useWizard(props)
+  const { dock, close } = props
+  const [page, show] = useState<Page>('chat')
+  const [expanded, expand] = useState(false)
+  const [edit, setEdit] = useState<{ index: number; text: string }>()
+  const [review, setReview] = useState(false)
+  if (!w) {
+    const text = l('团队或小队已变化，请重新核对', 'Team changed. Check your selection.')
+    if (dock)
+      return dock.target
+        ? createPortal(
+            <div className="p-4 text-sm">
+              <p>{text}</p>
+              {dock.onProperties && (
+                <Button type="button" onClick={dock.onProperties}>
+                  {l('查看属性', 'Show properties')}
+                </Button>
+              )}
+              <Button type="button" onClick={dock.onCollapse}>
+                {l('收起需求助手', 'Collapse assistant')}
+              </Button>
+            </div>,
+            dock.target,
+          )
+        : null
     return (
       <Dialog open onOpenChange={close}>
         <DialogContent>
-          <DialogTitle>{l('团队或小队已变化，请重新核对', 'Team changed. Check your selection.')}</DialogTitle>
+          <DialogTitle>{text}</DialogTitle>
         </DialogContent>
       </Dialog>
     )
   }
-  const {
-    title,
-    busy,
-    error,
-    result,
-    agent,
-    d,
-    canRetry,
-    reconcile,
-    openIssue,
-    review,
-    team,
-    advance,
-    dismiss,
-    setPlan,
-    patch,
-    reset,
-  } = wizard
-  return (
-    <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) dismiss()
-      }}
-    >
-      <DialogContent size="lg" scroll="inside" showCloseButton={!busy}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <DialogBody className="space-y-3 text-sm wrap-anywhere">
-          <ErrorLine message={error} />
-          {!!wizard.drafts.length && (
-            <select
-              aria-label={l('切换开工草稿', 'Switch kickoff draft')}
-              className="w-full rounded-lg border bg-surface p-2"
-              value=""
-              disabled={busy}
-              onChange={(e) => wizard.switchDraft(e.target.value)}
-            >
-              <option value="" disabled>
-                {l('继续其他草稿', 'Resume another draft')}
-              </option>
-              {wizard.drafts.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {(row.title || row.original).slice(0, 80)}
-                </option>
-              ))}
-            </select>
-          )}
-          {result ? (
-            <div role="status" className="space-y-2">
-              <strong>
-                {
-                  {
-                    manual: l('已交给负责人', 'Assigned for manual work'),
-                    pending: l('启动待核实', 'Awaiting confirmation'),
-                    started: l('Bot 已启动', 'Bot started'),
-                    waiting: l('等待人工处理', 'Waiting for a person'),
-                    failed: l('执行未启动或失败', 'Not started or failed'),
-                  }[result.status]
-                }
-              </strong>
-              <p>{result.reason}</p>
-              {!!result.id && (issue || d.savedId) && (
-                <Button type="button" size="sm" onClick={openIssue}>
-                  {l('查看需求', 'Open issue')}
-                </Button>
-              )}
-              {result.session && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    if (!issue && d.savedId && props.onOpen) openIssue()
-                    else close()
-                    openSession(result.session!)
-                  }}
-                >
-                  {l('查看协作', 'Open session')}
-                </Button>
-              )}
-              {d.intent && result.status === 'pending' && !result.session && (
-                <Button type="button" size="sm" disabled={busy} onClick={reconcile}>
-                  {l('核对原请求', 'Check original request')}
-                </Button>
-              )}
-              {canRetry && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => (d.intent ? reconcile() : review(d.arrangement, { result: undefined }))}
-                  >
-                    {l('重新核对并重试', 'Review and retry')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      review(undefined, {
-                        result: undefined,
-                        request: undefined,
-                        digest: undefined,
-                        intent: undefined,
-                        approvedAt: undefined,
-                      })
-                    }
-                  >
-                    {l('改走人工', 'Switch to manual')}
-                  </Button>
-                </>
-              )}
-              {d.savedId && result.session && d.arrangement && team.role !== 'member' && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || d.published}
-                  onClick={() =>
-                    advance(async () => {
-                      await publishCopy(d)
-                      return { ...d, published: true }
-                    })
-                  }
-                >
-                  {d.published ? l('已另存', 'Copy saved') : l('另存为团队资产（非默认）', 'Save a non-default team copy')}
-                </Button>
-              )}
-            </div>
-          ) : !agent ? (
-            <AgentBinding />
-          ) : (
-            <KickoffSteps {...wizard} />
-          )}
-        </DialogBody>
-        <DialogFooter>
-          {!result && !d.request && d.phase !== 'clarify' && (
+  const { d, agent, error, busy, result } = w
+  if (w.crewOpen && !result && !w.d.intent && agent) return <CrewDialog wizard={w} onPause={w.pause} />
+  const settings = !result && (!agent || page === 'settings')
+  const view =
+    result || d.intent
+      ? 'result'
+      : settings
+        ? 'settings'
+        : page === 'chat' && d.confirmed && !edit
+          ? 'summary'
+          : page === 'chat' && review && !edit
+            ? 'review'
+            : page
+  const dismiss = () => {
+    if (expanded) expand(false)
+    else w.dismiss()
+  }
+  const resetView = () => {
+    show('chat')
+    setEdit(undefined)
+    setReview(false)
+  }
+  const inline = dock?.placement === 'inline' && !expanded
+  const heading = (
+    <>
+      <Sparkles size={16} aria-hidden />
+      {w.title}
+    </>
+  )
+  const inner = (
+    <div className={styles.assistant} data-kickoff-view={view} data-inline={inline || undefined}>
+      <div className={styles.header}>
+        {expanded || !dock ? (
+          <DialogTitle className={styles.heading}>{heading}</DialogTitle>
+        ) : (
+          <strong className={styles.heading}>{heading}</strong>
+        )}
+        {agent &&
+          !result &&
+          (page !== 'chat' || edit || view === 'review' ? (
             <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                if (edit) setEdit(undefined)
+                else if (page !== 'chat') show('chat')
+                else setReview(false)
+              }}
+              disabled={busy}
+            >
+              {l('返回', 'Back')}
+            </Button>
+          ) : (
+            !d.confirmed &&
+            !!d.answers.length && (
+              <Button type="button" variant="secondary" size="xs" onClick={() => show('history')}>
+                <History size={13} />
+                {l('已回答', 'Answered')} {d.answers.length}
+              </Button>
+            )
+          ))}
+        <div className={styles.tools}>
+          {dock &&
+            !expanded &&
+            (inline ? (
+              <Button type="button" size="xs" variant="ghost" onClick={dock.onMove}>
+                <PanelRightOpen />
+                {l('移至浮窗', 'Float')}
+              </Button>
+            ) : (
+              dock.onProperties && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  onClick={dock.onProperties}
+                  aria-label={l('查看属性', 'Show properties')}
+                >
+                  <SlidersHorizontal />
+                  <span>{l('属性', 'Properties')}</span>
+                </Button>
+              )
+            ))}
+          {!expanded && (
+            <Options
+              w={w}
+              dock={dock}
+              show={show}
+              expand={() => expand(true)}
+              reset={() => {
+                resetView()
+                w.reset()
+              }}
+            />
+          )}
+          {dock && !expanded ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={l('收起需求助手', 'Collapse assistant')}
+              onClick={dock.onCollapse}
+            >
+              <ChevronUp />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={l('关闭', 'Close')}
+              disabled={busy && !expanded}
+              onClick={dismiss}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <div className={styles.error}>
+          <ErrorLine message={error} />
+        </div>
+      )}
+      {view === 'result' ? (
+        <Result w={w} onOpen={props.onOpen} />
+      ) : settings ? (
+        <ScrollArea className={styles.scroll}>
+          <AgentBinding />
+        </ScrollArea>
+      ) : page === 'drafts' ? (
+        <ScrollArea className={styles.scroll}>
+          {w.drafts.map((row) => (
+            <Button
+              key={row.id}
               type="button"
               variant="ghost"
               disabled={busy}
               onClick={() => {
-                setPlan(undefined)
-                patch({
-                  phase: d.phase === 'preview' ? 'flows' : d.phase === 'flows' ? 'people' : 'clarify',
-                  arrangement: undefined,
-                  confirmed: d.phase !== 'people',
-                  diff: undefined,
-                })
+                resetView()
+                w.switchDraft(row.id)
               }}
             >
-              {l('上一步', 'Back')}
+              {(row.title || row.original).slice(0, 72)}
             </Button>
-          )}
-          {!issue && d.version > 0 && !d.request && (
-            <Button type="button" variant="ghost" disabled={busy} onClick={reset}>
-              {l('另起草稿', 'New draft')}
-            </Button>
-          )}
-          {error && !busy && (
-            <Button type="button" variant="ghost" onClick={close}>
-              {l('关闭并保留上次已保存版本', 'Close and keep last saved version')}
-            </Button>
-          )}
-          <Button type="button" variant="outline" isPending={busy} onClick={dismiss}>
+          ))}
+        </ScrollArea>
+      ) : (
+        <KickoffSteps
+          key={d.id}
+          w={w}
+          page={page}
+          show={show}
+          review={review}
+          setReview={setReview}
+          edit={edit}
+          setEdit={setEdit}
+          inline={inline}
+          onImport={dock?.onImport}
+        />
+      )}
+      {!dock && (
+        <div className={styles.exit}>
+          <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={dismiss}>
             {result ? l('关闭', 'Close') : l('保存退出', 'Save and close')}
           </Button>
-        </DialogFooter>
+        </div>
+      )}
+    </div>
+  )
+  if (dock && !expanded) return dock.target ? createPortal(inner, dock.target) : null
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) dismiss()
+      }}
+    >
+      <DialogContent size="lg" className={styles.dialog} showCloseButton={false}>
+        {inner}
       </DialogContent>
     </Dialog>
   )

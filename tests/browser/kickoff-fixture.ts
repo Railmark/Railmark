@@ -82,6 +82,13 @@ export function setup(issue?: Requirement, flow?: TeamWorkflow) {
   })
   const calls = vi.spyOn(Automation, 'kickoffTurn').mockImplementation(async (_provider, _ref, input) => {
     const { operation, data } = JSON.parse(input)
+    if (operation === 'diagram') return JSON.stringify({
+      nodes: [
+        { id: 'n1', kind: 'start', title: data.title, detail: '', inferred: false, refs: ['C1'] },
+        { id: 'n2', kind: 'success', title: '完成', detail: '', inferred: false, refs: ['C1'] },
+      ],
+      edges: [{ source: 'n1', target: 'n2', kind: 'next', label: '', inferred: false, refs: ['C1'] }],
+    })
     const question = operation === 'clarify' && !issue && !data.input ? '部分导入失败怎么办？' : ''
     return JSON.stringify({
       question,

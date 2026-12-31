@@ -41,3 +41,15 @@ it('does not send repository content, local paths or credentials to the model', 
   expect(() => controllerInput(draft, 'clarify', 'password=secret')).toThrow()
   expect(() => controllerInput(draft, 'clarify', '/Users/qa/repo')).toThrow()
 })
+
+it('does not authorize a write for links rejected by the native source validator', async () => {
+  const { validSource } = await import('@/lib/kickoff/requirement')
+  for (const url of [
+    'abc', 'https:///example.org', 'https://example.org/%', 'https://a@example.org', 'https://example.org/%E',
+    'https://example.org/?a=1#%', 'https://%65xample.org',
+  ]) {
+    expect(validSource(url), url).toBe(false)
+  }
+  expect(validSource('https://example.org/a%20b')).toBe(true)
+  expect(validSource('')).toBe(true)
+})

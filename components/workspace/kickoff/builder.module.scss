@@ -1,0 +1,98 @@
+.content {
+  display: grid;
+  gap: 16px;
+  padding: 6px 5px 12px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--foreground);
+  h3, > div:first-child { margin-bottom: 6px; }
+  div h3 { margin-bottom: 0; }
+  :is(input, textarea, :global(.select__trigger)) {
+    min-width: 0;
+    width: 100%;
+    min-height: 39px;
+    background-color: var(--surface);
+    border-radius: var(--board-radius);
+    font-size: var(--board-title);
+    font-weight: 450;
+    padding-inline: 12px;
+    color: var(--foreground);
+    box-shadow: none;
+  }
+  textarea { resize: vertical; min-height: 94px; }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--board-body);
+  font-weight: 550;
+  gap: 7px;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  > div { width: 138px; }
+  > button { min-height: 36px; padding-inline: 11px; }
+}
+
+.tasks {
+  display: grid;
+  gap: 8px;
+  margin-top: -3px;
+  color: var(--muted);
+  font-size: var(--board-body);
+  font-variant-numeric: tabular-nums;
+
+  li {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    min-width: 0;
+  }
+  input { flex: 1; }
+  span { width: 20px; flex: none; }
+  button {
+    width: 29px;
+    height: 32px;
+    flex: none;
+    color: var(--muted);
+    &:hover { color: var(--foreground); }
+    &:last-child:is(:hover, :focus-visible) {
+      color: var(--danger-soft-foreground);
+      background-color: var(--danger-soft);
+    }
+  }
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  color: var(--board-selected-text);
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .content {
+    padding-inline: 4px;
+    :is(input, textarea, :global(.select__trigger)) {
+      min-height: 43px;
+      font-size: 1rem;
+    }
+    textarea { min-height: 97px; }
+  }
+  .identity { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .add > div { flex: 1; }
+  .tasks li { gap: 1px; }
+  .tasks button { height: 40px; }
+  .tasks span { width: 23px; }
+}

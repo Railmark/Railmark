@@ -6,7 +6,9 @@ import { lookup, targetKey, type Proof } from '@/lib/kickoff/requirement'
 import { useWorkspace } from '@/lib/workspace-store'
 import { readableError } from '@/lib/utils'
 
-export function Evidence({ draft: d, update, disabled }: { draft: Draft; update: (next: Draft) => void; disabled: boolean }) {
+export function Evidence({ draft: d, update, disabled, managed }: {
+  draft: Draft; update: (next: Draft) => void; disabled: boolean; managed?: boolean
+}) {
   const data = useWorkspace((s) => s.data)
   const [term, setTerm] = useState(d.lookup || '')
   const [facts, setFacts] = useState<{ key: string; proof?: Proof; reason?: string }[]>([])
@@ -62,7 +64,8 @@ export function Evidence({ draft: d, update, disabled }: { draft: Draft; update:
     ) ?? []
   return (
     <section className="space-y-2 text-xs">
-      {!d.issueId && (
+      {managed && <p>{l('项目和分支由需求属性管理。', 'Manage projects and branches in the requirement properties.')}</p>}
+      {!d.issueId && !managed && (
         <select
           aria-label={l('绑定项目', 'Link project')}
           disabled={disabled}
@@ -94,7 +97,7 @@ export function Evidence({ draft: d, update, disabled }: { draft: Draft; update:
               <strong>
                 {target.name} · {target.group}
               </strong>
-              {d.issueId ? (
+              {d.issueId || managed ? (
                 target.branch
               ) : (
                 <>

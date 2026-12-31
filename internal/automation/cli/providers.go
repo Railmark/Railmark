@@ -160,6 +160,9 @@ func runCodex(ctx context.Context, path, dir, stateDir string, env []string, pro
 	stream := cliStream{ctx: ctx, provider: "codex", model: model}
 	diagnostic, err := CommandLines(ctx, path, stateDir, env, strings.NewReader(prompt), stream.consume, append(args, "-")...)
 	if err != nil {
+		if len(stream.failure) > 0 {
+			diagnostic = append(append(diagnostic, '\n'), stream.failure...)
+		}
 		return nil, ProviderFailure(ctx, "Codex", diagnostic)
 	}
 	return ReadModelFile(resultFile)

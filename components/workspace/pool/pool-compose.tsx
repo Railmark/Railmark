@@ -1,10 +1,8 @@
-import { ArrowLeft, Bug, CodeXml, FileText, GitBranch, Sparkles, Trash2 } from 'lucide-react'
+import { Bug, CodeXml, FileText, GitBranch, Sparkles } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DocumentImport } from '@/components/automation/document-import'
-import { KickoffEntry } from '../kickoff/entry'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -23,6 +21,9 @@ import type { VersionFilters } from '../version/version-list-state'
 import { resolveDate, type Method } from './planning'
 import { DraftConflict, OtherDrafts } from './pool-compose-choices'
 import { readPoolDrafts, savePoolDrafts, type PoolDraft } from './pool-compose-draft'
+import { PoolComposeHeader } from './pool-compose-header'
+import { useComposeIsland } from './pool-compose-island'
+import dock from './pool-compose-island.module.scss'
 import { PoolComposeRail } from './pool-compose-rail'
 import styles from './pool-compose.module.scss'
 import pool from './pool.module.scss'
@@ -75,11 +76,9 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   const [customLine, setCustomLine] = useState(stored?.customLine ?? false)
   const [decision, setDecision] = useState(stored?.decision)
   const [importing, setImporting] = useState(false)
-  const [discarding, setDiscarding] = useState(false)
   const [conflict, setConflict] = useState(false)
   const lane = REQUIREMENT_STATES.find(s => s.id === requestedLane)
   const current = REQUIREMENT_STATES.find(s => s.id === draft.state)
-  const edited = dirty || customLine || !!decision || !!stored
   const [footer, setFooter] = useState<HTMLDivElement | null>(null)
   const [pendingRefresh, setPendingRefresh] = useState(false)
   const [created, setCreated] = useState(false)
@@ -94,9 +93,22 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   const range = [draft.versionId, version?.startDate, version?.releaseDate, date].join('/')
   const method = decision?.range === range ? decision.method : undefined
   const choose = (method: Method) => setDecision(method ? { range, method } : undefined)
-  const pending = busy || pendingRefresh
   const selected = lines.find(l => l.id === draft.businessLineId)
   const direction = customLine && canCreateLine ? clean(draft.direction) : selected?.name
+  const island = useComposeIsland({
+    form, type, stored, direction: direction ?? '', plannedDate: resolveDate(date, version, method),
+    active: visible && !importing && !created, blocked: conflict || busy || pendingRefresh,
+    onImport: isLocalGitAvailable() ? () => setImporting(true) : undefined,
+    onOpen: id => {
+      setCreated(true)
+      savePoolDrafts(storageKey, others)
+      onCreated(id, true)
+    },
+  })
+  const { assistantId, assistantChecks } = island.snapshot
+  const edited = dirty || customLine || !!decision || !!stored || !!assistantId
+  const pending = busy || pendingRefresh || island.busy
+  const blocked = conflict || island.locked
   const noLine = !lines.length && !canCreateLine
   const noTitle = !clean(draft.title)
   const noBody = !canSaveDocument(draft)
@@ -104,7 +116,7 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
     draft, links, decision, key: stored?.retryKey,
   })
 
-  const snapshot = (): PoolDraft => ({ draft, links, customLine, decision, retryKey: retry.current.key })
+  const snapshot = (): PoolDraft => ({ draft, links, customLine, decision, assistantId, assistantChecks, retryKey: retry.current.key })
   function switchDraft(index: number) {
     const preserved = others.filter((_, i) => i !== index)
     if (edited) preserved.unshift(snapshot())
@@ -141,18 +153,21 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
       retry.current = { draft, links, decision }
     }
     setPersisted(savePoolDrafts(storageKey, edited ? [snapshot(), ...others] : others))
-  }, [storageKey, visible, created, draft, links, customLine, decision, edited, onEdits])
+  }, [storageKey, visible, created, draft, links, customLine, decision, edited, onEdits, assistantId, assistantChecks])
 
-  function discard() {
+  async function discard() {
+    if (island.locked || pending) return
+    await island.clear()
     savePoolDrafts(storageKey, others)
     onCancel()
   }
 
   async function create() {
-    if (pending || created || conflict) return
+    if (pending || created || conflict || island.submitted()) return
     setAttempted(true)
     if (noTitle || !direction || noBody) {
       setAttributes(false)
+      island.showPaper()
       requestAnimationFrame(() => {
         const field = noTitle ? title.current : paper.current?.querySelector<HTMLElement>(
           !direction ? '[data-business-line]' : '[contenteditable=true]')
@@ -166,7 +181,11 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
       })
       return
     }
-    if ((draft.versionId && !version) || (invalid && !method)) { setAttributes(true); return }
+    if ((draft.versionId && !version) || (invalid && !method)) {
+      if (island.enabled) island.showProperties()
+      else setAttributes(true)
+      return
+    }
     const token = generation()
     const key = retry.current.key ??= crypto.randomUUID()
     setPersisted(savePoolDrafts(storageKey, [snapshot(), ...others]))
@@ -180,6 +199,9 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
     retry.current.key = undefined
     setPendingRefresh(true)
     setCreated(true)
+    // A committed requirement must not be retried if optional conversation cleanup fails.
+    await island.clear().catch(() => undefined)
+    island.reset()
     const refreshed = await useWorkspace.getState().reload().then(() => true, () => false)
     if (generation() === token) {
       setPendingRefresh(false)
@@ -188,32 +210,9 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   }
 
   return <section className={styles.panel} aria-label={t('新建需求')} hidden={!visible} aria-busy={pending}
-    data-workspace-dirty={pending || (dirty && !created && !persisted)}>
-    <header className={styles.header}>
-      {paneToggle}
-      <Button type="button" variant="ghost" size="xs" disabled={pending} onClick={importing ? () => setImporting(false) : onStash}>
-        <ArrowLeft aria-hidden />{importing ? t('返回表单') : t('收起草稿')}
-      </Button>
-      <h2>{importing ? t('解析文档') : t('新建需求')}</h2>
-      <span className={styles.saved} role="status" data-error={edited && !persisted}>
-        {edited && (persisted ? t('已保留在本次会话') : t('仅保留到刷新前'))}
-      </span>
-      {!importing && <>
-        {visible && !pending && !conflict && <KickoffEntry seed={{ ...draft, direction: direction || '' }} links={links}
-          onOpen={id => {
-            setCreated(true)
-            savePoolDrafts(storageKey, others)
-            onCreated(id, true)
-          }} />}
-        {isLocalGitAvailable() && <Button type="button" variant="ghost" size="icon-xs" disabled={pending || conflict}
-          title={t('AI 解析文档')} onClick={() => setImporting(true)}><Sparkles aria-hidden /></Button>}
-        <Button type="button" variant="ghost" size="icon-xs" disabled={pending} title={t('放弃草稿')}
-          onClick={() => edited ? setDiscarding(true) : discard()}><Trash2 aria-hidden /></Button>
-        <Button type="button" className={styles.toggle} disabled={conflict} variant="secondary" size="xs" onClick={() => setAttributes(!attributes)}>
-          {attributes ? t('返回正文') : t('属性与创建')}
-        </Button>
-      </>}
-    </header>
+    data-workspace-dirty={pending || (edited && !created && !persisted)} onKeyDown={island.onKeyDown}>
+    <PoolComposeHeader {...{ paneToggle, pending, conflict, edited, persisted, importing, attributes, setImporting, setAttributes, onStash }}
+      assistant={island.enabled} locked={island.locked} onDiscard={discard} />
     {importing ? <>
       <ScrollArea className="min-h-0 flex-1" viewportProps={{ size: 0, className: pool.body }}>
         <DocumentImport current={draft} footer={footer} onOpenSettings={onBrowserSettings} onApply={fields => {
@@ -222,14 +221,19 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
         }} />
       </ScrollArea>
       <div className={pool.footer} ref={setFooter} />
-    </> : <form noValidate className={styles.form} data-attributes={attributes}
-      onSubmit={event => { event.preventDefault(); void create() }}>
-      <ScrollArea className={styles.paper} viewportProps={{ size: 0 }}>
+    </> : <form noValidate className={styles.form + ' ' + dock.layout} data-dock={island.enabled} data-attributes={!island.enabled && attributes}
+      onSubmit={event => {
+        event.preventDefault()
+        if (document.activeElement?.closest('[data-assistant-host]')) return
+        if (island.canSubmit) void create()
+        else island.showProperties()
+      }}>
+      <ScrollArea inert={island.modal} className={styles.paper} viewportProps={{ size: 0 }}>
         <div className={styles.manuscript} ref={paper}>
           {conflict && <DraftConflict day={!!requestedDate} original={requestedDate ? date : current?.label ?? ''}
             requested={requestedDate ?? lane?.label ?? ''} onKeep={() => resolve(false)} onMove={() => resolve(true)}
             onSeparate={() => activate({ plannedDate: requestedDate, state: lane?.id, others: [snapshot(), ...others] })} />}
-          <fieldset disabled={pending || conflict} className="min-w-0">
+          <fieldset disabled={pending || blocked} className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className={styles.types} role="group" aria-label={t('需求类型')}>
                 {creationTypes.map(option => {
@@ -239,7 +243,7 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
                   </button>
                 })}
               </div>
-              <OtherDrafts drafts={others} onSelect={switchDraft} disabled={pending || conflict} />
+              <OtherDrafts drafts={others} onSelect={switchDraft} disabled={pending || blocked} />
             </div>
             <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
               value={draft.title} placeholder={t('需求标题')} aria-invalid={attempted && noTitle}
@@ -259,7 +263,7 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
                   setCustomLine(false)
                 }}>{t('改选已有')}</Button>
               </> : <Select aria-label={t('业务线')} className={styles.lineChoice} value={String(selected?.id ?? 0)}
-                disabled={noLine || pending || conflict} onValueChange={id => {
+                disabled={noLine || pending || blocked} onValueChange={id => {
                   setCustomLine(id === 'create')
                   update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' })
                 }}>
@@ -277,22 +281,15 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
               </span>}
             </div>
           </fieldset>
+          {island.slot}
           {attempted && noBody && <p role="alert" className={styles.error} data-body-error>{t('请补充需求描述，模板标题不计入正文。')}</p>}
-          {visible && <RequirementComposer embedded initial={initial.draft} draft={draft} busy={pending || conflict} actions={null}
-            onChange={update} template={type} />}
+          {visible && <RequirementComposer embedded initial={initial.draft} draft={draft} busy={pending || blocked} actions={null}
+            onChange={update} onReady={island.onReady} template={type} />}
         </div>
       </ScrollArea>
-      <PoolComposeRail data={data} form={form} version={version} invalid={invalid} method={method} choose={choose} pending={pending} blocked={conflict} />
+      {island.inspector(<PoolComposeRail {...{ data, form, version, invalid, method, choose, pending, blocked }}
+        floating={island.enabled} />)}
     </form>}
-    <Dialog open={discarding} onOpenChange={setDiscarding}>
-      <DialogContent size="sm">
-        <DialogHeader><DialogTitle>{t('放弃草稿')}</DialogTitle></DialogHeader>
-        <DialogBody>{t('放弃后无法恢复此草稿。')}</DialogBody>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => setDiscarding(false)}>{t('继续编辑')}</Button>
-          <Button type="button" variant="destructive" onClick={discard}>{t('放弃草稿')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    {island.dock}
   </section>
 }

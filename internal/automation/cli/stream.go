@@ -60,6 +60,7 @@ func CommandLines(ctx context.Context, path, dir string, env []string, stdin io.
 }
 
 type cliStream struct {
+	failure  json.RawMessage
 	model    string
 	ctx      context.Context
 	provider string
@@ -128,6 +129,15 @@ func (s *cliStream) consume(line []byte) {
 		agent.ReportUsage(s.ctx, usage)
 	}
 	switch frame.Type {
+	case "turn.failed", "error":
+		if s.provider == "codex" {
+			// Used for local error classification only. Never surface provider output.
+			if detail := envelope["error"]; len(detail) > 0 {
+				s.failure = detail
+			} else if detail := envelope["message"]; len(detail) > 0 {
+				s.failure = detail
+			}
+		}
 	case "result":
 		s.final = bytes.Clone(line)
 	case "stream_event":

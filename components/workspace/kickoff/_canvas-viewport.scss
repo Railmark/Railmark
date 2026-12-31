@@ -1,0 +1,9 @@
+// The modal's JS viewport height can lag behind its CSS width by one layout
+// pass. Resize both axes together so React Flow sees one consistent frame.
+// Keep the visual viewport for editors when a soft keyboard can be open.
+@mixin sync-height($canvas) {
+  :global(.modal__backdrop):has(#{$canvas}):not(:has(:is(input, textarea, [contenteditable]):focus)),
+  :global(.modal__container):has(#{$canvas}):not(:has(:is(input, textarea, [contenteditable]):focus)) {
+    height: 100dvh;
+  }
+}
