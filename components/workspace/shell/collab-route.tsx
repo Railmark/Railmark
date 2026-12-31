@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { t } from '@/lib/i18n'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useWorkspace } from '@/lib/workspace-store'
 import { useCollab, useCollabList, mayOverride, select, send, answerQuestions, consult, comment, retryComment, controlPi, rename } from '@/lib/collab/store'
@@ -26,11 +29,11 @@ function report<T extends unknown[]>(action: (...args: T) => Promise<void>) {
   }
 }
 
-export function CollabRoute({ onRequirement }: { onRequirement: (req: Requirement) => void }) {
+export function CollabRoute({ onRequirement, onBack }: { onRequirement: (req: Requirement) => void, onBack?: () => void }) {
   const team = useTeamStore()
   const data = useWorkspace(s => s.data)
   const sessions = useCollabList()
-  const { id, docId, anchor, events, busy, error, offline, ledger, conflicts } = useCollab()
+  const { id, docId, anchor, events, busy, error, offline, ledger, conflicts, inboxHistory } = useCollab()
   const { member, cloud } = currentMember(team)
   const rooms = useRoomData()?.rooms
   const session = sessions.find(s => s.id === id) ?? sessions.find(s => member && s.gate?.ownerActorId === member.id)
@@ -61,15 +64,15 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
   const room = session && rooms?.[session.id]
   const canRun = session && member && flowParticipant(session, member.id, room?.invitedIds) &&
     (!rooms || room && (!session.creatorActorId || room.isMember))
-  return <CollabPage sessions={sessions} session={session} docId={docId} anchor={anchor} select={select}
+  const page = <CollabPage sessions={sessions} session={session} docId={docId} anchor={anchor} select={select}
     consumeAnchor={(sessionId, target) => {
       const state = useCollab.getState()
       if (state.id === sessionId && state.anchor === target) useCollab.setState({ anchor: undefined })
     }}
     actors={sessionActors(session,team.actors,cloud)} myActorId={member?.id ?? 0} events={session ? events[session.id] ?? [] : []}
-    busy={active || !!lock} readOnly={!!conflict || !!lock || frozen || !member ||
+    busy={active || !!lock} readOnly={!!inboxHistory || !!conflict || !!lock || frozen || !member ||
       (!!session && !canRun)}
-    offline={offline} canOverride={mayOverride(session)}
+    offline={offline} canOverride={!inboxHistory && mayOverride(session)}
     error={lock ? lock.owner + ' 正在本机执行' + lock.stage : error}
     branches={req?.projects.map(d => [d.projectName, d.branch].filter(Boolean).join('/')) ?? []}
     answerQuestions={report(answerQuestions)} consult={report(consult)}
@@ -82,4 +85,17 @@ export function CollabRoute({ onRequirement }: { onRequirement: (req: Requiremen
       const target = data?.requirements.find(r => r.id === key)
       if (target) onRequirement(target)
     }} />
+  if (!onBack && !inboxHistory) return page
+  return <div className="flex h-full min-h-0 flex-col">
+    <div className="flex flex-wrap items-center gap-2 px-3 pt-2 text-xs">
+      {onBack && <Button size="xs" variant="ghost" onClick={onBack}><ArrowLeft />{t('返回收件箱')}</Button>}
+      {inboxHistory && session && <>
+        <span className="text-muted">{t('历史只读')}</span>
+        <Button size="xs" variant="secondary" onClick={() => select(session.id, undefined, session.gate?.id)}>
+          {t('前往当前事项')}
+        </Button>
+      </>}
+    </div>
+    <div className="min-h-0 flex-1">{page}</div>
+  </div>
 }

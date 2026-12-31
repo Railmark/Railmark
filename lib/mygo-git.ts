@@ -274,6 +274,8 @@ export const GitOps = {
 
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
+  notificationsClick: event<string>("notifications:click"),
+  notificationsStatus: event<string>("notifications:status"),
   /** TrayAction 告诉页面选了哪个菜单栏菜单项。 */
   trayAction: event<string>("tray:action"),
 } as const;

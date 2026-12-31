@@ -2,6 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { useRef, useState } from 'react'
+import { usePersonalMessages } from '../inbox/provider'
 import { LayoutDashboard, ListTodo, MessagesSquare, Plus, Search } from 'lucide-react'
 import type { Requirement, Version } from '@/lib/mygo'
 import type { TeamView, View } from '@/lib/types'
@@ -57,6 +58,7 @@ export function Sidebar({
   onSearch, onTeamSection,
 }: SidebarProps) {
   const { setOpenMobile } = useSidebar()
+  const inbox = usePersonalMessages()
   const dashboard = useRef<HTMLButtonElement>(null)
   const [deletion, setDeletion] = useState<{ version: Version, trigger: HTMLElement | null }>()
   const sortMode = useWorkspace(state => {
@@ -113,6 +115,7 @@ export function Sidebar({
           <SidebarMyWorkPod
             loading={loading}
             summary={myWorkSummary}
+            unread={inbox?.counts.unread}
             isActive={view === 'my-work'}
             onClick={() => onMyWork && navigate(onMyWork)}
           />

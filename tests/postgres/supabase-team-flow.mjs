@@ -129,6 +129,7 @@ export async function verifyTeamFlow({ admin, clientA, clientB, emailA, passA, e
     const inboxB1 = await rpc(clientB, 'discussion_inbox', { t: teamId, account: uidB, seen: null })
     const inboxA1 = await rpc(clientA, 'discussion_inbox', { t: teamId, account: uidA, seen: null })
     assert.equal(inboxB1.filter(i => i.id === c2.id).length, 1, 'Reply + duplicate mention must dedupe to 1 notification')
+    assert.ok(inboxB1.some(i => i.id === c2.id && i.mentioned && i.repliedToMe))
     assert.equal(inboxA1.filter(i => i.id === c2.id).length, 0, 'Author must not notify self')
     const marked = await rpc(clientB, 'discussion_inbox', { t: teamId, account: uidB, seen: [c2.id] })
     assert.ok(marked.find(i => i.id === c2.id)?.readAt)
@@ -138,13 +139,25 @@ export async function verifyTeamFlow({ admin, clientA, clientB, emailA, passA, e
     console.log('[2/5] Realtime comment delivery, idempotency, and mention dedup passed')
 
     // 3. Handoff snapshot signing + concurrent scope edit conflict.
+    const updates = []
+    await subscribeTable(clientA, 'review-a', 'personal_inbox_updates', `team_id=eq.${teamId}`, e => updates.push(e))
+    const reviews = (client, seen = null) => rpc(client, 'personal_inbox', {
+      t: teamId, account: client === clientA ? uidA : uidB, seen,
+    })
     wsB = await readWs(clientB)
     const q = {
       id: crypto.randomUUID(), revision: 0, question: '重试上限？', impact: '国内订单',
       suggestion: '最多3次', required: true, sources: [{ requirementId: rid, commentId: c1.id }],
     }
     await cmd(clientB, { kind: 'handoff', action: 'submit', requirementId: rid, expectedRound: 0, summary: '核对上限', questions: [q] }, wsB.planning.revision)
+    await waitFor(() => updates.some(e => e.new?.account_id === uidA), 'Realtime personal review assignment')
+    const firstReview = await reviews(clientA)
+    assert.equal(firstReview.unread, 1)
+    assert.equal(firstReview.events[0].status, 'product')
+    assert.equal((await reviews(clientB)).total, 0)
+    assert.equal((await reviews(clientA, [firstReview.events[0].id])).unread, 0)
     wsB = await readWs(clientB)
+    assert.equal(wsB.planning.handoffs.at(-1).status, 'product', 'Marking a notification read cannot approve work')
     const curReq = wsB.requirements.find(r => r.id === rid)
     await cmd(clientB, { kind: 'issue', input: { ...issueInput, id: rid, revision: curReq.revision, state: curReq.state, scope: '国内零售（不含跨境）' } })
     wsA = await readWs(clientA)
@@ -163,11 +176,17 @@ export async function verifyTeamFlow({ admin, clientA, clientB, emailA, passA, e
     assert.equal(revised.questions[0].revision,1)
     const returned = await decision(clientA,'return',2,revised.questions[0],'请说明每单上限')
     assert.equal(returned.status,'returned')
+    const returns = (await reviews(clientB)).events.filter(row => row.revision === 2 && row.status === 'returned')
+    assert.equal(returns.length, 1)
+    assert.equal(returns[0].readAt, undefined)
     const submitted = await decision(clientB,'submit',2,{...returned.questions[0],question:'每单的重试上限？'})
     assert.equal(submitted.questions[0].revision,2)
     const signed = await decision(clientA,'confirm',3,{...submitted.questions[0],answer:'3次'})
     const continued = await decision(clientB,'continue',3,signed.questions[0])
     assert.equal(continued.status,'continued')
+    const confirmed = (await reviews(clientB)).events.find(row => row.revision === 3 && row.status === 'confirmed')
+    assert.ok(confirmed?.readAt)
+    assert.equal(confirmed.outcome, 'completed')
     assert.equal(continued.questions[0].answerActorId,actorA)
     assert.deepEqual(continued.questions[0].sources,q.sources)
     console.log('[3/5] Handoff signing and stale-snapshot rejection passed')
@@ -198,11 +217,12 @@ export async function verifyTeamFlow({ admin, clientA, clientB, emailA, passA, e
     const revoked = waitFor(() => teamEventsB.length > 0, 'Realtime team_members change on B').then(()=>true,()=>false)
 
     assert.equal(await readWs(clientB), null, 'Revoked member must receive null from planning_workspace')
+    await assert.rejects(reviews(clientB), /无权访问/)
     await assert.rejects(rpc(clientB, 'discussion', { t: teamId, account: uidB, r: rid, c: null }), /无权访问/)
     await assert.rejects(rpc(clientB, 'discussion_inbox', { t: teamId, account: uidB, seen: null }), /无权访问/)
     await assert.rejects(cmd(clientB, { kind: 'state', input: { id: rid, state: 'done', revision: 1 } }), /非团队成员/)
 
-    for (const table of ['requirements', 'requirement_comments', 'discussion_notifications']) {
+    for (const table of ['requirements', 'requirement_comments', 'discussion_notifications', 'personal_inbox_updates']) {
       const { data: leaked } = await clientB.from(table).select('*').eq('team_id', teamId).throwOnError()
       assert.deepEqual(leaked, [], `RLS leaked rows from ${table} after revocation`)
     }

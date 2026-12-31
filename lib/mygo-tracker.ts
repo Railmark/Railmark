@@ -186,8 +186,21 @@ export const Tracker = {
   inspectProjectDirectory(path: string): Promise<ProjectImportPreview> {
     return call("Tracker.InspectProjectDirectory", path);
   },
+  localInbox(spaceKey: string, teamID: number, actorID: number, request: string): Promise<string> {
+    return call("Tracker.LocalInbox", spaceKey, teamID, actorID, request);
+  },
   moveRequirementState(teamID: number, id: number, state: string, sortOrder: number, expectedRevision: number): Promise<Workspace> {
     return call("Tracker.MoveRequirementState", teamID, id, state, sortOrder, expectedRevision);
+  },
+  /** NotificationReady drains a launch click after the page has subscribed. */
+  notificationReady(): Promise<string> {
+    return call("Tracker.NotificationReady");
+  },
+  notificationStatus(): Promise<string> {
+    return call("Tracker.NotificationStatus");
+  },
+  notificationTest(): Promise<string> {
+    return call("Tracker.NotificationTest");
   },
   quickCreateSubIssue(teamID: number, parentID: number, title: string, priority: string, assignee: string, assigneeActorID: number, parentRevision: number): Promise<Workspace> {
     return call("Tracker.QuickCreateSubIssue", teamID, parentID, title, priority, assignee, assigneeActorID, parentRevision);
@@ -205,6 +218,9 @@ export const Tracker = {
   saveProjectSettings(teamID: number, id: number, input: ProjectSettingsInput): Promise<void> {
     return call("Tracker.SaveProjectSettings", teamID, id, input);
   },
+  syncNotifications(scope: string, entriesJSON: string): Promise<string> {
+    return call("Tracker.SyncNotifications", scope, entriesJSON);
+  },
   updateVersionHealth(teamID: number, id: number, health: string, expectedRevision: number): Promise<Workspace> {
     return call("Tracker.UpdateVersionHealth", teamID, id, health, expectedRevision);
   },
@@ -214,6 +230,8 @@ export const Tracker = {
 
 /** Events sent by the Go side. Subscribe with `events.name.on(listener)`. */
 export const events = {
+  notificationsClick: event<string>("notifications:click"),
+  notificationsStatus: event<string>("notifications:status"),
   /** TrayAction 告诉页面选了哪个菜单栏菜单项。 */
   trayAction: event<string>("tray:action"),
 } as const;

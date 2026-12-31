@@ -101,6 +101,16 @@ try {
     expectedRound: 1,
     questions: [{ ...q, revision: 1, answer: '国内三次' }],
   })
+  const inbox = async (seen = null) => (await db.query('select personal_inbox(1,auth.uid(),$1) items', [seen])).rows[0].items
+  await as(2)
+  const beforeFreeze = await inbox(['handoff:' + rid + ':1:confirmed:2'])
+  assert.equal(beforeFreeze.unread, 0)
+  await as(1)
+  await change('released')
+  await change('open')
+  await as(2)
+  assert.deepEqual(await inbox(), beforeFreeze)
+  await as(1)
   await change('released')
   await send({ kind: 'depart', actorId: 5, replacementId: 1, date: '2026-12-17', transferAssignments: false })
   const last = async () => (await read()).planning.handoffs.at(-1)
@@ -127,6 +137,8 @@ try {
   })
   assert.equal(h.engineerId, 1)
   assert.equal(h.status, 'confirmed')
+  assert.equal((await inbox()).events[0].id, 'handoff:' + rid + ':1:confirmed:3')
+  assert.equal((await inbox()).unread, 1)
   if (row.owner_id === 5) errors++
   assert.equal(errors, 0, 'inconsistent version owner on reopen')
 } catch (e) {

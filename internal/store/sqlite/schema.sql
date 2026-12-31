@@ -85,6 +85,17 @@ CREATE TABLE IF NOT EXISTS preferences (
     value INTEGER NOT NULL
 );
 
+-- A room receipt has no event payload. Review rows only reference the original
+-- business record, so changing read state never advances a chat or workflow.
+CREATE TABLE IF NOT EXISTS local_inbox (
+    actor_id INTEGER NOT NULL,
+    event_id TEXT NOT NULL,
+    requirement_id INTEGER REFERENCES requirements(id) ON DELETE CASCADE,
+    event TEXT CHECK (event IS NULL OR json_valid(event)),
+    read_at TEXT,
+    PRIMARY KEY (actor_id, event_id)
+);
+
 -- A fresh import gets a fresh registration even if SQLite reuses a directory rowid.
 CREATE TABLE IF NOT EXISTS git_registrations(
  directory_id INTEGER PRIMARY KEY REFERENCES directories(id) ON DELETE CASCADE,

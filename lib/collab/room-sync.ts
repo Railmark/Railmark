@@ -39,6 +39,14 @@ async function rpc(teamId: number, actorId: number, id: string, command?: RoomAc
   return data
 }
 
+// A queued notification can outlive room membership. Re-read without marking the chat read.
+export async function readRoomSnapshot(session: CollabView['sessions'][number], actorId: number, cloud: boolean): Promise<RoomSnapshot> {
+  const { activeTeamId, actors } = useTeamStore.getState()
+  if (cloud) return rpc(activeTeamId, actorId, session.id)
+  const key = 'railmark.collab.rooms.' + JSON.stringify([scopeKey(), actorId])
+  return localRoom(session, actors, actorId, loadLocal(key)[session.id])
+}
+
 export function useRooms({ sessions, actors, myActorId }: View) {
   const scope = useTeamStore(scopeKey)
   const workspace = useWorkspace(s => s.data)
@@ -48,7 +56,7 @@ export function useRooms({ sessions, actors, myActorId }: View) {
   const epoch = generation()
   const [state, setState] = useState<State>({ key: '', snapshots: {}, error: '' })
   const [change, refreshLocal] = useState(0)
-  const refresh = useRef<() => void>(() => {})
+  const refresh = useRef<() => Promise<void>>(async () => {})
   const sessionsRef = useRef(sessions)
   sessionsRef.current = sessions
   const sessionIds = JSON.stringify(sessions.map(s => [s.id, s.revision]).sort())
@@ -67,12 +75,8 @@ export function useRooms({ sessions, actors, myActorId }: View) {
     if (!cloud) return () => window.removeEventListener('storage', onStorage)
     let closed = false
     const pending = new Set<string>()
-    let loading = false
-    const reload = async (id = '') => {
-      if (closed) return
-      pending.add(id)
-      if (loading) return
-      loading = true
+    let loading: Promise<void> | undefined
+    const drain = async () => {
       try {
         while (pending.size && !closed) {
           const next = pending.has('') ? '' : pending.values().next().value!
@@ -95,10 +99,15 @@ export function useRooms({ sessions, actors, myActorId }: View) {
           setState(old => ({ key, snapshots: old.key === key ? old.snapshots : {}, error: readableError(error) }))
         }
       } finally {
-        loading = false
+        loading = undefined
       }
     }
-    refresh.current = () => void reload()
+    const reload = (id = '') => {
+      if (closed) return Promise.resolve()
+      pending.add(id)
+      return loading ??= drain()
+    }
+    refresh.current = () => reload()
     const sb = getSupabase()
     const channel = sb.channel('collab-rooms:' + teamId + ':' + crypto.randomUUID())
       .on('postgres_changes', {
@@ -190,6 +199,8 @@ export function useRooms({ sessions, actors, myActorId }: View) {
   const { outbox, discard, enqueue, retry } = useOutbox(key, epoch, cloud, rooms, commit)
   return {
     rooms, cloud, error: state.key === key ? state.error : '',
+    refresh: () => refresh.current(),
+    initialized: !cloud || !myActorId || !sessions.length || state.key === key,
     outbox, discard, retry,
     fileScope: JSON.stringify([key, epoch]),
     sendFile: (id: string, file: File) => uploadFile(key, id, file, cloud, epoch, commit),

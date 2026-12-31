@@ -20,11 +20,13 @@ const GAUGE_TICKS = Array.from({ length: 16 }, (_, index) => index)
 export function SidebarMyWorkPod({
   loading = false,
   summary,
+  unread = 0,
   isActive,
   onClick,
 }: {
   loading?: boolean
   summary: MyWorkSummary
+  unread?: number
   isActive: boolean
   onClick: () => void
 }) {
@@ -36,7 +38,7 @@ export function SidebarMyWorkPod({
     : Math.min(16, Math.max(1, Math.round((Math.min(100, totalPercent) / 100) * 16)))
 
   const subtitle = !myActor
-    ? t('绑定团队席位后开启')
+    ? t('绑定席位后可查看工作事项')
     : urgent
       ? [
           waiting > 0 ? t('协作确认 {0}', waiting) : '',
@@ -66,6 +68,7 @@ export function SidebarMyWorkPod({
       type="button"
       className={styles.myWorkPod}
       aria-label={t('我的工作')}
+      aria-description={unread ? t('收件箱，{0} 条未读', unread) : undefined}
       aria-current={isActive ? 'page' : undefined}
       data-active={isActive || undefined}
       data-urgent={urgent || undefined}
@@ -80,7 +83,12 @@ export function SidebarMyWorkPod({
               <i className={styles.podStatusDot} data-tone={dotTone} />
             </span>
             <span className={styles.podText}>
-              <span className={styles.podTitle}>{t('我的工作')}</span>
+              <span className={styles.podTitle}>
+                {t('我的工作')}
+                {unread > 0 && <span className="ms-2 text-xs font-medium text-accent-soft-foreground tabular-nums">
+                  {t('未读 {0}', unread)}
+                </span>}
+              </span>
               <span className={styles.podSubtitle} title={subtitle}>{subtitle}</span>
             </span>
           </span>

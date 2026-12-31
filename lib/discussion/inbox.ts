@@ -14,15 +14,18 @@ export interface Notice {
   createdAt: string
   readAt?: string
   mentioned: boolean
+  repliedToMe?: boolean
 }
 interface Inbox {
   items: Notice[]
   error: string
-  target?: { requirementId: number; commentId?: string; revision?: number; questionId?: string }
+  target?: { requirementId: number; commentId?: string; revision?: number; eventAt?: string; eventOrdinal?: number; questionId?: string }
 }
 export const useInbox = create<Inbox>(() => ({ items: [], error: '' }))
 export const goToSource = (target: Inbox['target']) => useInbox.setState({ target })
 export const DISCUSSION_CHANGED = 'railmark:discussion-refresh'
+export const INBOX_INTERRUPTED = 'railmark:inbox-interrupted'
+export const INBOX_RECONNECTED = 'railmark:inbox-reconnected'
 export const INBOX_CHANGED = 'railmark:inbox-refresh'
 
 let request = 0
@@ -44,20 +47,22 @@ export function denied() {
 
 export async function refreshInbox(seen?: string[]) {
   const { activeTeamId: t, user, teams } = useTeamStore.getState()
-  if (!user || !teams.some((team) => team.id === t && team.source === 'cloud')) return
+  if (!user || !teams.some((team) => team.id === t && team.source === 'cloud')) return false
   const n = ++request,
     token = generation()
   try {
     const { data, error } = await getSupabase().rpc('discussion_inbox', { t, account: user.id, seen: seen ?? null })
-    if (token !== generation()) return
+    if (token !== generation()) return false
     if (error?.code === '42501') {
       denied()
-      return
+      return false
     }
     if (error) throw new Error(error.message)
     if (request === n) useInbox.setState({ items: data, error: '' })
     else if (seen) window.dispatchEvent(new Event(INBOX_CHANGED))
+    return true
   } catch (e) {
-    if (request === n) useInbox.setState({ items: [], error: readableError(e) })
+    if (request === n && token === generation()) useInbox.setState({ error: readableError(e) })
+    return false
   }
 }

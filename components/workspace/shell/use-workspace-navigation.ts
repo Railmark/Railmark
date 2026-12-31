@@ -3,8 +3,10 @@ import { useRef, useState, type RefObject } from 'react'
 import { UNASSIGNED_DIRECTION } from '@/lib/business-lines'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { requirementSource, type OpenSource, type RequirementSource } from '@/lib/requirement-source'
-import type { GitRequest, TeamView, View } from '@/lib/types'
+import type { GitRequest, MyWorkSection, TeamView, View } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
+import { visitInboxTarget } from '@/lib/inbox/navigation'
+import type { InboxItem } from '@/lib/inbox/types'
 import type { RequirementNavigation } from '../requirement/requirement-detail'
 import type { WorkflowNavigation } from '../team/team-workflow-canvas'
 import { useListReturn } from './use-list-return'
@@ -16,7 +18,8 @@ type Location =
   | { view: 'direction', name: string }
   | { view: 'requirement', id: number }
   | { view: 'project', id: number }
-  | { view: 'dashboard' | 'collab' | 'my-work' | 'projects' | TeamView }
+  | { view: 'my-work', section: MyWorkSection }
+  | { view: 'dashboard' | 'collab' | 'projects' | TeamView }
 
 interface ReturnEntry {
   location: Location
@@ -28,6 +31,7 @@ interface ReturnEntry {
 }
 
 function locationKey(location: Location): string {
+  if (location.view === 'my-work') return 'my-work:' + location.section
   if ('id' in location) return `${location.view}:${location.id}`
   if ('name' in location) return `${location.view}:${location.name}`
   return location.view === 'team-members' || location.view === 'team-staffing' ? 'team-squads' : location.view
@@ -60,7 +64,9 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
   const detailNavigation = useRef<RequirementNavigation>(null)
   const workflowNavigation = useRef<WorkflowNavigation>(null)
   const [route, setRoute] = useState<{ destination: string, entry?: ReturnEntry }>()
-  const current: Location = view === 'version' ? { view, id: versionId }
+  const section = useWorkspace(s => s.myWorkSection)
+  const current: Location = view === 'my-work' ? { view, section }
+    : view === 'version' ? { view, id: versionId }
     : view === 'direction' ? { view, name: activeDirection }
     : view === 'requirement' ? { view, id: requirementId }
     : view === 'project' ? { view, id: projectId } : { view }
@@ -82,6 +88,9 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
     else if (view === 'version' && !versionId && pool?.current) pool.current.leave(run)
     // The workflow editor asks before leaving its tab while it has unsaved changes.
     else if (workflowNavigation.current && destination !== 'team-workflow') workflowNavigation.current.leave(run)
+    else if (destination === 'my-work' && document.querySelector('[data-workspace-dirty="true"]')) {
+      if (window.confirm(t('有未保存的草稿，仍要切换并放弃更改吗？'))) run()
+    }
     else run()
   }
 
@@ -170,13 +179,13 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
     }, 'version')
   }
 
-  function showRoot(view: 'dashboard' | 'collab' | 'my-work' | 'projects' | TeamView): void {
+  function showRoot(view: 'dashboard' | 'collab' | 'my-work' | 'projects' | TeamView, workSection?: MyWorkSection): void {
     navigate(() => {
       setRoute(undefined)
       const { openDashboard, openMyWork, openProjects, openTeam } = useWorkspace.getState()
       if (view === 'dashboard') openDashboard()
       else if (view === 'collab') useWorkspace.getState().openCollab()
-      else if (view === 'my-work') openMyWork()
+      else if (view === 'my-work') openMyWork(workSection)
       else if (view === 'projects') { enterProject(); openProjects() }
       else openTeam(view)
     }, view)
@@ -221,7 +230,7 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
           store.openCollab()
           break
         case 'my-work':
-          store.openMyWork()
+          store.openMyWork(target.section)
           break
         case 'direction':
           store.openDirection(target.name)
@@ -257,7 +266,7 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
     : target?.view === 'requirement' ? view === 'requirement' ? t('返回原需求') : t('返回需求')
     : target?.view === 'dashboard' ? t('返回版本工作台')
     : target?.view === 'collab' ? t('返回协作空间')
-    : target?.view === 'my-work' ? t('返回我的工作')
+    : target?.view === 'my-work' ? target.section === 'inbox' ? t('返回收件箱') : t('返回我的工作')
     : target?.view === 'direction' ? t('返回 {0}', target.name === UNASSIGNED_DIRECTION ? t('未归属业务线') : target.name)
     : target?.view === 'projects' ? t('返回本地项目')
     : target?.view === 'team-squads' ? t('返回小团队')
@@ -278,6 +287,12 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
     showProjects: () => showRoot('projects'),
     showDashboard: () => showRoot('dashboard'),
     showCollab: () => showRoot('collab'),
+    showInbox: () => showRoot('my-work', 'inbox'),
+    showInboxTarget(item: InboxItem, onLocated: () => void, onError: (message: string) => void) {
+      void visitInboxTarget(item, onLocated, onError, destination => {
+        if (location !== locationKey(destination)) recordVisit(destination)
+      })
+    },
     showMyWork: () => showRoot('my-work'),
     showTeam, showTeamDetail,
   }

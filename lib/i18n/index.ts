@@ -1,3 +1,4 @@
+import inboxEnglish from './inbox.en.json'
 import poolPlanningEnglish from './pool-planning.en.json'
 import { createInstance } from 'i18next'
 import dispatchEnglish from './dispatch.en.json'
@@ -24,6 +25,7 @@ import detailEnglish from './requirement-detail.en.json'
 import canvasEnglish from './canvas.en.json'
 
 const english = {
+  ...inboxEnglish,
   ...poolPlanningEnglish, ...backlogEnglish,
   ...dispatchEnglish, ...threadEnglish,
   ...deliveryEnglish,

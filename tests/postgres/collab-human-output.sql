@@ -50,9 +50,18 @@ begin
         perform collab_ledger(1,1,'release','human-output',0,null,token);
         perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
         perform collab_ledger(1,5,'acquire','human-output',3,null,token);
+        if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"gate:human-output:gate:gate","status":"approval"}]'
+          then raise exception 'missing new approval task'; end if;
         next := jsonb_set((next-'gate')||'{"revision":3,"status":"running","stageIndex":1}','{messages}',next->'messages'||
           '{"id":"pass","stageIndex":0,"actorId":5,"type":"human","approvedNodeId":"sre","text":"确认通过"}');
         perform collab_ledger(1,5,'save','human-output',3,next,token);
+        if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"gate:human-output:gate:gate","outcome":"approved"}]'
+          or personal_inbox(1,auth.uid())->'events' @> '[{"id":"result:human-output:pass"}]'
+          then raise exception 'incorrect outcome for decider'; end if;
+        perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+        if not personal_inbox(1,auth.uid())->'events' @> '[{"id":"result:human-output:pass","status":"approved","actorId":5}]'
+          then raise exception 'missing result for submitter'; end if;
+        perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
       end if;
       next := jsonb_set(next||jsonb_build_object('revision',(next->>'revision')::int+1,'status','completed'),'{messages}',
         next->'messages'||'{"id":"consumer","stageIndex":1,"actorId":2,"type":"summary","text":"复核","unverifiedItems":[],

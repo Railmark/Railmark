@@ -122,7 +122,7 @@ export function MyWorkSchedule({
               className={styles.schedFill}
               data-over={totalPercent > 100 || undefined}
               data-zero={totalPercent === 0 || undefined}
-              style={{ width: `${Math.min(100, totalPercent)}%` }}
+              style={{ transform: `translateX(${Math.min(100, Math.max(0, totalPercent)) - 100}%)` }}
             />
           </span>
           {editable ? (
