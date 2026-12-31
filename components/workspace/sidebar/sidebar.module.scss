@@ -115,8 +115,28 @@
 
 .section {
   min-width: 0;
-  padding: 6px 0 0;
+  padding: 8px 0;
   border-block-start: 1px solid var(--border-subtle);
+}
+
+.sectionHeader {
+  border-radius: var(--rm-radius-lg);
+  transition: background-color var(--dur-micro) var(--ease-workspace);
+
+  &:has(:focus-visible) {
+    background: var(--surface-row-hover);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--surface-row-hover);
+    }
+
+    [data-sidebar='group-actions'] button:enabled:hover {
+      background: var(--default);
+      color: var(--foreground);
+    }
+  }
 }
 
 .version {

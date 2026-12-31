@@ -19,10 +19,10 @@ export function SidebarSection({ label, active, actions, children, collapsed = f
 
   return (
     <SidebarGroup className={styles.section} onDragEnter={() => setExpanded(true)}>
-      <div className="flex items-center">
-        <h2 className="min-w-0 flex-1">
+      <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center ${styles.sectionHeader}`}>
+        <h2 className="flex min-w-0">
           <Button type="button" variant="ghost" size="sm" aria-expanded={expanded} aria-controls={id}
-            className="w-full justify-between px-2 text-xs font-medium text-muted hover:text-foreground"
+            className="w-full justify-between bg-transparent! px-2 text-xs font-medium text-muted hover:text-foreground"
             onClick={() => setExpanded(previous => !previous)}>
             <span className="truncate">{label}</span>
             <ChevronRight aria-hidden="true" className={`rm-chevron ${expanded ? 'rotate-90' : ''}`} />

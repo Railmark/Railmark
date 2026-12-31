@@ -74,23 +74,93 @@ test('快速切换主菜单时只有底色移动，项目树展开后仍与目�
   )
   const app = await render(menu('dashboard'))
   const nav = page.getByRole('navigation', { name: '工作区', exact: true }).element()
-  const rows = ['版本工作台', '协作空间', '需求池', '本地项目'].map(name => button(name).element())
+  const rows = ['版本工作台', '需求池', '本地项目', '组织与 Bot', '协作空间'].map(name => button(name).element())
   expect(nav.contains(button('我的工作').element())).toBe(false)
   const positions = () => rows.map(row => row.getBoundingClientRect().top - nav.getBoundingClientRect().top)
   const original = positions()
+  expect(original).toEqual([...original].sort((a, b) => a - b))
   await app.rerender(menu('projects'))
   await app.rerender(menu('dashboard'))
   await app.rerender(menu('version'))
   expect(positions()).toEqual(original)
-  expect(rows[2].getAttribute('aria-current')).toBe('page')
-  expect(rows[2].getAttribute('data-active')).toBe('true')
-  await expect.poll(() => getComputedStyle(rows[2]).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+  expect(rows[1].getAttribute('aria-current')).toBe('page')
+  expect(rows[1].getAttribute('data-active')).toBe('true')
+  await expect.poll(() => getComputedStyle(rows[1]).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
   await app.rerender(menu('my-work'))
   expect(button('我的工作').element().getAttribute('aria-current')).toBe('page')
   expect(button('我的工作').element().getAttribute('data-active')).toBe('true')
   await app.rerender(menu('projects'))
   expect(positions()).toEqual(original)
-  expect(rows[3].getAttribute('aria-current')).toBe('page')
+  expect(rows[2].getAttribute('aria-current')).toBe('page')
+})
+
+test('协作空间在组织与 Bot 下方独立显示活跃会话数，点击直接打开', async () => {
+  const onCollab = vi.fn()
+  const row = { id: 'active', status: 'running' } as CollabSession
+  useCollab.setState({ key: scopeKey(), sessions: [row] })
+  const menu = (view: 'dashboard' | 'collab') => (
+    <SidebarProvider className="relative h-dvh">
+      <Sidebar versions={versions} requirements={requirements} versionId={0} view={view} {...callbacks} onCollab={onCollab} />
+    </SidebarProvider>
+  )
+  const app = await render(menu('dashboard'))
+  const group = button('组织与 Bot')
+  await expect.element(group).toHaveAttribute('aria-expanded', 'false')
+  const collab = button('协作空间')
+  await expect.element(collab.getByText('1')).toBeVisible()
+  await collab.click()
+  expect(onCollab).toHaveBeenCalledOnce()
+  expect(callbacks.onTeamSection).not.toHaveBeenCalled()
+  await app.rerender(menu('collab'))
+  await expect.element(group).toHaveAttribute('aria-expanded', 'false')
+  await expect.element(collab).toHaveAttribute('aria-current', 'page')
+})
+
+test('折叠的已发布版本在两条分隔线间居中，分组标题与操作共享高亮', async () => {
+  await render(<Navigation />)
+  const archived = button('已发布版本').element()
+  const groupTop = (el: Element) => el.closest('[data-sidebar="group"]')!.getBoundingClientRect().top
+  const rect = archived.getBoundingClientRect()
+  const center = (groupTop(archived) + 1 + groupTop(button('业务线').element())) / 2
+  expect(Math.abs(rect.top + rect.height / 2 - center)).toBeLessThanOrEqual(0.5)
+  for (const [name, action] of [['进行中版本', '版本排序，自定义顺序'], ['业务线', '新建业务线']]) {
+    const title = button(name)
+    const header = title.element().closest('h2')!.parentElement!
+    const background = () => getComputedStyle(header).backgroundColor
+    const idle = background()
+    await title.hover()
+    await expect.poll(background).not.toBe(idle)
+    expect(header.contains(button(action).element())).toBe(true)
+    await button(action).hover()
+    await expect.poll(background).not.toBe(idle)
+    expect(title.element().getAttribute('aria-expanded')).toBe('true')
+  }
+})
+
+test('深色侧栏折叠分组时，排序和新建始终与标题同排', async () => {
+  const root = document.documentElement
+  const palette = root.dataset.palette
+  const dark = root.classList.contains('dark')
+  root.classList.add('dark')
+  root.dataset.palette = 'linear-dark'
+  try {
+    await render(<Navigation />)
+    const title = button('进行中版本')
+    for (const expanded of [false, true]) {
+      await title.click()
+      await expect.element(title).toHaveAttribute('aria-expanded', String(expanded))
+      const label = title.element().getBoundingClientRect()
+      for (const name of ['版本排序，自定义顺序', '新建版本']) {
+        const action = button(name).element().getBoundingClientRect()
+        expect(action.left).toBeGreaterThanOrEqual(label.right)
+        expect(Math.abs(action.y + action.height / 2 - label.y - label.height / 2)).toBeLessThanOrEqual(0.5)
+      }
+    }
+  } finally {
+    root.classList.toggle('dark', dark)
+    if (palette === undefined) delete root.dataset.palette
+    else root.dataset.palette = palette
+  }
 })
 
 test('原生窗口按钮占用空间时保留品牌字号和收起按钮，空间恢复后显示侧栏搜索', async () => {

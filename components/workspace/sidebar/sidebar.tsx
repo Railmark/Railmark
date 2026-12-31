@@ -129,14 +129,6 @@ export function Sidebar({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton className="relative" isActive={view === 'collab'} aria-label={t('协作空间')}
-                  tooltip={t('协作空间 · {0} 个活跃', myWorkSummary.activeCollabCount)} aria-current={view === 'collab' ? 'page' : undefined}
-                  onClick={() => navigate(onCollab ?? useWorkspace.getState().openCollab)}>
-                  <MessagesSquare /><span>{t('协作空间')}</span>
-                  {myWorkSummary.activeCollabCount > 0 && <span className={styles.counter}>{myWorkSummary.activeCollabCount}</span>}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
                 <SidebarMenuButton tooltip={t('需求池')} isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
                   onClick={() => openVersion(0)}>
                   <ListTodo /><span>{t('需求池')}</span>
@@ -145,6 +137,14 @@ export function Sidebar({
               </SidebarMenuItem>
               <SidebarProjects count={projects.length} active={projectsActive} onProjects={openProjects} />
               <SidebarTeamMenu view={view} onSelect={section => navigate(() => onTeamSection(section))} />
+              <SidebarMenuItem>
+                <SidebarMenuButton className="relative" isActive={view === 'collab'} aria-label={t('协作空间')}
+                  tooltip={t('协作空间 · {0} 个活跃', myWorkSummary.activeCollabCount)} aria-current={view === 'collab' ? 'page' : undefined}
+                  onClick={() => navigate(onCollab ?? useWorkspace.getState().openCollab)}>
+                  <MessagesSquare /><span>{t('协作空间')}</span>
+                  {myWorkSummary.activeCollabCount > 0 && <span className={styles.counter}>{myWorkSummary.activeCollabCount}</span>}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </nav>
           <LoadingSwap className={motion.sections} loading={loading} fallback={

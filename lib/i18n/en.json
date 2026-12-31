@@ -17,6 +17,8 @@
   "正常": "On track",
   "有风险": "At risk",
   "延期": "Delayed",
+  "延期 · 原定 {0}": "Delayed · Originally scheduled for {0}",
+  "延期 · 未定发布日期": "Delayed · No release date",
   "业务需求": "Business",
   "技术项目": "Technical",
   "未分类": "Uncategorized",

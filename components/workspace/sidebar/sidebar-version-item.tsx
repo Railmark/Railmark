@@ -1,13 +1,14 @@
-import { t } from '@/lib/i18n'
+import { appLocale, t } from '@/lib/i18n'
 import { FieldError } from '@heroui/react/field-error'
 import { TextField } from '@heroui/react/textfield'
-import { Archive, Box, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
+import { Archive, Box, ClockAlert, PackageCheck, Pencil, Pin, PinOff, TextCursorInput, Trash2, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Version } from '@/lib/mygo'
 import { useWorkspace } from '@/lib/workspace-store'
 import { cn, readableError } from '@/lib/utils'
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dateLabel } from '../dashboard/dashboard-data'
 import { DirectionDots } from '../shared/direction-badge'
 
@@ -27,8 +28,8 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
 }) {
   const trigger = useRef<HTMLDivElement>(null)
   const afterClose = useRef<(() => void) | null>(null)
-  const Icon = version.pinned ? Pin : version.state === 'released' ? Archive : Box
   const late = version.state === 'open' && version.health === 'off_track'
+  const Icon = version.pinned ? Pin : version.state === 'released' ? Archive : late ? ClockAlert : Box
 
   const option = () => trigger.current?.closest<HTMLElement>('[role="option"]') ?? null
 
@@ -45,10 +46,7 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
             <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate tracking-tight" title={version.name}>{version.name}</span>
             {directions.length > 0 && <DirectionDots directions={directions} />}
-            {version.state === 'open' && (
-              <span className={cn('shrink-0 text-[11px] tabular-nums', late ? 'text-danger-soft-foreground' : 'text-muted')}
-                title={version.releaseDate || undefined}>{late ? t('延期') : dateLabel(version.releaseDate)}</span>
-            )}
+            {version.state === 'open' && <ReleaseDate releaseDate={version.releaseDate} late={late} />}
           </>
         )}
       </div>
@@ -82,6 +80,29 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
         </ContextMenuItem>
       </ContextMenuContent>
     </>
+  )
+}
+
+function ReleaseDate({ releaseDate, late }: { releaseDate: string, late: boolean }) {
+  const label = !releaseDate && appLocale === 'en-US' ? t('待定') : dateLabel(releaseDate)
+  const base = '-mx-1 inline-flex h-[18px] w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums'
+  if (!late) {
+    return <span className={cn(base, 'text-muted')} title={releaseDate || t('未排期')}>
+      {label}
+    </span>
+  }
+
+  const description = releaseDate ? t('延期 · 原定 {0}', releaseDate) : t('延期 · 未定发布日期')
+  return (
+    <Tooltip delayDuration={220}>
+      <TooltipTrigger asChild>
+        <span tabIndex={-1} className={cn(base, 'bg-danger-soft text-danger-soft-foreground')}>
+          <span className="sr-only">{description}</span>
+          <span aria-hidden="true">{label}</span>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="right" sideOffset={8} className="text-xs">{description}</TooltipContent>
+    </Tooltip>
   )
 }
 

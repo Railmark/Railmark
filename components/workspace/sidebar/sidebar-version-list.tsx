@@ -1,6 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
+import { useLocale } from '@/lib/i18n/use-locale'
 import { ListBox } from '@heroui/react/list-box'
 import { useState, type ReactNode } from 'react'
 import type { DropItem, Key } from 'react-aria-components'
@@ -72,7 +73,7 @@ export function SidebarVersionList({ versions, requirements = [], versionId, mod
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid">
       {versionStates.filter(group => !archiveOnly || group.id === 'released').map(group => (
         <SidebarVersionGroup key={group.id} label={group.label} released={group.id === 'released'}
           actions={group.id === 'open' ? actions : undefined}
@@ -125,6 +126,7 @@ function SidebarVersionGroup({ label, released, actions, items, versionDirection
   onMoveState: (id: number, state: string) => void
   onPin: (id: number, pinned: boolean) => void
 }) {
+  const locale = useLocale()
   const { dragAndDropHooks } = useDragAndDrop({
     isDisabled: !canDrag,
     acceptedDragTypes: [versionType],
@@ -148,7 +150,7 @@ function SidebarVersionGroup({ label, released, actions, items, versionDirection
 
   return (
     <SidebarSection label={t('{0}版本', label)} actions={actions} active={selected[0]} collapsed={released}>
-      <ListBox aria-label={label} items={items} selectionMode="single" selectionBehavior="replace"
+      <ListBox aria-label={label} items={items} dependencies={[locale]} selectionMode="single" selectionBehavior="replace"
         selectedKeys={selected}
         dragAndDropHooks={dragAndDropHooks} renderEmptyState={({ isDropTarget }) => (
           <p className={cn('min-h-8 px-2 py-2 text-xs text-muted', isDropTarget && 'text-foreground')}>
