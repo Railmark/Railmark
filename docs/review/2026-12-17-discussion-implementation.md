@@ -72,7 +72,7 @@ Oil Motion Effect 在 1440 和 390 检查点击引用和 Esc 关闭。按下反�
 
 - 版本入口涉及 `components/editors/version-editor.tsx`、`components/workspace/sidebar/sidebar-version-list.tsx`、`lib/planning/{lifecycle,handoff-ownership}.ts` 和 `internal/store/sqlite/reopen.go`。
 - 界面见 [discussion 目录](../../components/workspace/discussion/)、[需求详情](../../components/workspace/requirement/requirement-detail.tsx)、同目录的 header、activity、handoff-editor、handoff-panel、handoff-review、handoff-result，及 shell 下 workspace-app、workspace-toolbar。
-- 数据层见 [评论适配](../../lib/discussion/)、`lib/workspace-{adapter,store}.ts`、`lib/cloud/{use-cloud-realtime,web-workspace-store,workspace-mapper}.ts` 和 `lib/planning/{types,questions,handoff,web}.ts`。桌面由 `service_spaces.go` 暴露接口，生成 `lib/mygo.ts`。SQLite 初始化见 `internal/store/sqlite/planning.go`，读写与校验见 `internal/railmark/{discussion,handoff_source}.go`。
+- 数据层见 [评论适配](../../lib/discussion/)、`lib/workspace-{adapter,store}.ts`、`lib/cloud/{use-cloud-realtime,web-workspace-store,workspace-mapper}.ts` 和 `lib/planning/{types,questions,handoff,web}.ts`。桌面由 `internal/desktop/spaces.go` 暴露接口，生成 `lib/mygo.ts`。SQLite 初始化见 `internal/store/sqlite/planning.go`，读写与校验见 `internal/railmark/{discussion,handoff_source}.go`。
 - PostgreSQL 增量依次为 [003 重开负责人](../../supabase/migrations/202612170003_reopen_owner.sql)、[004 评论及访问权](../../supabase/migrations/202612170004_discussion.sql)、[005 个人消息](../../supabase/migrations/202612170005_inbox.sql)、[006 问题引用](../../supabase/migrations/202612170006_decision_sources.sql)。SQLite 旧库打开时增建评论表、索引和重开触发器。既有日志不转评论，不补发通知。Web 旧快照继续读取，评论另存同空间专属键。
 - 回退需保留新表与快照，禁止用旧写端覆盖带来源的交接。先在副本恢复迁移前备份、核对历史和增量，再决定客户端回退范围。K 和评论可分开审查。
 
@@ -111,7 +111,7 @@ node tests/browser/draft-recheck.mjs
 node tests/browser/discussion-e2e.mjs
 ```
 
-定向断言见 [Desk 服务](../../service_spaces_test.go)、[SQLite](../../internal/railmark/discussion_test.go)、[Web 行为](../../tests/browser/discussion.browser.test.tsx)、[消息与撤权](../../tests/browser/discussion-inbox.browser.test.tsx)和 [PostgreSQL](../../tests/postgres/discussion.mjs)。[门禁摘录](discussion/results.txt)收录实际输出，[本轮文件清单](discussion/files.txt)以 `11fc5c5` 为比较起点。
+定向断言见 [Desk 服务](../../internal/desktop/spaces_test.go)、[SQLite](../../internal/railmark/discussion_test.go)、[Web 行为](../../tests/browser/discussion.browser.test.tsx)、[消息与撤权](../../tests/browser/discussion-inbox.browser.test.tsx)和 [PostgreSQL](../../tests/postgres/discussion.mjs)。[门禁摘录](discussion/results.txt)收录实际输出，[本轮文件清单](discussion/files.txt)以 `11fc5c5` 为比较起点。
 
 ## 未验证的环境和风险
 

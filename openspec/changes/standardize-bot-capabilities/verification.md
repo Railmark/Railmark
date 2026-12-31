@@ -34,7 +34,7 @@
 4. **接纳**。本机保留可信执行记录并通过受控服务读取。云端由有权限、可验证的签发方提供独立回执，服务端复核冻结身份、租约、执行者、条款和交付关联。客户端只提交受限引用。若无法核验签发方或服务端不支持该版，保持待核实，禁止直接写入“已通过”。
 5. **归集**。同一条款的全部必需断言和逐仓目标均满足，才可归入实测。旧 Go/Node 记录沿用原规则。新增证据进入独立版本化记录，禁止伪装成 `node --test` 或向旧 `runs` 塞入任意命令。未配置新验证器的原流程保持旧语义。
 
-代码核对点包括 [Go 验证器](../../../internal/automation/workspace/verification_receipt.go)、[云端授权](../../../service_cloud_grant.go)、[前端白名单](../../../lib/collab/verification-details.ts)、[实测归集](../../../lib/collab/delivery-records.ts)、[报告生成](../../../lib/collab/documents.ts)、[旧编排验收](../../../lib/orchestration/acceptance.ts)及 [PostgreSQL 交付校验](../../../supabase/migrations/202612270030_collab_delivery_records.sql)。正式落地需新增迁移与服务端回执校验，保留历史迁移。
+代码核对点包括 [Go 验证器](../../../internal/automation/workspace/verification_receipt.go)、[云端授权](../../../internal/desktop/cloud/grant.go)、[前端白名单](../../../lib/collab/verification-details.ts)、[实测归集](../../../lib/collab/delivery-records.ts)、[报告生成](../../../lib/collab/documents.ts)、[旧编排验收](../../../lib/orchestration/acceptance.ts)及 [PostgreSQL 交付校验](../../../supabase/migrations/202612270030_collab_delivery_records.sql)。正式落地需新增迁移与服务端回执校验，保留历史迁移。
 
 ## 4. 失败到复测
 

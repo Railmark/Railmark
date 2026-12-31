@@ -27,7 +27,7 @@
 | GIT-02 | [候选索引](../../lib/cloud/git-resolution.ts) 按远端收集全部有效目录，只有一个时才自动匹配。真实克隆与同仓库工作树的指纹互异。两个副本时不提供写操作，手动指定第二份后按该副本进入 Git |
 | GIT-03 | 目录失效不回落。保留原路径、地址、登记身份和选择方式。移动或重新导入后可重新选择。主动停用自动匹配，或清除偏好恢复自动匹配，两种操作分开 |
 | GIT-04 | [本机桥接](../../lib/cloud/local-git-bridge.ts) 的六态为未匹配、自动匹配、手动绑定、多候选待选择、绑定已失效、主动不绑定。偏好仅存于本机 WebView，键含环境、账号、团队、云项目和个人目录库。身份结合 SQLite 随机登记值、规范路径、设备与 inode、工作树 Git 目录、公共 Git 目录和脱敏远端。旧版仅有数字 ID 时要求重新选择 |
-| GIT-05 | [MyGo 边界](../../service_git_guard.go) 在检查时发出一次性凭证。写入前重新读取活动空间、绑定、实际目录、当前分支、HEAD、上游、本地及远程跟踪引用、配置、工作区状态和操作标记。切换、拉取、合并、创建、推送、暂存、恢复、中止、删除、同步都走受控入口。重复提交被拒绝。合并冲突后显式中止恢复原 HEAD。远端配置改变会中断旧请求 |
+| GIT-05 | [MyGo 边界](../../internal/desktop/git/guard.go) 在检查时发出一次性凭证。写入前重新读取活动空间、绑定、实际目录、当前分支、HEAD、上游、本地及远程跟踪引用、配置、工作区状态和操作标记。切换、拉取、合并、创建、推送、暂存、恢复、中止、删除、同步都走受控入口。重复提交被拒绝。合并冲突后显式中止恢复原 HEAD。远端配置改变会中断旧请求 |
 | GIT-06 | [发布检查](../../lib/release-check.ts) 分为未检查、检查失败、存在风险和检查通过。每条交付显示需求、项目、目录和原因。未配置基准、未绑定、明确不绑定、多副本或失效不能获通过。无本机能力时跳过 MyGo，云端只按已绑定目录核对，不把云端需求或版本编号交给 SQLite。沿用既有人工接受风险发布和 K 的重开规则 |
 | GIT-07 | 每次目录采集建立索引和解析缓存。展示缓存最多 10 秒，操作后、明确修改偏好、切换身份时失效，重新检查、写入及发布检查会主动核验。批量同步共用一次目录清单，各目录由 Go 独立复核。500 个项目两轮同空间读取仅发出一次目录采集，切空间后重新采集 |
 | GIT-08 | 在项目详情显示实际路径、远端和当前分支，交付行显示绑定状态，Git 面板显示操作目录、分支及所关联版本和需求。失败可仅重新读取本地状态，不自动重试写入 |
@@ -58,7 +58,7 @@
 |---|---|
 | 1 地址和端口、2 多副本、3 指定第二份、4 手动绑定失效 | [原始四项及新增地址断言](../../tests/unit/phase1-git.unit.test.ts)、[真实仓库身份](../../internal/railmark/git_catalog_test.go) |
 | 5 主动不绑定、6 移动重绑、7 账号及空间同号隔离 | [工作区与旧请求](../../tests/unit/git-bridge-guard.unit.test.ts)、[Chrome 操作](../../tests/browser/git-binding.browser.test.tsx) |
-| 8 未提交改动、9 合并冲突与中止、11 重复操作和响应乱序 | [真实写入保护](../../service_git_test.go)、[拉取后撤权](../../internal/gitops/guard_test.go)、[旧响应丢弃](../../tests/unit/git-bridge-guard.unit.test.ts) |
+| 8 未提交改动、9 合并冲突与中止、11 重复操作和响应乱序 | [真实写入保护](../../internal/desktop/git/git_test.go)、[拉取后撤权](../../internal/gitops/guard_test.go)、[旧响应丢弃](../../tests/unit/git-bridge-guard.unit.test.ts) |
 | 10 部分绑定、12 多 Worktree、重用同号目录 | [发布与重试](../../tests/browser/git-binding.browser.test.tsx)、[临时 bare 仓库、克隆和工作树](../../internal/railmark/git_catalog_test.go) |
 | 性能、凭据与本机路径 | [匹配对照](../../tests/unit/git-resolution.unit.test.ts)、[目录缓存](../../tests/unit/git-bridge-cache.unit.test.ts)、[数据库写入](../../tests/postgres/git-remote.sql) |
 
@@ -84,6 +84,6 @@
 ```sh
 npm run test:unit -- phase1-git local-git-bridge git-bridge git-resolution --reporter=verbose
 npm run test:browser -- git-binding owner-reopen
-go test -race -count=1 -run 'TestGitGuard|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|TestOperateGitBranch|TestStashPushListAndPop' . ./internal/railmark ./internal/gitops
+go test -race -count=1 -run 'TestGitGuard|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|TestOperateGitBranch|TestStashPushListAndPop' ./internal/desktop/git ./internal/railmark ./internal/gitops
 git diff --check da93869..HEAD
 ```

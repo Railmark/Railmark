@@ -14,7 +14,7 @@
 - [ ] **能力目录**: `internal/automation/capability/registry.go` - 声明稳定能力标识、版本、输入输出约束、目标类型和可选实现。
 - [ ] **授权与执行**: `internal/automation/capability/broker.go` - 由 Go 宿主解析本机绑定，校验权限和预算，处理取消并输出统一结果。
 - [ ] **工具适配**: `internal/automation/capability/provider.go` - 按相同契约检测和执行，隔离驱动差异与本机连接信息。
-- [ ] **Bot 接入**: `service_agent_runner.go` - 将本轮允许的能力交给执行引擎，保留现有代码读取、计费与只读分支限制。
+- [ ] **Bot 接入**: `internal/desktop/workflow/agent_runner.go` - 将本轮允许的能力交给执行引擎，保留现有代码读取、计费与只读分支限制。
 - [ ] **一致性测试**: `internal/automation/capability/broker_test.go` - 用相同用例验证每个实现的允许、拒绝、取消、脱敏和来源标记。
 
 - [ ] **节点声明**: `lib/collab/node-settings.ts` - 在流程中区分必需和可选能力，节点只能收窄 Bot 可申请的范围。

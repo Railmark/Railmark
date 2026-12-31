@@ -34,7 +34,7 @@
 | 复用点 | 代码里已有 | 本次要补 |
 | --- | --- | --- |
 | 首次启动与 Agent | `workspace-app.tsx` 启动时调用 `detectAutomation`，`ai-settings-page.tsx` 已有直连配置、本地 Runner 检测和默认工具选择 | 首次绑定要求、澄清能力验证、有效绑定复用、失效后接续草稿 |
-| 需求草稿 | `components/editors/use-requirement-draft.ts` 管理字段和项目，`pool-compose-draft.ts` 在会话内暂存，`service_automation.go` 可从文档生成草稿 | 首句接入、跨次恢复、逐条决策与版本、确认门槛 |
+| 需求草稿 | `components/editors/use-requirement-draft.ts` 管理字段和项目，`pool-compose-draft.ts` 在会话内暂存，`internal/desktop/workflow/automation.go` 可从文档生成草稿 | 首句接入、跨次恢复、逐条决策与版本、确认门槛 |
 | 项目查证 | `internal/automation/workspace/` 有分支核对、受控文件工具和 TokenSave 定位。云端签署前起草不能带仓库目标 | 澄清期单独授权、结论与证据关联、外发边界 |
 | 团队成员 | `lib/collab/node-assignments.ts` 和 `lib/orchestration/registry.ts` 有候选过滤及职责分离检查 | 区分现任与建议，只补缺口，解释原因并允许替换 |
 | Bot 草稿 | `lib/bot-assist-client.ts` 可生成草案，`bot-studio-drafts.ts` 转换配置。现有保存写入团队 | 需求私有身份、可见性、按缺口起草和独立另存权限 |

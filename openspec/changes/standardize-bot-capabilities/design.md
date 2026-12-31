@@ -75,7 +75,7 @@ MCP 是工具连接协议。某个数据库 MCP 实现若能满足同一只读�
 | `policy.go` | 根据权威身份、节点、执行模式、资源修订和数据去向产生允许、待授权或拒绝决定。拒绝优先 |
 | `broker.go` | 规范化意图，预留预算，获取目标使用权，再检查授权并下发。返回前复核，裁剪结果，释放资源 |
 | `journal.go` | 持久记录动作意图、批准消费、下发、未知和最终核对。拒绝和错误仅保留类别。无可用日志时阻止有副作用的动作 |
-| `service_capability.go` | 面向桌面提供检测、绑定、预览、授权响应、暂停、接管、撤销及记录读取。前端无“任意工具调用”桥接接口 |
+| `internal/desktop/capabilities/host.go` | 面向桌面提供检测、绑定、预览、授权响应、暂停、接管、撤销及记录读取。前端无“任意工具调用”桥接接口 |
 | `lib/collab/` | 将已选 Bot、节点与固定目标编译到快照，展示宿主执行状态，按工作流控制转交与退回 |
 
 **权限判定**取当前用户权限、设备策略、空间策略、Bot 可申请范围、运行快照、节点声明、本轮许可、实现实际可约束范围的交集。角色和实现能做的动作只是上限。字段、对象、环境、动作、接收方分别计算，任何一项不满足即阻断。授权来自本机用户的明确操作，Go 不信任模型、网页或请求里声明的授权、身份和版本。
@@ -103,14 +103,14 @@ MCP 是工具连接协议。某个数据库 MCP 实现若能满足同一只读�
 
 | 现有路径 | 要保持或扩展的行为 |
 | --- | --- |
-| [检测状态](../../../components/automation/automation-settings-state.ts) · [Go 入口](../../../service_automation.go) · [CLI 探测](../../../internal/automation/cli/providers.go) | 复用启动检测和重新检测。并行提供新能力目录，过渡期保留原 `ego` 字段。Web 预览不假装有本机执行权 |
+| [检测状态](../../../components/automation/automation-settings-state.ts) · [Go 入口](../../../internal/desktop/workflow/automation.go) · [CLI 探测](../../../internal/automation/cli/providers.go) | 复用启动检测和重新检测。并行提供新能力目录，过渡期保留原 `ego` 字段。Web 预览不假装有本机执行权 |
 | [Ego](../../../internal/automation/document/ego.go) · [链接分流](../../../internal/automation/document/document.go) | 共用受控脚本与任务空间清理。已有正文读取不能直接充当字段查询。保留钉钉与独立导入原逻辑，受控任务另做站点、视图和跳转校验 |
 | [Bot 类型](../../../lib/cloud/types.ts) · [规范化](../../../lib/cloud/bot-skills-catalog.ts) · [本机](../../../lib/cloud/local-team-store.ts) · [团队](../../../lib/cloud/team-repository.ts) | 同改读、写和裁剪，避免保存后丢失能力。新增声明按版本校验，旧客户端编辑不得清除未知声明 |
 | [节点约束](../../../lib/collab/node-settings.ts) · [编译](../../../lib/collab/flow-plan.ts) · [调用](../../../lib/collab/runner.ts) | 既有节点偏好在设备本地。新增权限只采纳已核准策略，快照保存可共享子集。执行前重查，不接收前端自报的最终权限 |
-| [执行引擎](../../../service_agent_runner.go) · [文件工具](../../../internal/automation/agent/files.go) · [Code Mode](../../../internal/automation/agent/program_files.go) | 在文件权限收窄后合成独立工具集，兼容零仓库。调整仅有 `inspect_repo` 时的特殊处理，混合工具仍可解析旧指令 |
-| [回复协议](../../../service_agent_program.go) · [本机事件](../../../internal/automation/agent/event.go) · [投影](../../../internal/automation/agent/project.go) | 工具请求与最终产物分开。新增脱敏工具事件白名单，不向里程碑透传本机结果、模型历史和原始参数 |
-| [计费](../../../service_dispatch_usage.go) · [控制](../../../service_agent.go) · [恢复](../../../service_agent_recovery.go) | 沿用模型续轮额度和取消，暂停、接管采用独立宿主控制。找回结果不重发模型或工具请求 |
-| [交付](../../../service_workflow.go) · [副本](../../../internal/automation/workspace/artifact.go) · [Git 保护](../../../service_git_guard.go) | 复用基准、分支、摘要、签署与副本校验。新入口不取得真实工作树的 Git 写权限 |
+| [执行引擎](../../../internal/desktop/workflow/agent_runner.go) · [文件工具](../../../internal/automation/agent/files.go) · [Code Mode](../../../internal/automation/agent/program_files.go) | 在文件权限收窄后合成独立工具集，兼容零仓库。调整仅有 `inspect_repo` 时的特殊处理，混合工具仍可解析旧指令 |
+| [回复协议](../../../internal/desktop/workflow/agent_program.go) · [本机事件](../../../internal/automation/agent/event.go) · [投影](../../../internal/automation/agent/project.go) | 工具请求与最终产物分开。新增脱敏工具事件白名单，不向里程碑透传本机结果、模型历史和原始参数 |
+| [计费](../../../internal/desktop/workflow/dispatch_usage.go) · [控制](../../../internal/desktop/workflow/agent.go) · [恢复](../../../internal/desktop/workflow/agent_recovery.go) | 沿用模型续轮额度和取消，暂停、接管采用独立宿主控制。找回结果不重发模型或工具请求 |
+| [交付](../../../internal/desktop/workflow/workflow.go) · [副本](../../../internal/automation/workspace/artifact.go) · [Git 保护](../../../internal/desktop/git/guard.go) | 复用基准、分支、摘要、签署与副本校验。新入口不取得真实工作树的 Git 写权限 |
 | [实测归集](../../../lib/collab/delivery-records.ts) · [前端校验](../../../lib/collab/verification-details.ts) · [云端记录](../../../supabase/migrations/202612270030_collab_delivery_records.sql) | 旧通道只认指定 Go 与 Node 命令。扩展独立回执与可信读取，不能在旧 `runs` 中伪造测试命令或只改前端 |
 
 涉及桥接接口时按项目已有生成流程更新类型。兼容改动先加可选字段和服务能力探测，写入前核对双方支持的版本。原工作流、原文档导入、交付和回执不依赖新增能力。

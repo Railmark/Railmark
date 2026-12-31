@@ -18,7 +18,7 @@
 
 生成的 MyGo 快照现在由后端返回 `abortAllowed` 与 `abortIssue`。项目 Git 工作区与需求 Git 面板共用快照和票据。普通 Merge 通过现有恢复检查才提供中止确认。Merge 的自动储藏、未知恢复来源以及 Rebase、Cherry-pick、Revert 均引导使用受信任的外部 Git 客户端，保留历史和分支读取。执行时后端继续核对票据、仓库和恢复引用，并在锁内重新运行同一项原生预检。相关恢复引用进入票据指纹，发生变化后旧确认失效。实现仍调用 Git 原生命令。 [Git merge 文档](https://git-scm.com/docs/git-merge) · [无中止入口截图](abort-unavailable.png)
 
-真实临时仓库验证普通 Merge 成功中止。拒绝用例复核 HEAD、当前分支、索引对象及模式、工作区原文、冲突状态、储藏列表和自动储藏引用，均保持一致。另核对冲突内容及 `ORIG_HEAD` 在确认发出后单独变化的情形。Chromium 分别操作两个入口，检查只读历史、可用中止、受限提示及旧票据拒绝后的重新读取。 [Go 回归](../../../service_git_abort_test.go) · [Chromium 回归](../../../tests/browser/git-intent-abort.browser.test.tsx)
+真实临时仓库验证普通 Merge 成功中止。拒绝用例复核 HEAD、当前分支、索引对象及模式、工作区原文、冲突状态、储藏列表和自动储藏引用，均保持一致。另核对冲突内容及 `ORIG_HEAD` 在确认发出后单独变化的情形。Chromium 分别操作两个入口，检查只读历史、可用中止、受限提示及旧票据拒绝后的重新读取。 [Go 回归](../../../internal/desktop/git/abort_test.go) · [Chromium 回归](../../../tests/browser/git-intent-abort.browser.test.tsx)
 
 ## 三轮独立复跑
 
@@ -78,9 +78,9 @@ npm run ci
 npm run build:web
 go test -count=1 ./...
 node_modules/.bin/vitest run --config tests/git-flow/vitest.config.ts
-go test -race -count=1 -v -run 'TestG8|TestRound3|TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|Test.*Branch|TestStash|TestGitExtra' . ./internal/gitops ./internal/railmark
+go test -race -count=1 -v -run 'TestG8|TestRound3|TestR[1245]|TestG[14]|TestGitGuard|TestGitDeliveryRoundTrip|TestGitCatalogWorktrees|TestPullRechecksScopeAfterFetch|Test.*Branch|TestStash|TestGitExtra' ./internal/desktop/git ./internal/gitops ./internal/railmark
 rail_win=$(mktemp -d)
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$rail_win/desktop.exe" .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$rail_win/desktop.exe" ./internal/desktop/git
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$rail_win/gitops.exe" ./internal/gitops
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o "$rail_win/railmark.exe" ./internal/railmark
 file "$rail_win"/*.exe

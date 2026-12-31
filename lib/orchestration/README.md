@@ -53,7 +53,7 @@
 | lib/orchestration/queue.ts、journal.ts、internal/railmark/workflow_record.go | 排队、恢复与冲突检测 |
 | lib/orchestration/delivery.ts | 交付对象、验真结果与重查 |
 | components/workspace/requirement/requirement-workflow.tsx、workflow-policy.tsx、workflow-delivery.tsx | 展示、配置和桌面交互 |
-| service_workflow.go、internal/automation/workspace/ | 桌面入口、隔离副本和离线测试 |
-| service_workflow_test.go、tests/unit/orchestration.unit.test.ts | 真实模型试跑、修复回归与前端状态机测试 |
+| internal/desktop/workflow/workflow.go、internal/automation/workspace/ | 桌面入口、隔离副本和离线测试 |
+| internal/desktop/workflow/workflow_test.go、tests/unit/orchestration.unit.test.ts | 真实模型试跑、修复回归与前端状态机测试 |
 
 真实试跑默认使用已登录的 Codex CLI，设置 RAILMARK_LIVE_ENGINE=antigravity 可改用 agy。需要 macOS 和 Go 工具链，会使用模型额度。仅在显式设置 RAILMARK_LIVE_WORKFLOW=1 时运行 TestWorkflowLive。Node 离线测试用例通过 RAILMARK_NODE_TEST=1 启用。

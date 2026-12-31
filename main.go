@@ -1,19 +1,26 @@
 package main
 
 import (
-	"fmt"
-	"log"
+	_ "embed"
 	"os"
 	"path/filepath"
 
 	"github.com/egoist/mygo"
-	_ "github.com/egoist/mygo/locales/zh-Hans"
-	_ "github.com/egoist/mygo/locales/zh-Hant"
 
 	"railmark/internal/automation"
-	"railmark/internal/instance"
-	"railmark/lib/i18n"
+	"railmark/internal/desktop"
+	"railmark/internal/desktop/git"
+	"railmark/internal/desktop/workflow"
 )
+
+//go:embed resources/icon.png
+var darkAppIconPNG []byte
+
+//go:embed resources/icon-light.png
+var lightAppIconPNG []byte
+
+//go:embed resources/tray.png
+var trayIcon []byte
 
 func main() {
 	if len(os.Args) == 3 && os.Args[1] == "--railmark-automation-files" {
@@ -22,83 +29,21 @@ func main() {
 		}
 		return
 	}
-	mygo.App.SetLanguages(desktopLanguages...)
-	service := &Desk{}
-	mygo.App.OnNotificationClick(service.notifications.click)
+
+	service := &desktop.Desk{}
+	repos := git.New(service)
 	generate := filepath.Base(os.Getenv("MYGO_GENERATE"))
 	if generate == "." || (generate != "mygo-automation.ts" && generate != "mygo-tracker.ts" && generate != "mygo-git.ts") {
 		mygo.Bind(service)
 	}
 	if generate == "." || generate == "mygo-automation.ts" {
-		mygo.Bind(&Automation{desk: service})
+		mygo.Bind(workflow.New(repos))
 	}
 	if generate == "." || generate == "mygo-tracker.ts" {
-		mygo.Bind(&Tracker{desk: service})
+		mygo.Bind(desktop.NewTracker(service))
 	}
 	if generate == "." || generate == "mygo-git.ts" {
-		mygo.Bind(&GitOps{desk: service})
+		mygo.Bind(repos)
 	}
-	var lock *instance.Lock
-	var lockErr error
-	if windowsDesktop && os.Getenv("MYGO_GENERATE") == "" {
-		service.spaces.dir, lockErr = desktopData()
-		if lockErr == nil {
-			lock, lockErr = instance.Acquire(service.spaces.dir)
-		}
-		if lockErr == nil && lock == nil {
-			return
-		}
-		if lock != nil {
-			defer func() {
-				if err := lock.Close(); err != nil {
-					log.Print(err)
-				}
-			}()
-		}
-	}
-	mygo.App.WhenReady(func() {
-		initDesktopLanguage()
-		if windowsDesktop {
-			if lockErr != nil || lock == nil {
-				startupFailure(fmt.Sprintf(desktopText("无法独占本地资料，请检查目录权限或正在运行的实例。%s", "Cannot lock local data. Check folder permissions and running instances. %s"), i18n.ErrorText(lockErr)))
-				return
-			}
-			if issue := webViewIssue("windows", mygo.WebViewAvailable()); issue != "" {
-				startupFailure(issue)
-				return
-			}
-		}
-		if !windowsDesktop {
-			data, err := desktopData()
-			if err != nil {
-				startupFailure(fmt.Sprintf(desktopText("无法打开 Railmark 数据：%s。请保留原数据库，检查磁盘空间与目录权限。", "Cannot open Railmark data: %s. Keep the database and check disk space and folder permissions."), i18n.ErrorText(err)))
-				return
-			}
-			service.spaces.dir = data
-		}
-		mygo.App.OnQuit(func() { service.spaces.close() })
-		mygo.Theme.OnUpdated(func() { service.syncNativeAppIcon() })
-		mygo.App.OnWindowCreated(func(w *mygo.Window) { service.applyWindowIcon(w) })
-		win := createDesktopWindow()
-		if win == nil {
-			return
-		}
-		service.notifications.attach(win)
-		service.applyWindowIcon(win)
-		if windowsDesktop {
-			watchFirstLoad(win)
-			lock.Listen(func() {
-				mygo.RunOnMain(func() {
-					if !win.IsDestroyed() {
-						showMainWindow(win)
-						win.Focus()
-					}
-				})
-			})
-		}
-		setupTray(win, service)
-	})
-	if err := mygo.App.Run(); err != nil {
-		log.Fatal(err)
-	}
+	desktop.Run(service, desktop.Icons{Dark: darkAppIconPNG, Light: lightAppIconPNG, Tray: trayIcon})
 }
