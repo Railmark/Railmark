@@ -12,6 +12,7 @@ import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { summarizeBotPrompt } from '@/lib/cloud/bot-prompt-presets'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { BotEngineAvatar, BotEngineIcon } from './bot-engine-avatar'
@@ -132,20 +133,19 @@ export function BotCard({
               <Chip.Label className="font-medium">{engineLabel}</Chip.Label>
             </Chip>
             {(modelOverride || customCommand) && (
-              <Chip size="sm" variant="secondary" title={modelOverride || customCommand} className="max-w-36">
+              <Tip content={modelOverride || customCommand}><Chip size="sm" variant="secondary" className="max-w-36">
                 <Cpu aria-hidden="true" className="size-3 shrink-0 text-muted" />
                 <Chip.Label className="truncate font-mono text-[11px]">{modelOverride || customCommand}</Chip.Label>
-              </Chip>
+              </Chip></Tip>
             )}
             {reasoningEffort && effortBadge && (
-              <Chip
+              <Tip content={t('思考等级：{0}（{1}）', BOT_REASONING_META[reasoningEffort].label, BOT_REASONING_META[reasoningEffort].description)}><Chip
                 size="sm"
                 variant="secondary"
-                title={t('思考等级：{0}（{1}）', BOT_REASONING_META[reasoningEffort].label, BOT_REASONING_META[reasoningEffort].description)}
               >
                 <Brain aria-hidden="true" className="size-3 shrink-0 text-muted" />
                 <Chip.Label className="text-[11px]">{effortBadge}</Chip.Label>
-              </Chip>
+              </Chip></Tip>
             )}
             <span className="inline-flex items-center gap-1 text-xs text-muted">
               {isAuto ? (
@@ -161,7 +161,7 @@ export function BotCard({
               )}
             </span>
             {skillNames.length > 0 && (
-              <span className="inline-flex flex-wrap items-center gap-1.5" title={t('已挂载 Skills：{0}', skillNames.join('、'))}>
+              <Tip content={t('已挂载 Skills：{0}', skillNames.join('、'))}><span className="inline-flex flex-wrap items-center gap-1.5">
                 {skillNames.slice(0, 2).map((skillName, idx) => (
                   <Chip key={`${skillName}-${idx}`} size="sm" variant="soft" color="accent" className="max-w-36">
                     <Sparkles aria-hidden="true" className="size-2.5 shrink-0" />
@@ -173,7 +173,7 @@ export function BotCard({
                     <Chip.Label className="font-mono text-[11px]">+{skillNames.length - 2}</Chip.Label>
                   </Chip>
                 )}
-              </span>
+              </span></Tip>
             )}
             {!bot.enabled && <span className="text-xs text-muted">{t('· 已停用')}</span>}
           </div>
@@ -195,9 +195,8 @@ export function BotCard({
                 </button>
               )}
             </div>
-            <p
+            <Tip content={promptPreview || undefined} disabled={!promptClipped || expandedPrompt}><p
               ref={promptRef}
-              title={promptPreview || undefined}
               className={cn(
                 'text-xs leading-relaxed',
                 !expandedPrompt && 'line-clamp-2',
@@ -205,7 +204,7 @@ export function BotCard({
               )}
             >
               {promptPreview || t('未配置执行规则，点击编辑补充约束说明。')}
-            </p>
+            </p></Tip>
           </div>
         </div>
       </div>

@@ -90,3 +90,7 @@
     input { height: 42px; font-size: 1rem; }
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .row { transition: background-color var(--dur-reduced) ease-out; }
+}

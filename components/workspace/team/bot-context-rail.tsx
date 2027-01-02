@@ -6,6 +6,7 @@ import { findBuiltinSkill } from '@/lib/cloud/bot-skills-catalog'
 import type { BotCustomSkill, BotRole, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import {
   isGuardIncluded,
   PROMPT_GUARD_PRESETS,
@@ -105,9 +106,9 @@ export function BotContextRail({
               onToggleBuiltin={onToggleBuiltinSkill} onAddCustom={onAddCustomSkill} onRemoveCustom={onRemoveCustomSkill}
               searchRef={skillSearch}
               closeAction={
-                <button ref={skillToggle} type="button" className={styles.iconPill} aria-label={t('收起')} title={t('收起')} onClick={onCloseSkills}>
+                <Tip content={t('收起')}><button ref={skillToggle} type="button" className={styles.iconPill} aria-label={t('收起')} onClick={onCloseSkills}>
                   <X className="size-3.5" aria-hidden="true" />
-                </button>
+                </button></Tip>
               }
             />
           </div>
@@ -143,11 +144,11 @@ export function BotContextRail({
                         <div className="flex shrink-0 items-center gap-1">
                           <span className="max-w-[82px] truncate font-mono text-[10.5px] text-muted">{skill.repo}</span>
                           {isAdmin ? (
-                            <button type="button" className={styles.skillCardRemove}
-                              aria-label={t('移除 Skill {0}', skill.shortName)} title={t('移除 Skill {0}', skill.shortName)}
+                            <Tip content={t('移除 Skill {0}', skill.shortName)}><button type="button" className={styles.skillCardRemove}
+                              aria-label={t('移除 Skill {0}', skill.shortName)}
                               onClick={() => onToggleBuiltinSkill(skill.id)}>
                               <X className="size-3" aria-hidden="true" />
-                            </button>
+                            </button></Tip>
                           ) : null}
                         </div>
                       </div>
@@ -166,11 +167,11 @@ export function BotContextRail({
                             {skill.repo ?? (skill.source === 'markdown' ? 'SKILL.md' : t('自定义'))}
                           </span>
                           {isAdmin ? (
-                            <button type="button" className={styles.skillCardRemove}
-                              aria-label={t('移除 Skill {0}', skill.name)} title={t('移除 Skill {0}', skill.name)}
+                            <Tip content={t('移除 Skill {0}', skill.name)}><button type="button" className={styles.skillCardRemove}
+                              aria-label={t('移除 Skill {0}', skill.name)}
                               onClick={() => onRemoveCustomSkill(skill.id)}>
                               <X className="size-3" aria-hidden="true" />
-                            </button>
+                            </button></Tip>
                           ) : null}
                         </div>
                       </div>
@@ -195,13 +196,13 @@ export function BotContextRail({
               {visibleGuards.map(guard => {
                 const included = isGuardIncluded(prompt, guard)
                 return (
-                  <button key={guard.id} type="button" disabled={!isAdmin} aria-pressed={included}
-                    className={styles.railGuardItem} title={guard.text} onClick={() => onToggleGuard(guard)}>
+                  <Tip key={guard.id} content={guard.text}><button type="button" disabled={!isAdmin} aria-pressed={included}
+                    className={styles.railGuardItem} onClick={() => onToggleGuard(guard)}>
                     <span className={styles.railGuardCheck} aria-hidden="true">
                       {included ? <Check className="size-2.5" /> : <Plus className="size-2.5" />}
                     </span>
                     <span className="truncate">{guard.label}</span>
-                  </button>
+                  </button></Tip>
                 )
               })}
             </div>

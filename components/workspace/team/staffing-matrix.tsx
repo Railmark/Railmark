@@ -6,6 +6,7 @@ import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { PlanningMatrix } from '../shared/planning-matrix'
 import { Card } from '@/components/ui/card'
 import styles from '../direction/scope.module.scss'
@@ -22,13 +23,13 @@ function Summary({ row }: { row: StaffRow }) {
   return (
     <span className="grid min-w-0 gap-0.5 wrap-anywhere whitespace-normal">
       {row.assignments.map(a => (
-        <span key={a.id} title={describeAssignment(a)} className="grid gap-0.5 tabular-nums">
+        <Tip key={a.id} content={describeAssignment(a)}><span className="grid gap-0.5 tabular-nums">
           <span className="flex flex-wrap items-baseline gap-x-1.5">
             {a.role && <span>{a.role}</span>}
             <span className="font-semibold">{a.percent ? a.percent + '%' : t('待排时间')}</span>
           </span>
           {a.percent > 0 && <span className="text-muted">{interval(a.startDate, a.endDate)}</span>}
-        </span>
+        </span></Tip>
       ))}
       {row.work.length > 0 && <span className="text-muted">
         {!row.actorId ? t('未指派 · ') : !row.assignments.length && row.versionId > 0 ? t('已指派未入版 · ') : ''}

@@ -5,6 +5,7 @@ import { type Draft, label as l, type Target } from '@/lib/kickoff/draft'
 import { lookup, targetKey, type Proof } from '@/lib/kickoff/requirement'
 import { useWorkspace } from '@/lib/workspace-store'
 import { readableError } from '@/lib/utils'
+import { SimpleDisclosure } from './criteria-disclosure'
 
 export function Evidence({ draft: d, update, disabled, managed }: {
   draft: Draft; update: (next: Draft) => void; disabled: boolean; managed?: boolean
@@ -120,10 +121,10 @@ export function Evidence({ draft: d, update, disabled, managed }: {
               )}
             </div>
             {proof && (
-              <details className="wrap-anywhere">
-                <summary>
-                  {l('代码中找到相关实现线索，未在线上实测', 'Related code found. Not verified in production.')} · {proof.term}
-                </summary>
+              <SimpleDisclosure
+                className="wrap-anywhere"
+                summary={`${l('代码中找到相关实现线索，未在线上实测', 'Related code found. Not verified in production.')} · ${proof.term}`}
+              >
                 <code>
                   {target.name} · {proof.commit}
                 </code>
@@ -132,7 +133,7 @@ export function Evidence({ draft: d, update, disabled, managed }: {
                     <code>{f}</code>
                   </div>
                 ))}
-              </details>
+              </SimpleDisclosure>
             )}
             {item?.reason && <p>{item.reason}</p>}
           </div>

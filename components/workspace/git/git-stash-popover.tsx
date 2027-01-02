@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
+import { OverflowTip } from '@/components/ui/tip'
 
 export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, onError, onMutated }: {
   directoryId: number
@@ -82,7 +83,7 @@ export function GitStashPopover({ directoryId, stashCount, disabled, onSuccess, 
                 {entries.map(entry => (
                   <li key={entry.ref} className="flex items-start justify-between gap-2 py-1.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium wrap-anywhere" title={entry.message}>{entry.message}</p>
+                      <OverflowTip as="p" className="truncate font-medium wrap-anywhere">{entry.message}</OverflowTip>
                       <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
                         <code className="font-mono">{entry.ref}</code>
                         {entry.date && <time dateTime={entry.date}>{displayDate(entry.date, 'time')}</time>}

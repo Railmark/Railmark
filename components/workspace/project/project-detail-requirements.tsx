@@ -7,6 +7,7 @@ import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
 import { localBranchName, topLevelRequirements } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Toggle } from '@/components/ui/toggle'
+import { OverflowTip } from '@/components/ui/tip'
 import { Fold, IssueState, Meter, Person } from '../dashboard/dashboard-parts'
 import { EmptyPanel } from '../shared/empty-panel'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
@@ -69,10 +70,10 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement, varian
       onClick={() => onRequirement(item)}>
       <span className={styles.issueTitle}>
         <IssueKeyBadge issueKey={item.key || '#' + item.id} className="min-w-0 font-normal wrap-anywhere" />
-        <span className={styles.titleText} title={item.title}>
+        <OverflowTip className={styles.titleText} text={item.title}>
           {!!item.parentId && <span className="sr-only">{t('子需求')} </span>}
           {parentRef ? <><span className={styles.parentCrumb}>↳ {parentRef}</span><span>{item.title}</span></> : item.title}
-        </span>
+        </OverflowTip>
       </span>
       <span className={styles.branches}>
         {Array.from(branches, branch => {
@@ -81,7 +82,7 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement, varian
             <span key={branch} className={branch ? 'font-mono' : 'text-warning-soft-foreground'}>
               <GitBranch aria-hidden size={13} />
               <span className="sr-only">{t('交付分支')} </span>
-              <span className={`truncate ${styles.branchName}`} title={branch || undefined}>{branch || t('待绑定分支')}</span>
+              <OverflowTip className={`truncate ${styles.branchName}`} text={branch || undefined}>{branch || t('待绑定分支')}</OverflowTip>
               {isCurrent && <span className={styles.currentBranchPill}>{t('当前分支')}</span>}
             </span>
           )

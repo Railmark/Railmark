@@ -3,6 +3,7 @@
 import { Pencil } from 'lucide-react'
 import { useRef, useState, type ComponentProps } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import type { BotRole } from '@/lib/cloud/types'
 import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
@@ -43,7 +44,6 @@ export function BotIdentity({ nameInput, alwaysEditable, onRevertName, role, rol
           <input
             {...nameInput}
             ref={alwaysEditable ? nameInput.ref : inlineInputRef}
-            title={nameInput.value || undefined}
             onBlur={alwaysEditable ? undefined : () => setEditing(false)}
             onKeyDown={alwaysEditable ? undefined : event => {
               if (event.key === 'Enter') {
@@ -62,28 +62,27 @@ export function BotIdentity({ nameInput, alwaysEditable, onRevertName, role, rol
         </div>
       ) : (
         <>
-          <span className={styles.titleText} title={nameInput.value || undefined}>
+          <OverflowTip className={styles.titleText} text={nameInput.value || undefined}>
             {nameInput.value || nameInput.placeholder}
-          </span>
+          </OverflowTip>
           {!nameInput.readOnly ? (
-            <button
+            <Tip content={t('编辑 Bot 名称')}><button
               ref={editBtnRef}
               type="button"
               className={styles.editTrigger}
               aria-label={t('编辑 Bot 名称')}
-              title={t('编辑 Bot 名称')}
               onClick={startEdit}
             >
               <Pencil className="size-3" aria-hidden="true" />
-            </button>
+            </button></Tip>
           ) : null}
         </>
       )}
       {role && onRoleChange ? (
         <Select aria-label={t('阶段角色')} value={role} disabled={roleDisabled} className={styles.roleSelect}
           onValueChange={value => onRoleChange(value as BotRole)}>
-          <SelectTrigger className={styles.roleTrigger} title={visibleRole}>
-            <SelectValue><span className="truncate">{visibleRole}</span></SelectValue>
+          <SelectTrigger className={styles.roleTrigger}>
+            <SelectValue><OverflowTip className="truncate">{visibleRole}</OverflowTip></SelectValue>
           </SelectTrigger>
           <SelectContent>
             {roles.map(choice => <SelectItem key={choice} value={choice} textValue={BOT_ROLE_PRESETS[choice].label}>{BOT_ROLE_PRESETS[choice].label}</SelectItem>)}

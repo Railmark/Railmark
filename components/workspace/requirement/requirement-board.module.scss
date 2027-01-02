@@ -151,3 +151,10 @@
   [data-tone=warning] { color: var(--warning-soft-foreground); }
   [data-tone=success] { color: var(--success-soft-foreground); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .lane, .card {
+    transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, opacity var(--dur-reduced) ease-out, box-shadow var(--dur-reduced) ease-out;
+  }
+  .unprioritized { transition: opacity var(--dur-reduced) ease-out; }
+}

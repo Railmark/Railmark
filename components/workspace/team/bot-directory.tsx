@@ -8,6 +8,7 @@ import type { BotEngine, BotRole, TeamActor, TeamWorkflow } from '@/lib/cloud/ty
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { BotCharacterAvatar } from './bot-character-avatar'
@@ -240,7 +241,7 @@ export function BotDirectory({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="flex min-w-0 items-center gap-1.5">
-                            {dirty ? <i className={styles.dirtyDot} title={t('有未保存修改')} /> : null}
+                            {dirty ? <Tip content={t('有未保存修改')}><i className={styles.dirtyDot} /></Tip> : null}
                             <span className="truncate text-[12.5px] font-medium">{effName}</span>
                           </span>
                           <span className="shrink-0 text-[11px] text-muted tabular-nums">{t('{0} 流', wfCount)}</span>

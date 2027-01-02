@@ -89,8 +89,9 @@
     text-align: start;
     max-width: 100%;
     border-radius: var(--rm-radius-md);
+    transition: color var(--dur-micro) var(--ease-workspace);
     &:focus-visible { @include mixins.focus-ring; }
-    @media (hover: hover) { &:hover { color: var(--board-link); } }
+    @media (hover: hover) and (pointer: fine) { &:hover { color: var(--board-link); } }
   }
 }
 .paper .chips {
@@ -110,22 +111,29 @@
     max-width: min(100%, 15rem);
     color: var(--accent-soft-foreground);
     background-color: var(--accent-soft);
-    &:hover { background-color: var(--board-selected); }
+    @media (hover: hover) and (pointer: fine) { &:hover { background-color: var(--board-selected); } }
   }
 }
 .section {
-  border-top: 1px solid var(--border-subtle);
-  margin-top: 16px;
+  border-top: 1px solid var(--wb-divider, var(--border-subtle));
+  margin-top: 14px;
   padding-top: 14px;
+}
+.subissueWrap > section {
+  border-top: 1px solid var(--wb-divider, var(--border-subtle));
+  margin-top: 14px;
+  padding-top: 14px;
+  > div:first-child { min-height: 28px; align-items: center; }
 }
 @container pool-reader (min-width: 31rem) {
   .emptyLinks:not(:has(form)) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
     gap: 8%;
-    border-top: 1px solid var(--border-subtle);
-    margin-top: 16px;
-    padding-top: 12px;
+    border-top: 1px solid var(--wb-divider, var(--border-subtle));
+    margin-top: 14px;
+    padding-top: 14px;
     > div, > section, > div > section, > section > div { margin-block: 0; padding-block: 0; border: none; }
   }
 }
@@ -161,7 +169,7 @@
   .actions > span:empty { margin-inline-start: auto; }
   .viewport { padding-block-start: 8px; }
 }
-.paper :global(.tiptap) {
+.paper :global(:is(.tiptap, .ProseMirror)) {
   font-size: 0.875rem;
   line-height: 1.78;
   > :is(h2, h3) { margin-block: 1.3em 8px; }
@@ -192,6 +200,7 @@
   resize: none;
   outline: none;
   caret-color: var(--accent);
+  transition: box-shadow var(--dur-micro) var(--ease-workspace);
   &:focus { box-shadow: 0 1.5px 0 var(--accent); }
 }
 .editor {
@@ -215,6 +224,10 @@
   }
 }
 .panel[data-island='true'] {
+  background: transparent;
+  .viewport { padding: 4px 4px 36px; }
+  .paper { width: 100%; max-width: 52rem; margin-inline: 0; }
+  .title { margin-bottom: 10px; }
   .editor div :global(.tiptap.ProseMirror)[role='textbox'] { padding: 0; }
   .header { position: relative; z-index: 4; }
 }
@@ -236,4 +249,9 @@
 @container pool-reader (width < 596px) {
   .dock { width: 100%; margin: 0; }
   .editBar { gap: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title button { transition: color var(--dur-reduced) ease-out; }
+  .titleInput { transition: box-shadow var(--dur-reduced) ease-out; }
 }

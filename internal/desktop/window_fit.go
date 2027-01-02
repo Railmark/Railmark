@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"runtime"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -52,7 +53,7 @@ func watchWorkArea(win *mygo.Window) {
 			return
 		}
 		last, force = display, false
-		opts := fitOptions(windowOptions("windows"), display.WorkArea)
+		opts := fitOptions(windowOptions(runtime.GOOS), display.WorkArea)
 		win.SetMinimumSize(opts.MinWidth, opts.MinHeight)
 		if next := fitBounds(r, display.WorkArea, opts); !win.IsMaximized() && next != r {
 			win.SetBounds(next)

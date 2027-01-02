@@ -119,12 +119,16 @@ export function WorkspaceContent(props: WorkspaceContentProps) {
       {(data || !error) && (
         <DashboardLoading loading={loading} page={pool ? 'pool' : view}>
           {data && view === 'dashboard' && (
-            <ViewTransition transitionKey="route:dashboard">
+            <ViewTransition
+              transitionKey="route:dashboard"
+              className={!data.versions.length ? 'flex min-h-0 flex-1 flex-col' : undefined}
+            >
               <Dashboard
                 session={dashboardSession}
                 data={data}
                 onCreate={onCreateVersion}
                 onCreateDirection={onCreateDirection}
+                onCreateRequirement={() => onCreateRequirement()}
                 onVersion={onShowVersion}
                 onDirection={onShowDirection}
                 onRequirement={onShowRequirement}

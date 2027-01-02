@@ -17,6 +17,7 @@ import type { GitRequest } from '@/lib/types'
 import { dashboardVersions, isVersionSortMode } from '@/lib/version-order'
 import { buildSubIssueMap, requirementMatches, topLevelRequirements } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { RequirementBoard } from '../requirement/requirement-board'
 import { RequirementCalendar } from '../requirement/requirement-calendar'
 import { DirectionDot } from '../shared/direction-badge'
@@ -171,7 +172,7 @@ export function DirectionView({
           </div>
         </div>
         {line?.description && (
-          <p className="line-clamp-1 text-xs text-muted" title={line.description}>{line.description}</p>
+          <OverflowTip as="p" className="line-clamp-1 text-xs text-muted" text={line.description} />
         )}
       </header>
 

@@ -8,6 +8,7 @@ import { displayDate } from '@/lib/workspace-data'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tip } from '@/components/ui/tip'
 import { HandoffContext, handoffActions, handoffActor } from './handoff-history'
 import { HandoffQuestions } from './handoff-review'
 import styles from './handoff.module.scss'
@@ -62,12 +63,14 @@ export function HandoffTimeline({ rounds, selected, stale, onSelect }: {
           const time = displayDate(round.createdAt, 'time')
           return (
             <li key={round.revision} data-selected={selected === round.revision} data-signed={valid}>
-              <button type="button" aria-label={t('查看第 {0} 版', round.revision)} title={time + ' · ' + label}
-                aria-pressed={selected === round.revision} aria-current={round === latest ? 'step' : undefined}
-                aria-description={time + ' ' + label} onClick={() => onSelect(round.revision)}>
-                <Icon aria-hidden="true" className="size-3.5" />
-                <strong>{t('第 {0} 版', round.revision)}</strong>
-              </button>
+              <Tip content={time + ' · ' + label}>
+                <button type="button" aria-label={t('查看第 {0} 版', round.revision)}
+                  aria-pressed={selected === round.revision} aria-current={round === latest ? 'step' : undefined}
+                  aria-description={time + ' ' + label} onClick={() => onSelect(round.revision)}>
+                  <Icon aria-hidden="true" className="size-3.5" />
+                  <strong>{t('第 {0} 版', round.revision)}</strong>
+                </button>
+              </Tip>
             </li>
           )
         })}

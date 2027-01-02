@@ -6,6 +6,7 @@ import { getBotSkillNames } from '@/lib/cloud/bot-templates'
 import type { TeamActor, TeamWorkflow } from '@/lib/cloud/types'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { BotCharacterAvatar } from './bot-character-avatar'
@@ -124,8 +125,8 @@ export function SquadRoster({
                       disabled={!bot.enabled}
                     />
                     <span className={styles.botCardBody}>
-                      <strong className={styles.botCardName} title={bot.displayName}>{bot.displayName}</strong>
-                      {meta && <span className={styles.botCardMeta} title={meta}>{meta}</span>}
+                      <OverflowTip as="strong" className={styles.botCardName}>{bot.displayName}</OverflowTip>
+                      {meta && <OverflowTip className={styles.botCardMeta}>{meta}</OverflowTip>}
                     </span>
                     <span className={styles.botStepTag} data-highlighted={lit || expanded || undefined}>{badge}</span>
                   </button>
@@ -141,10 +142,10 @@ export function SquadRoster({
           <div className="flex min-w-0 items-center gap-2">
             <h3>{t('编组成员')} <span className="tabular-nums">{humans.length}</span></h3>
             {humans.length > 0 && (
-              <span className={styles.avgLoadTag} title={squadLoad.breakdown || undefined}
+              <Tip content={squadLoad.breakdown || undefined} disabled={!squadLoad.breakdown}><span className={styles.avgLoadTag}
                 data-over={squadLoad.avg > 100 || undefined}>
                 {t('均载 {0}%', squadLoad.avg)}
-              </span>
+              </span></Tip>
             )}
           </div>
           {issuePrefix && <span className={styles.prefixCaption}>{t('编号前缀')} {issuePrefix}</span>}
@@ -176,13 +177,13 @@ export function SquadRoster({
                     <span className={styles.self}>{t('我')}</span>
                   )}
                   {!!jobs?.length && <span className={styles.humanJob}>{jobs[0]}</span>}
-                  <span className={styles.humanLoadWrap} title={wl?.breakdown || undefined}>
+                  <Tip content={wl?.breakdown || undefined} disabled={!wl?.breakdown}><span className={styles.humanLoadWrap}>
                     <span className={styles.humanLoadBar} aria-hidden>
                       <span className={styles.humanLoadFill} data-over={load > 100 || undefined} data-zero={load === 0 || undefined}
                         style={{ width: `${Math.min(100, load)}%` }} />
                     </span>
                     <span className={styles.humanLoad} data-over={load > 100 || undefined}>{load}%</span>
-                  </span>
+                  </span></Tip>
                 </button>
               )
             })}

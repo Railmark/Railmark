@@ -3,6 +3,7 @@
 import { RotateCcw, Search, X } from 'lucide-react'
 import { useRef, type RefObject } from 'react'
 import { OptionSelect } from '@/components/ui/option-select'
+import { Tip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import styles from './team-island.module.scss'
 import field from './directory-search.module.scss'
@@ -44,10 +45,10 @@ export function DirectorySearch({
             onQueryChange('')
           }} />
         {query && (
-          <button type="button" className={styles.clearBtn} aria-label={clearLabel} title={clearLabel}
+          <Tip content={clearLabel}><button type="button" className={styles.clearBtn} aria-label={clearLabel}
             onClick={() => { onQueryChange(''); ref.current?.focus() }}>
             <X className="size-3" aria-hidden />
-          </button>
+          </button></Tip>
         )}
         {filter && (
           <div className={field.facet} data-active={filter.value !== filter.options[0]?.value || undefined}>
@@ -56,10 +57,10 @@ export function DirectorySearch({
           </div>
         )}
         {onReset && (
-          <button type="button" className={styles.clearBtn} aria-label={t('重置全部筛选')} title={t('重置全部筛选')}
+          <Tip content={t('重置全部筛选')}><button type="button" className={styles.clearBtn} aria-label={t('重置全部筛选')}
             onClick={() => { onReset(); ref.current?.focus() }}>
             <RotateCcw className="size-3" aria-hidden />
-          </button>
+          </button></Tip>
         )}
       </div>
     </div>

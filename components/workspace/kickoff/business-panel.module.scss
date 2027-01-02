@@ -1,0 +1,168 @@
+@use '../../../styles/mixins';
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+
+  svg { width: 13px; height: 13px; flex-shrink: 0; }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-hover, var(--board-hover)); border-color: var(--accent); } }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:focus-visible { @include mixins.focus-ring; }
+
+  &[aria-expanded='true'] {
+    background: var(--accent-soft);
+    border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+    color: var(--accent-soft-foreground);
+  }
+
+  &[data-empty='true'] {
+    background: var(--surface-lane);
+    border-color: var(--border-subtle);
+    color: var(--muted);
+    @media (hover: hover) and (pointer: fine) { &:hover { color: var(--foreground); border-color: var(--border); } }
+    &[aria-expanded='true'] {
+      background: var(--accent-soft);
+      color: var(--accent-soft-foreground);
+    }
+  }
+}
+
+.nodeCount {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  .trigger[aria-expanded='true'] & { color: var(--accent-soft-foreground); }
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  &[data-mode='inline'] { margin: 4px 0 16px; }
+  &[data-mode='full'] {
+    flex: 1 1 0%;
+    height: 100%;
+    padding: 8px 14px 14px;
+    gap: 8px;
+  }
+}
+
+.fullHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-height: 30px;
+}
+
+.fullHint {
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pod {
+  --diagram-bg: var(--surface);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  container-type: inline-size;
+
+  .stage[data-mode='inline'] & { height: 312px; }
+  .stage[data-mode='full'] & { flex: 1 1 0%; }
+}
+
+.pod :global(.react-flow__pane) {
+  background-color: var(--surface);
+}
+
+.notice {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 12.5px;
+  @include mixins.cjk-text;
+
+  strong { color: var(--foreground); font-size: 13px; font-weight: 600; }
+  small { font-size: 11.5px; color: var(--muted); }
+}
+
+.localTag {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--surface-lane);
+  white-space: nowrap;
+}
+
+.errorText {
+  color: var(--danger-soft-foreground);
+}
+
+.linkCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--surface-secondary, var(--surface-lane));
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--foreground);
+  text-align: start;
+  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+
+  svg { width: 14px; height: 14px; color: var(--accent-soft-foreground); flex-shrink: 0; }
+  @media (hover: hover) and (pointer: fine) { &:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-foreground); } }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:focus-visible { @include mixins.focus-ring; }
+  &[data-active='true'] {
+    background: var(--accent-soft);
+    border-color: color-mix(in oklab, var(--accent) 40%, var(--border));
+    color: var(--accent-soft-foreground);
+  }
+}
+
+.linkGo {
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--accent-soft-foreground);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger, .linkCard {
+    transition: border-color var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out;
+  }
+  .trigger:active:not(:disabled), .linkCard:active:not(:disabled) { transform: none; scale: none; }
+}

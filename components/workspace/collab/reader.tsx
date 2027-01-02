@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { diffLines } from 'diff'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import type { CollabDoc } from '@/lib/collab/types'
 import { progress } from '@/lib/collab/questions'
 import { t } from '@/lib/i18n'
@@ -66,7 +67,7 @@ export function Reader({ doc, annotate, commentCount, review }: {
     <article className={styles.article}>
       <div className={styles.metadata}>
         <span>{session.requirementKey} / {kind}</span>
-        <span title={updated.toLocaleString()}>{t('{0} 更新于 {1}', author, time(updated))}</span>
+        <Tip content={updated.toLocaleString()}><span>{t('{0} 更新于 {1}', author, time(updated))}</span></Tip>
         <span>{statusLabel(session, view.myActorId)}</span>
       </div>
       <h1 className={styles.title}>{doc.title}</h1>

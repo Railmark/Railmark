@@ -4,6 +4,7 @@ import { Check, ChevronDown, Copy, LayoutTemplate, Loader2, Sparkles } from 'luc
 import { useRef, useState } from 'react'
 import { MarkdownView } from '@/components/ui/markdown-view'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { BOT_ENGINE_META, type BotBlueprint } from '@/lib/cloud/bot-templates'
 import { copyToClipboard } from '@/lib/cloud/runtime'
 import type { BotEngine, BotTriggerMode } from '@/lib/cloud/types'
@@ -121,14 +122,14 @@ export function BotEditorWell({
             </button>
           ) : null}
           {isStudio && isAdmin && onRunAiPolish ? (
-            <button ref={polishTriggerRef} type="button" aria-haspopup="dialog" aria-expanded={Boolean(polishState)}
+            <Tip content={t('AI 润色规则')}><button ref={polishTriggerRef} type="button" aria-haspopup="dialog" aria-expanded={Boolean(polishState)}
               aria-busy={polishing || undefined} data-active={polishState ? 'true' : undefined}
-              aria-label={polishing ? t('润色中…') : t('AI 润色规则')} title={t('AI 润色规则')}
+              aria-label={polishing ? t('润色中…') : t('AI 润色规则')}
               className={styles.aiPolishBtn}
               onClick={() => { setTplOpen(false); if (polishState) onDismissPolish?.(); else onRunAiPolish() }}>
               {polishing ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : <Sparkles className="size-3" aria-hidden="true" />}
               <span>{polishing ? t('润色中…') : t('AI 润色')}</span>
-            </button>
+            </button></Tip>
           ) : null}
           {isAdmin && onApplyBlueprint ? (
             <button ref={tplTriggerRef} type="button" className={styles.wellActionBtn}
@@ -139,12 +140,12 @@ export function BotEditorWell({
               <ChevronDown className="size-3 text-muted" aria-hidden="true" />
             </button>
           ) : null}
-          <button type="button" className={styles.copyIconBtn} disabled={!shownText}
-            aria-label={copyLabel} title={copyLabel} onClick={() => void handleCopy()}>
+          <Tip content={copyLabel}><button type="button" className={styles.copyIconBtn} disabled={!shownText}
+            aria-label={copyLabel} onClick={() => void handleCopy()}>
             {copyResult === 'copied'
               ? <Check className="size-3.5" style={{ color: 'var(--success)' }} aria-hidden="true" />
               : <Copy className="size-3.5" aria-hidden="true" />}
-          </button>
+          </button></Tip>
           <span className="sr-only" aria-live="polite">
             {copyResult === 'copied' ? t('已复制') : copyResult === 'failed' ? t('复制失败') : ''}
           </span>
@@ -190,9 +191,8 @@ export function BotEditorWell({
 
       <div className={styles.f2RuntimePod} role="group" aria-label={t('执行器与唤醒配置')}>
         <div className={styles.runtimeGroup}>
-          <button
+          <Tip content={`${engineMeta.label} · ${modelBadge}`}><button
             type="button" disabled={!isAdmin} className={styles.engineTriggerBtn}
-            title={`${engineMeta.label} · ${modelBadge}`}
             data-active={engineCfgOpen ? 'true' : undefined} data-tone={isUnready ? 'amber' : undefined}
             aria-label={t('配置执行器与模型')} aria-haspopup="dialog" aria-expanded={engineCfgOpen}
             onClick={e => onOpenEngineCfg(e.currentTarget)}
@@ -200,9 +200,9 @@ export function BotEditorWell({
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: isUnready ? 'var(--warning)' : 'var(--success)' }} />
             <BotEngineIcon engine={botEngine} className="size-3.5 shrink-0" />
             <span className="shrink-0">{engineMeta.label}</span>
-            <span className="min-w-0 truncate font-mono text-[11px] text-muted" title={modelBadge}>· {modelBadge}</span>
+            <OverflowTip className="min-w-0 truncate font-mono text-[11px] text-muted" text={modelBadge}>· {modelBadge}</OverflowTip>
             <ChevronDown className="size-3 shrink-0 text-muted" aria-hidden="true" />
-          </button>
+          </button></Tip>
         </div>
 
         <div className={styles.runtimeGroup}>

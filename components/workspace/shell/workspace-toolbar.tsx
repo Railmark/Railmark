@@ -10,10 +10,10 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useSidebar } from '@/components/ui/sidebar-provider'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import styles from './shell.module.scss'
+import { OverflowTip, Tip } from '@/components/ui/tip'
+import styles from './shell-topbar.module.scss'
 import { settingsRoute, settingsTriggerId } from './use-ai-settings-route'
-import { WorkspaceHeaderActionsTarget, WorkspaceHeaderTabsTarget } from './workspace-header-layout'
+import { WorkspaceHeaderActionsTarget, WorkspaceHeaderTabsTarget, useWorkspaceHeaderRef } from './workspace-header-layout'
 
 export function WorkspaceToolbar({
   messages, area, context, details, onHome, onContext, onSearch, loaded,
@@ -36,12 +36,13 @@ export function WorkspaceToolbar({
   const searchLabel = t('搜索或命令 ({0})', chord("K"))
   const { isMobile, state } = useSidebar()
   const expandByKey = useRef(false)
+  const setHeaderRef = useWorkspaceHeaderRef()
   const showSidebarTrigger = isMobile || state === 'collapsed'
   const standaloneTitle = area === t('需求池') || area === t('本地项目')
 
   return (
-    <header className={styles.canvasHeader}>
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+    <header ref={setHeaderRef} className={styles.canvasHeader}>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
         {showSidebarTrigger && (
           <span className={isMobile ? 'inline-flex shrink-0 items-center gap-2' : styles.canvasExpandEnter}>
             <SidebarTrigger
@@ -68,12 +69,12 @@ export function WorkspaceToolbar({
         {area && (context || details) && (
           <Breadcrumbs aria-label={t('当前位置')} className={`${styles.canvasBreadcrumbs} ${details && context ? styles.detailTrail : ''}`} separator={<ChevronRight aria-hidden="true" />}>
             <Breadcrumbs.Item id="area" onPress={onHome}>
-              <span className={styles.breadcrumbLabel} title={area}>{area}</span>
+              <OverflowTip as="span" className={styles.breadcrumbLabel} side="bottom" text={area} />
             </Breadcrumbs.Item>
             {context && <Breadcrumbs.Item id="context" onPress={onContext}>
-              <span className={styles.breadcrumbLabel} title={context}>{context}</span>
+              <OverflowTip as="span" className={styles.breadcrumbLabel} side="bottom" text={context} />
             </Breadcrumbs.Item>}
-            {details && <Breadcrumbs.Item id="detail"><span className={styles.breadcrumbLabel}>{t('需求详情')}</span></Breadcrumbs.Item>}
+            {details && <Breadcrumbs.Item id="detail"><OverflowTip as="span" className={styles.breadcrumbLabel} side="bottom" text={t('需求详情')} /></Breadcrumbs.Item>}
           </Breadcrumbs>
         )}
         <WorkspaceHeaderTabsTarget />
@@ -98,13 +99,15 @@ export function WorkspaceToolbar({
             ) : null}
           </button>
         )}
-        <Button type="button" variant="ghost" size="xs" disabled={!loaded} onClick={onSearch}
-          aria-label={searchLabel}
-          className={`${styles.searchTrigger} font-normal`}>
-          <Search aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="hidden truncate text-xs sm:inline">{t('搜索')}</span>
-          <Kbd className="ms-auto hidden h-[18px] rounded-full px-1.5 text-[10.5px] leading-none sm:inline-flex">{chord('K')}</Kbd>
-        </Button>
+        <Tip content={t('搜索')} kbd={chord('K')} side="bottom" disabled={!loaded}>
+          <Button type="button" variant="ghost" size="xs" disabled={!loaded} onClick={onSearch}
+            aria-label={searchLabel}
+            className={`${styles.searchTrigger} font-normal`}>
+            <Search aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className={`${styles.searchText} hidden truncate text-xs sm:inline`}>{t('搜索')}</span>
+            <Kbd className={`${styles.searchKbd} ms-auto hidden h-[18px] rounded-full px-1.5 text-[10.5px] leading-none sm:inline-flex`}>{chord('K')}</Kbd>
+          </Button>
+        </Tip>
         {messages}
         <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('工作区设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>
           <Settings aria-hidden="true" />
@@ -123,17 +126,14 @@ function SettingsLink({ id, href, label, open, onToggle, children }: {
   children: ReactNode
 }) {
   return (
-    <Tooltip delayDuration={450} isDisabled={open}>
-      <TooltipTrigger asChild>
-        <a id={id} href={href} aria-label={label} aria-current={open ? 'page' : undefined}
-          className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })}
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            onToggle()
-          }}>{children}</a>
-      </TooltipTrigger>
-      <TooltipContent className={styles.settingsHint} side="bottom">{label}</TooltipContent>
-    </Tooltip>
+    <Tip content={label} side="bottom" disabled={open} className={styles.settingsHint}>
+      <a id={id} href={href} aria-label={label} aria-current={open ? 'page' : undefined}
+        className={buttonVariants({ variant: open ? 'secondary' : 'ghost', size: 'icon-sm' })}
+        onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          onToggle()
+        }}>{children}</a>
+    </Tip>
   )
 }

@@ -1,0 +1,168 @@
+.iconWell {
+  width: 38px; height: 38px; border-radius: 10px; background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle); display: grid; place-items: center; flex-shrink: 0;
+}
+.iconWellSm {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--surface);
+  border: 1px solid var(--border-subtle); display: grid; place-items: center; flex-shrink: 0;
+}
+
+.cliRow {
+  position: relative; box-sizing: border-box; height: 84px; flex-shrink: 0; padding: 0 16px;
+  display: flex; align-items: center; gap: 12px; transition: background-color var(--dur-micro) var(--ease-workspace);
+  & + & { border-top: 1px solid var(--table-cell-divider); }
+  &:hover { background: var(--table-row-hover); }
+}
+
+.edgeProgress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; pointer-events: none; }
+.edgeFill { height: 100%; background: var(--accent); transition: width var(--dur-panel) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace); }
+.edgeDanger { background: var(--danger); }
+
+.itemCopy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.titleLine {
+  display: flex; align-items: center; gap: 7px; height: 20px; white-space: nowrap; overflow: hidden;
+  h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--foreground); letter-spacing: -0.01em; flex-shrink: 0; }
+}
+.code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { font-size: 11px; font-weight: 500; color: var(--accent-soft-foreground); white-space: nowrap; flex-shrink: 0; }
+.tagNeutral { color: var(--muted); }
+.desc { margin: 0; height: 18px; font-size: 12px; color: var(--muted); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.statusLine { height: 19px; display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.statusReady { color: var(--success-soft-foreground); }
+.statusWarning { color: var(--warning-soft-foreground); }
+.statusDanger { color: var(--danger-soft-foreground); }
+.statusMsg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.logTrigger {
+  height: 18px; line-height: 18px; padding: 0 7px; border-radius: 9999px; font-size: 11px; font-weight: 500;
+  flex-shrink: 0; display: inline-flex; align-items: center; border: 0; cursor: pointer;
+  color: var(--accent-soft-foreground); background: var(--accent-soft); white-space: nowrap;
+  &:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+
+.rowSlot { width: 106px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
+.capSlot { width: 106px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
+.botSlot { width: 76px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
+
+.btnRowFixed { width: 106px; height: 30px; min-height: 30px; padding: 0 6px; border-radius: 9999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; justify-content: center; font-variant-numeric: tabular-nums; }
+.btnCapFixed { width: 106px; height: 28px; min-height: 28px; padding: 0 6px; border-radius: 9999px; font-size: 11.5px; font-weight: 500; white-space: nowrap; justify-content: center; font-variant-numeric: tabular-nums; }
+.btnBotFixed { width: 76px; height: 24px; min-height: 24px; padding: 0 6px; border-radius: 9999px; font-size: 11px; font-weight: 500; white-space: nowrap; justify-content: center; font-variant-numeric: tabular-nums; }
+
+.btnDangerSoft {
+  background: var(--danger-soft); color: var(--danger-soft-foreground);
+  border: 1px solid color-mix(in oklab, var(--danger) 30%, var(--border));
+  &:hover:not(:disabled) { background: color-mix(in oklab, var(--danger) 24%, transparent); }
+}
+
+.pillReady {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 9999px;
+  font-weight: 500; color: var(--success-soft-foreground); background: var(--success-soft); white-space: nowrap; flex-shrink: 0;
+}
+.pillReadyRow { width: 106px; height: 30px; font-size: 11.5px; }
+.pillReadyCap { width: 106px; height: 28px; font-size: 11.5px; background: transparent; }
+.pillReadyBot { width: 76px; height: 24px; font-size: 11px; }
+
+.pillMutedCap {
+  display: inline-flex; align-items: center; justify-content: center; width: 106px; height: 28px;
+  border-radius: 9999px; font-size: 11.5px; font-weight: 500; color: var(--muted);
+  background: var(--surface-secondary); border: 1px solid var(--border-subtle); white-space: nowrap; flex-shrink: 0;
+}
+
+.subhead {
+  box-sizing: border-box; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 0 16px; font-size: 11px; font-weight: 500; color: var(--muted);
+  background: var(--surface-secondary); border-top: 1px solid var(--table-cell-divider); border-bottom: 1px solid var(--table-cell-divider); white-space: nowrap;
+}
+.subheadCompact { height: 28px; }
+.subheadFirst { border-top: 0; }
+
+.botListWrap {
+  box-sizing: border-box; height: 152px; flex-shrink: 0; padding: 10px 14px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, 40px);
+  gap: 6px 12px; background: var(--surface);
+}
+.botItem {
+  height: 40px; padding: 0 8px 0 6px; border-radius: 11px; background: var(--surface-secondary);
+  display: flex; align-items: center; gap: 9px; min-width: 0; transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--table-row-hover); }
+}
+.botInfo { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
+.botName { font-size: 12.5px; font-weight: 600; color: var(--foreground); flex-shrink: 0; }
+.botCmd { font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.botNoteSlot { height: 40px; padding: 0 12px; border-radius: 11px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+
+.apiSwitchRow {
+  box-sizing: border-box; height: 74px; flex-shrink: 0; width: 100%; text-align: left; cursor: pointer;
+  border: 0; border-top: 1px solid var(--table-cell-divider); display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 0 16px; background: var(--surface-secondary); transition: background-color var(--dur-micro) var(--ease-workspace);
+  &:hover { background: var(--table-row-hover); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+.apiSwitchLeft { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.apiSwitchTitle { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--foreground); white-space: nowrap; }
+.apiSwitchSub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apiLogos { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0; }
+.apiLogoItem { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+.apiProviderRow {
+  box-sizing: border-box; height: 84px; flex-shrink: 0; padding: 0 16px; display: flex; align-items: center; gap: 12px;
+  & + & { border-top: 1px solid var(--table-cell-divider); }
+}
+.apiProviderInfo {
+  width: 142px; flex-shrink: 0; display: flex; flex-direction: column; gap: 1px;
+  strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.apiKeyInput {
+  flex: 1; min-width: 0; height: 30px; padding: 0 12px; border-radius: 9999px;
+  border: 1px solid var(--border); background: var(--surface); font-family: var(--font-mono); font-size: 11.5px; color: var(--foreground);
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+.apiSecurityFoot {
+  flex: 1; border-top: 1px solid var(--table-cell-divider); background: var(--surface-secondary);
+  padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11.5px; color: var(--muted);
+}
+
+.capRow {
+  position: relative; box-sizing: border-box; height: 71px; flex-shrink: 0; padding: 0 16px;
+  display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-workspace);
+  & + & { border-top: 1px solid var(--table-cell-divider); }
+  &:hover { background: var(--table-row-hover); }
+}
+.capRowSelected { background: color-mix(in oklab, var(--accent) 4%, var(--surface)); }
+
+.checkBox {
+  width: 17px; height: 17px; border-radius: 5px; border: 1.5px solid var(--border-hover);
+  background: var(--surface); display: grid; place-items: center; flex-shrink: 0; color: var(--accent-foreground);
+  cursor: pointer; transition: background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
+  .capRowSelected & { background: var(--accent); border-color: var(--accent); }
+  svg { opacity: 0; transition: opacity var(--dur-press) var(--ease-workspace); }
+  .capRowSelected & svg { opacity: 1; }
+}
+.checkInput:focus-visible + .checkBox { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.builtinFoot {
+  box-sizing: border-box; height: 86px; flex-shrink: 0; border-top: 1px solid var(--table-cell-divider);
+  background: var(--surface-secondary); padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+}
+.builtinHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); white-space: nowrap;
+  strong { font-size: 11.5px; font-weight: 500; color: var(--foreground); }
+}
+.builtinPills { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow: hidden; }
+.builtinChip {
+  display: inline-flex; align-items: center; gap: 4px; height: 27px; padding: 0 7px 0 6px; border-radius: 9999px;
+  background: var(--surface); font-size: 11px; font-weight: 500; white-space: nowrap; flex-shrink: 0;
+  small { font-size: 10px; font-weight: 400; color: var(--success-soft-foreground); }
+}
+.builtinMuted { color: var(--muted) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeFill { transition: background-color var(--dur-reduced) ease-out; }
+  .cliRow, .botItem, .apiSwitchRow, .capRow, .checkBox {
+    transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out;
+  }
+  .checkBox svg { transition: opacity var(--dur-reduced) ease-out; }
+}

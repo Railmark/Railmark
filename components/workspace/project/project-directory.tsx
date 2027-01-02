@@ -6,6 +6,7 @@ import { readableError } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
 import type { Project } from '@/lib/mygo'
 import { Toggle } from '@/components/ui/toggle'
+import { Tip } from '@/components/ui/tip'
 import { ProjectRow } from './project-library-row'
 import { ProjectSearch } from './project-search'
 import { ProjectSortableList } from './project-sortable-list'
@@ -88,11 +89,13 @@ export function ProjectDirectory({ session, projects, grouped }: {
     <aside aria-label={t('项目导航')} className={styles.directory}>
       {folders.map(({ path, rows }) => (
         <details className={styles.folder} key={path + ':' + state.query} open>
-          <summary title={path}>
-            <ChevronDown size={13} aria-hidden />
-            <span className="truncate font-mono">{folderLabel(path, paths)}</span>
-            <span className="ms-auto font-mono">{rows.length}</span>
-          </summary>
+          <Tip content={path}>
+            <summary>
+              <ChevronDown size={13} aria-hidden />
+              <span className="truncate font-mono">{folderLabel(path, paths)}</span>
+              <span className="ms-auto font-mono">{rows.length}</span>
+            </summary>
+          </Tip>
           {list(path, rows)}
         </details>
       ))}

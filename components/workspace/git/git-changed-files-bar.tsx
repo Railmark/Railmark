@@ -8,6 +8,7 @@ import type { GitCommitFiles } from '@/lib/mygo-git'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import type { GitLineCount } from './git-commit-files'
 import styles from './git-workspace.module.scss'
 
@@ -174,49 +175,51 @@ export function GitChangedFilesBar({ files, fileIndex, counts, onSelectFile }: {
           const folder = folderOf(file.path)
           const showFolder = (byName.get(fileName(file.path))?.length ?? 0) > 1
           return (
-            <button
-              key={file.path}
-              type="button"
-              aria-pressed={active}
-              aria-label={`${statusLabel[file.status] ?? t('改动')} ${fullPath(file)}`}
-              title={`${statusLabel[file.status] ?? t('改动')} · ${fullPath(file)}`}
-              className={cn(styles.filePill, active && styles.filePillActive)}
-              onClick={() => onSelectFile(idx)}
-            >
-              <span aria-hidden="true" className={cn('font-mono text-[10px] font-bold', statusTone[file.status] ?? 'text-muted')}>
-                {file.status}
-              </span>
-              <span className={styles.filePillName}>{fileName(file.path)}</span>
-              {showFolder && folder && <span aria-hidden="true" className={styles.filePillFolder}>{folder}</span>}
-              {counts[idx] && <FileChanges count={counts[idx]} />}
-            </button>
+            <Tip key={file.path} content={`${statusLabel[file.status] ?? t('改动')} · ${fullPath(file)}`}>
+              <button
+                type="button"
+                aria-pressed={active}
+                aria-label={`${statusLabel[file.status] ?? t('改动')} ${fullPath(file)}`}
+                className={cn(styles.filePill, active && styles.filePillActive)}
+                onClick={() => onSelectFile(idx)}
+              >
+                <span aria-hidden="true" className={cn('font-mono text-[10px] font-bold', statusTone[file.status] ?? 'text-muted')}>
+                  {file.status}
+                </span>
+                <span className={styles.filePillName}>{fileName(file.path)}</span>
+                {showFolder && folder && <span aria-hidden="true" className={styles.filePillFolder}>{folder}</span>}
+                {counts[idx] && <FileChanges count={counts[idx]} />}
+              </button>
+            </Tip>
           )
         })}
       </div>
 
       {showStepper && (
         <div className={styles.fileStepper} role="group" aria-label={t('改动文件')}>
-          <button
-            type="button"
-            aria-label={t('上一个文件')}
-            title={t('上一个文件')}
-            disabled={fileIndex <= 0}
-            className={styles.fileStepperBtn}
-            onClick={() => onSelectFile(Math.max(0, fileIndex - 1))}
-          >
-            <ChevronLeft size={12} aria-hidden="true" />
-          </button>
+          <Tip content={t('上一个文件')}>
+            <button
+              type="button"
+              aria-label={t('上一个文件')}
+              disabled={fileIndex <= 0}
+              className={styles.fileStepperBtn}
+              onClick={() => onSelectFile(Math.max(0, fileIndex - 1))}
+            >
+              <ChevronLeft size={12} aria-hidden="true" />
+            </button>
+          </Tip>
           <span className={styles.fileStepperCount}>{fileIndex + 1}/{files.length}</span>
-          <button
-            type="button"
-            aria-label={t('下一个文件')}
-            title={t('下一个文件')}
-            disabled={fileIndex >= files.length - 1}
-            className={styles.fileStepperBtn}
-            onClick={() => onSelectFile(Math.min(files.length - 1, fileIndex + 1))}
-          >
-            <ChevronRight size={12} aria-hidden="true" />
-          </button>
+          <Tip content={t('下一个文件')}>
+            <button
+              type="button"
+              aria-label={t('下一个文件')}
+              disabled={fileIndex >= files.length - 1}
+              className={styles.fileStepperBtn}
+              onClick={() => onSelectFile(Math.min(files.length - 1, fileIndex + 1))}
+            >
+              <ChevronRight size={12} aria-hidden="true" />
+            </button>
+          </Tip>
         </div>
       )}
     </>

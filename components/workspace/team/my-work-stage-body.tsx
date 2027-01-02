@@ -1,12 +1,14 @@
 'use client'
 
 import { CalendarClock, Check, FolderGit2, Sparkles } from 'lucide-react'
+import { OverflowTip } from '@/components/ui/tip'
 import type { TeamActor } from '@/lib/cloud/types'
 import { openSession } from '@/lib/collab/store'
 import type { CollabSession } from '@/lib/collab/types'
 import { t } from '@/lib/i18n'
 import type { Delivery, Requirement, Workspace } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
+import { MemberAvatar } from '../collab/group-avatar'
 import {
   collabStatusMeta,
   formatWaitDuration,
@@ -35,7 +37,9 @@ export function MyWorkStageBody({
   const linkedReq = item.requirement
   const deliveries = linkedReq?.projects ?? []
   const projectMap = new Map(data.projects.map(p => [p.id, p]))
-  const activeStageTitle = linkedSession?.stages?.[linkedSession.stageIndex]?.title || ''
+  const activeStage = linkedSession?.stages?.[linkedSession.stageIndex]
+  const activeStageTitle = activeStage?.title || ''
+  const sessionActor = activeStage ? actors.find(a => a.id === activeStage.actorId) : undefined
 
   function actorName(id?: number, fallback?: string): string {
     if (id) {
@@ -72,12 +76,12 @@ export function MyWorkStageBody({
     : ''
 
   return (
-    <div key={item.id} className={styles.twoZoneGrid}>
+    <div key={item.id} className={styles.bodyStack}>
       <div className={styles.contextWell}>
         {item.kind === 'collab_gate' ? (
           <>
             <div className={styles.wellSection}>
-              <div className={styles.wellLead}>{item.badge}</div>
+              <div className={styles.wellLead}>{item.session.name || item.badge}</div>
               <div className={styles.metaStrip}>
                 {activeStageTitle ? <span className={styles.metaChip}><strong>{activeStageTitle}</strong></span> : null}
                 <span className={styles.metaChip}>{formatWaitDuration(item.session.updatedAt)}</span>
@@ -122,7 +126,7 @@ export function MyWorkStageBody({
                 <div className={styles.wellHeading}>{t('待确认问题')}</div>
                 <div className={styles.qaList}>
                   {item.task.round.questions.map(q => (
-                    <div key={q.id} className={styles.qaCard}>
+                    <div key={q.id} className={styles.qaRow}>
                       <div className={styles.qaHeader}>
                         <span className={styles.qaQ}>{q.question}</span>
                         {q.clause ? <span className={styles.qaClause}>{q.clause}</span> : null}
@@ -169,19 +173,20 @@ export function MyWorkStageBody({
         )}
       </div>
 
-      <aside className={styles.contextTray} aria-label={t('关联工程上下文')}>
-        <div className={styles.trayHead}>{t('关联工程上下文')}</div>
+      {/* Flattened 1-layer Engineering Context (zero nested card borders) */}
+      <aside className={styles.flatSection} aria-label={t('关联工程上下文')}>
+        <div className={styles.flatSectionTitle}>{t('关联工程上下文')}</div>
 
-        <div className={styles.trayTile}>
-          <div className={styles.tileTitle}>
+        <div className={styles.flatRow}>
+          <span className={styles.flatKey}>
             <FolderGit2 className="size-3.5" aria-hidden="true" />
             <span>{t('本地目录与分支')}</span>
-          </div>
-          {deliveries.length === 0 ? (
-            <span className={styles.tileEmpty}>{t('暂未关联本地目录')}</span>
-          ) : (
-            <div className={styles.deliveryList}>
-              {deliveries.map((d, idx) => {
+          </span>
+          <div className={styles.flatVal}>
+            {deliveries.length === 0 ? (
+              <span className={styles.tileEmpty}>{t('暂未关联本地目录')}</span>
+            ) : (
+              deliveries.map((d, idx) => {
                 const fallbackBranch = projectMap.get(d.projectId)?.defaultBaseBranch || d.baseBranch
                 const branchText = d.branch || fallbackBranch || 'main'
                 return (
@@ -191,43 +196,46 @@ export function MyWorkStageBody({
                     className={styles.deliveryBtn}
                     onClick={() => handleDeliveryClick(d, linkedReq)}
                   >
-                    <span className={styles.deliveryName} title={d.projectName}>{d.projectName}</span>
-                    <span className={styles.branchMono} title={branchText}>⎇ {branchText}</span>
+                    <OverflowTip className={styles.deliveryName}>{d.projectName}</OverflowTip>
+                    <OverflowTip className={styles.branchMono} text={branchText}>⎇ {branchText}</OverflowTip>
                   </button>
                 )
-              })}
-            </div>
-          )}
+              })
+            )}
+          </div>
         </div>
 
-        <div className={styles.trayTile}>
-          <div className={styles.tileTitle}>
+        <div className={styles.flatRow}>
+          <span className={styles.flatKey}>
             <Sparkles className="size-3.5" aria-hidden="true" />
             <span>{t('协作编排进度')}</span>
+          </span>
+          <div className={styles.flatVal}>
+            {!linkedSession ? (
+              <span className={styles.tileEmpty}>{t('暂未启动协作会话')}</span>
+            ) : (
+              <button
+                type="button"
+                className={styles.collabBtn}
+                onClick={() => openSession(linkedSession.id, undefined, linkedSession.gate?.id)}
+              >
+                <span className={listStyles.workBadge} data-tone={collabStatusMeta(linkedSession.status).tone}>
+                  {collabStatusMeta(linkedSession.status).label}
+                </span>
+                <span className={styles.collabActorRow}>
+                  {sessionActor ? <MemberAvatar actor={sessionActor} size={20} /> : null}
+                  <OverflowTip className={styles.deliveryName}>{activeStageTitle || linkedSession.name}</OverflowTip>
+                </span>
+              </button>
+            )}
           </div>
-          {!linkedSession ? (
-            <span className={styles.tileEmpty}>{t('暂未启动协作会话')}</span>
-          ) : (
-            <button
-              type="button"
-              className={styles.collabBtn}
-              onClick={() => openSession(linkedSession.id, undefined, linkedSession.gate?.id)}
-            >
-              <span className={listStyles.workBadge} data-tone={collabStatusMeta(linkedSession.status).tone}>
-                {collabStatusMeta(linkedSession.status).label}
-              </span>
-              <span className={styles.deliveryName} title={activeStageTitle || linkedSession.name}>
-                {activeStageTitle || linkedSession.name}
-              </span>
-            </button>
-          )}
         </div>
 
-        <div className={styles.trayTile}>
-          <div className={styles.tileTitle}>
+        <div className={styles.flatRow}>
+          <span className={styles.flatKey}>
             <CalendarClock className="size-3.5" aria-hidden="true" />
             <span>{t('排期与角色')}</span>
-          </div>
+          </span>
           <div className={styles.kvGrid}>
             <div className={styles.kvRow}>
               <span className={styles.kvKey}>{t('所属版本')}</span>

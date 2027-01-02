@@ -9,6 +9,7 @@ import { GitOps } from '@/lib/mygo-git'
 import { readableError } from '@/lib/utils'
 import { hasBoundLocalGit, isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { LoadingSwap } from '../shared/loading-swap'
+import { OverflowTip } from '@/components/ui/tip'
 
 function useCheckout(project: Project, directory?: Directory) {
   const local = isLocalGitAvailable()
@@ -52,17 +53,17 @@ export function ProjectDetailBranch({ project, directory }: { project: Project, 
   return (
     <LoadingSwap loading={!error && branch === undefined} fallback={<ContentSkeleton rows={1} label={t('正在读取…')} />}>
       {error ? (
-        <span className="flex min-w-0 items-center gap-1.5 text-warning-soft-foreground" title={error}>
+        <span className="flex min-w-0 items-center gap-1.5 text-warning-soft-foreground">
           <TriangleAlert size={13} aria-hidden className="shrink-0" />
-          <span className="truncate">{t('读取失败 ·')} {error}</span>
+          <OverflowTip className="truncate" text={error}>{t('读取失败 ·')} {error}</OverflowTip>
         </span>
       ) : (
-        <span className="flex min-w-0 items-center gap-1.5" title={label}>
+        <span className="flex min-w-0 items-center gap-1.5">
           <GitBranch aria-hidden size={13} className="shrink-0 text-muted" />
           {!project.gitBinding?.match && <span className="sr-only">{t('当前分支')} </span>}
-          <span className="min-w-0 truncate font-mono">
+          <OverflowTip className="min-w-0 truncate font-mono" text={label}>
             {project.gitBinding?.match && t('当前分支 · ')}{label}
-          </span>
+          </OverflowTip>
         </span>
       )}
     </LoadingSwap>

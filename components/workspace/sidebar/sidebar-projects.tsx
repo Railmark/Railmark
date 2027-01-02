@@ -1,6 +1,7 @@
 import { FolderGit2 } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-items'
+import { Tip } from '@/components/ui/tip'
 import styles from './sidebar.module.scss'
 
 export function SidebarProjects({ count, active, onProjects }: {
@@ -18,7 +19,9 @@ export function SidebarProjects({ count, active, onProjects }: {
         onClick={onProjects}
       >
         <FolderGit2 /><span>{t('本地项目')}</span>
-        <span className={styles.counter} title={t('{0} 个项目', count)}>{count}</span>
+        <Tip content={t('{0} 个项目', count)} side="right">
+          <span className={styles.counter}>{count}</span>
+        </Tip>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )

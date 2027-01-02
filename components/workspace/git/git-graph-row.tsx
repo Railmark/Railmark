@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import { Cloud, GitBranch } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { displayDate } from '@/lib/workspace-data'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import type { GraphRow } from './git-graph'
 import styles from './git-graph.module.scss'
 
@@ -64,19 +65,19 @@ export function GraphCells({ row, labels, selected, width }: {
   const author = commit.author
   return <>
     <GraphLines row={row} selected={selected} width={width} />
-    <span className={styles.subject} title={commit.subject}>
+    <OverflowTip className={styles.subject} text={commit.subject}>
       {commit.subject || t('无提交说明')}
       {commit.parents.includes(' ') && <span className="sr-only">{t('，合并提交')}</span>}
-    </span>
+    </OverflowTip>
     <span className={styles.ref} style={{ color: color(row.lane) }}>
-      {branch && <><Icon size={13} aria-hidden="true" /><code className="truncate" title={branch}>{branch}</code></>}
+      {branch && <><Icon size={13} aria-hidden="true" /><OverflowTip as="code" className="truncate">{branch}</OverflowTip></>}
     </span>
     <span className={styles.author}>
       {author && <span aria-hidden="true" className={styles.initial}>{Array.from(author)[0]}</span>}
-      <span className="truncate" title={author}>{author}</span>
+      <OverflowTip className="truncate">{author}</OverflowTip>
     </span>
-    <time className={styles.date} dateTime={commit.date} title={commit.date}>{displayDate(commit.date, 'time')}</time>
-    <code title={commit.fullHash} className="truncate">{commit.hash}</code>
+    <Tip content={commit.date}><time className={styles.date} dateTime={commit.date}>{displayDate(commit.date, 'time')}</time></Tip>
+    <Tip content={commit.fullHash}><code className="truncate">{commit.hash}</code></Tip>
   </>
 }
 
@@ -89,18 +90,18 @@ export function CompactGraphCells({ row, labels, selected, width }: {
   const Icon = (tip ? labels.remote : branch.startsWith('origin/')) ? Cloud : GitBranch
   return <>
     <GraphLines row={row} selected={selected} width={width} height={32} compact />
-    <span className={styles.compactSubject} title={commit.subject}>
+    <OverflowTip className={styles.compactSubject} text={commit.subject}>
       {commit.subject || t('无提交说明')}
       {commit.parents.includes(' ') && <span className="sr-only">{t('，合并提交')}</span>}
-    </span>
+    </OverflowTip>
     {branch && (
-      <span className={styles.compactRef} style={{ color: color(row.lane) }} title={branch}>
+      <span className={styles.compactRef} style={{ color: color(row.lane) }}>
         <Icon size={11} aria-hidden="true" />
-        <code className="truncate">{branch}</code>
+        <OverflowTip as="code" className="truncate">{branch}</OverflowTip>
       </span>
     )}
-    <code title={commit.fullHash} className={styles.compactHash}>{commit.hash}</code>
-    {commit.author && <span className={styles.compactAuthor} title={commit.author}>{commit.author}</span>}
-    <time className={styles.compactDate} dateTime={commit.date} title={commit.date}>{displayDate(commit.date, 'time')}</time>
+    <Tip content={commit.fullHash}><code className={styles.compactHash}>{commit.hash}</code></Tip>
+    {commit.author && <OverflowTip className={styles.compactAuthor}>{commit.author}</OverflowTip>}
+    <Tip content={commit.date}><time className={styles.compactDate} dateTime={commit.date}>{displayDate(commit.date, 'time')}</time></Tip>
   </>
 }

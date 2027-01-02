@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { Requirement, Version } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { groupRequirements } from '../requirement/requirement-list'
 import { RequirementSelection, type Selection } from '../requirement/requirement-selection'
 import { PoolTicket, useQueueBots } from './pool-queue-ticket'
@@ -76,8 +77,10 @@ export function PoolQueue({ filters, onFilter, groups, versions, childrenById, s
                 }}>
                 <PoolTicket item={item} version={version} subIssues={childrenById.get(item.id)} bot={bots.get(item.id)} />
               </button>
-              {!selection && <button type="button" className={styles.direct} aria-label={item.title}
-                title={t('打开详情')} onClick={() => onOpen(item)}><ChevronRight size={14} aria-hidden /></button>}
+              {!selection && <Tip content={t('打开详情')}>
+                <button type="button" className={styles.direct} aria-label={item.title}
+                  onClick={() => onOpen(item)}><ChevronRight size={14} aria-hidden /></button>
+              </Tip>}
             </div>
             {selection && !disabled && childrenById.get(item.id)?.map(child => <div className={styles.child} key={child.id}>
               <RequirementSelection item={child} selection={selection} />

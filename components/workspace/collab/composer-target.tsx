@@ -1,5 +1,6 @@
 import { ArrowUp, Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import type { Routing } from './composer-routing'
 import { TurnActions } from './turn-actions'
@@ -10,9 +11,9 @@ export function BatchConsult({ routing, clear }: { routing: Routing, clear: () =
   const { everyone, botCount, target, targets } = routing
   const label = everyone ? t('咨询全部 {0} 位流程 Bot', botCount) : t('咨询 {0} 位 Bot', botCount)
   return <div className={styles.batch}>
-    <strong title={targets.map(actor => actor.displayName).join('、')} className="wrap-anywhere">
+    <Tip content={targets.map(actor => actor.displayName).join('、')}><strong className="wrap-anywhere">
       {botCount ? label : target}
-    </strong>
+    </strong></Tip>
     {botCount > 0 && <span>{t('可能产生模型费用')}</span>}
     <Button size="icon-xs" variant="ghost" title={t('清除咨询对象')} onClick={clear}><X /></Button>
   </div>
@@ -24,7 +25,7 @@ export function ComposerTarget({ routing, turn, instruct, roomOnly, canSwitch, s
 }) {
   const { target } = routing
   return <>
-    {!attached && <span className={styles.owner} title={target}><span className="truncate">{target}</span></span>}
+    {!attached && <OverflowTip className={styles.owner} text={target}><span className="truncate">{target}</span></OverflowTip>}
     {canSwitch && <Button size="xs" variant="ghost" data-discussion-entry={!roomOnly ? '' : undefined}
       onClick={() => switchMode(!roomOnly)}>
       {!roomOnly ? t('群讨论') : turn.active ? t('本轮追加指令') : t('返回流程')}

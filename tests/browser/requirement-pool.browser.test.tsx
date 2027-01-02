@@ -9,6 +9,7 @@ import { VersionView } from '@/components/workspace/version/version-view'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Version, Workspace } from '@/lib/mygo'
 import { handoffSnapshot } from '@/lib/planning/handoff'
+import { ARCHETYPE_GLOBAL_KEY, setGlobalArchetype } from '@/lib/page-archetype'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { useWorkspace } from '@/lib/workspace-store'
 
@@ -28,10 +29,10 @@ const data: Workspace = {
   planning: { revision: 5, lines: [], goals: [], assignments: [], handoffs: [] },
 }
 
-beforeEach(() => {
-  sessionStorage.clear()
-  useVersionLists.setState({ filters: {}, openRows: {} })
-  useWorkspace.setState({ data, error: '' })
+beforeEach(({ onTestFinished }) => {
+  sessionStorage.clear(); setGlobalArchetype('studio')
+  onTestFinished(() => localStorage.removeItem(ARCHETYPE_GLOBAL_KEY))
+  useVersionLists.setState({ filters: {}, openRows: {} }); useWorkspace.setState({ data, error: '' })
 })
 
 test('按失效小队分组保留需求，切看板仍沿用工作状态筛选', async () => {

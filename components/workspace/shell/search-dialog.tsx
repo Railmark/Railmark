@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { PickerSearchField } from '@/components/ui/picker-search-field'
+import { OverflowTip } from '@/components/ui/tip'
 import { DirectionBadge, DirectionDot } from '../shared/direction-badge'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { StateGlyph } from '../shared/status'
@@ -190,7 +191,7 @@ export function SearchDialog({
                         <StateGlyph state={req.state} className="size-3.5 shrink-0" />
                         <IssueKeyBadge issueKey={req.key} />
                         {req.direction && <DirectionBadge direction={normalizeDirectionName(req.direction)} className="max-w-28 shrink-0" />}
-                        <Label className="min-w-0 flex-1 truncate" title={req.title}>{req.title}</Label>
+                        <Label className="min-w-0 flex-1"><OverflowTip as="span" className="block max-w-full" text={req.title} /></Label>
                       </div>
                       <span className="max-w-44 shrink-0 truncate font-mono text-xs text-muted">{versionNames.get(req.versionId)}</span>
                     </ListBox.Item>

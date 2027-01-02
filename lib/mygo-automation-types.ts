@@ -175,6 +175,27 @@ export interface Finding {
   reason: string;
 }
 
+export interface LauncherEnvironment {
+  platform: string;
+  tools: LauncherToolStatus[];
+}
+
+export interface LauncherInstallEvent {
+  toolId: string;
+  percent: number;
+  line: string;
+}
+
+export interface LauncherToolStatus {
+  id: string;
+  group: string;
+  available: boolean;
+  binaryPath?: string;
+  model?: string;
+  installable: boolean;
+  needsPerm?: boolean;
+}
+
 export interface OutputItem {
   id: string;
   text: string;

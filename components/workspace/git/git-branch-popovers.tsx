@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { GitAlerts, gitInProgressLabels } from './git-branch-actions'
 import { GitConflictLinks } from './git-conflict-links'
 import { useReview } from './review-context'
@@ -141,14 +142,16 @@ export function GitMergeConfirmPopover({ source, target, disabled, onConfirm }: 
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" disabled={disabled} title={t('合并到当前分支')}
-          aria-label={`${t('合并')} ${source.name}`}
-          className="h-5 rounded-full border border-border/70 bg-surface px-1.5 text-[10.5px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:opacity-40"
-          onClick={event => event.stopPropagation()}>
-          {t('合并')}
-        </button>
-      </PopoverTrigger>
+      <Tip content={t('合并到当前分支')}>
+        <PopoverTrigger asChild>
+          <button type="button" disabled={disabled}
+            aria-label={`${t('合并')} ${source.name}`}
+            className="h-5 rounded-full border border-border/70 bg-surface px-1.5 text-[10.5px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:opacity-40"
+            onClick={event => event.stopPropagation()}>
+            {t('合并')}
+          </button>
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent align="start" sideOffset={6} className="w-72 max-w-[calc(100vw-1.5rem)] p-3">
         <div className="space-y-2.5 text-xs">
           <PopoverTitle className="flex items-center gap-1.5 text-xs font-semibold">

@@ -1,12 +1,12 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { FileText, FolderGit2, Package, Pencil } from 'lucide-react'
-import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
-import type { Ref } from 'react'
+import { FolderGit2, ListPlus, Package, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
+import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { scopeKey } from '@/lib/cloud/scope'
+import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { SourceNavigation } from '../discussion/sources'
-import { Jump, Discussion } from '../discussion/discussion'
+import { Discussion } from '../discussion/discussion'
 import { useCommentOnly } from '@/lib/discussion/permission'
 import { useDiscussion } from '../discussion/use-discussion'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -15,7 +15,8 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { DiscardChangesDialog } from '@/components/editors/discard-changes-dialog'
 import { useEditSession } from '../pool/edit-session'
-import { KickoffEntry } from '../kickoff/entry'
+import { BusinessFlowStage, BusinessFlowTrigger, type FlowStageMode } from '../kickoff/business-panel'
+import { RailAssistant } from '../kickoff/rail-assistant'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -34,37 +35,27 @@ import { RequirementWorkflow } from './requirement-workflow'
 import { HandoffPanel } from './handoff-panel'
 import { Activity } from './activity'
 import { RequirementContent } from './requirement-content'
-import { RequirementDetailHeader } from './requirement-detail-header'
-import styles from './requirement-detail.module.scss'
+import { RequirementDetailHeader, RequirementDetailTitle } from './requirement-detail-header'
 import { RequirementInlineForm, type RequirementEditTarget } from './requirement-inline-form'
 import { RequirementProperties } from './requirement-properties'
 import { SubIssueList } from './subissue-list'
+import { Status } from '../shared/status'
+import styles from './requirement-detail.module.scss'
+import railStyles from './requirement-detail-rails.module.scss'
+import emptyStyles from './requirement-detail-empty.module.scss'
 
 interface DetailProps {
-  fromPool?: boolean
-  ref?: Ref<RequirementNavigation>
-  requirement: Requirement
-  projects: Project[]
-  requirements: Requirement[]
-  versions: Version[]
-  onBack: () => void
-  backLabel: string
-  onChanged: () => void
-  onOpenQueue?: (item: Requirement) => void
-  onOpenRequirement: (requirement: Requirement) => void
-  onProject: (id: number, triggerId: string) => void
-  onGit: (request?: GitRequest) => void
+  fromPool?: boolean; ref?: Ref<RequirementNavigation>; requirement: Requirement; projects: Project[]
+  requirements: Requirement[]; versions: Version[]; onBack: () => void; backLabel: string; onChanged: () => void
+  onOpenQueue?: (item: Requirement) => void; onOpenRequirement: (requirement: Requirement) => void
+  onProject: (id: number, triggerId: string) => void; onGit: (request?: GitRequest) => void
 }
-
-export interface RequirementNavigation {
-  leave: (navigate: () => void) => void
-}
+export interface RequirementNavigation { leave: (navigate: () => void) => void }
 
 export function RequirementDetail(props: DetailProps) {
   const teamId = useTeamStore(s => s.activeTeamId)
   const scope = useTeamStore(scopeKey)
   const queue = useDetailQueue(props.requirements, props.requirement, teamId)
-  // Replanning the same requirement must not unmount its in-progress answer form.
   return <DetailBody key={scope + ':' + props.requirement.id} {...props} queue={queue} />
 }
 
@@ -77,6 +68,9 @@ function DetailBody({
   const collaboration = useRequirementSession(requirement.id)
   const editor = useRequirementDraft(requirement.versionId, projects, requirement)
   const [handoffDirty, setHandoffDirty] = useState(false)
+  const [docDirty, setDocDirty] = useState(false)
+  const [flowMode, setFlowMode] = useState<FlowStageMode>('closed')
+  const [showEmptySubissues, setShowEmptySubissues] = useState(false)
   const handoffs = useWorkspace(s => s.data?.planning?.handoffs)
   const history = handoffs?.filter(h => h.requirementId === requirement.id)
   const [summarizing, setSummarizing] = useState(false)
@@ -87,14 +81,12 @@ function DetailBody({
   const version = versions.find(item => item.id === requirement.versionId)
   const released = version?.state === 'released'
   const commentOnly = useCommentOnly()
+  const desktop = useIsDesktopRuntime()
   const parent = requirement.parentId ? requirements.find(item => item.id === requirement.parentId) : undefined
   const locked = commentOnly || released || requirement.state === 'canceled' || parent?.state === 'canceled'
   const editable = !locked && !editing
   const subIssues = requirement.parentId ? [] : requirements.filter(item => item.parentId === requirement.id)
-  const { error: gitError, refresh: refreshGit } = useVersionGitOverview(
-    requirement.versionId,
-    requirements.filter(item => item.versionId === requirement.versionId),
-  )
+  const { error: gitError, refresh: refreshGit } = useVersionGitOverview(requirement.versionId, requirements.filter(item => item.versionId === requirement.versionId))
 
   useLayoutEffect(() => {
     if (editing || !returnFocus.current) return
@@ -102,134 +94,148 @@ function DetailBody({
     returnFocus.current = undefined
   }, [editing])
 
-  function beginEdit(target: RequirementEditTarget): void {
+  const beginEdit = useCallback((target: RequirementEditTarget): void => {
     if (!editable) return
     if (fromPool) session.begin(target)
     else editor.reset(requirement)
-    onGit(undefined)
-    returnFocus.current = target
-    setEditing(target)
-  }
+    onGit(undefined); returnFocus.current = target; setEditing(target)
+  }, [editable, fromPool, session, editor, requirement, onGit])
 
-  function leave(run: () => void, leavingDetail = true): void {
+  const leave = useCallback((run: () => void, leavingDetail = true): void => {
     if (editor.busy) return
-    if ((editing && editor.dirty) || (leavingDetail && handoffDirty)) setDiscard({ run })
+    if ((editing && editor.dirty) || (leavingDetail && (handoffDirty || docDirty))) setDiscard({ run })
     else run()
-  }
-
+  }, [editor.busy, editor.dirty, editing, handoffDirty, docDirty])
   useImperativeHandle(ref, () => ({ leave }))
 
-  const inlineForm = editing && (
-    <>
+  const inlineForm = editing && <>
     {session.temporary ? <p role="alert">{t('仅保留到刷新前')}</p> : session.restored && <p role="status">{t('已恢复本机草稿')}</p>}
     <RequirementInlineForm target={editing} editor={editor} projects={projects} requirements={requirements}
       versions={versions} onSaved={() => { session.clear(); setEditing(undefined) }} onCancel={() => leave(() => setEditing(undefined), false)} />
-    </>
-  )
+  </>
 
   const archived = fromPool && ['done', 'canceled'].includes(requirement.state)
   const handoff = !!handoffs && !requirement.parentId && (!archived || !!history?.length || handoffDirty) &&
-    <HandoffPanel compact={archived} requirement={requirement} island={island}
-    onDirty={setHandoffDirty} readOnly={locked || !!editing} />
-  const discussion = <Discussion island={island} root={parent ?? requirement} thread={thread}
-    frozen={locked} />
-  const editBody = editable && <Button type="button" variant="ghost" size="xs" id="edit-request-background"
-    aria-label={t('编辑需求内容')} className={styles.action} onClick={() => beginEdit('request-background')}>
-    <Pencil aria-hidden="true" />{t('编辑正文')}
-  </Button>
+    <HandoffPanel compact={archived} requirement={requirement} island={false} onDirty={setHandoffDirty} readOnly={locked || !!editing} />
+  const discussion = <Discussion island={false} root={parent ?? requirement} thread={thread} frozen={locked} />
+  const assistantEnabled = desktop && editable && !requirement.parentId && requirement.state !== 'done'
+  const flowFull = flowMode === 'full'
+  const showStageBanner = !island && fromPool && !editing
+  const mergeEmptyActions = editable && !requirement.parentId && !subIssues.length && !showEmptySubissues && !requirement.projects.length && editing !== 'request-projects' && !gitError
+
   return (
     <>
       <SourceNavigation value={onOpenRequirement}>
-      <DetailLayout queue={fromPool ? { ...queue, available: false } : queue} onOpen={onOpenQueue ?? onOpenRequirement} island={island}
-        requirementId={requirement.id} handoff={handoff} discussion={discussion} count={thread.rows.length}
-        aside={(close, toggle) => (
-        <div className="min-w-0 space-y-2">
-          <RequirementProperties requirement={requirement} version={version} editing={!!editing || (fromPool ? locked : commentOnly)} toggle={toggle}
-            onEdit={editable ? () => { close(); beginEdit('request-title') } : undefined} />
-          {!island && !requirement.parentId && !!history?.length && <>
-            <Separator isDecorative />
-            <HandoffHistory history={history} />
-          </>}
-          <Separator isDecorative />
-          <Activity readOnly={fromPool ? locked : released || commentOnly} key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />
-        </div>
-      )}>
-        {(navigation, rails) => <div className={styles.body} data-focus-paper={fromPool || undefined}>
-          <RequirementDetailHeader island={island} version={version} count={thread.rows.length} jump={island ? editBody : <Jump thread={thread}/>} navigation={navigation} rails={rails}
-            stageHistory={fromPool && !editing && disclosure.button}
-            requirement={requirement} parent={parent} released={released} readOnly={locked} editing={editing} busy={editor.busy}
-            backLabel={backLabel} onBack={onBack} onBeginEdit={beginEdit} onOpenRequirement={onOpenRequirement}
-            onSummarize={() => setSummarizing(true)} onLeave={leave}
-          />
-          {editable && !handoffDirty && !requirement.parentId && requirement.state !== 'done' && <KickoffEntry issue={requirement} />}
-          {fromPool && !editing && <>
-            <RequirementStage item={requirement} version={version} thread={thread} readOnly={locked}
-              childrenItems={subIssues} disclosure={disclosure} onLeave={leave}
-              onDiscuss={island ? () => rails.show('discussion') : undefined}
-              plan={editable && !requirement.parentId && <Button size="xs" onClick={() => {
-                beginEdit('request-title')
-                requestAnimationFrame(() => document.getElementById('request-version')?.focus())
-              }}><Package aria-hidden />{t('安排版本')}</Button>} />
-            {collaboration && !locked && !requirement.parentId && <div className="mb-3 flex flex-wrap gap-2">
-              <CollabLaunch requirement={requirement} onLeave={leave} secondary />
-            </div>}
-          </>}
-          {editing === 'request-title' && (
-            <>
-              <Card variant="transparent" className="p-0">
-                <CardHeader><CardTitle role="heading" aria-level={2}>{t('需求属性')}</CardTitle></CardHeader>
-                <CardContent>{inlineForm}</CardContent>
-              </Card>
-              <Separator isDecorative />
-            </>
+        <DetailLayout queue={fromPool ? { ...queue, available: false } : queue} onOpen={onOpenQueue ?? onOpenRequirement} island={island} hasAssistant={assistantEnabled}
+          header={rails => (
+            <RequirementDetailHeader island={island} rails={rails} stageHistory={showStageBanner && disclosure.button}
+              requirement={requirement} parent={parent} released={released} readOnly={locked} editing={editing} busy={editor.busy}
+              backLabel={backLabel} onBack={onBack} onOpenRequirement={onOpenRequirement}
+              onSummarize={() => setSummarizing(true)} onLeave={leave} />
           )}
-          {!island && handoff}
-          <section aria-label={t('需求内容')} className={styles.content}>
-            {!island && editing !== 'request-background' && <div className={styles.sectionTitle}>
-              <h2><FileText aria-hidden="true" />{t('需求内容')}</h2>{editBody}
-            </div>}
-            {editing === 'request-background' ? inlineForm : (
-              <RequirementContent requirement={requirement} thread={thread} openDiscussion={island ? () => rails.show('discussion') : undefined}
-                 onEdit={editable ? () => beginEdit('request-background') : undefined} />
-            )}
-          </section>
-          {!requirement.parentId && (!archived || !!subIssues.length || editable) && <SubIssueList parentId={requirement.id} parentRevision={requirement.revision}
-            squadId={requirement.squadId} readOnly={locked || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />}
-          {(!fromPool || !!requirement.projects.length || editable || editing === 'request-projects' || gitError) && <section className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <h2><FolderGit2 aria-hidden="true" />{t('关联项目')}<span>{requirement.projects.length}</span></h2>
-              {editable && <Button type="button" variant="ghost" size="xs" id="edit-request-projects"
-                aria-label={t('管理关联项目')} className={styles.action} onClick={() => beginEdit('request-projects')}>
-                <Pencil aria-hidden="true" />{t('管理关联')}
-              </Button>}
+          aside={() => (
+            <div className="min-w-0 space-y-2">
+              <RequirementProperties requirement={requirement} version={version} versions={versions} hideHeader editing={!!editing || (fromPool ? locked : commentOnly)} />
+              {!requirement.parentId && !!history?.length && <><Separator isDecorative /><HandoffHistory history={history} /></>}
             </div>
-            <div className="space-y-2">
-              {gitError && (
-                <div className="space-y-2">
-                  <ErrorLine message={gitError} />
-                  <Button type="button" size="xs" variant="outline" onClick={refreshGit}>{t('重试')}</Button>
+          )}
+          asideFooter={<Activity readOnly={fromPool ? locked : released || commentOnly} key={requirement.id} id={requirement.id} updatedAt={requirement.updatedAt} onChanged={onChanged} />}
+          assistant={(actionsHost, switchToProperties) => assistantEnabled ? (
+            <RailAssistant issue={requirement} headerActionsTarget={actionsHost} onSaved={onChanged}
+              onSwitchToProperties={switchToProperties} flowMode={flowMode} onFlowModeChange={setFlowMode} />
+          ) : null}>
+          {rails => (
+            <div className={styles.body} data-focus-paper={fromPool || undefined} data-flow-full={flowFull || undefined}>
+              <RequirementDetailTitle requirement={requirement} editing={editing} readOnly={locked} onBeginEdit={beginEdit} />
+              {flowFull ? (
+                <div className={railStyles.flowStageWrapFull}>
+                  <BusinessFlowStage issue={requirement} mode={flowMode} onModeChange={setFlowMode} />
+                </div>
+              ) : (
+                <div className={styles.sections}>
+                  {showStageBanner && <>
+                    <RequirementStage item={requirement} version={version} thread={thread} readOnly={locked} childrenItems={subIssues} disclosure={disclosure} onLeave={leave}
+                      plan={editable && !requirement.parentId && <Button size="xs" className="rounded-full" onClick={() => {
+                        beginEdit('request-title'); requestAnimationFrame(() => document.getElementById('request-version')?.focus())
+                      }}><Package aria-hidden="true" />{t('安排版本')}</Button>} />
+                    {collaboration && !locked && !requirement.parentId && <div className="flex flex-wrap gap-2"><CollabLaunch requirement={requirement} onLeave={leave} secondary /></div>}
+                  </>}
+                  {editing === 'request-title' && (
+                    <Card variant="transparent" className="p-0">
+                      <CardHeader><CardTitle role="heading" aria-level={2}>{t('需求属性')}</CardTitle></CardHeader>
+                      <CardContent>{inlineForm}</CardContent>
+                    </Card>
+                  )}
+                  <section aria-label={t('需求内容')} className={styles.content}>
+                    {editing === 'request-background' ? inlineForm : (
+                      <RequirementContent requirement={requirement} thread={thread} editable={editable} onDirtyChange={setDocDirty}
+                        onEdit={editable ? () => beginEdit('request-background') : undefined}
+                        metaLead={<>
+                          <Status state={requirement.state} />
+                          <BusinessFlowTrigger issue={requirement} mode={flowMode} onModeChange={setFlowMode} />
+                          {(rails.narrow || !rails.propertiesExpanded) && <>
+                            <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs" onClick={() => rails.show('properties')}>
+                              <SlidersHorizontal aria-hidden="true" className="size-3" />{t('属性')}
+                            </Button>
+                            {rails.hasAssistant && (
+                              <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs" onClick={() => rails.show('assistant')}>
+                                {t('需求助手')}
+                              </Button>
+                            )}
+                          </>}
+                        </>}
+                        afterAttribution={flowMode === 'inline' ? (
+                          <div className={railStyles.flowStageWrap}>
+                            <BusinessFlowStage issue={requirement} mode={flowMode} onModeChange={setFlowMode} />
+                          </div>
+                        ) : undefined} />
+                    )}
+                  </section>
+                  {handoff}
+                  {mergeEmptyActions ? (
+                    <div className={emptyStyles.quickAddStrip}>
+                      <Button type="button" variant="outline" size="xs" className="rounded-full" onClick={() => setShowEmptySubissues(true)}>
+                        <ListPlus aria-hidden="true" className="size-3.5" />{t('添加子任务')}
+                      </Button>
+                      <Button type="button" variant="outline" size="xs" id="edit-request-projects" className="rounded-full" onClick={() => beginEdit('request-projects')}>
+                        <Plus aria-hidden="true" className="size-3.5" />{t('关联项目')}
+                      </Button>
+                    </div>
+                  ) : <>
+                    {!requirement.parentId && (!archived || !!subIssues.length || editable || showEmptySubissues) && (
+                      <SubIssueList parentId={requirement.id} parentRevision={requirement.revision}
+                        squadId={requirement.squadId} readOnly={locked || !!editing} subIssues={subIssues} onOpen={onOpenRequirement} />
+                    )}
+                    {(!fromPool || !!requirement.projects.length || editable || editing === 'request-projects' || gitError) && (
+                      <section className={styles.section}>
+                        <div className={styles.sectionTitle}>
+                          <h2><FolderGit2 aria-hidden="true" />{t('关联项目')}<span>{requirement.projects.length}</span></h2>
+                          {editable && <Button type="button" variant="ghost" size="xs" id="edit-request-projects"
+                            aria-label={t('管理关联项目')} className={styles.action} onClick={() => beginEdit('request-projects')}>
+                            <Pencil aria-hidden="true" />{t('管理关联')}
+                          </Button>}
+                        </div>
+                        <div className="space-y-2">
+                          {gitError && <div className="space-y-2"><ErrorLine message={gitError} /><Button type="button" size="xs" variant="outline" onClick={refreshGit}>{t('重试')}</Button></div>}
+                          {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
+                            <DeliveryGroups scope="requirement" requirementId={requirement.id} requirementRevision={requirement.revision}
+                              deliveries={requirement.projects} versionId={requirement.versionId}
+                              onProject={editing ? undefined : onProject} onGit={editing ? undefined : onGit} editable={editable} />
+                          ) : !fromPool && <p className="py-1 text-xs text-muted">{t('尚未关联项目，可稍后补充交付信息。')}</p>}
+                        </div>
+                      </section>
+                    )}
+                  </>}
+                  {!requirement.parentId && <RequirementWorkflow compact={archived} requirement={requirement} readOnly={locked || !!editing} onLeave={leave} />}
+                  <div className={styles.section}>{discussion}</div>
                 </div>
               )}
-              {editing === 'request-projects' ? inlineForm : requirement.projects.length > 0 ? (
-                <DeliveryGroups scope="requirement" requirementId={requirement.id} requirementRevision={requirement.revision} deliveries={requirement.projects}
-                  versionId={requirement.versionId} onProject={editing ? undefined : onProject}
-                  onGit={editing ? undefined : onGit} editable={editable} />
-              ) : (
-                !fromPool && <p className="py-1 text-xs text-muted">{t('尚未关联项目，可稍后补充交付信息。')}</p>
-              )}
             </div>
-          </section>}
-          {!requirement.parentId && <RequirementWorkflow compact={archived} requirement={requirement} readOnly={locked || !!editing} onLeave={leave} />}
-          {!island && <div className={styles.section}>{discussion}</div>}
-        </div>}
-      </DetailLayout>
+          )}
+        </DetailLayout>
       </SourceNavigation>
       {!released && summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
-      {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => {
-        setDiscard(undefined)
-        session.clear()
-        discard.run()
-      }} />}
+      {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => { setDiscard(undefined); session.clear(); discard.run() }} />}
     </>
   )
 }

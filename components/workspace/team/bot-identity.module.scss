@@ -59,3 +59,7 @@
   .identity[data-standalone='true'] :is(.nameField, .titleText) { max-width: min(100%, 14rem); }
   .roleSelect .roleTrigger { min-height: 22px; height: 22px; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .editTrigger { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
+}

@@ -6,6 +6,7 @@ import { readableError } from '@/lib/utils'
 import { displayDate } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
+import { OverflowTip } from '@/components/ui/tip'
 import { commitGraph } from './git-graph'
 import { CompactGraphCells, GraphCells, GraphHeader, graphStyle, type GraphLabels } from './git-graph-row'
 import styles from './git-graph.module.scss'
@@ -68,8 +69,7 @@ export function CommitList({ directoryId, group, selectedHash, graph, compact = 
   return (
     <section aria-label={title} className="group/commits" style={layout && !compact ? graphStyle(layout.width) : undefined}>
       {graph ? (!compact && <GraphHeader />) :
-        <h3 className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0"
-          title={title}>{title}</h3>}
+        <OverflowTip as="h3" className="sticky top-0 z-10 truncate border-y border-border/80 bg-default/40 px-3 py-1.5 text-xs font-medium text-foreground/80 group-first/commits:border-t-0">{title}</OverflowTip>}
       {error && <div className="p-2"><ErrorLine message={error} /></div>}
       {!commits ? (
         !error && <ContentSkeleton rows={3} label={t('正在读取分支提交…')} />

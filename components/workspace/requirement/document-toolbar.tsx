@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { t } from '@/lib/i18n'
 import { missingSections, templateDocument, templates, validLink, type Template } from '@/lib/requirement-document'
 import { DocumentPalette, useInsertKeys, type Palette } from './document-palette'
+import { Tip } from '@/components/ui/tip'
 import styles from './requirement-document.module.scss'
 
 type Popup = Palette | 'block' | 'templates' | 'confirm' | 'link' | undefined
@@ -66,10 +67,12 @@ export function DocumentToolbar({ editor, bubble, embedded, toolbarHost, onError
 
   function button(Icon: LucideIcon, label: string, action: () => void, pressed?: boolean, disabled = false) {
     return (
-      <button type="button" className={styles.icon} aria-label={label} title={label} aria-pressed={pressed}
-        disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={action}>
-        <Icon aria-hidden="true" />
-      </button>
+      <Tip content={label}>
+        <button type="button" className={styles.icon} aria-label={label} aria-pressed={pressed}
+          disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={action}>
+          <Icon aria-hidden="true" />
+        </button>
+      </Tip>
     )
   }
 

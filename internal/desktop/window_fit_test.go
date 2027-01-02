@@ -20,7 +20,7 @@ func TestWorkAreaDIPs(t *testing.T) {
 		if o.MinHeight > area.Height || o.Height > area.Height || o.Width > area.Width || o.MinWidth > area.Width || o.MinHeight > o.Height || o.MinWidth > o.Width || o.UseContentSize {
 			t.Fatal(test, o)
 		}
-		if area.Height >= 850 && o.Height != 810 {
+		if area.Height >= 850 && o.Height != 820 {
 			t.Fatal("DPI applied twice", o)
 		}
 		for _, before := range []mygo.Rectangle{{X: 2500, Y: -800, Width: 1800, Height: 1300}, {X: -1800, Y: 0, Width: 200, Height: 170}} {

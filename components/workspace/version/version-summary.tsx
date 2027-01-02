@@ -7,6 +7,7 @@ import type { Version } from '@/lib/mygo'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { OverflowTip } from '@/components/ui/tip'
 import { Toggle } from '@/components/ui/toggle'
 import { VersionStatus } from '../shared/status'
 import { VersionHealthPicker } from './version-health-picker'
@@ -110,7 +111,7 @@ export function VersionSummaryStrip({
           </span>
         )}
         {version.description && (
-          <p className={styles.description} title={version.description}>{version.description}</p>
+          <OverflowTip as="p" className={styles.description} text={version.description} />
         )}
       </div>
 
@@ -188,7 +189,7 @@ export function VersionHeaderFallback({
             </span>
           )}
           {version?.description && (
-            <p className={`${styles.description} min-w-0 flex-1 basis-full truncate sm:basis-auto`} title={version.description}>{version.description}</p>
+            <OverflowTip as="p" className={`${styles.description} min-w-0 flex-1 basis-full sm:basis-auto`} text={version.description} />
           )}
         </div>
       )}

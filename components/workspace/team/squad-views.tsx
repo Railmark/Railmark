@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ListDetailSplit, SeamlessPaneToggle, type ListPane } from '../shared/list-detail-split'
 import { SquadActorPopover } from './squad-actor-popover'
@@ -117,16 +118,16 @@ export function SquadDirectory({
                       aria-current={current ? 'true' : undefined} aria-controls={detailId} onClick={() => read(view.squad.id)}>
                       <span className={styles.rowTop}>
                         <span className={styles.prefix}>{view.squad.issuePrefix}</span>
-                        <span className={styles.rowName} title={view.squad.name}>{view.squad.name}</span>
-                        <span className={styles.rowCount} title={summary(view)}>
+                        <OverflowTip className={styles.rowName}>{view.squad.name}</OverflowTip>
+                        <Tip content={summary(view)}><span className={styles.rowCount}>
                           {t('{0}人 · {1}Bot', view.humans.length, view.bots.length)}
-                        </span>
+                        </span></Tip>
                       </span>
                       <span className={styles.rowSub}>
-                        <span className={styles.rowWf} title={view.workflow?.name ?? t('未绑定默认编排流')}>
+                        <OverflowTip className={styles.rowWf} text={view.workflow?.name ?? t('未绑定默认编排流')}>
                           <GitFork size={11} aria-hidden className="shrink-0" />
                           <span className="truncate">{view.workflow?.name ?? t('未绑默认流')}</span>
-                        </span>
+                        </OverflowTip>
                         {missing > 0 && <span className={styles.missingPill}>{t('缺 {0} Bot', missing)}</span>}
                       </span>
                     </button>
@@ -149,11 +150,11 @@ export function SquadDirectory({
               </Button>
               {listPane.collapsed ? <SeamlessPaneToggle pane={listPane} /> : null}
               <span className={styles.prefix}>{selected.squad.issuePrefix}</span>
-              <h2 ref={detail} tabIndex={-1} id={`${detailId}-title`} className={styles.detailTitle} title={selected.squad.name}>
+              <Tip content={selected.squad.name}><h2 ref={detail} tabIndex={-1} id={`${detailId}-title`} className={styles.detailTitle}>
                 {selected.squad.name}
-              </h2>
+              </h2></Tip>
               {selected.squad.description && (
-                <span className={styles.detailDesc} title={selected.squad.description}>{selected.squad.description}</span>
+                <OverflowTip className={styles.detailDesc}>{selected.squad.description}</OverflowTip>
               )}
             </div>
             <div className={styles.detailTools}>

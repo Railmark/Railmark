@@ -6,6 +6,7 @@ import { useVersionLists } from '@/components/workspace/version/version-list-sta
 import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
 import type { Workspace } from '@/lib/mygo'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { ARCHETYPE_GLOBAL_KEY, setGlobalArchetype } from '@/lib/page-archetype'
 import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { useWorkspace } from '@/lib/workspace-store'
 import { makeReq, makeVersion } from './dashboard-fixture'
@@ -39,13 +40,11 @@ async function describeIssue() {
 
 beforeEach(async ({ onTestFinished }) => {
   sessionStorage.clear()
-  const original = useWorkspace.getState()
-  const team = useTeamStore.getState()
-  const lists = useVersionLists.getState()
+  setGlobalArchetype('studio')
+  const original = useWorkspace.getState(), team = useTeamStore.getState(), lists = useVersionLists.getState()
   onTestFinished(() => {
-    useTeamStore.setState(team)
-    useWorkspace.setState(original)
-    useVersionLists.setState(lists)
+    localStorage.removeItem(ARCHETYPE_GLOBAL_KEY)
+    useTeamStore.setState(team); useWorkspace.setState(original); useVersionLists.setState(lists)
   })
   useVersionLists.setState({ filters: {}, openRows: {} })
   useWorkspace.setState({ data, error: '', view: 'version', versionId: 0 })

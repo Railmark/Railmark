@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 import { ensureCurrent, generation } from '@/lib/cloud/scope'
@@ -166,7 +167,7 @@ export function CrewDialog({ wizard: w, onPause }: Props) {
     <DialogContent scroll="inside" className={styles.dialog} showCloseButton={false} aria-busy={busy}>
       <header>
         <DialogTitle>{final ? l('确认开工', 'Confirm kickoff') : l('安排开工', 'Arrange kickoff')}</DialogTitle>
-        <p className="truncate" title={d.title}>{d.title}</p>
+        <OverflowTip as="p" className="truncate">{d.title}</OverflowTip>
         {busy && <Spinner aria-label={l('处理中', 'Working')} className="ms-auto shrink-0" />}
         <Button type="button" size="icon-xs" variant="secondary" className={`${styles.subtle} ms-auto`}
           aria-label={l('关闭', 'Close')} disabled={busy} onClick={cancel}><X /></Button>

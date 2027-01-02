@@ -3,6 +3,7 @@ import { Dropdown } from '@heroui/react/dropdown'
 import { Archive, ArchiveRestore, BellOff, Ellipsis, Pencil, Pin, PinOff, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { renderScrollViewport, ScrollArea } from '@/components/ui/scroll-area'
 import type { CollabSession, CollabView } from '@/lib/collab/types'
@@ -102,8 +103,8 @@ export function SessionQueue({ queue, close }: { queue: ReturnType<typeof useSes
     <div className={styles.top}>
       <div className={styles.search}>
         <Search size={14} aria-hidden />
-        <input ref={search} type="search" aria-label={t('搜索会话')} title={t('搜索会话、需求编号、成员或阶段')}
-          placeholder={t('搜索会话或需求编号')} value={query} onChange={event => change({ query: event.target.value })} />
+        <Tip content={t('搜索会话、需求编号、成员或阶段')}><input ref={search} type="search" aria-label={t('搜索会话')}
+          placeholder={t('搜索会话或需求编号')} value={query} onChange={event => change({ query: event.target.value })} /></Tip>
         {query && <button type="button" aria-label={t('清空搜索')} onClick={() => { change({ query: '' }); search.current?.focus() }}>
           <X size={13} />
         </button>}
@@ -171,7 +172,7 @@ export function SessionQueue({ queue, close }: { queue: ReturnType<typeof useSes
                 <GroupAvatar session={session} size={36} />
                 <span className={styles.copy}>
                   <span className={styles.name}>
-                    <strong className="truncate" title={session.requirementKey + ' · ' + session.name}>{session.name}</strong>
+                    <OverflowTip as="strong" className="truncate" text={session.requirementKey + ' · ' + session.name}>{session.name}</OverflowTip>
                     {isPinned && <Pin size={11} aria-label={t('置顶')} />}
                     {room?.preference.muted && <BellOff size={11} aria-label={t('群免打扰')} />}
                     {!!room?.unread && <small aria-label={t('{0} 条未读', room.unread)}>{room.unread}</small>}

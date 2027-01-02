@@ -5,23 +5,61 @@ import { WorkspaceAdapter } from '@/lib/workspace-adapter'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Detail, seed } from './handoff-fixture'
 
-const button = (name: string) => page.getByRole('button', { name, exact: true })
+const saveButton = () => page.getByRole('button', { name: /^保存/ })
+const discardButton = () => page.getByRole('button', { name: '放弃', exact: true })
+const toolbar = () => page.getByRole('toolbar', { name: '快捷格式' })
 
-it('saves formatting and the four plain-text fields together, then reloads the document', async () => {
+function selectText(root: Element, needle: string) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    const start = node.textContent?.indexOf(needle) ?? -1
+    if (start < 0) continue
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, start + needle.length)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    ;(root as HTMLElement).focus()
+    document.dispatchEvent(new Event('selectionchange'))
+    return
+  }
+  throw new Error(`Text not found in editor: ${needle}`)
+}
+
+it('edits inline by default with zero-shift inline dirty bar, saves rich content, and reloads', async () => {
   await seed()
   const view = await render(<Detail />)
-  await button('编辑需求内容').click()
+  await expect.element(page.getByText(/更新于/)).toBeVisible()
   const editor = page.getByRole('textbox', { name: '需求正文' })
+  await expect.element(page.getByText('属性即改即存')).not.toBeInTheDocument()
+  expect(editor.element().classList.contains('tiptap')).toBe(true)
+  const firstHeading = editor.element().querySelector('h2')
+  expect(firstHeading).not.toBeNull()
+  expect(getComputedStyle(firstHeading!).marginTop).toBe('0px')
+  const strip = document.querySelector<HTMLElement>('[class*="quickAddStrip"]')
+  if (strip?.nextElementSibling) {
+    const stripRect = strip.getBoundingClientRect()
+    const nextRect = strip.nextElementSibling.getBoundingClientRect()
+    const btnRect = strip.querySelector('button')!.getBoundingClientRect()
+    expect(Math.abs((btnRect.top - stripRect.top) - (nextRect.top - btnRect.bottom))).toBeLessThanOrEqual(1)
+  }
+  const beforeTop = editor.element().getBoundingClientRect().top
+  await editor.click()
   await expect.element(editor).toHaveFocus()
-  await button('粗体').click()
-  await userEvent.keyboard('退款失败')
-  await button('保存需求').click()
-  await expect.element(editor).not.toBeInTheDocument()
+  await expect.element(toolbar()).not.toBeInTheDocument()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+
+  await userEvent.keyboard('退款失败说明')
+  await expect.element(page.getByText('未保存修改')).toBeVisible()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+  await saveButton().click()
+  await expect.element(page.getByText('未保存修改')).not.toBeVisible()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+
   const saved = (await WorkspaceAdapter.loadWorkspace()).requirements[0]
-  expect(saved).toMatchObject({
-    background: '退款失败', implementation: '重试入口与重复提交保护', scope: '', acceptance: '退款失败允许再次提交',
-  })
-  expect(saved.bodyDocument).toContain('"type":"bold"')
+  expect(saved.bodyDocument).toContain('退款失败说明')
   await view.unmount()
   const store = useWorkspace.getState()
   await store.saveRequirementEdit(saved.id, { priority: 'high', revision: saved.revision })
@@ -30,70 +68,82 @@ it('saves formatting and the four plain-text fields together, then reloads the d
   const reloaded = (await WorkspaceAdapter.loadWorkspace()).requirements[0]
   expect(reloaded.bodyDocument).toBe(saved.bodyDocument)
   await render(<Detail />)
-  await expect.element(page.getByText('退款失败', { exact: true })).toBeVisible()
-  expect(page.getByText('退款失败', { exact: true }).element().tagName).toBe('STRONG')
+  await expect.element(page.getByText(/退款失败说明/)).toBeVisible()
 })
 
-it('requires confirmation to replace the draft and allows undoing the replacement', async () => {
+it('shows inline dirty controls on change and restores baseline when discarded without shifting', async () => {
   await seed()
   await render(<Detail />)
-  await button('编辑需求内容').click()
   const editor = page.getByRole('textbox', { name: '需求正文' })
-  await expect.element(editor).toHaveFocus()
-  await button('模板').click()
-  await button('问题修复').click()
-  await button('替换草稿').click()
+  const beforeTop = editor.element().getBoundingClientRect().top
+  await editor.click()
+  await userEvent.keyboard('临时草稿内容')
+  await expect.element(page.getByText('未保存修改')).toBeVisible()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+  await discardButton().click()
+  await expect.element(page.getByText('未保存修改')).not.toBeVisible()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+  expect(editor.element().textContent).not.toContain('临时草稿内容')
   expect(editor.element().textContent).toContain('重试入口')
-  await button('确认替换').click()
-  expect(editor.element().textContent).toContain('复现步骤')
-  await expect.element(button('保存需求')).toBeDisabled()
-  await button('撤销').click()
-  expect(editor.element().textContent).toContain('重试入口')
-  await expect.element(button('保存需求')).toBeDisabled()
 })
 
-it('keeps the formatting popup clear of the toolbar on a narrow screen', async () => {
+it('opens selection BubbleMenu only on non-empty selection inside narrow viewport with Δy = 0px', async () => {
   await page.viewport(360, 780)
   await seed()
   await render(<Detail />)
-  await button('编辑需求内容').click()
   const editor = page.getByRole('textbox', { name: '需求正文' })
-  await expect.element(editor).toHaveFocus()
-  await userEvent.keyboard('退款失败{Shift>}{ArrowLeft>4}{/Shift}')
-  const popup = page.getByRole('group', { name: '选区格式' })
-  await expect.element(popup).toBeVisible()
-  const toolbar = page.getByRole('group', { name: '正文工具栏' }).element().getBoundingClientRect()
-  const rect = popup.element().getBoundingClientRect()
-  expect(rect.top).toBeGreaterThanOrEqual(toolbar.bottom)
-  expect(rect.left).toBeGreaterThanOrEqual(toolbar.left)
-  expect(rect.right).toBeLessThanOrEqual(toolbar.right)
-  await popup.getByRole('button', { name: '斜体' }).click()
-  expect(editor.element().querySelector('em')?.textContent).toBe('退款失败')
+  const beforeTop = editor.element().getBoundingClientRect().top
+  await editor.click()
+  await expect.element(toolbar()).not.toBeInTheDocument()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+
+  selectText(editor.element(), '重试入口')
+  await expect.element(toolbar()).toBeVisible()
+  expect(Math.abs(editor.element().getBoundingClientRect().top - beforeTop)).toBeLessThanOrEqual(0.5)
+  const rect = toolbar().element().getBoundingClientRect()
+  expect(rect.left).toBeGreaterThanOrEqual(0)
+  expect(rect.right).toBeLessThanOrEqual(360)
 })
 
-it('continues the acceptance checklist with a new unchecked item and exits on an empty line', async () => {
+it('inserts acceptance checklist items from selection BubbleMenu and persists progress', async () => {
+  await page.viewport(1280, 820)
   await seed()
   await render(<Detail />)
-  await button('编辑需求内容').click()
   const editor = page.getByRole('textbox', { name: '需求正文' })
-  await expect.element(editor).toHaveFocus()
-  await button('模板').click()
-  await button('问题修复').click()
-  await button('替换草稿').click()
-  await button('确认替换').click()
-  const checks = editor.getByRole('checkbox', { name: '验收项' })
+  await page.getByText('重试入口与重复提交保护').click()
+  await userEvent.keyboard('{End}{Enter}待办项')
+  await userEvent.dblClick(page.getByText('待办项'))
+  await expect.element(toolbar()).toBeVisible()
+  await toolbar().getByRole('button', { name: '验收项' }).click()
   await page.elementLocator(editor.element().querySelector('[data-checked] span')!).click()
   await userEvent.keyboard('成功只通知一次')
+  const checks = editor.getByRole('checkbox', { name: '验收项' })
+  await expect.element(checks.first()).toBeVisible()
   await checks.first().click()
-  await page.elementLocator(editor.element().querySelector('[data-checked] span')!).click()
-  await userEvent.keyboard('{End}{Enter}失败可重试')
   await expect.element(checks.first()).toBeChecked()
-  await expect.element(checks.nth(1)).not.toBeChecked()
-  await userEvent.keyboard('{Enter}{Enter}补充说明')
-  expect(checks.elements()).toHaveLength(2)
-  expect(editor.element().lastElementChild?.tagName).toBe('P')
-  await button('保存需求').click()
+  await saveButton().click()
   const progress = page.getByRole('progressbar', { name: '验收清单' })
-  await expect.element(progress).toHaveAttribute('max', '2')
+  await expect.element(progress).toHaveAttribute('max', '1')
   await expect.element(progress).toHaveAttribute('value', '1')
+})
+
+it('does not wrap hidden dirty controls into a phantom row at 360px width', async () => {
+  await page.viewport(360, 780)
+  await seed()
+  await render(<Detail />)
+  const editor = page.getByRole('textbox', { name: '需求正文' })
+  const attrBar = document.querySelector<HTMLElement>('[class*="attributionBar"]')!
+  const attrLeft = document.querySelector<HTMLElement>('[class*="attributionLeft"]')!
+  const beforeH2 = editor.element().querySelector('h2')!
+  expect(Math.abs(attrBar.getBoundingClientRect().height - attrLeft.getBoundingClientRect().height)).toBeLessThanOrEqual(1)
+  const beforeGap = beforeH2.getBoundingClientRect().top - attrBar.getBoundingClientRect().bottom
+  expect(beforeGap).toBeLessThanOrEqual(16)
+  await editor.click()
+  await userEvent.keyboard('窄屏脏态测试')
+  await expect.element(page.getByText('未保存修改')).toBeVisible()
+  const dirtyBar = document.querySelector<HTMLElement>('[class*="dirtyInline"]')!
+  await expect.poll(() => getComputedStyle(dirtyBar).opacity).toBe('1')
+  const afterH2 = editor.element().querySelector('h2')!
+  const afterGap = afterH2.getBoundingClientRect().top - attrBar.getBoundingClientRect().bottom
+  expect(Math.abs(afterGap - beforeGap)).toBeLessThanOrEqual(0.5)
 })

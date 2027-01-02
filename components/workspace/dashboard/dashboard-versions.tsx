@@ -1,7 +1,8 @@
 import { t } from '@/lib/i18n'
-import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, FolderGit2, Package, Pin } from 'lucide-react'
+import { Archive, ArrowDownWideNarrow, ChevronDown, CircleAlert, CircleDot, Package, Pin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { OverflowTip } from '@/components/ui/tip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dateLabel, dueLabel, needsAttention, type Preview, type Row } from './dashboard-data'
 import { Directions, Fold, Health, IssueColumns, IssueRow, Meter, Person, previewLimit, useOwner } from './dashboard-parts'
@@ -41,7 +42,7 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
           <span className={`${styles.rowBody} grid w-full min-w-0 items-center`}>
             <span className="min-w-0">
               <span className={styles.title}>
-                <span title={name} className={styles.versionName}>{name}</span>
+                <OverflowTip as="span" className={styles.versionName} text={name} />
                 {(needsAttention(row) || version.state === 'released') && <Health version={version} />}
               </span>
               <span className={styles.meta} data-empty={!total}>
@@ -49,7 +50,7 @@ function VersionItem({ row, today, selected, expanded, onToggle, onVersion, prev
                 {projects.size > 0 && (
                   <Tooltip delayDuration={220}>
                     <TooltipTrigger asChild>
-                      <span className="min-w-0 truncate" title={[...projects.values()].join(' · ')}>{[...projects.values()].join(' · ')}</span>
+                      <span className="min-w-0 truncate">{[...projects.values()].join(' · ')}</span>
                     </TooltipTrigger>
                     <TooltipContent side="bottom" align="start" sideOffset={6} collisionPadding={12} showArrow={false} className="max-w-80">
                       <div className="space-y-1 py-0.5 text-xs">
@@ -123,14 +124,4 @@ export function DashboardVersions(props: Props) {
       <Fold open={archived} id="dashboard-released"><ol aria-label={t('已发布版本')}>{past.map(render)}</ol></Fold>
     </>}
   </Card>
-}
-
-export function DashboardGuide({ onProjects, onPickProject, projectCount }: {
-  onProjects: () => void, onPickProject?: () => void, projectCount: number
-}) {
-  return <ol className={styles.guide} aria-label={t('版本启航时间线')}>
-    <li><Package aria-hidden size={18} /><div className="flex-1"><h2>{t('新建迭代版本')}</h2>{t('设定发布日期，集中管理需求与交付进度。')}</div></li>
-    <li><FolderGit2 aria-hidden size={18} /><div className="flex-1"><h2>{projectCount ? t('本地项目已就绪') : t('暂无本地项目')}</h2>{t('关联 Git 目录后，可为需求选择交付仓库。')}</div>
-      <Button size="xs" variant="outline" onClick={projectCount ? onProjects : onPickProject ?? onProjects}>{projectCount ? t('查看项目库') : t('导入项目目录')}</Button></li>
-  </ol>
 }

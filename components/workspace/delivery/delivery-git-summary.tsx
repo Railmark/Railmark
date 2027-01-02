@@ -4,6 +4,7 @@ import type { Delivery } from '@/lib/mygo'
 import type { GitStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { deliveryIssues, localBranchName } from '@/lib/workspace-data'
+import { Tip } from '@/components/ui/tip'
 
 // 需求详情项目行的 Git 摘要：当前分支（与绑定不一致时）、未合并、未推送。数字只来自本地已有记录。
 export function DeliveryGitSummary({ requirementId, versionId, delivery, status }: {
@@ -40,9 +41,11 @@ export function DeliveryGitSummary({ requirementId, versionId, delivery, status 
   return (
     <div className="space-y-0.5 px-1 text-xs text-muted-foreground">
       {bound !== status.branch && (
-        <p className="font-mono wrap-anywhere text-warning-soft-foreground" title={t('当前检出 {0}', current)}>
-          {bound ? <><span className="font-sans">{t('当前')} </span>{current}</> : <><span className="font-sans">{t('当前检出')} </span>{current}</>}
-        </p>
+        <Tip content={t('当前检出 {0}', current)}>
+          <p className="font-mono wrap-anywhere text-warning-soft-foreground">
+            {bound ? <><span className="font-sans">{t('当前')} </span>{current}</> : <><span className="font-sans">{t('当前检出')} </span>{current}</>}
+          </p>
+        </Tip>
       )}
       {issues.map(issue => (
         <p key={issue} className="font-medium text-danger wrap-anywhere">{issue}</p>
@@ -59,8 +62,8 @@ export function DeliveryGitSummary({ requirementId, versionId, delivery, status 
       )}
       {missing.length > 0 && <p>{t('未设置{0}', missing.join(t('和')))}</p>}
       {local && <p>{t('按本地目标分支计算')}</p>}
-      {fetchError && <p className="text-danger">{fetchError}</p>}
-      {reloadError && <p className="text-danger">{t('未合并统计刷新失败：')}{reloadError}</p>}
+      {fetchError && <p className="text-danger wrap-anywhere">{fetchError}</p>}
+      {reloadError && <p className="text-danger wrap-anywhere">{t('未合并统计刷新失败：')}{reloadError}</p>}
     </div>
   )
 }

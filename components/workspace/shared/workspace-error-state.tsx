@@ -5,6 +5,7 @@ import { AlertCircle, Check, Copy, RotateCw, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { Desk } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import styles from './workspace-error-state.module.scss'
 
 export function WorkspaceErrorState({
@@ -41,15 +42,16 @@ export function WorkspaceErrorState({
         <div className={styles.diagnostic}>
           <span className={styles.dot} aria-hidden="true" />
           <span className={styles.message}>{message}</span>
-          <button
-            type="button"
-            className={styles.copyBtn}
-            aria-label={copied ? t('已复制') : t('复制错误信息')}
-            title={copied ? t('已复制') : t('复制错误信息')}
-            onClick={() => void copyMessage()}
-          >
-            {copied ? <Check className="size-3" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
-          </button>
+          <Tip content={copied ? t('已复制') : t('复制错误信息')}>
+            <button
+              type="button"
+              className={styles.copyBtn}
+              aria-label={copied ? t('已复制') : t('复制错误信息')}
+              onClick={() => void copyMessage()}
+            >
+              {copied ? <Check className="size-3" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}
+            </button>
+          </Tip>
         </div>
         <div className={styles.actions}>
           <Button type="button" size="sm" onClick={onReload}>

@@ -6,6 +6,7 @@ import type { TeamActor, TeamSquad } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { OptionSelect } from '@/components/ui/option-select'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { buildVersionSegments, type MemberRequirementGroup } from './member-types'
 import { actorInitials } from './squad-actor-picker'
 import type { ActorWorkload } from './workload-utils'
@@ -37,11 +38,11 @@ export function MemberIdentityCell({
       </span>
       <div className={styles.cellStack}>
         <div className={styles.cellTitleRow}>
-          <span className={styles.cellTitle} title={member.displayName}>{member.displayName}</span>
+          <OverflowTip className={styles.cellTitle}>{member.displayName}</OverflowTip>
           {isNamesake && <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] text-muted">· #{member.id}</span>}
           {isSelf && !member.displayName.startsWith(t('我')) && <span className={styles.prefixPill}>{t('我')}</span>}
         </div>
-        <span className={styles.cellSub} title={subtitle}>{subtitle}</span>
+        <OverflowTip className={styles.cellSub}>{subtitle}</OverflowTip>
       </div>
     </div>
   )
@@ -49,11 +50,11 @@ export function MemberIdentityCell({
 
 export function MemberSquadsCell({ squads }: { squads: TeamSquad[] }) {
   return (
-    <div className={roster.squads} title={squads.map(sq => sq.name).join(' · ') || undefined}>
+    <Tip content={squads.map(sq => sq.name).join(' · ') || undefined} disabled={!squads.length}><div className={roster.squads}>
       {squads.slice(0, 2).map(sq => <span key={sq.id} className={styles.prefixPill}>{sq.issuePrefix}</span>)}
       {squads.length > 2 && <span className="shrink-0 whitespace-nowrap text-[11px] text-muted">+{squads.length - 2}</span>}
       {squads.length === 0 && <span className={styles.emptyCell}>—</span>}
-    </div>
+    </div></Tip>
   )
 }
 
@@ -62,7 +63,7 @@ export function MemberWorkCell({ count, groups }: { count: number; groups: Membe
   return (
     <div className={styles.cellStack}>
       <span className="whitespace-nowrap text-xs font-medium tabular-nums text-foreground">{t('{0} 条在途', count)}</span>
-      <div className={roster.dirSummary} title={groups.map(g => `${g.label} ${g.items.length}`).join(' · ')}>
+      <Tip content={groups.map(g => `${g.label} ${g.items.length}`).join(' · ')} disabled={!groups.length}><div className={roster.dirSummary}>
         {groups.slice(0, 2).map(g => (
           <span key={g.key} className={roster.dirChip}>
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: g.color }} aria-hidden="true" />
@@ -71,7 +72,7 @@ export function MemberWorkCell({ count, groups }: { count: number; groups: Membe
           </span>
         ))}
         {groups.length > 2 && <span className="shrink-0 whitespace-nowrap text-[10.5px] text-muted">+{groups.length - 2}</span>}
-      </div>
+      </div></Tip>
     </div>
   )
 }
@@ -80,14 +81,14 @@ export function MemberLoadCell({ workload, load, openCount }: { workload?: Actor
   if (openCount > 0 && load === 0) return <span className={`${styles.statusPill} ${roster.unscheduled}`} data-tone="warn">{t('有需求未排期')}</span>
   const segments = buildVersionSegments(workload)
   return (
-    <div className={roster.load} title={workload?.breakdown || undefined}>
+    <Tip content={workload?.breakdown || undefined} disabled={!workload?.breakdown}><div className={roster.load}>
       <span className={roster.stackedTrack} aria-hidden="true">
         {segments.map(seg => (
           <span key={seg.id} className={roster.stackedSeg} style={{ width: `${seg.widthPct}%`, background: seg.color }} />
         ))}
       </span>
       <span className={styles.loadNum} data-over={load > 100 || undefined}>{load}%</span>
-    </div>
+    </div></Tip>
   )
 }
 

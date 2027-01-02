@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUpRight, AtSign, ChevronRight, Pencil, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { t } from '@/lib/i18n'
@@ -27,13 +28,13 @@ export function Inspector() {
 
 function GroupDetails() {
   const { drawer, setDrawer } = useSession()
-  const close = useRef<HTMLButtonElement>(null)
+  const asideRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
-    close.current?.focus({ preventScroll: true })
+    asideRef.current?.focus({ preventScroll: true })
   }, [])
 
-  return <aside className={styles.inspector} aria-label={t('群聊详情')} onKeyDown={event => {
+  return <aside ref={asideRef} tabIndex={-1} className={`${styles.inspector} focus:outline-none`} aria-label={t('群聊详情')} onKeyDown={event => {
     if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented ||
       !event.currentTarget.contains(event.target as Node)) return
     event.stopPropagation()
@@ -42,8 +43,8 @@ function GroupDetails() {
     <header className={styles.head}>
       <div className="flex w-full items-center justify-between">
         <h2 className="text-[15px] font-semibold">{t('动态与资料')}</h2>
-        <Button ref={close} className={styles.close} variant="ghost" size="icon-xs"
-          title={t('收起右侧抽屉')} onClick={() => setDrawer()}><X /></Button>
+        <Button className={styles.close} variant="ghost" size="icon-xs"
+          aria-label={t('收起右侧抽屉')} tooltip={t('收起右侧抽屉')} onClick={() => setDrawer()}><X /></Button>
       </div>
       <Tabs className={styles.tabs} value={drawer} onValueChange={value => setDrawer(value as Drawer)}>
         <TabsList aria-label={t('群聊详情')}>
@@ -84,7 +85,7 @@ function Activity() {
           {current && <p className="text-xs text-muted">{[owner, current.label].filter(Boolean).join(' · ')}</p>}
         </div>
       </div>
-      {current?.detail && <p className="line-clamp-3" title={current.detail}>{current.detail}</p>}
+      {current?.detail && <OverflowTip as="p" lines={3} className="line-clamp-3">{current.detail}</OverflowTip>}
       {next && <p className="text-xs text-muted">{t('下一步')} · {next}</p>}
     </section>
     <dl className={styles.meta}>
@@ -105,7 +106,7 @@ function Activity() {
       }} /> : readOnly ? session.name :
         <Button ref={edit} variant="ghost" size="xs" className="max-w-full" aria-label={t('重命名会话')}
           onClick={() => setRename(true)}>
-          <span className="truncate" title={session.name}>{session.name}</span><Pencil size={14} />
+          <OverflowTip className="truncate">{session.name}</OverflowTip><Pencil size={14} />
         </Button>}
       </dd>
     </dl>
@@ -116,10 +117,10 @@ function Activity() {
       {recent.map(message => {
         const text = isConsultationCancellation(message) ? cancellationLabel(view, message)
           : actorName(view, message.actorId) + ' · ' + messageText(message)
-        return <button key={message.id} type="button" title={text} onClick={() => view.back(message.id)}>
+        return <Tip key={message.id} content={text}><button type="button" onClick={() => view.back(message.id)}>
           <time>{time(new Date(message.createdAt))}</time>
           <span className="truncate">{text}</span>
-        </button>
+        </button></Tip>
       })}
     </section>}
     <WorkActivity />
@@ -147,7 +148,7 @@ function Members() {
         <MemberAvatar actor={actor} size={30} />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1">
-            <strong className="truncate" title={actor.displayName}>{actor.displayName}</strong>
+            <OverflowTip as="strong" className="truncate">{actor.displayName}</OverflowTip>
             <span className="text-xs text-muted">{bot ? 'Bot' : t('真人')}</span>
             {lead === id && <span className={styles.lead}>{t('当前主责')}</span>}
             {session.creatorActorId === id && <span className={styles.lead}>{t('发起人')}</span>}

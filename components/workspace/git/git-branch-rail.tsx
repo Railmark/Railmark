@@ -6,6 +6,7 @@ import { t } from '@/lib/i18n'
 import type { Directory, Project } from '@/lib/mygo'
 import type { GitBranch as Branch, GitSnapshot } from '@/lib/mygo-git'
 import { cn } from '@/lib/utils'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { GitCreateBranchPopover, GitMergeConfirmPopover } from './git-branch-popovers'
 import { GitProjectSwitcher } from './git-project-switcher'
 import { GitScrollArea } from './git-scroll-area'
@@ -79,20 +80,20 @@ export function GitBranchRail({
                 ? `…/${parts.slice(-2).join('/')}`
                 : normalized
               return (
-                <button
-                  key={dir.id}
-                  type="button"
-                  disabled={disabled}
-                  aria-label={t('目录 {0}', dir.path)}
-                  aria-pressed={active}
-                  title={dir.path}
-                  className={styles.wtItem}
-                  data-active={active}
-                  onClick={() => onDirectory(dir.id)}
-                >
-                  <Folder size={13} aria-hidden className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate font-mono">{short}</span>
-                </button>
+                <Tip key={dir.id} content={dir.path}>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={t('目录 {0}', dir.path)}
+                    aria-pressed={active}
+                    className={styles.wtItem}
+                    data-active={active}
+                    onClick={() => onDirectory(dir.id)}
+                  >
+                    <Folder size={13} aria-hidden className="shrink-0" />
+                    <span className="min-w-0 flex-1 truncate font-mono">{short}</span>
+                  </button>
+                </Tip>
               )
             })}
           </div>
@@ -144,28 +145,28 @@ export function GitBranchRail({
                       type="button"
                       aria-label={label}
                       aria-pressed={active}
-                      title={b.name}
                       className={styles.branchRowBtn}
                       onClick={() => onSelectBranch(isCurrent ? '' : b.ref)}
                     >
                       <span className={cn(styles.branchDot, isCurrent && styles.branchDotHead)} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate font-mono">{b.name}</span>
+                      <OverflowTip className="min-w-0 flex-1 truncate font-mono">{b.name}</OverflowTip>
                     </button>
                     {isCurrent ? (
                       <span className={styles.headTag}>{t('当前')}</span>
                     ) : (
                       <span className={styles.branchQuickOps}>
                         {isBound && <span className={styles.boundTag}>{t('绑定')}</span>}
-                        <button
-                          type="button"
-                          disabled={opsDisabled}
-                          aria-label={`${t('检出')} ${b.name}`}
-                          title={t('检出')}
-                          className="h-5 rounded-full border border-border/70 bg-surface px-1.5 text-[10.5px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:opacity-40"
-                          onClick={e => { e.stopPropagation(); onCheckoutBranch(b) }}
-                        >
-                          {t('检出')}
-                        </button>
+                        <Tip content={t('检出')}>
+                          <button
+                            type="button"
+                            disabled={opsDisabled}
+                            aria-label={`${t('检出')} ${b.name}`}
+                            className="h-5 rounded-full border border-border/70 bg-surface px-1.5 text-[10.5px] font-medium text-foreground transition-colors hover:border-foreground/30 disabled:opacity-40"
+                            onClick={e => { e.stopPropagation(); onCheckoutBranch(b) }}
+                          >
+                            {t('检出')}
+                          </button>
+                        </Tip>
                         {snapshot.branch && (
                           <GitMergeConfirmPopover
                             source={b}
@@ -196,13 +197,12 @@ export function GitBranchRail({
                     type="button"
                     aria-label={t('分支 {0}', b.name)}
                     aria-pressed={active}
-                    title={b.name}
                     className={styles.railItem}
                     data-active={active}
                     onClick={() => onSelectBranch(b.ref)}
                   >
                     <GitBranch size={12} aria-hidden className="shrink-0 text-muted" />
-                    <span className="min-w-0 flex-1 truncate font-mono">{b.name}</span>
+                    <OverflowTip className="min-w-0 flex-1 truncate font-mono">{b.name}</OverflowTip>
                   </button>
                 )
               })}

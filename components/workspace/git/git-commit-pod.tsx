@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
+import { OverflowTip } from '@/components/ui/tip'
 import { useReview } from './review-context'
 import type { useGitPanel } from './use-git-panel'
 import styles from './git-workspace.module.scss'
@@ -104,7 +105,7 @@ export function GitCommitPod({ request, panel, stagedCount, totalCount }: {
   return (
     <div className={styles.commitPod}>
       {reason ? (
-        <p className="truncate py-2 text-[11px] text-muted" title={reason}>{reason}</p>
+        <OverflowTip as="p" className="truncate py-2 text-[11px] text-muted">{reason}</OverflowTip>
       ) : (
         <>
           <Input

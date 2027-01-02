@@ -17,16 +17,15 @@ export function TooltipTrigger({ asChild, children, ...props }: ComponentProps<'
     if (typeof children.type === 'string') {
       const typedChild = children as ReactElement<TriggerChildProps>
       const childProps = typedChild.props
-      const nativeInteractive = typedChild.type === 'button' || typedChild.type === 'a'
       return (
         <HeroTooltip.Trigger
           render={domProps => {
-            const { className: _cls, role: _role, tabIndex: triggerTabIndex, 'data-slot': _slot, ref: triggerRef, ...triggerEvents } = domProps as Record<string, unknown>
+            const { className: _cls, role: _role, tabIndex: _triggerTabIndex, 'data-slot': _slot, ref: triggerRef, ...triggerEvents } = domProps as Record<string, unknown>
             const merged = mergeProps(triggerEvents, props, childProps)
             return cloneElement(typedChild, {
               ...merged,
               role: childProps.role,
-              tabIndex: childProps.tabIndex ?? (nativeInteractive ? undefined : triggerTabIndex as number | undefined),
+              tabIndex: childProps.tabIndex,
               ref: mergeRefs(triggerRef as Ref<HTMLElement>, childProps.ref),
             })
           }}

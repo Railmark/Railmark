@@ -1,5 +1,6 @@
 import { MessageSquareReply, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { consultTargets } from '@/lib/collab/guest-consult'
@@ -35,9 +36,8 @@ export function Quote({ id, part, dismiss }: { id: string, part?: MessagePart, d
     : source && 'kind' in source ? discussionText(view.session, source) : source?.text
   return <div className="flex min-w-0 items-center gap-1 text-xs text-muted">
     {source && text ? <button type="button" className="min-w-0 truncate border-s-2 border-default ps-2 text-start"
-      title={part ? text : undefined}
       onClick={() => view.select(view.session.id, undefined, source.id)}>
-      {actorName(view, source.actorId)} · {text}
+      <OverflowTip className="block truncate" text={part ? text : undefined}>{actorName(view, source.actorId)} · {text}</OverflowTip>
     </button> : <span>{t('原消息不可用')}</span>}
     {dismiss && <Button size="icon-xs" variant="ghost" aria-label={t('取消引用')} onClick={dismiss}><X /></Button>}
   </div>

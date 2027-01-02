@@ -4,6 +4,7 @@ import { ArrowRight, UserCheck } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import type { TeamRole } from '@/lib/cloud/types'
 import { Skeleton } from '@heroui/react/skeleton'
+import { OverflowTip } from '@/components/ui/tip'
 import { LoadingSwap } from '../shared/loading-swap'
 import { actorInitials } from '../team/squad-actor-picker'
 import type { MyWorkSummary } from './use-my-work-summary'
@@ -89,7 +90,7 @@ export function SidebarMyWorkPod({
                   {t('未读 {0}', unread)}
                 </span>}
               </span>
-              <span className={styles.podSubtitle} title={subtitle}>{subtitle}</span>
+              <OverflowTip as="span" className={styles.podSubtitle} side="right" text={subtitle} />
             </span>
           </span>
           <ArrowRight className={styles.podArrow} aria-hidden="true" />

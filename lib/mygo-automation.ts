@@ -16,6 +16,9 @@ import type {
   DirectProviderStatus,
   Document,
   Draft,
+  LauncherEnvironment,
+  LauncherInstallEvent,
+  LauncherToolStatus,
   RunResult,
   Verification,
   WorkflowDraftRequest,
@@ -39,6 +42,9 @@ export const Automation = {
   },
   cancelCapabilityGrant(token: string): Promise<void> {
     return call("Automation.CancelCapabilityGrant", token);
+  },
+  cancelLauncherInstall(toolID: string): Promise<void> {
+    return call("Automation.CancelLauncherInstall", toolID);
   },
   /**
    * CancelWorkflowJob cancels all in-flight operations (draft, edit, verify, TokenSave,
@@ -110,8 +116,14 @@ export const Automation = {
   generateRequirementDraft(provider: string, document: Document, progress: Channel<string>): Promise<Draft> {
     return call("Automation.GenerateRequirementDraft", provider, document, progress);
   },
+  installLauncherTool(toolID: string, progress: Channel<LauncherInstallEvent>): Promise<LauncherToolStatus> {
+    return call("Automation.InstallLauncherTool", toolID, progress);
+  },
   kickoffTurn(provider: string, binding: string, input: string): Promise<string> {
     return call("Automation.KickoffTurn", provider, binding, input);
+  },
+  launcherEnvironment(): Promise<LauncherEnvironment> {
+    return call("Automation.LauncherEnvironment");
   },
   /**
    * LocalWorkflowArtifactStatuses probes each artifact ID inside the trusted
@@ -126,6 +138,9 @@ export const Automation = {
   },
   openAutomationDirectory(name: string): Promise<void> {
     return call("Automation.OpenAutomationDirectory", name);
+  },
+  openLauncherExternal(target: string): Promise<void> {
+    return call("Automation.OpenLauncherExternal", target);
   },
   projectAgentJSON(text: string): Promise<string> {
     return call("Automation.ProjectAgentJSON", text);

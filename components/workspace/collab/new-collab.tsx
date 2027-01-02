@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { OverflowTip } from '@/components/ui/tip'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -153,7 +154,7 @@ function Picker({ storageKey, compact, onEnter }: { storageKey: string, compact?
               {candidates?.map(req => <Button key={req.id} variant="ghost"
                 className="h-11 w-full min-w-0 justify-start gap-2 px-2 text-[13px]" onClick={() => pick(req.id)}>
                 <span className="max-w-1/4 truncate text-xs text-muted">{req.key}</span>
-                <span className="min-w-0 flex-1 truncate text-start" title={req.title}>{req.title}</span>
+                <OverflowTip className="min-w-0 flex-1 truncate text-start">{req.title}</OverflowTip>
                 {linked.has(req.id) && <span className="text-xs text-accent-soft-foreground">{t('已有会话')}</span>}
                 <ChevronRight className="shrink-0 text-muted" />
               </Button>)}
@@ -171,7 +172,7 @@ function Picker({ storageKey, compact, onEnter }: { storageKey: string, compact?
                   <GroupAvatar session={s} size={36} />
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate">{s.name}</span>
-                    {workflow && <span className="truncate text-xs text-muted" title={workflow}>{workflow}</span>}
+                    {workflow && <OverflowTip className="truncate text-xs text-muted">{workflow}</OverflowTip>}
                     <span className="truncate text-xs text-muted">{last ? actorName(view, last.actorId) + ' · ' + messageText(last) : s.requirementKey}</span>
                   </span>
                   <span className="text-xs text-muted">{isArchived(s, preferences) ? t('已归档') : statusLabel(s, view.myActorId)}</span>

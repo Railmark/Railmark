@@ -217,7 +217,7 @@
   transform: translateX(calc(100% + 20px));
   transition:
     transform var(--dur-exit) var(--ease-exit),
-    opacity 120ms var(--ease-exit),
+    opacity var(--dur-exit) var(--ease-exit),
     visibility 0s linear var(--dur-exit);
 
   &[data-open='true'] {
@@ -226,8 +226,8 @@
     opacity: 1;
     transform: translateX(0);
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform var(--dur-panel) var(--ease-workspace),
+      opacity var(--dur-micro) var(--ease-workspace),
       visibility 0s linear 0s;
   }
 }

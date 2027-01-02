@@ -49,8 +49,12 @@ export function reviewItems(input: MemberWork & { history: ReviewEvent[]; readId
   const records = handoffHistory(data)
   const events = new Map(input.history.map(event => [event.id, event]))
   const active = new Set<string>()
+  const activeGateKeys = new Set<string>()
   for (const event of deriveReviewEvents(input)) {
     if (event.kind !== 'result') active.add(event.id)
+    if (event.kind === 'gate' && event.sessionId && event.messageId) {
+      activeGateKeys.add(`${event.sessionId}:${event.requirementId}:${event.messageId}`)
+    }
     if (!events.has(event.id)) events.set(event.id, event)
   }
   const rows: InboxItem[] = []
@@ -58,6 +62,11 @@ export function reviewItems(input: MemberWork & { history: ReviewEvent[]; readId
     const { id, kind, requirementId, createdAt } = event
     const req = reqs.get(requirementId)
     if (!req) continue
+    // Deduplicate stale historical gate rows sharing an active gate's session/requirement/message.
+    if (kind === 'gate' && !active.has(id) && !event.outcome && event.sessionId && event.messageId
+      && activeGateKeys.has(`${event.sessionId}:${requirementId}:${event.messageId}`)) {
+      continue
+    }
     // A decision receipt can arrive before its updated session or workspace snapshot.
     // A closed assignment must never queue a new desktop notification in that interval.
     const pending = active.has(id) && !event.outcome

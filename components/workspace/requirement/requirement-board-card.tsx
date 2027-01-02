@@ -10,6 +10,7 @@ import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { DirectionBadge } from '../shared/direction-badge'
 import { PriorityLabel, PriorityPicker } from '../shared/priority-picker'
 import { RequirementMetaBadges } from '../shared/requirement-meta-badges'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import styles from './requirement-board.module.scss'
 
 type GitBadgeColor = 'default' | 'accent' | 'warning' | 'success' | 'danger'
@@ -79,12 +80,12 @@ export function RequirementBoardCard({
       <div className="flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <IssueKeyBadge issueKey={requirement.key} className="shrink-0" />
-          {pool ? <span className="ms-auto truncate text-muted" title={versionName}>
-            {versionName?.split(' ')[0] || t('未入版')}
-          </span> : versionName && (
-            <span title={versionName} className="min-w-0 max-w-56 truncate rounded-full border border-border/70 bg-default/40 px-2 py-0.5 font-mono text-[11px] leading-none text-muted">
+          {pool ? <Tip content={versionName} disabled={!versionName}>
+            <span className="ms-auto truncate text-muted">{versionName?.split(' ')[0] || t('未入版')}</span>
+          </Tip> : versionName && (
+            <OverflowTip className="min-w-0 max-w-56 truncate rounded-full border border-border/70 bg-default/40 px-2 py-0.5 font-mono text-[11px] leading-none text-muted">
               {versionName}
-            </span>
+            </OverflowTip>
           )}
         </div>
         {readOnly ? <PriorityLabel priority={requirement.priority} /> : <PriorityPicker
@@ -93,25 +94,31 @@ export function RequirementBoardCard({
           className={unprioritized ? styles.unprioritized : undefined}
         />}
       </div>
-      <button type="button" className={styles.cardTitle} title={requirement.title} onClick={() => onOpen(requirement)}>
-        {requirement.title}
+      <button type="button" className={styles.cardTitle} onClick={() => onOpen(requirement)}>
+        <OverflowTip lines={3} className="line-clamp-3">{requirement.title}</OverflowTip>
       </button>
       {pool && <>
         <div className={styles.context}>
           <FolderGit2 aria-hidden size={13} />
-          <span title={[requirement.direction, ...uniqueLabels].filter(Boolean).join(' · ')}>{requirement.direction || t('未归属业务线')}</span>
+          <Tip content={[requirement.direction, ...uniqueLabels].filter(Boolean).join(' · ')} disabled={![requirement.direction, ...uniqueLabels].filter(Boolean).length}>
+            <span>{requirement.direction || t('未归属业务线')}</span>
+          </Tip>
           <RequirementMetaBadges subIssues={subIssues} labels={[]} issueCount={0} compact />
         </div>
         <div className={styles.owner}>
           {requirement.assignee ? <RequirementMetaBadges assignee={requirement.assignee} assigneeActorId={requirement.assigneeActorId}
             labels={[]} subIssues={[]} issueCount={0} compact /> : <span>{t('未指派')}</span>}
-          <span title={date}>{date ? date.slice(5).replace('-', '/') : t('未定日期')}</span>
+          <Tip content={date} disabled={!date}>
+            <span>{date ? date.slice(5).replace('-', '/') : t('未定日期')}</span>
+          </Tip>
         </div>
-        {firstDelivery && gitBadge && <div className={styles.delivery} title={[...requirement.projects.map(p => [p.projectName, p.branch].filter(Boolean).join(' · ')), gitBadge.label].join('\n')}>
-          <span>{firstDelivery.projectName}</span>
-          {requirement.projects.length > 1 && <span>+{requirement.projects.length - 1}</span>}
-          <span data-tone={gitBadge.color}>{gitBadge.label}</span>
-        </div>}
+        {firstDelivery && gitBadge && <Tip content={[...requirement.projects.map(p => [p.projectName, p.branch].filter(Boolean).join(' · ')), gitBadge.label].join('\n')}>
+          <div className={styles.delivery}>
+            <span>{firstDelivery.projectName}</span>
+            {requirement.projects.length > 1 && <span>+{requirement.projects.length - 1}</span>}
+            <span data-tone={gitBadge.color}>{gitBadge.label}</span>
+          </div>
+        </Tip>}
       </>}
       {!pool && ((showDirection && requirement.direction) || subIssues.length > 0 || uniqueLabels.length > 0 || requirement.assignee) && (
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -130,15 +137,18 @@ export function RequirementBoardCard({
       {!pool && firstDelivery && gitBadge && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 pt-0.5">
           <div className="flex min-w-0 max-w-full flex-1 basis-36 items-center gap-1 overflow-hidden">
-            <Chip size="sm" variant="secondary" className="min-w-0 max-w-full shrink gap-1 overflow-hidden rounded-full" title={branchText}>
-              <FolderGit2 aria-hidden="true" className="size-3 shrink-0 text-muted" />
-              <Chip.Label className="truncate font-mono text-[11px]">{compactBranchText}</Chip.Label>
-            </Chip>
+            <Tip content={branchText}>
+              <Chip size="sm" variant="secondary" className="min-w-0 max-w-full shrink gap-1 overflow-hidden rounded-full">
+                <FolderGit2 aria-hidden="true" className="size-3 shrink-0 text-muted" />
+                <Chip.Label className="truncate font-mono text-[11px]">{compactBranchText}</Chip.Label>
+              </Chip>
+            </Tip>
             {requirement.projects.length > 1 && (
-              <span title={requirement.projects.map(p => p.projectName).join('、')}
-                className="shrink-0 rounded-full bg-default/70 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted">
-                +{requirement.projects.length - 1}
-              </span>
+              <Tip content={requirement.projects.map(p => p.projectName).join('、')}>
+                <span className="shrink-0 rounded-full bg-default/70 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted">
+                  +{requirement.projects.length - 1}
+                </span>
+              </Tip>
             )}
           </div>
           <Chip size="sm" variant="soft" color={gitBadge.color} className="ms-auto shrink-0 rounded-full">

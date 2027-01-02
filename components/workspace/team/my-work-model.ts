@@ -155,21 +155,24 @@ export function buildWorkModel({
   const reqById = new Map(data.requirements.map(r => [r.id, r]))
   const verById = new Map(data.versions.map(v => [v.id, v]))
   const items: WorkItem[] = []
+  // Track requirements claimed by higher-priority pending buckets so each CORE-xxx appears at most once.
+  const claimedReqIds = new Set<number>()
 
   const { gates, handoffs } = pendingForMember({ data, actors, actorId: myActor.id, cloud, sessions, rooms })
   for (const session of gates) {
     const req = reqById.get(session.requirementId)
+    if (req?.id) claimedReqIds.add(req.id)
     const ver = req ? verById.get(req.versionId) : undefined
     const badge = gateBadge(session.gate?.kind)
     items.push({
       kind: 'collab_gate',
       id: `gate:${session.id}`,
       key: session.requirementKey || req?.key || session.id,
-      title: session.name || req?.title || session.requirementKey,
+      title: req?.title || session.name || session.requirementKey,
       badge: badge.label,
       badgeTone: badge.tone,
       metaRight: formatWaitDuration(session.updatedAt),
-      searchText: buildSearchText([session.requirementKey, session.name, session.gate?.reason, badge.label, ver?.name], req),
+      searchText: buildSearchText([session.requirementKey, req?.title, session.name, session.gate?.reason, badge.label, ver?.name], req),
       session,
       requirement: req,
       version: ver,
@@ -179,6 +182,7 @@ export function buildWorkModel({
 
   if (data.planning) {
     for (const task of handoffs) {
+      claimedReqIds.add(task.item.id)
       const ver = verById.get(task.item.versionId)
       const badge = handoffBadge(task.state)
       items.push({
@@ -200,6 +204,7 @@ export function buildWorkModel({
 
   const openReqs = data.requirements
     .filter(r => {
+      if (claimedReqIds.has(r.id)) return false
       if (r.state === 'done' || r.state === 'canceled') return false
       const byAssignee = r.assigneeActorId === myActor.id
         || (!r.assigneeActorId && !r.engineerId && r.assignee === myActor.displayName)

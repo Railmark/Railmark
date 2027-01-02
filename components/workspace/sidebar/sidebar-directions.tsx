@@ -11,6 +11,7 @@ import {
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { SidebarGroupAction, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar-items'
 import { useSidebar } from '@/components/ui/sidebar-provider'
 import { DirectionDot } from '../shared/direction-badge'
@@ -60,11 +61,12 @@ export function SidebarDirections({
                 <SidebarMenuButton isActive={active} aria-current={active ? 'page' : undefined}
                   onClick={() => openLine(line.name)}>
                   <DirectionDot direction={line.name} toneId={line.tone} className="mx-0.5" />
-                  <span className="min-w-0 flex-1 truncate text-start" title={line.name}>{line.name}</span>
+                  <OverflowTip as="span" className="min-w-0 flex-1 text-start" side="right" text={line.name} />
                   {line.archivedAt && <span className="shrink-0 text-[11px] text-muted">{t('已归档')}</span>}
                   {line.pinned && <Pin aria-hidden="true" className="size-2.5! shrink-0 text-muted opacity-70" />}
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
-                    title={t('{0} 项未完成，共 {1} 项', line.open, line.total)}>{line.open}</span>
+                  <Tip content={t('{0} 项未完成，共 {1} 项', line.open, line.total)} side="right">
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">{line.open}</span>
+                  </Tip>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
@@ -78,8 +80,9 @@ export function SidebarDirections({
               >
                 <Compass aria-hidden="true" className="text-muted" />
                 <span className="min-w-0 flex-1 truncate text-start text-muted">{t('未归属')}</span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted"
-                  title={t('{0} 项未完成，共 {1} 项', unassignedOpen, unassignedCount)}>{unassignedOpen}</span>
+                <Tip content={t('{0} 项未完成，共 {1} 项', unassignedOpen, unassignedCount)} side="right">
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">{unassignedOpen}</span>
+                </Tip>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}

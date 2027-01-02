@@ -72,7 +72,6 @@ it.each(['studio', 'island'])('I5 resolves the exact child reply before marking 
   await expect.poll(() => located.mock.calls.length).toBe(1)
   expect(document.activeElement?.id).toBe(commentId)
   expect(error).not.toHaveBeenCalled()
-  if (style === 'island') await button('返回正文').click()
   await button('返回收件箱').click()
   await expect.element(button('打开消息')).toBeVisible()
   expect(located).toHaveBeenCalledTimes(1)

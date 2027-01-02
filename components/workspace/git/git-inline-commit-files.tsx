@@ -11,6 +11,7 @@ import { displayDate } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { GitChangedFilesBar } from './git-changed-files-bar'
 import type { GitLineCount } from './git-commit-files'
 import { GitFileDiff } from './git-file-diff'
@@ -95,7 +96,7 @@ export function GitCommitDiffPane({
         <GitChangedFilesBar files={files} fileIndex={fileIndex} counts={counts} onSelectFile={onSelectFile} />
 
         <div className="flex shrink-0 items-center gap-1">
-          <code title={commit.fullHash} className="font-mono text-[11px] text-(--git-highlight)">{commit.hash}</code>
+          <Tip content={commit.fullHash}><code className="font-mono text-[11px] text-(--git-highlight)">{commit.hash}</code></Tip>
           <Button type="button" size="icon-xs" variant="ghost" className="rounded-full"
             aria-label={t('复制完整哈希')} title={t('复制完整哈希')} onClick={() => onCopyHash(commit.fullHash)}>
             <Copy aria-hidden="true" className="size-3.5" />
@@ -103,7 +104,7 @@ export function GitCommitDiffPane({
           {data?.parent && (
             <span className="hidden shrink-0 items-center gap-1 ps-1 text-muted @min-[52rem]/git-details:flex">
               <span>{commit.parents.includes(' ') ? t('第一父提交') : t('父提交')}</span>
-              <code title={data.parent}>{data.parent.slice(0, commit.hash.length)}</code>
+              <Tip content={data.parent}><code>{data.parent.slice(0, commit.hash.length)}</code></Tip>
               <ArrowRight size={11} aria-hidden="true" />
               <code className="text-(--git-highlight)">{commit.hash}</code>
             </span>

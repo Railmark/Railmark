@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { TeamActor, TeamSquad, TeamWorkflow, WorkflowNode } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { OptionSelect } from '@/components/ui/option-select'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import { actorInitials } from './squad-actor-picker'
@@ -126,10 +127,10 @@ export function SquadWorkflowRail({
           value={squad.defaultWorkflowId ? String(squad.defaultWorkflowId) : '__none__'}
           onChange={val => onSwitchWorkflow(squad, val === '__none__' ? undefined : Number(val))} />
       ) : (
-        <span className={styles.stageTitle} title={workflow?.name ?? t('未绑默认流')}>
+        <OverflowTip className={styles.stageTitle} text={workflow?.name ?? t('未绑默认流')}>
           <GitFork size={12.5} aria-hidden className="shrink-0 text-accent-soft-foreground" />
           <span className="truncate">{workflow?.name ?? t('未绑默认流')}</span>
-        </span>
+        </OverflowTip>
       )}
       {workflow && (
         <Button id={`squad-${squad.id}-workflow`} type="button" size="xs" variant="ghost"
@@ -187,7 +188,7 @@ export function SquadWorkflowRail({
                           seed={{ id: bot.id, name: bot.displayName, role: bot.botRole, slotKey: bot.botConfig?.slotKey }}
                           size={16} disabled={!bot.enabled} />
                       ) : <span className={styles.kindDot} data-kind={node.data.kind} aria-hidden="true" />}
-                      <span className={styles.nodeTitle} title={node.data.title}>{node.data.title}</span>
+                      <OverflowTip className={styles.nodeTitle}>{node.data.title}</OverflowTip>
                       {badge && <span className={styles.nodeMeta}>{badge}</span>}
                     </div>
                     {node.data.kind === 'review' && (

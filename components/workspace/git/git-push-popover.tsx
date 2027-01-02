@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { OverflowTip } from '@/components/ui/tip'
 
 export function GitReviewedPushPopover({ review, status, remote, bound, target, disabled, onSuccess, onError, onRefresh }: {
   review?: Review
@@ -114,7 +115,7 @@ export function GitReviewedPushPopover({ review, status, remote, bound, target, 
               <div className="space-y-1 rounded-xl bg-surface-secondary p-2.5">
                 <p className="font-medium">{project} · {bound === undefined ? t('项目当前分支') : t('需求交付')}</p>
                 <p>{t('实际检出')} <code className="font-mono text-(--git-highlight)">{status.branch}</code></p>
-                <code className="block truncate font-mono text-[11px] text-muted" title={status.head}>{status.head}</code>
+                <OverflowTip as="code" className="block truncate font-mono text-[11px] text-muted">{status.head}</OverflowTip>
                 {preview && (
                   <p>{t('目标分支')} <code className="font-mono text-foreground">{preview.remote}/{preview.target}</code></p>
                 )}

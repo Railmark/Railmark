@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@heroui/react/button'
+import { Tip } from '@/components/ui/tip'
 import { Code2, X } from 'lucide-react'
 import { useState, type RefObject } from 'react'
 import { t } from '@/lib/i18n'
@@ -148,12 +149,10 @@ function AvatarEditor({ botName, avatar, seed, onChange, onClose }: AvatarEditor
             {BOT_AVATAR_SHAPES.map(shape => {
               const selected = !resolved.customDef && resolved.shape === shape.id
               return (
-                <button
-                  key={shape.id}
+                <Tip key={shape.id} content={shape.label}><button
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  title={shape.label}
                   aria-label={shape.label}
                   className={styles.shapeCell}
                   onClick={() => {
@@ -171,7 +170,7 @@ function AvatarEditor({ botName, avatar, seed, onChange, onClose }: AvatarEditor
                     stateOverride="idle"
                     size={28}
                   />
-                </button>
+                </button></Tip>
               )
             })}
           </div>

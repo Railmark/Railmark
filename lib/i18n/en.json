@@ -3016,5 +3016,17 @@
   "筛选分支…": "Filter branches…",
   "调整提交列表与差异宽度": "Resize commit list and diff width",
   "选择提交或文件以预览差异": "Select a commit or file to inspect diff",
-  "重新预演": "Recheck"
+  "重新预演": "Recheck",
+  "更新于": "Updated",
+  "变更与日志": "Activity & logs",
+  "日志": "Logs",
+  "记一条工作日志…": "Add a work note…",
+  "记一条日志": "Add note",
+  "属性与入版排期": "Properties & schedule",
+  "属性即改即存": "Auto-saved",
+  "暂未入版": "Unscheduled",
+  "本地成员": "Local member",
+  "展开属性与排期": "Show properties & schedule",
+  "收起属性与排期": "Hide properties & schedule",
+  "需求标题": "Issue title"
 }

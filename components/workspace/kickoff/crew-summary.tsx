@@ -1,5 +1,6 @@
 import { ChevronRight, ChevronsUpDown, FolderGit2, GitBranch, ListChecks, Network, Plus, UserRound, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { label as l } from '@/lib/kickoff/draft'
@@ -102,7 +103,7 @@ export function Summary({ w, pane, show, rows, plan, locked }: {
     a && a.flow.id === d.recommended ? l('推荐', 'Recommended') : ''
   const flow = <>
     {d.manual ? <UserRound size={16} /> : <Workflow size={16} />}
-    <strong className="truncate" title={title}>{title}</strong>
+    <OverflowTip as="strong" className="truncate">{title}</OverflowTip>
     <small>{status}</small>
     {!final && <ChevronsUpDown className="text-muted" size={14} />}
   </>
@@ -118,7 +119,7 @@ export function Summary({ w, pane, show, rows, plan, locked }: {
     {!final && d.reason && <div className={styles.reason}>
       <BotEngineIcon engine={agent?.provider === 'codex' || agent?.provider === 'claude' ? agent.provider : undefined}
         className="mt-0.5 size-4 shrink-0" />
-      <p title={d.reason}>{d.reason}</p>
+      <OverflowTip as="p">{d.reason}</OverflowTip>
     </div>}
     {a && <Button variant="ghost" size="xs" className={`${styles.tool} ${styles.mobile} mt-1 self-start`}
       onClick={() => show({ kind: 'view' })}><Network />{l('查看流程画布', 'View workflow')}<ChevronRight /></Button>}

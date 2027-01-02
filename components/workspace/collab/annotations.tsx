@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { PopoverContent, PopoverTitle } from '@/components/ui/popover'
 import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
 import { Textarea } from '@/components/ui/textarea'
+import { Tip } from '@/components/ui/tip'
 import type { CollabComment, CollabDoc } from '@/lib/collab/types'
 import { retryableRevision } from '@/lib/collab/comment-edit'
 import { t } from '@/lib/i18n'
@@ -94,7 +95,7 @@ function InlineComments({ comments, version }: { comments: CollabComment[], vers
         <div className={styles.byline}>
           {actor && <MemberAvatar actor={actor} size={24} />}
           <strong>{actorName(view, comment.actorId)}</strong>
-          <time dateTime={comment.createdAt} title={date.toLocaleString()}>{time(date)}</time>
+          <Tip content={date.toLocaleString()}><time dateTime={comment.createdAt}>{time(date)}</time></Tip>
           <span>· v{version}</span>
           {index === 0 && <Button size="xs" variant="ghost" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? t('收起') : t('展开')}

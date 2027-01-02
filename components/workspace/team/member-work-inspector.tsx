@@ -9,6 +9,7 @@ import { t } from '@/lib/i18n'
 import type { Assignment } from '@/lib/planning/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { FloatingInspectorTray } from '../shared/floating-island-tray'
 import { HandoffInbox } from '../requirement/handoff-inbox'
 import { AssignmentEditor } from './assignment-editor'
@@ -60,10 +61,10 @@ export function MemberWorkInspector({
         <Avatar size="sm" variant="soft" color={actor.userId ? 'accent' : 'default'} className="size-7 shrink-0">
           <Avatar.Fallback>{actorInitials(actor.displayName)}</Avatar.Fallback>
         </Avatar>
-        <h2 ref={headingRef} tabIndex={-1} title={memberLabel(actor)}
+        <Tip content={memberLabel(actor)}><h2 ref={headingRef} tabIndex={-1}
           className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground outline-none">
           {displayHeading}
-        </h2>
+        </h2></Tip>
       </div>
       <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
         {isAdmin && (

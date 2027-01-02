@@ -9,6 +9,7 @@ import { BOT_ENGINE_LABELS, BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templa
 import { requirementStateLabel } from '@/lib/constants'
 import type { TeamActor, WorkflowNode } from '@/lib/cloud/types'
 import { cn } from '@/lib/utils'
+import { OverflowTip } from '@/components/ui/tip'
 import { BotCharacterAvatar } from './bot-character-avatar'
 import styles from './workflow-canvas.module.scss'
 
@@ -81,7 +82,7 @@ export function WorkflowStageNode({ id, data, selected }: NodeProps<WorkflowNode
       </div>
 
       {displaySubtitle && (
-        <p className={styles.nodeDesc} title={displaySubtitle}>{displaySubtitle}</p>
+        <OverflowTip as="p" className={styles.nodeDesc}>{displaySubtitle}</OverflowTip>
       )}
 
       {(engineLabel || data.onPassState || data.triggerState) && (

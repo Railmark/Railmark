@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { VERSION_HEALTHS } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { dateLabel, monthBounds, nearestScheduleMonth, scheduleSpan, type Preview, type Row } from './dashboard-data'
 import { Health, IssueColumns, IssueRow, Person, useOwner } from './dashboard-parts'
 import styles from './dashboard-schedule.module.scss'
@@ -41,10 +42,10 @@ function ScheduleRow({ row, span, count, selected, onClick, onDoubleClick }: {
   const released = v.state === 'released'
   const health = released ? t('已发布') : VERSION_HEALTHS.find(h => h.id === v.health)?.label ?? t('正常')
   const title = `${v.name} · ${range} · ${health} · ${owner || t('未指派')} · ${done}/${total}`
-  return <button type="button" className={styles.row} data-version={v.id} aria-pressed={selected}
-    title={title + t(' · 双击预览')} aria-label={title} onClick={onClick} onDoubleClick={onDoubleClick}>
+  return <Tip content={title + t(' · 双击预览')} side="top"><button type="button" className={styles.row} data-version={v.id} aria-pressed={selected}
+    aria-label={title} onClick={onClick} onDoubleClick={onDoubleClick}>
     <span className={styles.info}>
-      <span className="truncate" title={v.name}>{v.name}</span>
+      <span className="truncate">{v.name}</span>
       <Health version={v} />
       <span className="font-mono">{v.releaseDate ? dateLabel(v.releaseDate) : '—'}</span>
       <span className="font-mono">{total ? `${done}/${total}` : '—'}</span>
@@ -54,7 +55,7 @@ function ScheduleRow({ row, span, count, selected, onClick, onDoubleClick }: {
         {(span.end > span.start || span.endVisible) && <span className={styles.range}
           data-bar data-state={released ? 'released' : v.health} data-start={span.startVisible}
           style={{ left: at(span.start), width: at(span.end - span.start) }}>
-          {span.end - span.start > 2 && <span data-owner className={styles.owner} title={owner || t('未指派')}>
+          {span.end - span.start > 2 && <span data-owner className={styles.owner}>
             <UserRound size={12} /><span className="truncate">{owner || t('未指派')}</span>
           </span>}
           {span.endVisible && (v.releaseDate ? <Marker released={released} /> : <span className={styles.start} />)}
@@ -66,7 +67,7 @@ function ScheduleRow({ row, span, count, selected, onClick, onDoubleClick }: {
         </>}
       </>}
     </span>
-  </button>
+  </button></Tip>
 }
 
 function SelectedVersion({ row, preview }: { row: Row, preview: Props['preview'] }) {
@@ -78,10 +79,10 @@ function SelectedVersion({ row, preview }: { row: Row, preview: Props['preview']
       <span className="inline-flex gap-2 text-muted"><CalendarDays size={14} />
         {version.startDate && t('{0} 至 ', dateLabel(version.startDate))}{version.releaseDate ? dateLabel(version.releaseDate) : t('未定发布日期')}
       </span>
-      <h2><button type="button" className="max-w-full truncate" title={version.name} onClick={() => preview({ versionId })}>{version.name}</button></h2>
+      <h2><button type="button" className="max-w-full min-w-0" onClick={() => preview({ versionId })}><OverflowTip as="span" className="block max-w-full" text={version.name} /></button></h2>
       <div className="flex items-center gap-3"><span className="text-muted">{t('版本负责人')}</span><Person name={owner} /></div>
       {[...projects].slice(0, 3).map(([id, name]) => <div key={id} className="mt-2 flex items-center gap-2 text-muted">
-        <FolderGit2 size={14} /><span className="truncate" title={name}>{name}</span></div>)}
+        <FolderGit2 size={14} /><OverflowTip as="span" text={name} /></div>)}
     </div>
     <div>
       {total > 0 && <IssueColumns row={row} preview={preview} />}

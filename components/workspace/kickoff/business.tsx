@@ -3,6 +3,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { ArrowUpRight, CircleAlert, GitFork, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 import { useAgent } from '@/lib/kickoff/agent'
@@ -10,17 +11,21 @@ import { businessRequest, loadBusinessGraph } from '@/lib/kickoff/business-agent
 import type { BusinessGraph } from '@/lib/kickoff/business'
 import { label as l, type Draft } from '@/lib/kickoff/draft'
 import styles from './business.module.scss'
+import panelStyles from './business-panel.module.scss'
+import type { FlowStageMode } from './business-panel'
 
 const Canvas = lazy(() => import('./business-canvas'))
 type Props = {
   d: Draft; scope: string; auto?: boolean
   onLocate?: (answerIndex: number) => void
   onLocateCriterion?: (index: number) => void
+  flowMode?: FlowStageMode
+  onFlowModeChange?: (next: FlowStageMode) => void
 }
 type Request = ReturnType<typeof businessRequest>
 type Result = { graph?: BusinessGraph; error?: string }
 
-export function BusinessFlow({ d, scope, auto, onLocate, onLocateCriterion }: Props) {
+export function BusinessFlow({ d, scope, auto, onLocate, onLocateCriterion, flowMode, onFlowModeChange }: Props) {
   const agent = useAgent()
   const provider = agent?.provider, ref = agent?.ref
   const prepared = useMemo(() => {
@@ -39,12 +44,14 @@ export function BusinessFlow({ d, scope, auto, onLocate, onLocateCriterion }: Pr
   if (!d.confirmed) return null
   return <Diagram key={fingerprint || d.id} {...prepared} title={d.title} onLocate={onLocate}
     topics={d.answers.map(answer => answer.topic)} onLocateCriterion={onLocateCriterion}
+    flowMode={flowMode} onFlowModeChange={onFlowModeChange}
     auto={!!auto && fingerprint === approval.fingerprint && !d.result && !d.request} />
 }
 
-function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, auto }: {
+function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, auto, flowMode, onFlowModeChange }: {
   title: string; request?: Request; error?: string; auto: boolean
   topics: (string | undefined)[]; onLocate?: Props['onLocate']; onLocateCriterion?: Props['onLocateCriterion']
+  flowMode?: FlowStageMode; onFlowModeChange?: (next: FlowStageMode) => void
 }) {
   const [open, setOpen] = useState(false)
   const [result, setResult] = useState<Result>()
@@ -73,6 +80,32 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
     : failure ? request ? l('业务流程图生成失败，查看并重试', 'Business flow failed. View and retry')
       : l('业务流程图不可用', 'Business flow unavailable')
     : result?.graph ? l('查看业务流程图', 'View business flow') : name
+  const isStageOpen = flowMode && flowMode !== 'closed'
+  if (onFlowModeChange) {
+    const count = result?.graph?.nodes.length ?? 0
+    return (
+      <button
+        type="button"
+        className={panelStyles.linkCard}
+        data-active={!!isStageOpen}
+        onClick={() => onFlowModeChange(isStageOpen ? 'closed' : 'inline')}
+      >
+        {loading ? <Spinner color="current" aria-hidden /> : failure ? <CircleAlert aria-hidden /> : <GitFork aria-hidden />}
+        <span>
+          {loading
+            ? l('正在生成业务流程图…', 'Generating business flow…')
+            : failure
+              ? l('生成失败 · 重试', 'Flow failed · Retry')
+              : count
+                ? l(`业务流程图 · ${count} 节点`, `Business flow · ${count} ${count === 1 ? 'node' : 'nodes'}`)
+                : l('展开业务流程图', 'Open business flow')}
+        </span>
+        <span className={panelStyles.linkGo}>
+          {isStageOpen ? l('收起', 'Hide') : l('展开', 'Open')}
+        </span>
+      </button>
+    )
+  }
   return <>
     <Button type="button" variant="ghost" size="xs" className={styles.trigger} aria-haspopup="dialog"
       data-failed={!!failure} aria-label={label} onClick={() => setOpen(true)}>
@@ -84,7 +117,7 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
       <DialogContent scroll="inside" className={styles.dialog}>
         <DialogHeader className={styles.header}>
           <DialogTitle>{name}</DialogTitle>
-          <span title={title}>{title}</span>
+          <OverflowTip className="truncate">{title}</OverflowTip>
         </DialogHeader>
         <section className={styles.graph} aria-label={name}>
           {result?.graph && request ? <Suspense fallback={<Loading />}>

@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n'
 import type { Requirement, Workspace } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { groupRequirements } from '../requirement/requirement-list'
 import { directions } from '../version/requirement-filters'
 import { type VersionFilters } from '../version/version-list-state'
@@ -20,19 +21,20 @@ import styles from './pool-r3.module.scss'
 export function PoolR3CollapseButton({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const label = collapsed ? t('展开左侧列表') : t('收起左侧列表')
   return (
-    <button
-      type="button"
-      data-kind={collapsed ? 'expand' : 'collapse'}
-      className={styles.r3CollapseBtn}
-      aria-label={label}
-      aria-expanded={!collapsed}
-      title={label}
-      onClick={onToggle}
-    >
-      {collapsed
-        ? <ChevronsRight size={14} strokeWidth={1.75} aria-hidden />
-        : <ChevronsLeft size={14} strokeWidth={1.75} aria-hidden />}
-    </button>
+    <Tip content={label}>
+      <button
+        type="button"
+        data-kind={collapsed ? 'expand' : 'collapse'}
+        className={styles.r3CollapseBtn}
+        aria-label={label}
+        aria-expanded={!collapsed}
+        onClick={onToggle}
+      >
+        {collapsed
+          ? <ChevronsRight size={14} strokeWidth={1.75} aria-hidden />
+          : <ChevronsLeft size={14} strokeWidth={1.75} aria-hidden />}
+      </button>
+    </Tip>
   )
 }
 

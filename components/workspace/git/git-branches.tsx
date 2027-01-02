@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { OverflowTip } from '@/components/ui/tip'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { GitScrollArea } from './git-scroll-area'
 import type { GitBranchAction } from './git-branch-actions'
@@ -125,7 +126,7 @@ function BranchTree({ node, prefix, current, active, boundRef, searching, hasUps
                 <Button type="button" size="xs" variant="ghost" className="group w-full justify-start">
                   <ChevronRight aria-hidden="true" className="size-3 group-aria-expanded:rotate-90 motion-safe:transition-transform" />
                   <Folder aria-hidden="true" className="text-muted-foreground @max-[10rem]/git-branches:hidden" />
-                  <span className="truncate" title={label}>{label}</span>
+                  <OverflowTip className="truncate">{label}</OverflowTip>
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="ms-2 border-s ps-1 @max-[10rem]/git-branches:ms-1 @max-[10rem]/git-branches:ps-0">

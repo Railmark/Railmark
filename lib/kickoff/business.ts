@@ -1,7 +1,8 @@
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
+import type { Requirement } from '../mygo'
 import { appLocale } from '../i18n'
 import { sha256Hex } from '../orchestration/hash'
-import { label as l, type Draft } from './draft'
+import { hasDocumentContext, label as l, type Draft } from './draft'
 
 export type BusinessRule = { id: string; question: string; answer: string }
 type Evidence = { inferred: boolean; refs: string[] }
@@ -19,21 +20,45 @@ export type BusinessEdge = Evidence & {
 }
 export type BusinessGraph = { nodes: BusinessNode[]; edges: BusinessEdge[] }
 
+export const DIAGRAM_EVENT = 'railmark:kickoff-diagram'
+export function notifyDiagramChange() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(DIAGRAM_EVENT))
+}
+
 export const businessCachePrefix = (scope: string, id: string) =>
   'railmark.kickoff.diagram.v1:' + sha256Hex(JSON.stringify([scope, id])) + ':'
 
 export function discardBusinessGraph(scope: string, id: string) {
   const prefix = businessCachePrefix(scope, id)
-  for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key)
+  let removed = false
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(prefix)) {
+      localStorage.removeItem(key)
+      removed = true
+    }
+  }
+  if (removed) notifyDiagramChange()
 }
 
 export function acceptanceLines(acceptance: string) {
   return acceptance.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
 }
 
+function finalizeBusinessPayload(title: string, rules: BusinessRule[], extraValues: string[] = []) {
+  const payload = JSON.stringify({ operation: 'diagram', confirmed: true, language: appLocale, data: { title, rules } })
+  if (new TextEncoder().encode(payload).length > 48000) throw Error(l('规则过长，无法生成流程图。', 'Rules exceed the diagram limit.'))
+  if (
+    !rules.length ||
+    rules.some(({ question, answer }) => typeof question !== 'string' || typeof answer !== 'string' || !answer.trim()) ||
+    [title, ...extraValues, ...rules.flatMap(r => [r.question, r.answer])].some(value => detectMachineLeakReason(value))
+  ) throw Error(l('请核对已确认的规则，移除源码、凭据或本机路径。', 'Check the rules for code, credentials or local paths.'))
+  return { payload, rules }
+}
+
 export function businessInput(d: Draft) {
   if (
-    d.confirmed !== true || d.clarified !== true || !d.id || !d.title.trim() || !d.original.trim() ||
+    d.confirmed !== true || d.clarified !== true || !d.id || !d.title.trim() ||
+    (!d.original.trim() && !hasDocumentContext(d) && !d.issueId && !d.title.trim()) ||
     !d.acceptance.trim() || d.question.trim() || d.input?.trim()
   ) throw Error(l('请先确认需求', 'Confirm the requirement first.'))
 
@@ -43,13 +68,24 @@ export function businessInput(d: Draft) {
   acceptanceLines(d.acceptance).forEach((answer, i) => {
     rules.push({ id: 'C' + (i + 1), question: '', answer })
   })
-  const payload = JSON.stringify({ operation: 'diagram', confirmed: true, language: appLocale, data: { title: d.title, rules } })
-  if (new TextEncoder().encode(payload).length > 48000) throw Error(l('规则过长，无法生成流程图。', 'Rules exceed the diagram limit.'))
-  if (
-    rules.some(({ question, answer }) => typeof question !== 'string' || typeof answer !== 'string' || !answer.trim()) ||
-    [d.title, d.acceptance, ...rules.flatMap(r => [r.question, r.answer])].some(value => detectMachineLeakReason(value))
-  ) throw Error(l('请核对已确认的规则，移除源码、凭据或本机路径。', 'Check the rules for code, credentials or local paths.'))
-  return { payload, rules }
+  return finalizeBusinessPayload(d.title, rules, [d.acceptance])
+}
+
+export function requirementBusinessInput(requirement: Requirement) {
+  const title = requirement.title.trim()
+  if (!title) throw Error(l('请先填写需求标题', 'Enter a requirement title first.'))
+  let lines = acceptanceLines(requirement.acceptance)
+  if (!lines.length) {
+    const body = [requirement.background, requirement.scope, requirement.implementation].filter(Boolean).join('\n')
+    lines = body
+      .split(/\r?\n/)
+      .map(line => line.trim().replace(/^([-*•]|\d+[.)、])\s*/, '').trim())
+      .filter(Boolean)
+      .slice(0, 24)
+  }
+  if (!lines.length) throw Error(l('请先补充验收条件或正文要点。', 'Add acceptance criteria or key body points first.'))
+  const rules: BusinessRule[] = lines.map((answer, i) => ({ id: 'C' + (i + 1), question: '', answer }))
+  return finalizeBusinessPayload(title, rules, [requirement.acceptance])
 }
 
 function valid(value: unknown): asserts value {

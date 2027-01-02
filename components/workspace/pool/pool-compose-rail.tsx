@@ -10,6 +10,7 @@ import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tip } from '@/components/ui/tip'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { PRIORITIES, REQUIREMENT_STATES, VERSION_HEALTHS } from '@/lib/constants'
 import { t } from '@/lib/i18n'
@@ -21,6 +22,7 @@ import { SquadPicker } from '../shared/squad-picker'
 import { StateGlyph } from '../shared/status'
 import { resolveDate, type Method } from './planning'
 import styles from './pool-compose.module.scss'
+import railStyles from './pool-compose-rail.module.scss'
 
 type Form = ReturnType<typeof useRequirementDraft>
 
@@ -28,7 +30,7 @@ function PropertyChoice({ value, label, onChange, priority }: {
   value: string; label: string; onChange: (value: string) => void; priority?: boolean
 }) {
   const choices = priority ? PRIORITIES : REQUIREMENT_STATES
-  return <div className={styles.row}>
+  return <div className={railStyles.row}>
     <span>{label}</span>
     <Select className={styles.choice} value={value} aria-label={label} onValueChange={onChange}>
       <SelectTrigger aria-label={label}>
@@ -48,20 +50,22 @@ function AssignmentDetails({ data, form }: { data: Workspace; form: Form }) {
   const owner = data.planning?.lines.find(line => line.id === draft.businessLineId)?.ownerId
   return <>
     {(data.projects.length > 0 || isLocalGitAvailable() || links.length > 0) && <>
-      <div className={styles.row}>
+      <div className={railStyles.row}>
         <span>{t('关联项目')}</span>
         <Button type="button" size="xs" variant="ghost" className="text-accent-soft-foreground" aria-label={t('添加关联项目')}
           onClick={() => setDialog('projects')}><Plus aria-hidden />{t('添加')}</Button>
       </div>
-      {links.map(link => <div key={link.draftId} className={styles.project}>
-        <button type="button" title={link.path} onClick={() => setDialog('projects')}>
-          <FolderGit2 size={14} aria-hidden /><span className="truncate">{link.projectName || link.path}</span>
-        </button>
+      {links.map(link => <div key={link.draftId} className={railStyles.project}>
+        <Tip content={link.path}>
+          <button type="button" onClick={() => setDialog('projects')}>
+            <FolderGit2 size={14} aria-hidden /><span className="truncate">{link.projectName || link.path}</span>
+          </button>
+        </Tip>
         <Button type="button" variant="ghost" size="icon-xs" aria-label={t('移除 {0}', link.projectName || link.path)}
           onClick={() => setProjects(links.filter(item => item.draftId !== link.draftId))}><X aria-hidden /></Button>
       </div>)}
     </>}
-    <Button type="button" size="xs" variant="ghost" className={styles.extra} onClick={() => setDialog('people')}>
+    <Button type="button" size="xs" variant="ghost" className={railStyles.extra} onClick={() => setDialog('people')}>
       <SlidersHorizontal aria-hidden />{t('交接与来源')}
     </Button>
     <Dialog open={!!dialog} onOpenChange={open => { if (!open) setDialog(undefined) }}>
@@ -94,11 +98,16 @@ function ScheduleChoice({ version, active, onClick }: { version?: Version; activ
   const label = version ? t('选择 {0}，{1} 至 {2}', version.name, start || t('未定开始日期'), end || t('未定发布日期')) : t('暂不入版')
   const health = VERSION_HEALTHS.find(row => row.id === version?.health && row.id !== 'on_track')
   const Icon = active ? CircleDot : Circle
-  return <button type="button" className={styles.version} aria-label={label} title={label} aria-pressed={active} onClick={onClick}>
-    <Icon size={14} aria-hidden />
-    <span>{version?.name ?? t('暂不入版')}{version && <small>{date}</small>}</span>
-    {health && <span className={styles.risk}>{health.label}</span>}
-  </button>
+  return <Tip content={label}>
+    <button type="button" className={railStyles.version} aria-label={label} aria-pressed={active} onClick={onClick}>
+      <Icon size={14} aria-hidden />
+      <span className={railStyles.verText}>
+        <span className={railStyles.verName}>{version?.name ?? t('暂不入版')}</span>
+        {version && <small className={railStyles.verDate}>{date}</small>}
+      </span>
+      {health && <span className={railStyles.risk}>{health.label}</span>}
+    </button>
+  </Tip>
 }
 
 function ScheduleConflict({ date, version, method, choose }: {
@@ -113,7 +122,7 @@ function ScheduleConflict({ date, version, method, choose }: {
     { id: 'clamp', label: t('调整到 {0}', resolveDate(date, version, 'clamp')) },
     { id: 'clear', label: t('清空计划日') },
   ] as const
-  return <div className={styles.warning} ref={warning}>
+  return <div className={railStyles.warning} ref={warning}>
     <p role="alert">{t('计划日 {0} 超出版本范围', date)}</p>
     <div role="group" aria-label={t('越界日期处理方式')}>
       {choices.map(({ id, label }) => <button type="button" key={id} aria-pressed={id === method} onClick={() => choose(id)}>
@@ -123,9 +132,10 @@ function ScheduleConflict({ date, version, method, choose }: {
   </div>
 }
 
-export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked, floating }: {
+export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked, floating, submitVariant = 'default' }: {
   data: Workspace; form: Form; version?: Version; invalid: boolean
   method: Method; choose: (method: Method) => void; pending: boolean; blocked?: boolean; floating?: boolean
+  submitVariant?: 'default' | 'outline'
 }) {
   const { draft, update, error } = form
   const hasSquads = useTeamStore(s => s.squads.length > 0)
@@ -136,21 +146,21 @@ export function PoolComposeRail({ data, form, version, invalid, method, choose, 
     update({ versionId })
     choose(undefined)
   }
-  return <aside className={styles.rail} aria-label={t('属性与排期')}>
-    <ScrollArea className="min-h-0 flex-1" viewportProps={{ size: 0, className: styles.scroll }}>
+  return <aside className={railStyles.rail} aria-label={t('属性与排期')}>
+    <ScrollArea className="min-h-0 flex-1" viewportProps={{ size: 0, className: railStyles.scroll }}>
       <fieldset disabled={pending || blocked} inert={blocked} className="min-w-0">
         {!floating && <h3>{t('需求属性')}</h3>}
         <PropertyChoice label={t('状态')} value={draft.state} onChange={state => update({ state })} />
         <PropertyChoice label={t('优先级')} priority value={draft.priority} onChange={priority => update({ priority })} />
-        <div className={styles.row}><span>{t('负责人')}</span>
+        <div className={railStyles.row}><span>{t('负责人')}</span>
           <ActorPicker value={draft.assignee} actorId={draft.assigneeActorId} squadId={draft.squadId}
             onChange={(assignee, assigneeActorId) => update({ assignee, assigneeActorId })} />
         </div>
-        {hasSquads && <div className={styles.row}><span>{t('小队')}</span>
+        {hasSquads && <div className={railStyles.row}><span>{t('小队')}</span>
           <SquadPicker value={draft.squadId} onChange={squadId => update({ squadId })} />
         </div>}
-        <div className={styles.row}><label htmlFor="request-date">{t('计划日期')}</label>
-          <div className={styles.date}>
+        <div className={railStyles.row}><label htmlFor="request-date">{t('计划日期')}</label>
+          <div className={railStyles.date}>
             <VersionDatePicker compact id="request-date" label={t('计划日期')} value={date} emptyLabel={t('未设置')}
               onChange={plannedDate => { choose(undefined); update({ plannedDate }) }} />
             {date && <Button type="button" size="icon-xs" variant="ghost" aria-label={t('清除计划日期')}
@@ -165,9 +175,9 @@ export function PoolComposeRail({ data, form, version, invalid, method, choose, 
         {invalid && version && <ScheduleConflict date={date} version={version} method={method} choose={choose} />}
       </fieldset>
     </ScrollArea>
-    <footer className={styles.submit}>
+    <footer className={railStyles.submit}>
       <ErrorLine message={expired ? t('目标版本不可用，请重新选择') : error} />
-      <Button type="submit" isPending={pending} disabled={pending || blocked || expired || (invalid && !method)}>{t('创建需求')}</Button>
+      <Button type="submit" variant={submitVariant} isPending={pending} disabled={pending || blocked || expired || (invalid && !method)}>{t('创建需求')}</Button>
     </footer>
   </aside>
 }

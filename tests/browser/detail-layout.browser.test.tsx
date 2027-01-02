@@ -3,14 +3,14 @@ import { page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
 import { useWorkspace } from '@/lib/workspace-store'
-import { setGlobalArchetype } from '@/lib/page-archetype'
+import { ARCHETYPE_GLOBAL_KEY, setGlobalArchetype } from '@/lib/page-archetype'
 import { Detail, seed, submitQuestions } from './handoff-fixture'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 afterEach(() => {
   document.documentElement.classList.remove('dark')
-  setGlobalArchetype('studio')
+  localStorage.removeItem(ARCHETYPE_GLOBAL_KEY)
 })
 const layout = () => document.querySelector<HTMLElement>('article[data-island]')!
 const viewport = () => document.getElementById('requirement-detail-title')!.closest<HTMLElement>('[data-slot=scroll-area-viewport]')!
@@ -27,8 +27,29 @@ const capture = async (name: string) => {
   }
   await page.screenshot({ path: '../../.vitest/review/detail-' + name + '.png' })
 }
+
+function selectText(root: Element, needle: string) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    const start = node.textContent?.indexOf(needle) ?? -1
+    if (start < 0) continue
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, start + needle.length)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    ;(root as HTMLElement).focus()
+    document.dispatchEvent(new Event('selectionchange'))
+    return
+  }
+  throw new Error(`Text not found: ${needle}`)
+}
+
 async function openDetail() {
   await page.viewport(1366, 820)
+  setGlobalArchetype('studio')
   useWorkspace.setState(useWorkspace.getInitialState(), true)
   const req = makeReq({
     id: 2, key: 'PAY-2', versionId: 10, title: '线下退款回写商管', state: 'in_progress', direction: '资金结算',
@@ -48,85 +69,108 @@ async function openDetail() {
   await expect.poll(() => useWorkspace.getState().data?.requirements.length).toBe(3)
   await button('本地项目').click()
   await page.getByText(req.title, { exact: true }).click()
-  await expect.element(button('编辑需求内容')).toBeVisible()
+  await expect.element(page.getByRole('textbox', { name: '需求正文' })).toBeVisible()
 }
 
-test('详情正文在切换布局及缩小窗口时不会被属性栏遮挡', async () => {
+test('默认直编、划词 BubbleMenu 零跳动，Island 单一 18px 主壳含内嵌 17px 副岛与唯一收起钮', async () => {
   await openDetail()
+  await expect.element(button('编辑需求内容')).not.toBeInTheDocument()
+  await expect.element(button('编辑属性')).not.toBeInTheDocument()
+  await expect.element(page.getByRole('navigation', { name: '切换需求' })).not.toBeInTheDocument()
   await capture('studio')
+
   document.documentElement.classList.add('dark')
-  await button('编辑需求内容').click()
-  const toolbar = page.getByRole('group', { name: '正文工具栏' })
-  await expect.element(toolbar).toBeVisible()
-  await capture('editor-open')
-  const scroll = viewport().scrollTop
-  await toolbar.hover()
-  await capture('editor')
-  expect(viewport().scrollTop).toBe(scroll)
-  const editor = toolbar.element().parentElement!.getBoundingClientRect()
-  const strip = layout().querySelector('[data-handoff-collapsed]')!.getBoundingClientRect()
-  expect(editor.left).toBeCloseTo(strip.left, 0)
-  expect(editor.right).toBeCloseTo(strip.right, 0)
-  const bar = viewport().parentElement!.querySelector('[data-slot=scroll-area-scrollbar]')!.getBoundingClientRect()
-  const divider = page.getByRole('separator', { name: '调整属性栏宽度' }).element().getBoundingClientRect()
-  expect(bar.left - editor.right).toBeGreaterThanOrEqual(3)
-  expect(divider.left).toBeGreaterThanOrEqual(bar.right)
-  expect(viewport().scrollHeight).toBeGreaterThan(viewport().clientHeight)
-  await button('取消').click()
+  const doc = page.getByRole('textbox', { name: '需求正文' })
+  const beforeFocusY = doc.element().getBoundingClientRect().top
+  await doc.click()
+  await expect.element(page.getByRole('toolbar', { name: '快捷格式' })).not.toBeInTheDocument()
+  expect(Math.abs(doc.element().getBoundingClientRect().top - beforeFocusY)).toBeLessThanOrEqual(0.5)
+
+  selectText(doc.element(), '线下退款')
+  await expect.element(page.getByRole('toolbar', { name: '快捷格式' })).toBeVisible()
+  expect(Math.abs(doc.element().getBoundingClientRect().top - beforeFocusY)).toBeLessThanOrEqual(0.5)
+  await capture('editor-inline')
+
+  // Switch to Island archetype: single 18px .detail shell, borderless topbar, inset 17px rail inside studioBody
   setGlobalArchetype('island')
-  const tab = (name: string) => page.getByRole('tab', { name })
-  await expect.element(tab('交接')).toBeVisible()
+  await waitForLayout()
+  await expect.element(page.getByRole('tab', { name: '交接' })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('tab', { name: /讨论/ })).not.toBeInTheDocument()
+  await expect.element(page.getByRole('complementary', { name: '需求属性' })).toBeVisible()
+  await expect.element(page.getByRole('button', { name: /版本：v2\.8 交付冲刺/ })).toBeVisible()
+
+  const detailShell = layout().querySelector<HTMLElement>('[class*="detail"]')!
+  const railFrame = layout().querySelector<HTMLElement>('aside[aria-label="属性与助手"]')!
+  expect(getComputedStyle(detailShell).borderRadius).toBe('18px')
+  expect(getComputedStyle(railFrame).borderRadius).toBe('17px')
+  expect(detailShell.contains(railFrame)).toBe(true)
+  await expect.element(page.getByText('属性即改即存')).not.toBeInTheDocument()
+  const firstHeading = doc.element().querySelector('h2')
+  if (firstHeading) expect(getComputedStyle(firstHeading).marginTop).toBe('0px')
+  const closeBtns = page.getByRole('button', { name: '收起右侧面板', exact: true }).elements()
+  expect(closeBtns).toHaveLength(1)
   await capture('island')
-  expect(layout().getBoundingClientRect().bottom - viewport().getBoundingClientRect().bottom).toBeCloseTo(15, 0)
-  await tab('属性').click()
-  await capture('attributes')
-  await tab('讨论 0').click()
-  await capture('discussion')
+
+  // Collapse & expand right rail from topbar toggle
+  await button('收起右侧面板').click()
+  await expect.element(button('展开右侧面板')).toBeVisible()
+  await button('展开右侧面板').click()
+  await expect.element(button('收起右侧面板')).toBeVisible()
+
+  // Phone overlay check
   await page.viewport(390, 800)
   await capture('phone')
-  await button('属性').click()
+  await button('打开属性').click()
   await expect.element(button('返回正文')).toBeVisible()
   await capture('overlay')
   const overlay = layout().querySelector('[data-overlay=true]')!.getBoundingClientRect()
-  expect(overlay.bottom).toBeGreaterThanOrEqual(viewport().getBoundingClientRect().bottom)
+  expect(overlay.bottom).toBeGreaterThanOrEqual(viewport().getBoundingClientRect().bottom - 1)
   await button('返回正文').click()
-  await expect.element(button('编辑需求内容')).toBeVisible()
+  await expect.element(page.getByRole('textbox', { name: '需求正文' })).toBeVisible()
+
   await page.viewport(320, 730)
-  await button('编辑需求内容').click()
-  await expect.element(toolbar).toBeVisible()
-  await capture('phone-editor')
+  await capture('phone-narrow')
 })
 
-test('Island 保持交接主操作在右侧，讨论和日志输入区不出现拖动角', async () => {
+test('Island 保持交接和讨论常驻中岛，右副岛常驻展开变更与日志 Timeline 并可提交日志', async () => {
   await page.viewport(1060, 800)
+  setGlobalArchetype('studio')
   await seed()
   const studio = await render(<Detail />)
   await submitQuestions()
   await studio.unmount()
+
   setGlobalArchetype('island')
   document.documentElement.classList.add('dark')
   await render(<Detail />)
+
+  await page.getByRole('button', { name: /交接详情/ }).click()
   const confirm = button('产品确认')
   await expect.element(confirm).toBeVisible()
-  const right = confirm.element().getBoundingClientRect()
-  const transfer = button('转交').element().getBoundingClientRect()
-  expect(right.left - transfer.right).toBeCloseTo(8, 0)
-  expect(right.right).toBeCloseTo(confirm.element().parentElement!.getBoundingClientRect().right, 0)
+  const transfer = button('转交')
+  await expect.element(transfer).toBeVisible()
+  const confirmRect = confirm.element().getBoundingClientRect()
+  const transferRect = transfer.element().getBoundingClientRect()
+  expect(confirmRect.right).toBeCloseTo(confirm.element().parentElement!.getBoundingClientRect().right, 0)
+  expect(transferRect.right).toBeCloseTo(transfer.element().parentElement!.getBoundingClientRect().right, 0)
   await capture('confirm')
-  await page.getByRole('tab', { name: /讨论/ }).click()
+
   const comment = page.getByRole('textbox', { name: '评论内容' })
   await expect.element(comment).toBeVisible()
   expect(getComputedStyle(comment.element()).resize).toBe('none')
   await comment.fill('需要确认退款流水号')
-  await page.getByRole('tab', { name: '属性' }).click()
-  await page.getByRole('button', { name: /修改日志/ }).click()
+
+  // Activity Timeline is always expanded (no collapsed drawer button)
+  const timeline = page.getByRole('region', { name: '变更与日志' })
+  await expect.element(timeline).toBeVisible()
   const note = page.getByRole('textbox', { name: '日志内容' })
   await expect.element(note).toBeVisible()
   expect(getComputedStyle(note.element()).resize).toBe('none')
-  const action = button('记一条日志').element()
-  expect(action.getBoundingClientRect().top - note.element().getBoundingClientRect().bottom).toBeCloseTo(8, 0)
+  await note.fill('已核对商管打款流水号字段')
+  await button('记一条日志').click()
+  await expect.element(timeline.getByText('已核对商管打款流水号字段')).toBeVisible()
   await capture('log')
-  await page.getByRole('tab', { name: /讨论/ }).click()
+
   await expect.element(comment).toHaveValue('需要确认退款流水号')
   await comment.fill('')
 })

@@ -5,6 +5,7 @@ import type { Version } from '@/lib/mygo'
 import { outside } from '@/lib/planning/workspace'
 import { Button } from '@/components/ui/button'
 import { Toggle } from '@/components/ui/toggle'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { Health, Person, useOwner } from '../dashboard/dashboard-parts'
 import { timeScale, type Method } from './planning'
 import styles from './timeline.module.scss'
@@ -86,14 +87,17 @@ export function Timeline({ versions, value, plans, onChange, disabled, reset, re
         aria-label={t('选择 {0}，{1} 至 {2}', v.name, startDate || t('未定开始日期'), releaseDate || t('未定发布日期'))}
         aria-describedby={`${detailsId}-${v.id}`}
         onClick={() => onChange(v.id)}>
-        <span className={styles.version}><i /><span className="truncate" title={v.name}>{v.name}</span></span>
-        <span className={styles.range} title={[startDate, releaseDate].filter(Boolean).join(' – ')}>{range}</span>
+        <span className={styles.version}><i /><OverflowTip className="truncate">{v.name}</OverflowTip></span>
+        <Tip content={[startDate, releaseDate].filter(Boolean).join(' – ')} disabled={!startDate && !releaseDate}>
+          <span className={styles.range}>{range}</span>
+        </Tip>
         <VersionDetails version={v} id={`${detailsId}-${v.id}`} />
         {!reader && <span className={styles.track} aria-hidden>
           {ticks.map(day => <span key={day} className={styles.guide} style={{ left: position(day) + '%' }} />)}
           {start && <span className={styles.period} style={{ left: position(start) + '%', right: 100 - position(end) + '%' }} />}
-          {start && points.map(day => <span key={day} className={styles.point} data-outside={outside(day, v)}
-            title={t('计划日 ') + day} style={{ left: position(day) + '%' }} />)}
+          {start && points.map(day => <Tip key={day} content={t('计划日 ') + day}>
+            <span className={styles.point} data-outside={outside(day, v)} style={{ left: position(day) + '%' }} />
+          </Tip>)}
         </span>}
       </button>
     })}

@@ -1,0 +1,98 @@
+.propertiesFrame {
+  position: relative; min-width: 0; min-height: 0;
+  &:not([hidden]) { display: flex; }
+
+  &[data-island='true'] {
+    flex: 0 0 var(--properties-track); width: var(--properties-track);
+    align-self: stretch; max-height: 100%; padding: 5px;
+    border-radius: 17px; background: var(--wb-tray); border: 1px solid var(--wb-border);
+
+    .sideInner { gap: 5px; background: transparent; }
+    .railHead {
+      height: auto; min-height: 30px; padding: 2px 4px;
+      border-bottom: 0; background: transparent; align-items: center;
+    }
+    .railTabs {
+      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px;
+      padding: 2px; border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+    }
+    .railTab {
+      height: 25px; padding: 0 11px; border-radius: 9999px; font-size: 12px; font-weight: 560;
+      border: 1px solid transparent; box-shadow: none;
+      &[aria-selected='true'] {
+        background: var(--wb-card); border-color: var(--wb-border); color: var(--foreground);
+        box-shadow: light-dark(0 1px 2px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(0, 0, 0, 0.28));
+        &::after { content: none; }
+      }
+    }
+    .propsPane { gap: 5px; overflow-y: auto; }
+    .propsScroll { flex: none; overflow: visible; padding: 0; }
+    .propsFootWrap { flex: 1 0 auto; max-height: none; overflow: visible; padding: 0; background: transparent; border-top: 0; }
+    .assistantPane { border-radius: 12px; border: 1px solid var(--wb-border); background: var(--wb-card); }
+  }
+
+  &[data-island='false'] {
+    grid-row: 1; grid-column: 3;
+    border-inline-start: 1px solid var(--table-cell-divider); background: var(--surface-canvas);
+  }
+  &[data-overlay='true'] {
+    position: absolute; inset: 0; z-index: 12; width: auto; flex: none;
+    grid-column: 1 / -1; border-inline-start: 0; border-radius: 18px;
+  }
+}
+
+.sideInner { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; height: 100%; width: 100%; }
+.insetCard { border-radius: 12px; border: 1px solid var(--wb-border); background: var(--wb-card); padding: 10px 13px 12px; min-width: 0; }
+.timelineCard { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 0; }
+
+.railHead {
+  display: flex; flex: none; align-items: stretch; gap: 6px;
+  height: 46px; min-height: 46px; padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--table-cell-divider); background: var(--paper);
+}
+.railTabs { display: flex; align-items: stretch; gap: 14px; min-width: 0; flex: 1; }
+.railTab {
+  position: relative; display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 2px;
+  font-size: 13px; font-weight: 560; color: var(--muted); white-space: nowrap;
+  cursor: pointer; background: transparent; border: 0;
+  transition: color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+  @media (hover: hover) and (pointer: fine) { &:hover { color: var(--foreground); } }
+  &:active { transform: scale(0.98); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 6px; }
+  &[aria-selected='true'] {
+    color: var(--foreground);
+    &::after { content: ''; position: absolute; inset: auto 0 -1px 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  }
+}
+.railStaticTitle {
+  display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+  padding-inline-start: 6px; font-size: 12px; font-weight: 600; color: var(--foreground);
+}
+.railActionsSlot { display: flex; align-items: center; gap: 4px; flex: none; margin-inline-start: auto; &[hidden] { display: none; } }
+.railCloseBtn { align-self: center; flex: none; color: var(--muted); }
+
+.propsPane { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; &[hidden] { display: none; } }
+.propsScroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 14px; }
+.propsFootWrap {
+  flex: none; max-height: 46%; overflow-y: auto; padding: 8px 14px 10px;
+  background: var(--surface); border-top: 1px solid var(--table-cell-divider);
+}
+.assistantPane { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; &[hidden] { display: none; } }
+
+.divider {
+  position: absolute; inset-block: 0; inset-inline-start: -5px; z-index: 3; width: 12px;
+  cursor: col-resize; touch-action: none; display: grid; place-items: center;
+  &[data-left='true'] { inset-inline: auto -6px; }
+  &::before { content: ''; width: 3.5px; height: 26px; border-radius: 4px; background: var(--separator); transition: background-color var(--dur-micro) var(--ease-workspace); }
+  @media (hover: hover) and (pointer: fine) { &:hover::before { background: var(--accent); } }
+  &:is(:focus-visible, :active)::before { background: var(--accent); }
+}
+
+.flowStageWrap { margin-top: 0; }
+.flowStageWrapFull { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .railTab { transition: color var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, box-shadow var(--dur-reduced) ease-out; }
+  .railTab:active { transform: none; scale: none; }
+  .divider::before { transition: background-color var(--dur-reduced) ease-out; }
+}

@@ -9,8 +9,8 @@
   > div[data-island='true'] {
     @container (width >= 827px) { --properties-track: clamp(280px, 28.5cqi, 324px); }
   }
-  > div > :last-child { overflow: clip; }
-  @container (width < 827px) { [data-island='true'] > :last-child { display: none; } }
+  .railSkeleton { overflow: clip; }
+  @container (width < 827px) { [data-island='true'] .railSkeleton { display: none; } }
 }
 .article { display: grid; gap: 16px; padding-top: 12px; > :nth-child(2), hr { margin-bottom: 12px; } }
 .toolbar { display: flex; align-items: center; justify-content: space-between; height: 52px; }

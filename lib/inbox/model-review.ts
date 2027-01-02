@@ -117,6 +117,7 @@ export function gateResolution(event: ReviewEvent, session: CollabSession, origi
   if (session.gate?.id === event.messageId && gateAssignmentId(session) === origin.id) return
   // Stop at the next independent card. Later decisions cannot complete an earlier assignment.
   let handled = false
+  let brokeAtNewCard = false
   for (let i = session.messages.indexOf(origin) + 1; i < session.messages.length; i++) {
     const m = session.messages[i]
     if (m.consultationId || m.reviewAction || m.commentIndex != null || m.advice) continue
@@ -125,11 +126,21 @@ export function gateResolution(event: ReviewEvent, session: CollabSession, origi
     if (m.intervention?.kind === 'assign' && m.intervention.from === me || m.actorId === me && m.transferTo)
       return { outcome: 'transferred' as const, handled: true }
     if (m.intervention) continue
-    if (m.stageIndex !== origin.stageIndex || m.type === 'question') break
+    if (m.stageIndex !== origin.stageIndex || m.type === 'question') {
+      brokeAtNewCard = true
+      break
+    }
     if (m.type !== 'human' || m.actorId !== me) continue
     if (m.approvedNodeId) return { outcome: 'approved' as const, handled: true }
     handled = true
   }
   if (current?.kind === 'request' && current.previousGate?.id === event.messageId) return
-  return { outcome: 'completed' as const, handled }
+  // Guard against misclassifying an active blocked gate as completed when message/assignment IDs diverge.
+  if (session.status === 'blocked' && session.gate && session.stageIndex === origin.stageIndex && !brokeAtNewCard) {
+    return
+  }
+  if (session.status === 'completed' || (origin.stageIndex !== undefined && session.stageIndex > origin.stageIndex) || handled) {
+    return { outcome: 'completed' as const, handled }
+  }
+  return brokeAtNewCard ? { outcome: 'superseded' as const, handled: false } : undefined
 }

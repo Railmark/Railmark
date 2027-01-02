@@ -9,6 +9,7 @@ import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { OverflowTip } from '@/components/ui/tip'
 import { EmptyPanel } from '../shared/empty-panel'
 import { useFileSelection } from './git-index-actions'
 import { GitScrollArea } from './git-scroll-area'
@@ -162,7 +163,7 @@ export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: 
             <ArrowLeft aria-hidden="true" />
           </Button>
           <Chip size="sm" variant="soft" color={meta.color}>{meta.label}</Chip>
-          <h3 className="min-w-0 truncate font-mono text-xs font-medium" title={file.path}>{file.path}</h3>
+          <OverflowTip as="h3" className="min-w-0 truncate font-mono text-xs font-medium">{file.path}</OverflowTip>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {hasBoth && (

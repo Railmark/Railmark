@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n'
 import type { Requirement, Version, Workspace } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { SortableColumnHeader, Table } from '@/components/ui/table'
+import { OverflowTip } from '@/components/ui/tip'
 import { Person } from '../dashboard/dashboard-parts'
 import { FloatingInspectorTray, FloatingIslandSplit } from '../shared/floating-island-tray'
 import { PriorityLabel } from '../shared/priority-picker'
@@ -134,7 +135,7 @@ export function PoolBatchTable({
                       <Table.Cell>
                         <div className={styles.titleCell}>
                           <span className={styles.keyText}>{item.key}</span>
-                          <span className={styles.titleText} title={item.title}>{item.title}</span>
+                          <OverflowTip className={styles.titleText}>{item.title}</OverflowTip>
                         </div>
                       </Table.Cell>
                       <Table.Cell className={styles.nowrapCell}><PriorityLabel priority={item.priority} /></Table.Cell>

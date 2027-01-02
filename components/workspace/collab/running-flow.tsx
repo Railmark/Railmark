@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { OverflowTip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import { actorName, statusLabel, time, useSession } from './context'
 import { StageTrack } from './conversation-header'
@@ -41,15 +42,15 @@ export function RunningFlow() {
         </Button>
       </div>
       <h2>{t('编排进度')}</h2>
-      <span className="truncate text-xs text-muted" title={session.requirementKey}>{session.requirementKey}</span>
+      <OverflowTip className="truncate text-xs text-muted">{session.requirementKey}</OverflowTip>
     </header>
     <ScrollArea className="flex-1">
       <div className={styles.content}>
         <div className={styles.summary}>
           {actor && <MemberAvatar actor={actor} size={36} />}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate" title={current?.stage.title}>{current?.stage.title ?? status}</h3>
-            {summary && <p className="truncate text-muted" title={summary}>{summary}</p>}
+            <OverflowTip as="h3" className="truncate" text={current?.stage.title}>{current?.stage.title ?? status}</OverflowTip>
+            {summary && <OverflowTip as="p" className="truncate text-muted">{summary}</OverflowTip>}
           </div>
           {focus != null && <div className={styles.track}>
             <StageTrack session={session} />
@@ -62,9 +63,9 @@ export function RunningFlow() {
         {revision && <div className={styles.revision}>
           <History size={16} aria-hidden />
           <time>{time(new Date(revision.message.createdAt))}</time>
-          <p className="min-w-0 flex-1 truncate" title={revision.message.text}>
+          <OverflowTip as="p" className="min-w-0 flex-1 truncate" text={revision.message.text}>
             {revision.from ? t('{0} 退回 {1}', revision.from.stage.title, revision.to.stage.title) : revision.message.text}
-          </p>
+          </OverflowTip>
           <Button size="xs" variant="secondary" onClick={() => locate(revision.message.id)}>{t('查看修订')}</Button>
         </div>}
       </div>

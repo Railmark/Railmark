@@ -8,6 +8,7 @@ import { localBranchName } from '@/lib/workspace-data'
 import { Button } from '../ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog'
 import { ErrorLine } from '../ui/form-parts'
+import { OverflowTip } from '../ui/tip'
 import { BranchChooser } from './branch-chooser'
 import { BranchNameField } from './branch-name-field'
 import type { LinkDraft } from './link-draft'
@@ -79,7 +80,7 @@ export function BranchDialog({ link, mode, onSelect, onClose }: {
       <DialogContent size="lg" scroll="inside" showCloseButton={!busy}>
         <DialogHeader className="min-w-0 shrink-0 pe-8">
           <DialogTitle>{creating ? t('新建本地分支') : t('选择已有开发分支')}</DialogTitle>
-          <DialogDescription className="line-clamp-2 wrap-anywhere" title={projectContext}>{projectContext}</DialogDescription>
+          <DialogDescription className="line-clamp-2 wrap-anywhere"><OverflowTip as="span" lines={2} text={projectContext}>{projectContext}</OverflowTip></DialogDescription>
         </DialogHeader>
         <DialogBody className="min-w-0 space-y-3">
           {creating && (

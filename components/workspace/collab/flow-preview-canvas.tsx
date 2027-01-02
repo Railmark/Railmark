@@ -6,6 +6,7 @@ import {
 import { Maximize, Minus, Plus } from 'lucide-react'
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { GAP_Y, NODE_HEIGHT, NODE_WIDTH, previewLayout, previewViewport } from './flow-preview-layout'
@@ -96,7 +97,7 @@ export default function FlowPreviewCanvas({ members, stages, steps, runtime, tit
   const minZoom = Math.min(0.45, fit.zoom)
   return <section className={styles.graph} data-running={!!runtime} data-fill={fill} aria-label={t('编排步骤')}>
     <div className={styles.toolbar}>
-      <h3 className="truncate" title={title}>{title || t('编排步骤')} {!title && <span>{stages.length}</span>}</h3>
+      <OverflowTip as="h3" className="truncate" text={title}>{title || t('编排步骤')} {!title && <span>{stages.length}</span>}</OverflowTip>
       <div className="flex items-center gap-0.5">
         <Button type="button" size="icon-xs" variant="ghost" title={t('缩小画布')}
           disabled={zoom <= minZoom} onClick={() => void instance?.zoomOut()}><Minus /></Button>

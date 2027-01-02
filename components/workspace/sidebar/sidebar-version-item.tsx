@@ -8,6 +8,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { cn, readableError } from '@/lib/utils'
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dateLabel } from '../dashboard/dashboard-data'
 import { DirectionDots } from '../shared/direction-badge'
@@ -44,7 +45,7 @@ export function SidebarVersionItem({ version, directions = [], canDrag, renaming
         ) : (
           <>
             <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 truncate tracking-tight" title={version.name}>{version.name}</span>
+            <OverflowTip as="span" className="min-w-0 flex-1 tracking-tight" side="right" text={version.name} />
             {directions.length > 0 && <DirectionDots directions={directions} />}
             {version.state === 'open' && <ReleaseDate releaseDate={version.releaseDate} late={late} />}
           </>
@@ -87,9 +88,9 @@ function ReleaseDate({ releaseDate, late }: { releaseDate: string, late: boolean
   const label = !releaseDate && appLocale === 'en-US' ? t('待定') : dateLabel(releaseDate)
   const base = '-mx-1 inline-flex h-[18px] w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums'
   if (!late) {
-    return <span className={cn(base, 'text-muted')} title={releaseDate || t('未排期')}>
+    return <Tip content={releaseDate || t('未排期')} side="right"><span className={cn(base, 'text-muted')}>
       {label}
-    </span>
+    </span></Tip>
   }
 
   const description = releaseDate ? t('延期 · 原定 {0}', releaseDate) : t('延期 · 未定发布日期')

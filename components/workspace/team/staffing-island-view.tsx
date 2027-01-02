@@ -1,6 +1,7 @@
 'use client'
 
 import { Avatar } from '@heroui/react/avatar'
+import { Tip } from '@/components/ui/tip'
 import type { Selection, SortDescriptor } from 'react-aria-components'
 import { Plus, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
@@ -193,11 +194,11 @@ export function StaffingIslandView({
                   </div>
                 </TableCell>
                 <TableCell>
-                  <span className={styles.statusPill} title={item.breakdown || undefined}
+                  <Tip content={item.breakdown || undefined} disabled={!item.breakdown}><span className={styles.statusPill}
                     data-tone={item.over || item.total > 100 ? 'danger' : item.total > 0 ? 'accent' : undefined}>
                     {item.over && <TriangleAlert className="size-3" aria-hidden />}
                     {item.total}%
-                  </span>
+                  </span></Tip>
                 </TableCell>
                 {openVersions.map(v => {
                   const cell = cellMap.get(`${item.member.id}:${v.id}`)
@@ -245,10 +246,10 @@ export function StaffingIslandView({
             </Avatar>
             <h2 className={styles.inspectorTitle}>{label(activeItem.member)}</h2>
           </div>
-          <span className={styles.statusPill} title={activeItem.breakdown || undefined}
+          <Tip content={activeItem.breakdown || undefined} disabled={!activeItem.breakdown}><span className={styles.statusPill}
             data-tone={activeItem.over || activeItem.total > 100 ? 'danger' : 'accent'}>
             {activeItem.total}%
-          </span>
+          </span></Tip>
         </div>
       }
     >

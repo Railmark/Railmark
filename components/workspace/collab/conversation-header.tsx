@@ -1,6 +1,7 @@
 import type { CollabSession } from '@/lib/collab/types'
 import { Files, PanelRight, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import { GroupAvatar } from './group-avatar'
 import { actorName, statusLabel, useSession } from './context'
@@ -23,12 +24,12 @@ export function ConversationHeader() {
   const subtitle = [stage?.title, detail].filter((v, i, a) => v && a.indexOf(v) === i).join(' · ')
   return <header className={styles.head}>
     <QueueToggle />
-    <button type="button" className={styles.title} title={session.name}
+    <button type="button" className={styles.title}
       aria-expanded={!!drawer} onClick={() => setDrawer(drawer ? undefined : 'activity')}>
       <GroupAvatar session={session} size={32} />
       <span className="grid min-w-0 gap-0.5">
-        <strong className="truncate text-sm">{session.name}</strong>
-        <span className="truncate text-xs text-muted" title={subtitle}>{subtitle}</span>
+        <OverflowTip as="strong" className="truncate text-sm">{session.name}</OverflowTip>
+        <OverflowTip className="truncate text-xs text-muted">{subtitle}</OverflowTip>
       </span>
     </button>
     {stage && <Button size="sm" variant="secondary" data-flow-trigger

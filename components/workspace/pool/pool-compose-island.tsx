@@ -1,15 +1,17 @@
 import type { Editor } from '@tiptap/core'
-import { ChevronUp, MessagesSquare, PanelRightOpen, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { ChevronUp, Sparkles } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { useRequirementDraft } from '@/components/editors/use-requirement-draft'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { useCommentOnly } from '@/lib/discussion/permission'
 import { t } from '@/lib/i18n'
 import { label as l } from '@/lib/kickoff/draft'
 import { discardDraft, readDraft, useKickoffScope } from '@/lib/kickoff/storage'
 import type { RequirementType } from '@/lib/requirement-type'
-import { KickoffDock } from '../kickoff/entry'
+import type { FlowStageMode } from '../kickoff/business-panel'
+import { RailAssistant } from '../kickoff/rail-assistant'
 import { FloatingInspectorTray } from '../shared/floating-island-tray'
 import { applyAssistantReply, type AssistantFields } from './pool-compose-assistant-document'
 import type { PoolDraft } from './pool-compose-draft'
@@ -37,15 +39,17 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
   const [busy, setBusy] = useState(false)
   const [epoch, restart] = useState(0)
   const [compact, setCompact] = useState(false)
-  const [inline, setInline] = useState(false)
-  const [folded, setFolded] = useState(false)
-  const [properties, setProperties] = useState(false)
+  const [tab, setTab] = useState<'properties' | 'chat'>('chat')
   const [collapsed, setCollapsed] = useState<boolean>()
-  const [floatingNode, setFloating] = useState<HTMLDivElement | null>(null)
-  const [inlineNode, setInlineNode] = useState<HTMLDivElement | null>(null)
+  const [flowMode, setFlowMode] = useState<FlowStageMode>('closed')
+  const [confirmed, setConfirmed] = useState(false)
+  const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(null)
   const station = useRef<HTMLDivElement>(null)
+  const propsTabRef = useRef<HTMLButtonElement>(null)
+  const chatTabRef = useRef<HTMLButtonElement>(null)
   const editor = useRef<Editor | null>(null)
-  const region = useId()
+  const propsPanelId = useId()
+  const chatPanelId = useId()
   const closed = collapsed ?? compact
   const modal = enabled && compact && !closed && !blocked
   const { draft, links, update } = form
@@ -77,6 +81,8 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
   function reset() {
     setAssistantId(undefined)
     setChecks(undefined)
+    setConfirmed(false)
+    setFlowMode('closed')
     restart(n => n + 1)
   }
   function apply(fields: AssistantFields) {
@@ -95,104 +101,124 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
     apply(queued)
   }
 
-  function focus(inBody = false) {
-    requestAnimationFrame(() => {
-      const host = inBody ? inlineNode?.parentElement : station.current
-      if (inBody) host?.scrollIntoView({ block: 'nearest' })
-      host?.querySelector<HTMLElement>('[data-panel-focus]:not([hidden]), [data-assistant-host]:not([hidden])')
-        ?.focus({ preventScroll: true })
-    })
+  function openTab(nextTab: 'properties' | 'chat') {
+    setTab(nextTab)
+    setCollapsed(false)
   }
-  function toggle(open: boolean, props = properties) {
-    setProperties(props)
-    setCollapsed(!open)
-    focus()
-  }
-  function move() {
-    setInline(!inline)
-    setFolded(false)
-    setProperties(!inline)
-    setCollapsed(!inline && compact)
-    focus(!inline)
-  }
-  function collapse() {
-    if (!inline) toggle(false)
-    else {
-      setFolded(true)
-      focus(true)
-    }
-  }
+
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing ||
-      document.querySelector('[role=dialog],[role=listbox],[role=menu]')) return
-    if (inline && !folded && inlineNode?.contains(event.target as Node)) {
+    if (
+      event.key !== 'Escape' ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      document.querySelector('[role=dialog],[role=listbox],[role=menu]')
+    ) return
+    if (modal || (!closed && station.current?.contains(event.target as Node))) {
       event.preventDefault()
-      collapse()
-    } else if (modal || (!closed && station.current?.contains(event.target as Node))) {
-      event.preventDefault()
-      toggle(false)
+      setCollapsed(true)
     }
   }
 
-  const dock = enabled && <KickoffDock key={epoch} seed={{ ...draft, direction, plannedDate }} links={links}
-    target={active ? (inline ? inlineNode : floatingNode) : null} placement={inline ? 'inline' : 'floating'}
-    onMove={move} onCollapse={collapse} onProperties={inline ? undefined : () => toggle(true, true)}
-    onImport={locked ? undefined : onImport} onOpen={id => { reset(); onOpen(id) }}
-    onDraft={apply} onBusy={setBusy} draftId={assistantId} onDraftId={setAssistantId} />
+  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const next: 'properties' | 'chat' = event.key === 'Home' ? 'properties'
+      : event.key === 'End' ? 'chat' : tab === 'properties' ? 'chat' : 'properties'
+    openTab(next)
+    requestAnimationFrame(() => (next === 'properties' ? propsTabRef : chatTabRef).current?.focus())
+  }
 
-  const slot = enabled && <div className={styles.inline} hidden={!inline} inert={blocked}>
-    <div data-assistant-host="" tabIndex={-1} hidden={folded} ref={setInlineNode} />
-    {folded && <div className={styles.folded}>
-      <Button type="button" data-panel-focus="" size="xs" variant="ghost" aria-expanded={false}
-        onClick={() => { setFolded(false); focus(true) }}>
-        <Sparkles aria-hidden />{l('需求澄清', 'Clarification')}<ChevronUp aria-hidden />
-      </Button>
-      <Button type="button" size="xs" variant="ghost" onClick={move}>
-        <PanelRightOpen aria-hidden />{l('移至浮窗', 'Move to panel')}
-      </Button>
-    </div>}
-  </div>
+  const reopenControl = enabled && closed ? (
+    <button type="button" className={styles.reopenPill} onClick={() => setCollapsed(false)}>
+      <Sparkles size={13} aria-hidden />
+      {tab === 'chat' ? l('需求助手', 'Assistant') : t('需求属性')}
+    </button>
+  ) : null
 
   function inspector(rail: ReactNode) {
     if (!enabled) return rail
-    const title = properties ? t('需求属性') : l('需求助手', 'Requirements assistant')
-    const Icon = properties ? SlidersHorizontal : Sparkles
-    const chat = !closed && !properties
-    const showRail = properties && !closed
-    return <>
-      {modal && <div className={styles.scrim} aria-hidden onClick={() => toggle(false)} />}
-      <div ref={station} className={styles.station} data-tool={properties ? 'properties' : 'chat'}
-        data-closed={closed} inert={blocked}>
-        <FloatingInspectorTray ariaLabel={title} fillHeight={chat || modal} flush className={styles.tray}>
-          {!chat && <div className={styles.bar}>
-            {closed ? <Button data-panel-focus="" type="button" variant="ghost" size="xs" aria-expanded={false}
-              aria-controls={region} onClick={() => toggle(true)}><Icon aria-hidden />{title}</Button>
-              : <h3 data-panel-focus="" tabIndex={-1}><Icon size={16} aria-hidden />{title}</h3>}
-            {!inline && (properties ?
-              <Button type="button" variant="ghost" size="xs" onClick={() => toggle(true, false)}>
-                <MessagesSquare aria-hidden />{l('返回对话', 'Back to chat')}
-              </Button> :
-              <Button type="button" variant="ghost" size="xs" aria-label={t('属性与创建')} onClick={() => toggle(true, true)}>
-                <SlidersHorizontal aria-hidden />{l('属性', 'Properties')}
-              </Button>)}
-            <Button type="button" variant="ghost" size="icon-sm" aria-controls={region} aria-expanded={!closed}
-              title={(closed ? l('展开', 'Expand ') : l('收起', 'Collapse ')) + title} onClick={() => toggle(closed)}>
-              <ChevronUp aria-hidden />
-            </Button>
-          </div>}
-          <div id={region} hidden={closed} className={styles.content}>
-            <div data-assistant-host="" ref={setFloating} hidden={!chat} tabIndex={-1} />
-            <div hidden={!showRail} className={styles.properties}>{rail}</div>
-          </div>
-        </FloatingInspectorTray>
-      </div>
-    </>
+    const isChat = tab === 'chat'
+    return (
+      <>
+        {modal && <div className={styles.scrim} aria-hidden onClick={() => setCollapsed(true)} />}
+        <div ref={station} className={styles.dockSlot} data-tool={tab} data-closed={closed} inert={blocked}>
+          <FloatingInspectorTray
+            ariaLabel={isChat ? l('需求助手', 'Requirements assistant') : t('需求属性')}
+            fillHeight
+            flush
+            className={styles.tray}
+          >
+            <div className={styles.railHead}>
+              <div className={styles.railTabs} role="tablist" aria-label={l('属性与助手', 'Inspector tabs')} onKeyDown={onTabKeyDown}>
+                <button
+                  ref={propsTabRef}
+                  type="button"
+                  role="tab"
+                  tabIndex={tab === 'properties' ? 0 : -1}
+                  className={styles.railTab}
+                  aria-selected={tab === 'properties'}
+                  aria-controls={propsPanelId}
+                  onClick={() => openTab('properties')}
+                >
+                  {t('需求属性')}
+                </button>
+                <button
+                  ref={chatTabRef}
+                  type="button"
+                  role="tab"
+                  tabIndex={tab === 'chat' ? 0 : -1}
+                  className={styles.railTab}
+                  aria-selected={tab === 'chat'}
+                  aria-controls={chatPanelId}
+                  onClick={() => openTab('chat')}
+                >
+                  {l('需求助手', 'Assistant')}
+                </button>
+              </div>
+              <div className={styles.railRight}>
+                <div ref={setActionsTarget} hidden={!isChat} />
+                <Tip content={l('收起面板', 'Collapse panel')}>
+                  <Button type="button" variant="ghost" size="icon-xs" aria-label={l('收起面板', 'Collapse panel')} onClick={() => setCollapsed(true)}>
+                    <ChevronUp size={15} aria-hidden />
+                  </Button>
+                </Tip>
+              </div>
+            </div>
+            <div className={styles.content}>
+              <div id={chatPanelId} role="tabpanel" hidden={!isChat} className={styles.content}>
+                {active && (
+                  <RailAssistant
+                    key={epoch}
+                    seed={{ ...draft, direction, plannedDate }}
+                    links={links}
+                    headerActionsTarget={isChat ? actionsTarget : null}
+                    onSwitchToProperties={() => openTab('properties')}
+                    onImport={locked ? undefined : onImport}
+                    onOpen={id => { reset(); onOpen(id) }}
+                    onDraft={apply}
+                    onBusy={setBusy}
+                    draftId={assistantId}
+                    onDraftId={setAssistantId}
+                    flowMode={flowMode}
+                    onFlowModeChange={setFlowMode}
+                    onConfirmedChange={setConfirmed}
+                  />
+                )}
+              </div>
+              <div id={propsPanelId} role="tabpanel" hidden={isChat} className={styles.properties}>{rail}</div>
+            </div>
+          </FloatingInspectorTray>
+        </div>
+      </>
+    )
   }
+
   return {
-    enabled, busy: enabled && busy, locked, submitted, modal, dock, slot, inspector, onKeyDown, onReady,
-    canSubmit: !enabled || (properties && !closed),
+    enabled, busy: enabled && busy, locked, submitted, modal, scope, flowMode, setFlowMode, confirmed,
+    reopenControl, inspector, onKeyDown, onReady,
+    canSubmit: !enabled || (tab === 'properties' && !closed),
     snapshot: { assistantId, assistantChecks }, clear, reset,
-    showProperties: () => { if (enabled) toggle(true, true) },
+    showProperties: () => { if (enabled) openTab('properties') },
     showPaper: () => { if (modal) setCollapsed(true) },
   }
 }

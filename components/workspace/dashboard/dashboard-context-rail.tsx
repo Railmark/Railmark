@@ -5,6 +5,7 @@ import type { Project } from '@/lib/mygo'
 import type { TeamView } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { OverflowTip } from '@/components/ui/tip'
 import { Direction, Meter } from './dashboard-parts'
 import { type Row } from './dashboard-data'
 import styles from './dashboard-stream.module.scss'
@@ -43,7 +44,7 @@ export function DashboardContextRail({ groups, projects, rows, choose, onProject
         <Button size="xs" variant="ghost" onClick={onProjects}>{t('查看全部')}<ChevronRight /></Button>
       </h3>
       {ordered.slice(0, 5).map(p => <button type="button" key={p.id} onClick={() => onProject(p.id)}>
-        <FolderGit2 size={14} /><span className="flex-1 truncate" title={p.name}>{p.name}</span>
+        <FolderGit2 size={14} /><OverflowTip as="span" className="flex-1" text={p.name} />
         <span className="shrink-0 text-muted">{t('{0} 个版本', counts.get(p.id) ?? 0)}</span><ChevronRight size={12} />
       </button>)}
       {!ordered.length && <Button size="xs" variant="outline" onClick={onPickProject ?? onProjects}>{t('导入项目目录')}</Button>}
@@ -54,7 +55,7 @@ export function DashboardContextRail({ groups, projects, rows, choose, onProject
         <Icon size={14} /><span className="flex-1">{label}</span>{count}<ChevronRight size={12} />
       </button>)}
       {workflows[0] && <button type="button" onClick={() => onTeamSection('team-workflow')}>
-        <GitFork size={14} /><span className="truncate text-muted" title={workflows[0].name}>{workflows[0].name}</span>
+        <GitFork size={14} /><OverflowTip as="span" className="text-muted" text={workflows[0].name} />
       </button>}
     </section>}
   </Card>

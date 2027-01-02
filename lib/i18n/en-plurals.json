@@ -33,5 +33,7 @@
   "{0} 条记录": "{0} record",
   "显示更早的 {0} 条记录": "Show {0} earlier record",
   "{0} 个仓库": "{0} repository",
-  "{0} 个文件 · {1}": "{0} file · {1}"
+  "{0} 个文件 · {1}": "{0} file · {1}",
+  "已启用 {0} 项筛选": "{0} filter active",
+  "已检测到 {0} 个主力 CLI": "{0} primary CLI detected"
 }

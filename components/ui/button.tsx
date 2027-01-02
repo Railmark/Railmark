@@ -1,11 +1,11 @@
 'use client'
 
 import { Button as HeroButton, buttonVariants as heroButtonVariants } from '@heroui/react/button'
-import { Tooltip } from '@heroui/react/tooltip'
 import { Children, cloneElement, isValidElement } from 'react'
 import type { ComponentProps, ReactElement } from 'react'
 import { cn } from '@/lib/utils'
 import { Spinner } from './spinner'
+import { Tip } from './tip'
 
 const variants = { default: 'primary', destructive: 'danger', outline: 'outline', secondary: 'secondary', ghost: 'ghost', link: 'ghost' } as const
 const sizes = { default: 'sm', xs: 'sm', sm: 'sm', lg: 'lg', icon: 'sm', 'icon-xs': 'sm', 'icon-sm': 'sm', 'icon-lg': 'lg' } as const
@@ -41,7 +41,8 @@ export function Button({ variant = 'default', size = 'default', asChild, childre
     const child = Children.only(children)
     if (!isValidElement(child)) return null
     const element = child as ReactElement<ComponentProps<'a'>>
-    return cloneElement(element, { ...props, ...element.props, className: buttonVariants({ variant, size, className: cn(sizeClasses[size], className) }) } as ComponentProps<'a'>)
+    const cloned = cloneElement(element, { ...props, ...element.props, className: buttonVariants({ variant, size, className: cn(sizeClasses[size], className) }) } as ComponentProps<'a'>)
+    return tip && !disabled ? <Tip content={tip}>{cloned}</Tip> : cloned
   }
   // Pending keeps the idle content in layout so the button and its neighbors never shift.
   const button = <HeroButton {...(props as ComponentProps<typeof HeroButton>)}
@@ -52,5 +53,5 @@ export function Button({ variant = 'default', size = 'default', asChild, childre
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center"><Spinner color="current" /></span>
         </>
       : children}</HeroButton>
-  return tip ? <Tooltip delay={400}>{button}<Tooltip.Content>{tip}</Tooltip.Content></Tooltip> : button
+  return tip ? <Tip content={tip} disabled={Boolean(disabled || isPending)}>{button}</Tip> : button
 }

@@ -4,6 +4,7 @@ import { ListBox } from '@heroui/react/list-box'
 import { ChevronRight, FolderGit2, GitBranch, Terminal } from 'lucide-react'
 import { useGitChecks } from '@/lib/git-checks'
 import type { Project } from '@/lib/mygo'
+import { OverflowTip } from '@/components/ui/tip'
 import styles from './project-library.module.scss'
 
 export function ProjectRow({ project, count, current }: { project: Project, count: number, current: boolean }) {
@@ -26,16 +27,16 @@ export function ProjectRow({ project, count, current }: { project: Project, coun
       <FolderGit2 aria-hidden size={16} />
       <span id={`project-link-${id}`} className={styles.repository}>
         <span className={styles.rowTop}>
-          <Label className="min-w-0 flex-1 truncate" title={name}>{name}</Label>
+          <Label className="min-w-0 flex-1"><OverflowTip className="block truncate">{name}</OverflowTip></Label>
           {gitPill && (
             <span className={styles.rowStatus} data-tone={gitPill.tone}>{gitPill.label}</span>
           )}
         </span>
         <span className={styles.rowMeta}>
           {branch ? (
-            <span className={styles.rowBranch} title={branch}>
+            <span className={styles.rowBranch}>
               <GitBranch aria-hidden size={11} className="shrink-0" />
-              <span className="truncate">{branch}</span>
+              <OverflowTip className="truncate">{branch}</OverflowTip>
             </span>
           ) : (
             <span className="truncate">{directories.length ? t('{0} 个目录', directories.length) : t('未绑定目录')}</span>

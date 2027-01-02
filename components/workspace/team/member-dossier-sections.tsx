@@ -8,6 +8,7 @@ import type { Requirement, Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { buildVersionSegments, groupMemberRequirements } from './member-types'
 import { describeAssignment, memberLabel, pendingAssignment, scheduledDates, staffRows } from './staffing-data'
 import type { ActorWorkload } from './workload-utils'
@@ -114,11 +115,11 @@ export function MemberLoadSection({
         )}
       </div>
 
-      <div className={roster.stackedTrack} title={workload?.breakdown || undefined} aria-hidden="true">
+      <Tip content={workload?.breakdown || undefined} disabled={!workload?.breakdown}><div className={roster.stackedTrack} aria-hidden="true">
         {segments.map(seg => (
           <span key={seg.id} className={roster.stackedSeg} style={{ width: `${seg.widthPct}%`, background: seg.color }} />
         ))}
-      </div>
+      </div></Tip>
 
       {conflicts.length > 0 && (
         <div className="flex flex-col gap-1">

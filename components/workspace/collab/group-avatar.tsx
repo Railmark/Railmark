@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Avatar, Style } from '@dicebear/core'
+import { Tip } from '@/components/ui/tip'
 import micah from '@dicebear/styles/micah.json'
 import type { TeamActor } from '@/lib/cloud/types'
 import type { CollabSession } from '@/lib/collab/types'
@@ -54,7 +55,7 @@ export function GroupAvatar({ session, size }: { session: CollabSession, size: n
   const visible = ordered.slice(0, extra ? 3 : 4)
   const cell = members.length > 1 ? Math.floor((size - 1) / 2) : size
   const label = t('{0} 位成员', members.length)
-  return <span role="img" aria-label={label} title={label} className="relative inline-block shrink-0"
+  return <Tip content={label}><span role="img" aria-label={label} className="relative inline-block shrink-0"
     style={{ width: size, height: size }}>
     {visible.map((actor, i) => {
       const centered = members.length === 3 && i === 0
@@ -68,5 +69,5 @@ export function GroupAvatar({ session, size }: { session: CollabSession, size: n
       style={{ width: cell, height: cell, fontSize: Math.min(cell * 0.62, cell * 1.45 / String(extra).length), lineHeight: 1 }}>
       +{extra}
     </span>}
-  </span>
+  </span></Tip>
 }

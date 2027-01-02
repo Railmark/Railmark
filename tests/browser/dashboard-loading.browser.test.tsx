@@ -117,7 +117,7 @@ it('reveals the mobile target without closing the shared risk area when a group 
   const row = first.element().parentElement!
   const pad = () => {
     const box = row.getBoundingClientRect()
-    const title = first.element().querySelector('[title]')!.getBoundingClientRect()
+    const title = first.element().querySelector('[class*="versionName"]')!.getBoundingClientRect()
     const end = toggle.element().getBoundingClientRect()
     return [title.left - box.left, box.right - end.right]
   }

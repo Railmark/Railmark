@@ -33,7 +33,7 @@ it.each([28, 36, 66])('组合头像 %i px 与成员表同源，临时成员去�
   const html = render(size, [1, 2, 3, 4, 5, 6, 7, 8, 8, 99], [7, 8, 9])
   expect(groupMembers(useWorkspace(), session).map(actor => actor.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   expect(html).toContain('aria-label="9 位成员"')
-  expect(html).toContain('title="9 位成员"')
+  expect(html).not.toContain('title=')
   expect(Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/g), match => match[1])).toEqual([3, 1, 2].map(portrait))
   expect(html).toContain('>+6</span>')
   const cell = Math.floor((size - 1) / 2)

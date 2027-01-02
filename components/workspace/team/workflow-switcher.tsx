@@ -2,6 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { ChevronsLeft, ChevronsRight, GitFork, Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
@@ -38,7 +39,7 @@ function WorkflowMetaRow({
         </span>
       )}
       {boundSquads.slice(0, 2).map(sq => (
-        <span key={sq.id} className={styles.squadChip} title={sq.name}>{sq.issuePrefix}</span>
+        <Tip key={sq.id} content={sq.name}><span className={styles.squadChip}>{sq.issuePrefix}</span></Tip>
       ))}
       {missingBotCount > 0 ? (
         <span className={styles.readyWarn}>{t('缺 {0} Bot', missingBotCount)}</span>
@@ -94,7 +95,7 @@ export function WorkflowDirectoryIsland({
         onClick={() => onToggleOpen(true)}
       >
         <GitFork className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-        <span className="max-w-[160px] truncate" title={currentName}>{currentName}</span>
+        <OverflowTip className="max-w-[160px] truncate">{currentName}</OverflowTip>
         <span className="text-[11px] tabular-nums text-muted">· {t('共 {0} 条流', workflows.length)}</span>
         <ChevronsRight className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
       </button>
@@ -187,7 +188,7 @@ export function WorkflowDirectoryIsland({
                       onClick={() => onSelect(wf.id)}
                     >
                       <span className={styles.dirRowTop}>
-                        <span className={styles.dirRowName} title={wf.name}>{wf.name}</span>
+                        <OverflowTip className={styles.dirRowName}>{wf.name}</OverflowTip>
                         {!wf.enabled && <Chip size="sm" variant="soft"><Chip.Label>{t('已停用')}</Chip.Label></Chip>}
                         {wf.isDefault && <Chip size="sm" variant="soft" color="accent"><Chip.Label>{t('默认')}</Chip.Label></Chip>}
                       </span>
@@ -241,7 +242,7 @@ export function WorkflowFilmstripDeck({
                   onClick={() => onSelect(wf.id)}
                 >
                   <span className={styles.dirRowTop}>
-                    <span className={styles.dirRowName} title={wf.name}>{wf.name}</span>
+                    <OverflowTip className={styles.dirRowName}>{wf.name}</OverflowTip>
                     {!wf.enabled && <Chip size="sm" variant="soft"><Chip.Label>{t('已停用')}</Chip.Label></Chip>}
                     {wf.isDefault && <Chip size="sm" variant="soft" color="accent"><Chip.Label>{t('默认')}</Chip.Label></Chip>}
                   </span>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -108,10 +109,10 @@ export function WorkflowBuilder(props: Props & { initial?: Arrangement }) {
             const number = String(i + 1).padStart(2, '0')
             return <li key={id}>
               <span>{number}</span>
-              <Input aria-label={l('任务', 'Task') + ' ' + number + ' · ' + taskLabel(role)} title={taskLabel(role)}
+              <Tip content={taskLabel(role)}><Input aria-label={l('任务', 'Task') + ' ' + number + ' · ' + taskLabel(role)}
                 value={title} maxLength={80}
                 ref={input => { if (input) inputs.current.set(id, input); else inputs.current.delete(id) }}
-                onChange={e => update(tasks.map(t => t.id === id ? { ...t, title: e.target.value } : t))} />
+                onChange={e => update(tasks.map(t => t.id === id ? { ...t, title: e.target.value } : t))} /></Tip>
               {source.serial && <>
                 <Button type="button" variant="ghost" size="icon-xs" tooltip={l('上移任务', 'Move up') + ' ' + number}
                   disabled={!i || w.busy} onClick={() => move(i, -1)}><ArrowUp /></Button>

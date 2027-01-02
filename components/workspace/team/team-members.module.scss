@@ -197,6 +197,6 @@
 @media (max-width: 864px) { .dirComposite { height: 34px; } .dirSearch input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   .memberRow, .squadChip, .copyIconPop, .popoverMotion[data-entering] { animation: member-fade-in var(--dur-reduced) ease-out both; transform: none; scale: none; }
-  .popoverMotion[data-exiting] { animation: member-fade-out var(--dur-reduced) ease-in both; transform: none; scale: none; }
+  .popoverMotion[data-exiting] { animation: member-fade-out var(--dur-reduced) var(--ease-exit) both; transform: none; scale: none; }
   .rowDangerAction, .squadListItem { transition-duration: var(--dur-reduced); }
 }

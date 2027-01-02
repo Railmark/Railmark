@@ -21,7 +21,7 @@ func repairWebView() string {
 }
 
 func windowOptions(platform string) mygo.WindowOptions {
-	opts := mygo.WindowOptions{Title: "Railmark", URL: "/", Width: 1180, Height: 810, MinWidth: 840, MinHeight: 590, StateKey: "workspace"}
+	opts := mygo.WindowOptions{Title: "Railmark", URL: "/", Width: 1240, Height: 820, MinWidth: 1040, MinHeight: 680, StateKey: "workspace"}
 	if platform == "darwin" {
 		opts.TitleBarStyle = mygo.TitleBarHiddenInset
 		opts.TrafficLightPosition = &mygo.Point{X: 17, Y: 22}
@@ -57,8 +57,10 @@ func startupFailure(reason string) {
 
 func createDesktopWindow() (win *mygo.Window) {
 	opts := windowOptions(runtime.GOOS)
-	if windowsDesktop {
+	if runtime.GOOS == "darwin" || windowsDesktop {
 		opts = fitOptions(opts, mygo.Screen.PrimaryDisplay().WorkArea)
+	}
+	if windowsDesktop {
 		// MyGo 0.9.1 raises a panic for synchronous native creation failures.
 		defer func() {
 			if v := recover(); v != nil {
@@ -70,7 +72,7 @@ func createDesktopWindow() (win *mygo.Window) {
 		}()
 	}
 	win = mygo.NewWindow(opts)
-	if windowsDesktop {
+	if runtime.GOOS == "darwin" || windowsDesktop {
 		watchWorkArea(win)
 	}
 	return win

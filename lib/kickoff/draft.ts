@@ -38,11 +38,15 @@ export type Outcome = {
   status: 'manual' | 'waiting' | 'started' | 'pending' | 'failed'
   reason?: string
 }
+export type DocumentContext = { background?: string; scope?: string; implementation?: string; sections?: number }
+export const hasDocumentContext = (d: Pick<Draft, 'documentContext'>) => (d.documentContext?.sections ?? 0) > 0
 export interface Draft {
   id: string
   version: number
   issueId: number
   revision?: number
+  saveRequestId?: string
+  documentContext?: DocumentContext
   versionId?: number
   squadId?: number
   direction?: string
@@ -134,6 +138,7 @@ const instructions: Record<Turn, string> = {
 export function controllerInput(d: Draft, op: Turn, text: string, options: unknown = []) {
   const data = {
     original: d.original,
+    documentContext: d.documentContext,
     title: d.title,
     answers: d.answers,
     pending: d.question,
@@ -146,7 +151,13 @@ export function controllerInput(d: Draft, op: Turn, text: string, options: unkno
     options,
   }
   const serialized = JSON.stringify(data)
-  if (detectMachineLeakReason(serialized) || [text, d.original, d.acceptance].some((v) => detectMachineLeakReason(v)))
+  const ctx = d.documentContext
+  if (
+    detectMachineLeakReason(serialized) ||
+    [text, d.original, d.acceptance, ctx?.background || '', ctx?.scope || '', ctx?.implementation || ''].some((v) =>
+      detectMachineLeakReason(v),
+    )
+  )
     throw Error(label('请移除源码、凭据或本机路径', 'Remove source, credentials and local paths.'))
   return JSON.stringify({
     operation: op,
@@ -204,14 +215,17 @@ export function applyAnswer(d: Draft, text: string, reply: Reply): Draft {
     question: repeated ? '' : question,
     assumption: reply.assumption?.trim() || '',
     original: d.original,
-    title: d.title || reply.title?.trim() || d.original.slice(0, 80),
+    title: d.title || reply.title?.trim() || d.original.slice(0, 80) || d.documentContext?.background?.slice(0, 80) || '',
     acceptance: reply.acceptance?.trim() || d.acceptance,
     lookup: reply.lookup?.trim() || undefined,
     confirmed: false,
   }
 }
 export function confirmDraft(d: Draft): Draft {
-  if (!d.clarified || !d.original.trim() || !d.title.trim() || d.question.trim() || !d.acceptance.trim() || d.input?.trim())
+  if (
+    !d.clarified || (!d.original.trim() && !hasDocumentContext(d) && !d.issueId && !d.title.trim()) || !d.title.trim() ||
+    d.question.trim() || !d.acceptance.trim() || d.input?.trim()
+  )
     throw Error(label('请完成待确认事项并核对验收条件', 'Resolve pending decisions and review acceptance criteria.'))
   return { ...d, title: d.title.trim(), acceptance: d.acceptance.trim(), confirmed: true }
 }

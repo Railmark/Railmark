@@ -1,0 +1,71 @@
+.root { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.title {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--foreground); white-space: nowrap;
+}
+.count {
+  font-family: var(--font-mono, monospace); font-size: 11px; font-weight: 500;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.filters {
+  display: inline-flex; align-items: center; gap: 1px;
+  padding: 2px; border-radius: 9999px; background: var(--wb-well);
+}
+.filterBtn {
+  height: 22px; padding: 0 8px; border-radius: 9999px;
+  border: 1px solid transparent; background: transparent;
+  font-size: 11px; font-weight: 560; color: var(--muted);
+  cursor: pointer; white-space: nowrap;
+  transition: color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+  @media (hover: hover) and (pointer: fine) { &:hover { color: var(--foreground); } }
+  &:active { transform: scale(0.97); }
+  &[aria-pressed='true'] { background: var(--wb-card); border-color: var(--wb-border); color: var(--foreground); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+}
+
+.composer {
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 4px 3px 8px; border-radius: 10px;
+  border: 1px solid var(--wb-border); background: var(--wb-well);
+  transition: border-color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace);
+  &:focus-within { border-color: var(--focus); background: var(--wb-card); }
+}
+.input {
+  flex: 1 1 0; min-width: 0; min-height: 26px; max-height: 84px; padding: 4px 0;
+  border: 0; outline: none; background: transparent; box-shadow: none; resize: none;
+  font-size: 12px; line-height: 1.45; color: var(--foreground);
+  &::placeholder { color: var(--muted); }
+}
+.submitBtn { flex: none; height: 24px; width: 24px; min-width: 24px; border-radius: 9999px; padding: 0; }
+
+.list {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  margin: 0; padding: 2px 0; list-style: none;
+  &::before {
+    content: ''; position: absolute; left: 10.25px; top: 12px; bottom: 12px;
+    width: 1.5px; background: var(--wb-divider); pointer-events: none;
+  }
+}
+.item { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px; align-items: start; min-width: 0; }
+.node {
+  position: relative; z-index: 1; display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 9999px;
+  background: var(--wb-well); color: var(--muted); font-size: 10.5px; font-weight: 600;
+  box-shadow: 0 0 0 2.5px var(--wb-card);
+  &[data-kind='note'] { background: var(--accent-soft); color: var(--accent-soft-foreground); }
+  &[data-kind='bot'] { background: color-mix(in oklab, var(--accent) 14%, var(--wb-card)); color: var(--accent-soft-foreground); }
+}
+.body { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+.meta { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-size: 11px; color: var(--muted); }
+.actor { font-weight: 560; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.time { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.text, .quote { margin: 0; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text { color: var(--muted); }
+.quote { padding: 6px 9px; border-radius: 9px; background: var(--wb-well); color: var(--foreground); }
+.empty { padding: 12px 4px 6px; text-align: center; font-size: 11.5px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .filterBtn, .composer { transition: color var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out; }
+  .filterBtn:active { transform: none; scale: none; }
+}

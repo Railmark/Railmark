@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { ArrowLeft, Bot, MessagesSquare, Palette, Plug } from 'lucide-react'
+import { ArrowLeft, Bot, MessagesSquare, Palette, Plug, Wrench } from 'lucide-react'
 import { CollabSettingsPanel } from './collab-settings'
 import { AISettingsPage } from '@/components/automation/ai-settings-page'
 import { CapabilityCenter } from '@/components/automation/capability-center'
@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import board from '../dashboard/dashboard.module.scss'
 import { AppearanceSettingsPanel } from './appearance-settings-panel'
 import { type SettingsSection, settingsHeadingId } from './use-ai-settings-route'
+import { openFirstRunLauncher } from './launcher/use-launcher-state'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from './workspace-header-layout'
 
 interface WorkspaceSettingsPageProps {
@@ -52,6 +53,13 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
     </Tabs>
   )
 
+  const wizardButton = (
+    <Button id="open-environment-wizard" type="button" variant="outline" size="xs" onClick={openFirstRunLauncher}
+      className="shrink-0 rounded-full border-[var(--wb-border)] bg-[var(--wb-card)] px-3">
+      <Wrench aria-hidden="true" />{t('运行环境向导')}
+    </Button>
+  )
+
   const backButton = (
     <Button type="button" variant="outline" size="xs" onClick={onBack}
       className="shrink-0 rounded-full border-[var(--wb-border)] bg-[var(--wb-card)] px-3">
@@ -59,14 +67,22 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
     </Button>
   )
 
+  const actions = (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {wizardButton}
+      {backButton}
+    </div>
+  )
+
   return (
     <section aria-labelledby={settingsHeadingId} className="@container rm-enter mx-auto w-full max-w-[64rem] space-y-4">
       <h1 id={settingsHeadingId} tabIndex={-1} className="sr-only">{t('工作区设置')}</h1>
-      <WorkspaceHeaderSlot active={hasHeader} layer="settings" tabs={headerTabs} actions={backButton} />
+      <WorkspaceHeaderSlot active={hasHeader} layer="settings" tabs={headerTabs} actions={actions} />
 
       {!hasHeader && (
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-[var(--wb-stage,var(--surface-canvas))] py-1">
           {backButton}
+          {wizardButton}
           <Tabs
             aria-label={t('设置分类')}
             value={activeTab}

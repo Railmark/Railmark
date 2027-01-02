@@ -153,12 +153,13 @@ it('栏内搜索与分组项目左边缘对齐，零匹配保留输入焦点，�
   expect(Math.round(first.element().getBoundingClientRect().left - left())).toBe(10)
   const summary = pane.querySelector('summary')!
   const folder = page.getByText('Railmark-Mock-W1tYQM', { exact: true })
-  expect(summary.title).toBe(parent)
+  expect(summary.title).toBe('')
   await expect.element(page.getByRole('button', { name: '按目录分组' })).toBeVisible()
   const gap = () => first.element().getBoundingClientRect().top - summary.getBoundingClientRect().bottom
   expect(gap()).toBe(4)
   await folder.hover()
   expect(summary.matches(':hover')).toBe(true)
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent(parent)
   await expect.element(first).toHaveAttribute('data-current', 'true')
   expect(gap()).toBe(4)
   await page.screenshot({ path: '../../.vitest/review/project-dir-search.png' })

@@ -3,6 +3,7 @@
 import { ChevronDown, Search, X } from 'lucide-react'
 import { useRef, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import styles from './bot-skills.module.scss'
 
@@ -10,7 +11,7 @@ export function SkillRowText({ name, badge, children }: { name: string, badge?: 
   return (
     <span className={styles.rowText}>
       <span className={styles.rowTitle}>
-        <span className={styles.rowName} title={name}>{name}</span>
+        <OverflowTip className={styles.rowName}>{name}</OverflowTip>
         {badge ? <span className={styles.rowBadge}>{badge}</span> : null}
       </span>
       {children ? <span className={styles.rowSubtitle}>{children}</span> : null}

@@ -1,0 +1,200 @@
+.canvasHeader {
+  --app-region: drag;
+  container: canvas-header / inline-size;
+  display: flex;
+  min-block-size: max(3rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-block-end: 1px solid var(--separator);
+  padding-inline: var(--workspace-pad-x) max(var(--workspace-pad-x), calc(var(--mygo-titlebar-inset-right, 0px) + 0.5rem));
+  :is(button, a, input, kbd) { --app-region: no-drag; }
+}
+
+:global([data-dashboard='true']) .canvasHeader {
+  min-block-size: max(2.75rem, calc(var(--mygo-titlebar-height, 0px) - var(--workspace-gap) * 2 - 1px));
+  border-block-end-color: var(--separator);
+}
+
+:global([data-dashboard='true']) .areaTitle:first-child { padding-inline-start: 0; }
+
+:global([data-slot='sidebar'][data-collapsible='offcanvas']) ~ :global([data-slot='sidebar-inset']) .canvasHeader {
+  @media (min-width: 48rem) {
+    padding-inline-start: max(14px, calc(var(--mygo-titlebar-inset-left, 0px) - var(--workspace-gap) + 12px));
+  }
+}
+
+.areaTitle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-inline-size: 0;
+  min-block-size: 24px;
+  padding: 2px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.canvasBreadcrumbs {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  row-gap: 0;
+
+  :global(.breadcrumbs__item) {
+    flex-shrink: 1;
+    justify-content: flex-start;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :global(.breadcrumbs__link) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    line-height: 1.5;
+  }
+
+  :global(.breadcrumbs__item):not(:last-child) .breadcrumbLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.breadcrumbs__item):last-child {
+    .breadcrumbLabel {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+
+    :global(.breadcrumbs__link) { color: var(--foreground); font-weight: 600; opacity: 1; }
+  }
+
+  :global(.breadcrumbs__separator) { flex-shrink: 0; }
+
+  @media (min-width: 48rem) {
+    flex-wrap: nowrap;
+    overflow: hidden;
+
+    :global(.breadcrumbs__item) { flex: 0 1 auto; overflow: hidden; }
+    :global(.breadcrumbs__item):first-child { flex-shrink: 0; }
+    :global(.breadcrumbs__link) { display: inline-flex; align-items: center; overflow: hidden; }
+
+    :global(.breadcrumbs__item):last-child {
+      flex-shrink: 1;
+      min-inline-size: 4rem;
+      .breadcrumbLabel { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+    }
+  }
+}
+
+.canvasBreadcrumbs.detailTrail {
+  @media (min-width: 48rem) {
+    :global(.breadcrumbs__item):nth-child(2) { flex: 0 1 auto; max-inline-size: 48%; }
+    :global(.breadcrumbs__item):last-child { flex-shrink: 0; }
+  }
+}
+
+.breadcrumbLabel {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .canvasBreadcrumbs.detailTrail {
+    :global(.breadcrumbs__item):first-child { display: none; }
+    :global(.breadcrumbs__item):nth-child(2) { max-inline-size: 62%; }
+  }
+}
+
+.canvasExpandEnter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  animation: canvasExpandIn var(--dur-micro) var(--ease-workspace) 60ms both;
+}
+
+.searchTrigger {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 9999px !important;
+  padding-inline: 10px 6px !important;
+  gap: 6px !important;
+  justify-content: flex-start !important;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+  @media (min-width: 40rem) { min-inline-size: 112px; border-color: var(--border-subtle); background: var(--field-well, var(--surface-lane)); }
+  @media (min-width: 80rem) { min-inline-size: 132px; }
+  &:hover:not(:disabled) { background: var(--surface-row-hover); border-color: var(--border-hover); color: var(--foreground); }
+}
+
+.searchText, .searchKbd { flex-shrink: 0; }
+
+@container canvas-header (width < 940px) {
+  .searchTrigger {
+    inline-size: 28px !important;
+    min-inline-size: 28px !important;
+    padding-inline: 0 !important;
+    gap: 0 !important;
+    justify-content: center !important;
+  }
+  .searchText, .searchKbd { display: none !important; }
+}
+
+:global([data-workbench='true']) .searchTrigger {
+  @media (min-width: 40rem) { border-color: var(--wb-border, var(--border-subtle)); background: var(--wb-card, var(--field-well)); }
+}
+
+:global([data-workbench='true']) .myWorkTopbarPill {
+  border-color: var(--wb-border, var(--border-subtle));
+  background: var(--wb-card, var(--field-well));
+}
+
+.myWorkTopbarPill {
+  height: 28px; min-height: 28px; padding: 0 9px; border-radius: 9999px; gap: 5px;
+  display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+  font-size: 12px; font-weight: 550; cursor: pointer;
+  border: 1px solid var(--border-subtle); background: var(--field-well, var(--surface-lane)); color: var(--foreground);
+  transition: background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace),
+    transform var(--dur-press) var(--ease-workspace);
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-row-hover); border-color: var(--border-hover); } }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &[data-active='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 42%, transparent); color: var(--accent-soft-foreground); }
+  &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+}
+
+.myWorkTopbarBadge {
+  height: 18px; padding: 0 6px; border-radius: 9999px; display: inline-flex; align-items: center;
+  background: var(--warning-soft); color: var(--warning-soft-foreground);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.myWorkTopbarCount { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.settingsHint[data-exiting] { animation: hint-out var(--dur-exit) var(--ease-exit) both; }
+
+@keyframes canvasExpandIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes canvasExpandFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hint-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasExpandEnter { animation: canvasExpandFade var(--dur-reduced) ease-out both; }
+  .myWorkTopbarPill {
+    transition: background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out;
+  }
+  .myWorkTopbarPill:active:not(:disabled) { transform: none; scale: none; }
+  .settingsHint[data-exiting] { animation: none; scale: none; transform: none; }
+}

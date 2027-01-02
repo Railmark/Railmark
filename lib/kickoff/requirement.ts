@@ -101,7 +101,7 @@ export function materialize(d: Draft, ws: Workspace): Requirement {
     id: 0,
     parentId: 0,
     versionId,
-    background: d.seed?.background || d.original,
+    background: d.seed?.background || d.documentContext?.background || d.original,
     projects: d.targets.map((t) => linkOf(t, ws)),
   }
   if (['done', 'canceled'].includes(req.state) || (!cloud && req.projects.some((p) => p.directoryId <= 0))) throw stale()

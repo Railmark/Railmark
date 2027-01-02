@@ -7,6 +7,7 @@ import { DirectionDot } from '../shared/direction-badge'
 import { useHasWideWorkspaceHeader, useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import headerStyles from '../shell/workspace-header.module.scss'
 import { directionTitle, statuses, views, type BoardView, type HealthFilter } from './dashboard-data'
+import { DashboardFilterPopover } from './dashboard-filter-popover'
 import styles from './dashboard.module.scss'
 
 interface Props {
@@ -15,17 +16,20 @@ interface Props {
   status: HealthFilter
   directions: string[]
   counts: Record<HealthFilter, number>
+  versionsCount: number
   onView: (view: BoardView) => void
   onStatus: (status: HealthFilter) => void
   onDirection: (name: string) => void
+  onResetFilters: () => void
   onCreate: () => void
   onCreateDirection?: () => void
 }
 
 export function DashboardToolbar(props: Props) {
-  const { view, status, direction, directions, counts, onCreate, onCreateDirection } = props
+  const { view, status, direction, directions, counts, versionsCount, onResetFilters, onCreate, onCreateDirection } = props
   const hasHeader = useHasWorkspaceHeader()
   const inlineFilters = useHasWideWorkspaceHeader()
+  const isEmpty = versionsCount === 0
   const tabsNode = (
     <Tabs className={styles.views} variant="secondary" aria-label={t('交付视图切换')} value={view} onValueChange={key => props.onView(key as BoardView)}>
       <TabsList aria-label={t('看板视图')} className={styles.tabs}>
@@ -37,6 +41,12 @@ export function DashboardToolbar(props: Props) {
       </TabsList>
     </Tabs>
   )
+
+  if (isEmpty) {
+    if (hasHeader) return <WorkspaceHeaderSlot tabs={tabsNode} />
+    return <header className={styles.tools}>{tabsNode}</header>
+  }
+
   const filtersNode = (
     <>
       <Select aria-label={t('按业务线筛选')} value={direction ? 'line:' + direction : 'all'}
@@ -62,32 +72,45 @@ export function DashboardToolbar(props: Props) {
             </SelectItem>)}
         </SelectContent>
       </Select>
-      {!inlineFilters && onCreateDirection && <Button type="button" size="xs" variant={hasHeader ? 'ghost' : 'secondary'} className={styles.addLine}
-        onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
     </>
   )
-  const actionsNode = (
+
+  const headerActions = inlineFilters ? (
     <>
-      {inlineFilters && filtersNode}
-      {inlineFilters && <span className={headerStyles.actionDivider} aria-hidden="true" />}
-      {inlineFilters && onCreateDirection && <Button type="button" size="xs" variant="ghost" className={styles.addLine}
+      {filtersNode}
+      <span className={headerStyles.actionDivider} aria-hidden="true" />
+      {onCreateDirection && <Button type="button" size="xs" variant="ghost" className={styles.addLine}
         onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
+      <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
+    </>
+  ) : (
+    <>
+      <DashboardFilterPopover
+        direction={direction}
+        status={status}
+        directions={directions}
+        counts={counts}
+        onDirection={props.onDirection}
+        onStatus={props.onStatus}
+        onReset={onResetFilters}
+        onCreateDirection={onCreateDirection}
+      />
+      <span className={headerStyles.actionDivider} aria-hidden="true" />
       <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
     </>
   )
 
   if (hasHeader) {
-    return <>
-      <WorkspaceHeaderSlot tabs={tabsNode} actions={actionsNode} />
-      {!inlineFilters && <div className={headerStyles.filterBar}>{filtersNode}</div>}
-    </>
+    return <WorkspaceHeaderSlot tabs={tabsNode} actions={headerActions} />
   }
 
   return <header className={styles.tools}>
     {tabsNode}
     <div className={styles.controls}>
       {filtersNode}
-      {actionsNode}
+      {onCreateDirection && <Button type="button" size="xs" variant="secondary" className={styles.addLine}
+        onClick={onCreateDirection}><Plus aria-hidden />{t('新建业务线')}</Button>}
+      <Button type="button" size="xs" onClick={onCreate}><Plus aria-hidden />{t('新建版本')}</Button>
     </div>
   </header>
 }

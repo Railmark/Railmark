@@ -84,16 +84,16 @@ export function Discussion({ thread, frozen, root, island, pool }: { pool?: bool
         <MessagesSquare className="size-4 text-muted" />
         <h2 className="text-[13px] font-semibold">{translate('讨论')}</h2>
         <span className="text-xs text-muted">{rows.length}</span>
-        <Button
+        {!pool && <Button
           type="button"
           className="ms-auto"
           variant="ghost"
           size="xs"
-          onClick={() => locate(pool ? 'pool-requirement-title' : 'requirement-detail-title')}
+          onClick={() => locate('requirement-detail-title')}
         >
           <ArrowUp />
           {translate('回到需求')}
-        </Button>
+        </Button>}
       </div>}
       {!!rows.length && (
         <div className={styles.filters}>

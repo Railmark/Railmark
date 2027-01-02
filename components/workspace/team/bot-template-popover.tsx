@@ -1,6 +1,7 @@
 'use client'
 
 import { Plus, Sparkles, X } from 'lucide-react'
+import { Tip } from '@/components/ui/tip'
 import type { RefObject } from 'react'
 import { BOT_BLUEPRINTS, type BotBlueprint } from '@/lib/cloud/bot-templates'
 import { t } from '@/lib/i18n'
@@ -64,16 +65,15 @@ export function BotTemplatePopover({
                 <span className="truncate text-[11px] text-muted">✦ {bp.builtinSkillIds.length} Skills</span>
               </button>
               {mode === 'studio' && onAppend ? (
-                <button
+                <Tip content={t('追加「{0}」规则到末尾', bp.label)}><button
                   type="button"
                   className={styles.tplAppendBtn}
                   aria-label={t('追加「{0}」规则到末尾', bp.label)}
-                  title={t('追加「{0}」规则到末尾', bp.label)}
                   onClick={() => { onAppend(bp); onClose() }}
                 >
                   <Plus className="size-3" aria-hidden="true" />
                   <span>{t('追加规则')}</span>
-                </button>
+                </button></Tip>
               ) : null}
             </div>
           )

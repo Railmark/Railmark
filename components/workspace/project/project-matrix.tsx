@@ -7,6 +7,7 @@ import { useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEven
 import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace-store'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { Meter } from '../dashboard/dashboard-parts'
 import { EmptyPanel } from '../shared/empty-panel'
 import { matrixSchedule, projectMatrixData, selectedCell, type MatrixCell } from './project-matrix-data'
@@ -37,14 +38,14 @@ function Repository({ project, onProject }: Pick<MatrixProps, 'project' | 'onPro
     <button type="button" id={`project-link-${id}`} onClick={() => onProject(id)}
       aria-label={t('查看项目 {0}', name)} className={styles.repository}>
       <span className="flex items-center gap-1.5">
-        <strong className="grow truncate" title={name}>{name}</strong>
+        <OverflowTip as="strong" className="grow truncate">{name}</OverflowTip>
         <span className={styles.repoGroup}>{projectGroup(project.defaultGroup)}</span>
       </span>
       <span className="flex min-w-0 items-center gap-1 text-muted">
         <span className={styles.groupMobile}>{projectGroup(project.defaultGroup)}</span>
-        <span className="min-w-0 truncate font-mono" title={path}>
+        <OverflowTip className="min-w-0 truncate font-mono" text={path}>
           {path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
-        </span>
+        </OverflowTip>
       </span>
     </button>
   )
@@ -63,9 +64,11 @@ function ProgressCell({ cell, selected, project, onSelect }: Pick<MatrixProps, '
         <Meter done={done} total={total} />
         <span className="shrink-0 font-mono">{done}<span className="text-muted">/</span>{total}</span>
         {missing.length > 0 && (
-          <span className={styles.warning} title={missing.map(item => item.key).join('、') + t(' 分支待绑定')}>
-            <GitBranchPlus size={13} aria-hidden />
-          </span>
+          <Tip content={missing.map(item => item.key).join('、') + t(' 分支待绑定')}>
+            <span className={styles.warning}>
+              <GitBranchPlus size={13} aria-hidden />
+            </span>
+          </Tip>
         )}
       </span>
     </button>
@@ -149,7 +152,7 @@ export function ProjectMatrix(props: MatrixProps) {
                   </th>
                   {columns.map(version => (
                     <th key={version.id} scope="col" data-active={version.id === selected?.version.id}>
-                      <strong className="block truncate px-2" title={version.name}>{version.name}</strong>
+                      <OverflowTip as="strong" className="block truncate px-2">{version.name}</OverflowTip>
                       <span className={styles.schedule} data-late={version.health === 'off_track'}>
                         {matrixSchedule(version)}
                       </span>

@@ -17,6 +17,7 @@ import {
   readThemePreference,
   saveThemePreference,
 } from '@/lib/themes'
+import { Tip } from '@/components/ui/tip'
 import { cn, readableError } from '@/lib/utils'
 import { AppIconSettings } from './app-icon-settings'
 import { AppearanceChoices } from './appearance-choices'
@@ -120,16 +121,15 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
     const paired = current === 'system' && (theme.polarity === 'light' ? pref.lightThemeId === theme.id : pref.darkThemeId === theme.id)
     const option: ThemeOption = { id: theme.id, title: theme.name, subtitle: theme.description, theme }
     return (
-      <button
-        key={theme.id}
-        type="button"
-        role="radio"
-        aria-label={theme.name}
-        aria-checked={selected}
-        tabIndex={selected ? 0 : -1}
-        disabled={savingMode !== null}
-        title={theme.description}
-        onClick={() => void selectMode(option)}
+      <Tip key={theme.id} content={theme.description}>
+        <button
+          type="button"
+          role="radio"
+          aria-label={theme.name}
+          aria-checked={selected}
+          tabIndex={selected ? 0 : -1}
+          disabled={savingMode !== null}
+          onClick={() => void selectMode(option)}
         className={cn(
           'group flex min-w-0 flex-col gap-2 rounded-[14px] border p-2 text-start transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]',
           selected
@@ -153,6 +153,7 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
           ) : null}
         </div>
       </button>
+      </Tip>
     )
   }
 
@@ -184,26 +185,27 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
             <h3 id="appearance-mode-heading" className="text-sm font-semibold">{t('基础主题')}</h3>
             <p className="text-xs text-muted">{t('可固定单一主题，或开启跟随系统分别配对日间与夜间主题')}</p>
           </div>
-          <button
-            type="button"
-            role="radio"
-            aria-label={t('跟随系统')}
-            aria-checked={current === 'system'}
-            tabIndex={current === 'system' ? 0 : -1}
-            disabled={savingMode !== null}
-            title={t('按系统外观切换上次选择的亮色和暗色主题')}
-            onClick={() => void selectMode(themeOptions[0]!)}
-            className={cn(
-              'inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-[border-color,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]',
-              current === 'system'
-                ? 'border-[var(--focus)] bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]'
-                : 'border-[var(--wb-border,var(--border-subtle))] bg-[var(--wb-card,var(--surface))] text-muted hover:border-[var(--border-hover)] hover:text-foreground',
-            )}
-          >
-            <Monitor aria-hidden="true" className="size-3.5 shrink-0" />
-            <span>{t('跟随系统')}</span>
-            {current === 'system' && <Check aria-hidden="true" className="size-3 shrink-0" />}
-          </button>
+          <Tip content={t('按系统外观切换上次选择的亮色和暗色主题')}>
+            <button
+              type="button"
+              role="radio"
+              aria-label={t('跟随系统')}
+              aria-checked={current === 'system'}
+              tabIndex={current === 'system' ? 0 : -1}
+              disabled={savingMode !== null}
+              onClick={() => void selectMode(themeOptions[0]!)}
+              className={cn(
+                'inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-[border-color,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]',
+                current === 'system'
+                  ? 'border-[var(--focus)] bg-[var(--accent-soft)] text-[var(--accent-soft-foreground)]'
+                  : 'border-[var(--wb-border,var(--border-subtle))] bg-[var(--wb-card,var(--surface))] text-muted hover:border-[var(--border-hover)] hover:text-foreground',
+              )}
+            >
+              <Monitor aria-hidden="true" className="size-3.5 shrink-0" />
+              <span>{t('跟随系统')}</span>
+              {current === 'system' && <Check aria-hidden="true" className="size-3 shrink-0" />}
+            </button>
+          </Tip>
         </div>
 
         <div className="space-y-2">

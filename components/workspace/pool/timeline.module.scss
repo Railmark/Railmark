@@ -167,3 +167,7 @@ button.row .track {
     .details, .range { grid-column: 1; padding-inline-start: calc(14px + var(--workspace-gap)); }
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  button.row::before { transition: background-color var(--dur-reduced) ease-out; }
+}

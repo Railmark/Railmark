@@ -79,6 +79,7 @@ export async function saveDraft(scope: string, d: Draft) {
       d.input || '',
       d.title,
       d.acceptance,
+      JSON.stringify(d.documentContext ?? {}),
       JSON.stringify(d.seed ?? {}),
       JSON.stringify(d.answers),
       JSON.stringify(d.arrangement ?? {}),
@@ -122,6 +123,42 @@ export async function discardDraft(scope: string, id: string): Promise<void> {
   }
   const locks = typeof navigator !== 'undefined' && navigator.locks
   return locks ? locks.request(key(scope), discard) : discard()
+}
+export async function bindDraftToIssue(
+  scope: string,
+  draftId: string,
+  issueId: number,
+  revision: number,
+): Promise<Draft | undefined> {
+  if (!draftId || !issueId) return undefined
+  const epoch = generation()
+  const targetId = 'issue-' + issueId
+  const bind = () => {
+    ensureCurrent(epoch)
+    if (kickoffScope() !== scope) throw Error(label('工作区已切换', 'Workspace changed'))
+    const rows = allDrafts(scope)
+    const prior = rows.find((d) => d.id === draftId)
+    if (!prior) return rows.find((d) => d.id === targetId)
+    const bound: Draft = {
+      ...prior,
+      id: targetId,
+      issueId,
+      revision: revision || 1,
+      savedId: undefined,
+      version: prior.version + 1,
+    }
+    const nextRows = [bound, ...rows.filter((d) => d.id !== draftId && d.id !== targetId)]
+    localStorage.setItem(key(scope), JSON.stringify(nextRows))
+    try {
+      sessionStorage.removeItem(bufferKey(scope, draftId))
+      sessionStorage.removeItem(bufferKey(scope, targetId))
+    } catch {
+      /* session storage may be unavailable */
+    }
+    return bound
+  }
+  const locks = typeof navigator !== 'undefined' && navigator.locks
+  return locks ? locks.request(key(scope), bind) : bind()
 }
 export function savedFor(scope: string, issueId: number) {
   return allDrafts(scope).find((d) =>

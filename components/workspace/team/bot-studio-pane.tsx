@@ -2,6 +2,7 @@
 
 import { Label } from '@heroui/react/label'
 import { Switch } from '@heroui/react/switch'
+import { Tip } from '@/components/ui/tip'
 import { Copy, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BotRunnerSnapshot } from '@/lib/bot-assist-client'
@@ -124,11 +125,11 @@ export function BotStudioPane({
             <button type="button" className={styles.mobileBackBtn} onClick={onMobileBack}>← {t('目录')}</button>
           ) : null}
           {pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null}
-          <button ref={avatarAnchor} type="button" disabled={!isAdmin} className={styles.avatarTrigger} aria-label={t('定制 Bot 3D 形象')} title={t('定制 Bot 3D 形象')}
+          <Tip content={t('定制 Bot 3D 形象')}><button ref={avatarAnchor} type="button" disabled={!isAdmin} className={styles.avatarTrigger} aria-label={t('定制 Bot 3D 形象')}
             aria-haspopup="dialog" aria-expanded={avatarOpen}
             onClick={() => setAvatarOpen(prev => !prev)}>
             <BotCharacterAvatar avatar={draft.avatar} seed={{ id: bot.id, name: draft.name, role: draft.botRole, slotKey: draft.slotKey }} mode="live" size={40} disabled={!bot.enabled} />
-          </button>
+          </button></Tip>
           <BotIdentity
             key={bot.id}
             nameInput={{ 'aria-label': t('Bot 名称'), value: draft.name, readOnly: !isAdmin,
@@ -171,13 +172,13 @@ export function BotStudioPane({
           </Switch>
           {isAdmin ? (
             <>
-              <button type="button" disabled={saving} className={`${styles.pillBtn} ${styles.duplicateBot}`}
-                aria-label={t('复制副本')} title={t('复制副本')} onClick={onDuplicate}>
+              <Tip content={t('复制副本')}><button type="button" disabled={saving} className={`${styles.pillBtn} ${styles.duplicateBot}`}
+                aria-label={t('复制副本')} onClick={onDuplicate}>
                 <Copy className="size-3.5" aria-hidden="true" /><span>{t('复制副本')}</span>
-              </button>
-              <button type="button" className={styles.dangerIconPill} aria-label={t('移除 Bot')} title={t('移除 Bot')} onClick={e => onOpenRemove(e.currentTarget)}>
+              </button></Tip>
+              <Tip content={t('移除 Bot')}><button type="button" className={styles.dangerIconPill} aria-label={t('移除 Bot')} onClick={e => onOpenRemove(e.currentTarget)}>
                 <Trash2 className="size-3.5" aria-hidden="true" />
-              </button>
+              </button></Tip>
             </>
           ) : null}
         </div>

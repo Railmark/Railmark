@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { Tip } from '@/components/ui/tip'
 import styles from './list-detail-split.module.scss'
 
 // Each directory keeps its existing default proportions and mobile breakpoint.
@@ -104,29 +105,30 @@ export function SeamlessPaneToggle({ pane, className }: { pane: ListPane, classN
   if (!pane.desktop) return null
   const label = pane.collapsed ? t('展开左侧列表') : t('收起左侧列表')
   return (
-    <button
-      type="button"
-      data-seamless-toggle={pane.collapsed ? 'expand' : 'collapse'}
-      title={label}
-      aria-label={label}
-      aria-expanded={!pane.collapsed}
-      aria-controls={`${pane.id}-list`}
-      className={cn(styles.seamlessToggle, className)}
-      onClick={event => {
-        const keyboard = event.detail === 0
-        const nextKind = pane.collapsed ? 'collapse' : 'expand'
-        pane.toggle()
-        if (keyboard) {
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            document.querySelector<HTMLButtonElement>(`[data-seamless-toggle="${nextKind}"][aria-controls="${pane.id}-list"]`)?.focus({ preventScroll: true })
-          }))
-        }
-      }}
-    >
-      {pane.collapsed
-        ? <ChevronsRight className="size-3.5" strokeWidth={1.75} aria-hidden />
-        : <ChevronsLeft className="size-3.5" strokeWidth={1.75} aria-hidden />}
-    </button>
+    <Tip content={label} side="right">
+      <button
+        type="button"
+        data-seamless-toggle={pane.collapsed ? 'expand' : 'collapse'}
+        aria-label={label}
+        aria-expanded={!pane.collapsed}
+        aria-controls={`${pane.id}-list`}
+        className={cn(styles.seamlessToggle, className)}
+        onClick={event => {
+          const keyboard = event.detail === 0
+          const nextKind = pane.collapsed ? 'collapse' : 'expand'
+          pane.toggle()
+          if (keyboard) {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              document.querySelector<HTMLButtonElement>(`[data-seamless-toggle="${nextKind}"][aria-controls="${pane.id}-list"]`)?.focus({ preventScroll: true })
+            }))
+          }
+        }}
+      >
+        {pane.collapsed
+          ? <ChevronsRight className="size-3.5" strokeWidth={1.75} aria-hidden />
+          : <ChevronsLeft className="size-3.5" strokeWidth={1.75} aria-hidden />}
+      </button>
+    </Tip>
   )
 }
 

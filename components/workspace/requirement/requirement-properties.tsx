@@ -1,7 +1,7 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import { Pencil, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { Plus, SlidersHorizontal, X } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { priorityLabel } from '@/lib/constants'
 import { useTeamStore } from '@/lib/cloud/team-store'
@@ -21,14 +21,16 @@ import { SectionHeader } from '../shared/section-header'
 import { SquadPicker } from '../shared/squad-picker'
 import { RequirementCategory, Status } from '../shared/status'
 import { useAsyncAction } from '../shared/use-async-action'
+import { CategoryPicker, HumanRolePicker, VersionPicker } from './property-pickers'
 import styles from './requirement-detail.module.scss'
 
-export function RequirementProperties({ requirement, version, editing, onEdit, toggle }: {
+export function RequirementProperties({ requirement, version, versions = [], editing, toggle, hideHeader }: {
   requirement: Requirement
   version?: Version
+  versions?: Version[]
   editing?: boolean
   toggle?: ReactNode
-  onEdit?: () => void
+  hideHeader?: boolean
 }) {
   const plannedDateId = useId()
   const squads = useTeamStore(state => state.squads)
@@ -58,23 +60,28 @@ export function RequirementProperties({ requirement, version, editing, onEdit, t
     void save({ labels: requirement.labels.filter(item => item !== label) })
   }
 
+  const allVersions = versions.length > 0 ? versions : (version ? [version] : [])
+  const pillRow = '-ms-1.5 h-7 rounded-full px-1.5 text-xs'
+
   return (
     <section aria-label={t('需求属性')} className="space-y-1">
-      <SectionHeader title={t('属性')} actions={<div className="flex items-center">{onEdit && !locked && (
-        <Button type="button" size="xs" variant="ghost" disabled={busy || locked} onClick={onEdit}>
-          <Pencil />{t('编辑属性')}
-        </Button>
-      )}{toggle}</div>} icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />} />
+      {!hideHeader && (
+        <SectionHeader
+          title={t('属性')}
+          actions={toggle ? <div className="flex items-center">{toggle}</div> : undefined}
+          icon={<SlidersHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted" />}
+        />
+      )}
       <dl className={styles.propertyGrid}>
         <dt className="text-muted">{t('状态')}</dt>
         <dd className="min-w-0">
           {locked ? <Status state={requirement.state} />
-            : <RequirementStatusPicker requirement={requirement} className="h-auto px-0 py-0" />}
+            : <RequirementStatusPicker requirement={requirement} className="-ms-0.5 h-7 rounded-full px-0" />}
         </dd>
         <dt className="text-muted">{t('优先级')}</dt>
         <dd className="min-w-0">
           {locked ? priorityLabel(requirement.priority)
-            : <PriorityPicker requirement={requirement} className="h-auto px-1 py-0.5" />}
+            : <PriorityPicker requirement={requirement} className={pillRow} />}
         </dd>
         <dt className="text-muted">{t('负责人')}</dt>
         <dd className="min-w-0">
@@ -83,14 +90,21 @@ export function RequirementProperties({ requirement, version, editing, onEdit, t
           {requirement.assignee && !requirement.assigneeActorId && <p className="text-xs text-warning">{t('待认领关联')}</p>}
         </dd>
         <dt className="text-muted">{t('版本')}</dt>
-        <dd className="truncate">{version?.name ?? (requirement.versionId ? t('待核对') : t('未入版'))}</dd>
-        <dt className="text-muted">{t('计划日')}</dt>
         <dd className="min-w-0">
-          {locked ? requirement.plannedDate || t('未定日期') :
+          {locked || requirement.parentId ? (
+            <span className="block truncate text-xs">{version?.name ?? (requirement.versionId ? t('待核对') : t('未入版'))}</span>
+          ) : (
+            <VersionPicker value={requirement.versionId} versions={allVersions} disabled={busy}
+              onChange={versionId => void save({ versionId })} />
+          )}
+        </dd>
+        <dt className="text-muted">{t('计划日')}</dt>
+        <dd className="min-w-0 [&_button]:-ms-1.5 [&_button]:h-7 [&_button]:w-auto [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1.5 [&_button]:text-xs [&_button:hover]:bg-default/60">
+          {locked ? <span className="text-xs tabular-nums">{requirement.plannedDate || t('未定日期')}</span> :
             <VersionDatePicker id={plannedDateId} value={requirement.plannedDate || ''} label={t('计划日')}
               emptyLabel={t('未定日期')} compact disabled={busy} onChange={plannedDate => void save({ plannedDate })} />}
         </dd>
-        <div className="col-span-2 my-1.5 border-t border-separator" />
+        <div className="col-span-2 my-1.5 border-t border-separator/70" />
         {squads.length > 0 && (
           <>
             <dt className="text-muted">{t('归属小队')}</dt>
@@ -105,25 +119,39 @@ export function RequirementProperties({ requirement, version, editing, onEdit, t
         )}
         {!requirement.parentId && <>
           <dt className="text-muted">{t('产品确认人')}</dt>
-          <dd className="truncate">{display(requirement.productActorId)}</dd>
+          <dd className="min-w-0">
+            {locked ? <span className="block truncate text-xs">{display(requirement.productActorId)}</span> : (
+              <HumanRolePicker roleLabel={t('产品确认人')} actorId={requirement.productActorId} disabled={busy}
+                onChange={productActorId => void save({ productActorId })} />
+            )}
+          </dd>
           <dt className="text-muted">{t('研发接收人')}</dt>
-          <dd className="truncate">{display(requirement.engineerId || assigned?.id)}</dd>
+          <dd className="min-w-0">
+            {locked ? <span className="block truncate text-xs">{display(requirement.engineerId || assigned?.id)}</span> : (
+              <HumanRolePicker roleLabel={t('研发接收人')} actorId={requirement.engineerId || assigned?.id} disabled={busy}
+                onChange={engineerId => void save({ engineerId })} />
+            )}
+          </dd>
         </>}
         <dt className="text-muted">{t('类型')}</dt>
-        <dd><RequirementCategory category={requirement.category} /></dd>
+        <dd className="min-w-0">
+          {locked ? <RequirementCategory category={requirement.category} /> : (
+            <CategoryPicker value={requirement.category} disabled={busy} onChange={category => void save({ category })} />
+          )}
+        </dd>
         <dt className="text-muted">{t('业务线')}</dt>
         <dd className="min-w-0">
-          {locked ? requirement.direction || t('未归属') : <DirectionPicker requirement={requirement} />}
+          {locked ? <span className="text-xs">{requirement.direction || t('未归属')}</span> : <DirectionPicker requirement={requirement} />}
         </dd>
         <dt className="self-start pt-1.5 text-muted">{t('标签')}</dt>
         <dd className="space-y-1.5">
           {requirement.labels.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {requirement.labels.map(label => (
-                <Badge key={label} variant="outline" className="gap-1 pe-1 text-xs font-normal">
-                  <span>{label}</span>
+                <Badge key={label} variant="outline" className="max-w-full min-w-0 gap-1 pe-1 text-xs font-normal">
+                  <span className="min-w-0 truncate">{label}</span>
                   <button type="button" aria-label={t('移除标签 {0}', label)} disabled={busy || locked}
-                    className="relative inline-flex size-4.5 items-center justify-center rounded-full text-muted transition-colors hover:bg-default/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-1"
+                    className="relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-default/70 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-1"
                     onClick={() => removeLabel(label)}>
                     <X aria-hidden="true" className="size-3" />
                   </button>
@@ -142,21 +170,21 @@ export function RequirementProperties({ requirement, version, editing, onEdit, t
                 onKeyDown={event => {
                   if (event.key === 'Enter') {
                     event.preventDefault()
-                    addLabel()
+                    void addLabel()
                   } else if (event.key === 'Escape') {
                     setNewLabel('')
                     setAddingLabel(false)
                   }
                 }} />
               <Button type="button" size="icon-xs" variant="outline" aria-label={t('确认添加标签')}
-                disabled={busy || locked || !newLabel.trim() || requirement.labels.length >= 8} onClick={addLabel}>
+                disabled={busy || locked || !newLabel.trim() || requirement.labels.length >= 8} onClick={() => void addLabel()}>
                 <Plus aria-hidden="true" />
               </Button>
             </div>
           ) : (
             requirement.labels.length < 8 && (
               <Button type="button" size="xs" variant="ghost" disabled={busy || locked}
-                className="-ms-1.5 h-6 gap-1 px-1.5 text-xs text-muted hover:text-foreground"
+                className="-ms-1.5 h-6 gap-1 rounded-full px-1.5 text-xs text-muted hover:text-foreground"
                 onClick={() => setAddingLabel(true)}>
                 <Plus aria-hidden="true" className="size-3" />
                 <span>{t('添加标签')}</span>

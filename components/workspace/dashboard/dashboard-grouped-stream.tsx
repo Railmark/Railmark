@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import { ArrowRight, ArrowUpRight, CalendarDays } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { dateLabel, directionTitle, type Preview, type Row } from './dashboard-data'
 import { Direction, Health, IssueState, Meter, Person, useOwner } from './dashboard-parts'
 import styles from './dashboard-stream.module.scss'
@@ -26,10 +27,10 @@ function GroupVersion({ row, direction, selected, selectedDirection, preview }:
   const active = selected === version.id && selectedDirection === direction
   const related = selected === version.id && !selectedDirection
   return <article data-active={active} data-related={related} className={styles.card}>
-    <button type="button" className={styles.cardTitle} data-version={version.id} title={version.name} onClick={() => open()}
+    <button type="button" className={styles.cardTitle} data-version={version.id} onClick={() => open()}
       aria-current={active ? 'true' : undefined}>
       <span className="flex items-center justify-between gap-2">
-        <span className="truncate" title={version.name}>{version.name}</span><Health version={version} />
+        <OverflowTip as="span" text={version.name} /><Health version={version} />
       </span>
       <span className="sr-only">{directionTitle(direction)}{t('，预览版本')}</span>
       <span className="flex items-center gap-3 font-mono">
@@ -38,7 +39,7 @@ function GroupVersion({ row, direction, selected, selectedDirection, preview }:
     </button>
     {pending.slice(0, 2).map(item => <button type="button" className={styles.task} key={item.id}
       id={`dashboard-business-${item.id}`} onClick={() => open(item.id)}>
-      <span title={item.title} className="truncate">{item.title}</span><IssueState item={item} />
+      <OverflowTip as="span" text={item.title} /><IssueState item={item} />
     </button>)}
     {!pending.length && <p className={styles.complete}>{done === total ? t('全部完成') : t('暂无未完成需求')}</p>}
     <div className={styles.cardFoot}>

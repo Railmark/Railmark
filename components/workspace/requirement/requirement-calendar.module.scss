@@ -92,12 +92,12 @@
 
 .weekHeaderBtn {
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 9999px;
-  font-size: 11.5px; font-weight: 500; color: var(--muted); cursor: pointer;
+  font-size: 11.5px; font-weight: 560; color: var(--muted); cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
   &:hover { background: var(--surface-row-hover); color: var(--foreground); }
-  &[data-selected='true']:not([data-today='true']) { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent-soft-foreground); font-weight: 600; }
-  &[data-today='true'] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
-  &[data-edge='true']:not([data-today='true']) { color: var(--accent-soft-foreground); font-weight: 600; }
+  &[data-selected='true']:not([data-today='true']) { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent-soft-foreground); }
+  &[data-today='true'] { background: var(--accent); color: var(--accent-foreground); }
+  &[data-edge='true']:not([data-today='true']) { color: var(--accent-soft-foreground); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 
@@ -282,5 +282,5 @@
 @media (prefers-reduced-motion: reduce) {
   .weekHeaderBtn, .dayNumBtn, .edgeDayNum, .todayNum, .dayAddHint, .eventPill, .pillSlotBtn, .timeBlock, .slotQuickBtn { transition: none; }
   .calendarTooltip[data-entering='true'], .calendarTooltip[data-placement][data-entering='true'] { animation: heroui-overlay-fade-in var(--dur-reduced) ease-out; transform: none; }
-  .calendarTooltip[data-exiting='true'], .calendarTooltip[data-placement][data-exiting='true'] { animation: heroui-overlay-fade-out var(--dur-reduced) ease-in; transform: none; }
+  .calendarTooltip[data-exiting='true'], .calendarTooltip[data-placement][data-exiting='true'] { animation: heroui-overlay-fade-out var(--dur-reduced) var(--ease-exit); transform: none; }
 }

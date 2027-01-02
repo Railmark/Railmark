@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { OptionSelect } from '@/components/ui/option-select'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import type { Workspace } from '@/lib/mygo'
 import { StateGlyph } from '../shared/status'
@@ -95,10 +96,12 @@ function PreviewRow({ plan, row, hidden, remove }: { plan: Plan, row: Row, hidde
         </div>
       </div>
     </div>
-    <span className={styles.delta} title={delta ? before + ' → ' + after : before}>
-      {plan.field === 'versionId' && req.versionId ? versionLabel(before) : before}
-      {delta && <> → <b>{plan.field === 'versionId' && plan.value ? versionLabel(after || '') : after}</b></>}
-    </span>
+    <Tip content={delta ? before + ' → ' + after : before}>
+      <span className={styles.delta}>
+        {plan.field === 'versionId' && req.versionId ? versionLabel(before) : before}
+        {delta && <> → <b>{plan.field === 'versionId' && plan.value ? versionLabel(after || '') : after}</b></>}
+      </span>
+    </Tip>
     {remove && <Button type="button" size="icon-xs" variant="ghost" title={t('取消选择 {0}', req.key)} disabled={plan.busy} onClick={remove}><X aria-hidden /></Button>}
   </li>
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { Avatar } from '@heroui/react/avatar'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { TeamActor, TeamSquad } from '@/lib/cloud/types'
@@ -44,7 +45,7 @@ export function MyWorkCapacityPopover({
 
   return (
     <>
-      <button
+      <Tip content={loadBreakdown || undefined} disabled={!loadBreakdown}><button
         ref={triggerRef}
         type="button"
         className={styles.capTrigger}
@@ -52,7 +53,6 @@ export function MyWorkCapacityPopover({
         data-open={open || undefined}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title={loadBreakdown || undefined}
         onClick={() => setOpen(prev => !prev)}
       >
         <span className={styles.capDot} data-over={overloaded || undefined} aria-hidden="true" />
@@ -61,7 +61,7 @@ export function MyWorkCapacityPopover({
         <strong className={styles.capPct}>{totalPercent}%</strong>
         <ChevronDown className={styles.capChevron} size={12} aria-hidden="true" />
         <span className="sr-only">{t('当前总负荷 {0}%', totalPercent)}</span>
-      </button>
+      </button></Tip>
 
       <BotAnchoredPopover
         open={open}
@@ -77,16 +77,16 @@ export function MyWorkCapacityPopover({
               <Avatar.Fallback>{actorInitials(actor.displayName)}</Avatar.Fallback>
             </Avatar>
             <div className={styles.profileInfo}>
-              <div className={styles.profileName} title={actor.displayName}>{actor.displayName}</div>
-              <div className={styles.profileMeta} title={profileSub}>{profileSub}</div>
+              <OverflowTip as="div" className={styles.profileName}>{actor.displayName}</OverflowTip>
+              <OverflowTip as="div" className={styles.profileMeta}>{profileSub}</OverflowTip>
             </div>
           </div>
 
           <div className={styles.kpiRow}>
-            <div className={styles.kpiPill} data-over={overloaded || undefined} title={loadBreakdown || undefined}>
+            <Tip content={loadBreakdown || undefined} disabled={!loadBreakdown}><div className={styles.kpiPill} data-over={overloaded || undefined}>
               <span className={styles.kpiLabel}>{t('并发负荷')}</span>
               <strong className={styles.kpiVal} data-over={overloaded || undefined}>{totalPercent}%</strong>
-            </div>
+            </div></Tip>
             <div className={styles.kpiPill}>
               <span className={styles.kpiLabel}>{t('待我处理')}</span>
               <strong className={styles.kpiVal}>{pendingCount}</strong>

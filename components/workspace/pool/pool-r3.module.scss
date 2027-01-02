@@ -22,13 +22,20 @@
   padding: 10px var(--island-pad-x, 14px) 12px;
 }
 
+/* 16px independent directory island matching SquadDirectory */
 .r3Queue {
-  width: 256px;
+  width: 258px;
+  box-sizing: border-box;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  padding-top: 0;
+  border-radius: 16px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-island);
+  overflow: visible;
   transition: opacity var(--dur-micro) var(--ease-workspace);
 }
 
@@ -43,26 +50,27 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--surface-row-hover); color: var(--foreground); }
+  transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-row-hover); color: var(--foreground); } }
+  &:active { transform: scale(0.96); }
   &:focus-visible { @include mixins.focus-ring; }
   &[data-kind='expand'] {
     border: 1px solid var(--border-subtle);
     background: var(--surface-row-hover);
-    &:hover { background: var(--surface-card-hover); border-color: var(--border-hover); }
+    @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-card-hover); border-color: var(--border-hover); } }
   }
 }
 
-// 5px row inset + 10px shell gap. Center the 2.5px thumb in those 15px.
+// 4px viewport right pad + 1px queue border + 10px shell gap = 15px; center 2.5px thumb cleanly (6.25px each side).
 .r3QueueScroll {
   flex: 1;
   min-height: 0;
-  @include queue-scroll.thumb(-3.75px, 12px);
+  @include queue-scroll.thumb(-4.75px, 12px);
 }
 .r3QueueViewport {
   overscroll-behavior: contain;
   scroll-padding-top: 30px;
-  padding: 0 5px 12px 2px;
+  padding: 0 4px 12px 3px;
   > section + section { margin-top: 8px; }
 }
 
@@ -77,7 +85,7 @@
   gap: 6px;
   height: 30px;
   padding: 2px 6px 0;
-  background: var(--surface-canvas);
+  background: var(--wb-island);
   color: var(--muted);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -97,43 +105,114 @@
   text-align: start;
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-workspace);
-  &:hover { background: var(--surface-row-hover); }
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-row-hover); } }
   &:focus-visible { @include mixins.focus-ring(true); }
+  strong { font-weight: 580; }
   &[aria-current='true'] {
     background: var(--table-row-selected);
-    strong { font-weight: 600; }
+    strong { color: var(--foreground); }
   }
 }
 
-/* 20px outer tray wrapping 16px surface with document and planning rail */
+/* Unified 18px main shell (.detail) matching SquadDirectory 1:1 */
 .r3Tray {
   display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 4px;
-  border-radius: 20px;
-  background: var(--table-tray-bg);
-  border: 1px solid var(--table-tray-border);
-  overflow: clip;
+  border-radius: 18px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-shell);
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: pool-shell;
 }
 
-.r3Card { display: flex; flex: 1; min-width: 0; min-height: 0; border-radius: 16px; background: var(--surface); overflow: hidden; }
+/* Full-width zero-line header across the unified 18px shell */
+.r3TopBar {
+  min-height: 50px;
+  flex-shrink: 0;
+  padding: 10px 18px;
+  border-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.r3TopLead, .r3TopActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.r3TopLead { flex: 1 1 0; }
+.r3TopActions { flex-shrink: 0; }
+.r3TopCrumb {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Inner studio body below the full-width header: document + inset 17px .wfTray */
+.r3Card {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  gap: 16px;
+  padding: 0 18px 16px;
+  overflow: hidden;
+}
 .r3Main { flex: 1 1 0%; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* Inset 17px tray sub-island matching SquadDirectory .wfTray */
 .r3Rail {
-  flex: 0 0 clamp(236px, 28%, 312px);
-  margin: 10px 10px 10px 0;
-  border-radius: 14px;
-  background: var(--table-tray-bg);
+  flex: 0 0 clamp(276px, 28cqi, 336px);
+  padding: 5px;
+  border-radius: 17px;
+  background: var(--wb-tray);
+  border: 1px solid var(--wb-border);
   display: flex;
   flex-direction: column;
+  gap: 5px;
   min-height: 0;
+  max-height: 100%;
   overflow: hidden;
 }
 
-.r3RailBody { padding: 14px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
-.r3RailTitle { font-size: 0.6875rem; font-weight: 620; color: var(--muted); letter-spacing: 0.02em; }
-.r3KvList { display: flex; flex-direction: column; gap: 8px; }
+.r3Tray[data-rail-folded='true'] .r3Rail { display: none; }
+
+.r3TrayHead {
+  padding: 3px 8px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+
+.r3InsetCard {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-card);
+  overflow: hidden;
+}
+
+.r3RailBody { padding: 12px 13px 16px; display: flex; flex-direction: column; gap: 11px; overscroll-behavior: contain; }
+.r3KvList { display: flex; flex-direction: column; gap: 7px; }
 .r3Kv {
   > :last-child { min-width: 0; overflow-wrap: anywhere; }
   display: flex;
@@ -145,13 +224,14 @@
   > span:first-child { color: var(--muted); flex-shrink: 0; }
 }
 .r3RailFoot {
-  > button { white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 32px; }
+  > button { height: 32px; max-width: 100%; overflow: hidden; white-space: nowrap; }
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 14px 14px;
-  background: color-mix(in oklab, var(--table-tray-bg) 88%, var(--surface));
+  padding: 10px 13px 12px;
+  border-top: 1px solid var(--wb-divider);
+  background: var(--wb-card);
 }
 
 .r3BatchShell { display: flex; flex: 1; min-width: 0; min-height: 0; padding: 10px var(--island-pad-x, 14px) 12px; }
@@ -165,12 +245,14 @@
   .r3CollapseBtn { display: none; }
   .r3Queue { width: 100%; }
 }
-@container r3 (max-width: 619px) {
-  .r3Card { flex-direction: column; }
-  .r3Main { flex: 1; }
-  .r3Rail { margin: 0 10px 10px; width: auto; min-width: 0; flex: 1; }
+@container pool-shell (max-width: 639px) {
+  .r3Card { flex-direction: column; overflow-y: auto; padding: 0 12px 12px; }
+  .r3Main { flex: none; }
+  .r3Rail { flex: none; width: 100%; max-height: none; }
+  .r3TopBar { padding: 8px 12px; }
+  .r3TopCrumb { display: none; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .r3Queue, .r3CollapseBtn, .r3Row { transition: opacity var(--dur-reduced) ease-out, background-color var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; }
+  .r3CollapseBtn:active { transform: none; scale: none; }
 }

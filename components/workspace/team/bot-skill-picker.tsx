@@ -5,6 +5,7 @@ import { Dropdown } from '@heroui/react/dropdown'
 import { Check, ChevronDown, FileUp, Globe, Plus, Unlink2 } from 'lucide-react'
 import { useId, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { MarkdownView } from '@/components/ui/markdown-view'
 import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -179,7 +180,7 @@ export function BotSkillPicker({ botRole, builtinSkillIds, customSkills, onToggl
                   <li key={id} className={styles.row} data-selected="true">
                     <div className={styles.rowMain}>
                       <div className={styles.attached}>
-                        <span className={styles.mountedMark} title={t('已挂载')}><Check aria-hidden="true" /></span>
+                        <Tip content={t('已挂载')}><span className={styles.mountedMark}><Check aria-hidden="true" /></span></Tip>
                         <SkillRowText name={skill.name}>{skill.summary || origin}</SkillRowText>
                       </div>
                       <Button type="button" size="icon-xs" variant="ghost" className={styles.remove}

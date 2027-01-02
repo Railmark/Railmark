@@ -6,6 +6,7 @@ import { displayDate } from '@/lib/workspace-data'
 import { clauses, type Entry, type Run } from '@/lib/orchestration/run'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { WorkflowDetails, WorkflowRaw, WorkflowText } from './workflow-parts'
 import { eventNames, verdictNames, workflowPlanLabel, workflowStepLabel } from './workflow-presentation'
 import styles from './workflow.module.scss'
@@ -23,7 +24,7 @@ function HistoryEntry({ entry, retry }: { entry: Entry, retry: boolean }) {
       kind === 'pass' || kind === 'freeze' || entry.check?.status === 'passed' ? 'success' : 'muted'
   return <li>
     <WorkflowDetails className={history.entry} title={<>
-      <time dateTime={at} title={at}>{displayDate(at, 'time') || at}</time>
+      <Tip content={at}><time dateTime={at}>{displayDate(at, 'time') || at}</time></Tip>
       <span className={history.actorEvent}><strong>{workflowStepLabel(step)}</strong><span data-tone={tone}>{retry ? t('{0} · 重试', event) : event}</span></span>
     </>} meta={<>{by !== step.label && <span>{by} · </span>}{t('第 {0} 轮', entry.round)}</>}>
       {entry.text && (kind === 'verify' || kind === 'error' ?

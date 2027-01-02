@@ -4,9 +4,9 @@
 .queueTools {
   padding-inline: var(--workspace-pad-x) 12px;
   &[data-floating] {
-    padding-inline: 2px;
-    margin-bottom: 4px;
-    .queueHead { height: 38px; }
+    padding: 7px 7px 0;
+    margin-bottom: 3px;
+    .queueHead { height: 32px; gap: 2px; }
   }
 }
 

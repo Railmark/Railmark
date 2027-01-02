@@ -14,33 +14,11 @@ const versions = [
   makeVersion({ id: 2, name: 'v2.9 交易', startDate: '2026-12-10', releaseDate: '2026-12-24' }),
 ]
 const requirements = [
-  makeReq({
-    id: 1,
-    key: 'RM-1',
-    title: '退款超时幂等补偿',
-    priority: 'urgent',
-    background: '网关超时后需支持自动重试与资金核对。',
-    acceptance: '重试不超过 3 次。重复回调不重复入账。',
-    versionId: 0,
-    plannedDate: '2026-12-16',
-  }),
-  makeReq({
-    id: 2,
-    key: 'RM-2',
-    title: '渠道筛选与导出',
-    priority: 'medium',
-    background: '运营按渠道维度快速过滤并导出结果。',
-    versionId: 0,
-    plannedDate: '2026-12-18',
-  }),
+  makeReq({ id: 1, key: 'RM-1', title: '退款超时幂等补偿', priority: 'urgent', background: '网关超时后需支持自动重试与资金核对。', acceptance: '重试不超过 3 次。重复回调不重复入账。', versionId: 0, plannedDate: '2026-12-16' }),
+  makeReq({ id: 2, key: 'RM-2', title: '渠道筛选与导出', priority: 'medium', background: '运营按渠道维度快速过滤并导出结果。', versionId: 0, plannedDate: '2026-12-18' }),
 ]
 const data: Workspace = {
-  versions,
-  requirements,
-  projects: [],
-  projectGrouping: false,
-  versionSortMode: 'manual',
-  lastVersionId: 0,
+  versions, requirements, projects: [], projectGrouping: false, versionSortMode: 'manual', lastVersionId: 0,
   planning: { revision: 3, lines: [], assignments: [], handoffs: [], goals: [] },
 }
 
@@ -66,7 +44,8 @@ beforeEach(async ({ onTestFinished }) => {
   })
 })
 
-test('切换全局母版与按模块例外覆盖，实时切换 P1 同底工作台与 R3 文档优先浮动岛', async () => {
+test('默认全局母版为全景浮动岛，且支持实时切换 P1 同底工作台与按模块例外覆盖', async () => {
+  localStorage.removeItem(ARCHETYPE_GLOBAL_KEY)
   await render(
     <div className="flex h-dvh flex-col gap-3 p-3">
       <ArchetypeSettings />
@@ -76,8 +55,13 @@ test('切换全局母版与按模块例外覆盖，实时切换 P1 同底工作�
     </div>,
   )
 
-  // Studio keeps the paper wide until the version chip is opened.
-  expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
+  // Unset global archetype defaults to Floating Island (R3)
+  await expect.element(page.getByRole('radio', { name: /全景浮动岛/ })).toBeChecked()
+  await expect.element(page.getByRole('complementary', { name: '属性与排期' })).toBeVisible()
+
+  // Switch to Studio: keeps the paper wide until the version chip is opened.
+  setGlobalArchetype('studio')
+  await expect.poll(() => document.querySelector('[data-seamless="true"]')).not.toBeNull()
   await button('安排版本 · 未入版').click()
   await expect.element(button(/^选择 v2.8/)).toBeVisible()
   await userEvent.keyboard('{Escape}')
@@ -120,26 +104,38 @@ test.each(['studio', 'island'] as const)('%s 审阅保留四段旧正文和子�
   }
   await expect.element(reader.getByRole('progressbar', { name: '子任务完成 1 / 1' })).toHaveAttribute('value', '1')
   await expect.element(reader.getByRole('button', { name: '新建子任务' })).toBeVisible()
-  await reader.getByRole('button', { name: '编辑', exact: true }).click()
-  await expect.element(reader.getByRole('textbox', { name: '需求正文' })).toBeVisible()
-  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
-  await userEvent.keyboard('{Escape}')
-  await expect.element(reader.getByRole('textbox', { name: '需求正文' })).not.toBeInTheDocument()
-  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
-  await expect.element(reader.getByRole('heading', { name: issue.title })).toBeVisible()
+  if (mode === 'studio') {
+    await reader.getByRole('button', { name: '编辑', exact: true }).click()
+    await expect.element(reader.getByRole('textbox', { name: '需求正文' })).toBeVisible()
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(reader.getByRole('textbox', { name: '需求正文' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    await expect.element(reader.getByRole('heading', { name: issue.title })).toBeVisible()
+  } else {
+    await expect.element(reader.getByRole('button', { name: '编辑', exact: true })).not.toBeInTheDocument()
+    await expect.element(reader.getByText('属性即改即存')).not.toBeInTheDocument()
+    const rail = page.getByRole('complementary', { name: '属性与排期' })
+    expect(rail.element().querySelector('[aria-label="收起属性与排期"]')).toBeNull()
+    await reader.getByRole('button', { name: '收起属性与排期' }).click()
+    await expect.element(reader.getByRole('button', { name: '展开属性与排期' })).toBeVisible()
+    await reader.getByRole('button', { name: '展开属性与排期' }).click()
+    await expect.element(reader.getByRole('textbox', { name: '需求正文' })).toBeVisible()
+    await reader.getByRole('button', { name: '编辑需求标题', exact: true }).click()
+    const titleInput = reader.getByRole('textbox', { name: '需求标题' })
+    await expect.element(titleInput).toBeVisible()
+    await titleInput.fill('临时标题')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(titleInput).not.toBeInTheDocument()
+    await expect.element(reader.getByRole('heading', { name: issue.title })).toBeVisible()
+  }
 })
 
 test('Island 模式下点击批量调整切换为可排序 HeroUI Table，勾选联动右侧 PoolPlanner', async () => {
   setGlobalArchetype('island')
-  await render(
-    <div className="h-dvh">
-      <RequirementPool data={data} onOpen={vi.fn()} />
-    </div>,
-  )
-
+  await render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
   await expect.element(page.getByRole('complementary', { name: '属性与排期' })).toBeVisible()
   await button('批量调整').click()
-
   const grid = page.getByRole('grid', { name: '批量调整需求表' })
   await expect.element(grid).toBeVisible()
 

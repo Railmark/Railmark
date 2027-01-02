@@ -1,16 +1,13 @@
 'use client'
-import { KickoffNotice } from '../kickoff/agent-binding'
 import { useConsultNode } from '@/lib/consult/device'
 import { useCollabSync } from '@/lib/collab/store'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
 import { t } from '@/lib/i18n'
 import { useLocale } from '@/lib/i18n/use-locale'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines, type BusinessLineSummary } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { useCloudRealtime } from '@/lib/cloud/use-cloud-realtime'
-import { Desk, type Project } from '@/lib/mygo'
-import { readableError } from '@/lib/utils'
-import { isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { resolveGitRequest } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
 import { detectAutomation } from '@/components/automation/automation-settings-state'
@@ -30,6 +27,9 @@ import { useWorkspaceSettingsRoute } from './use-ai-settings-route'
 import { useLinearShortcuts } from './use-linear-shortcuts'
 import { useTrayActions } from './use-tray-actions'
 import { useWorkspaceNavigation } from './use-workspace-navigation'
+import { resolveHeaderCopy, useWorkspaceProjectPicker } from './use-workspace-project-picker'
+import { FirstRunLauncher } from './launcher/first-run-launcher'
+import { hasCompletedLauncher, useLauncherModal } from './launcher/use-launcher-state'
 import { WorkspaceContent } from './workspace-content'
 import { WorkspaceModals } from './workspace-modals'
 import { WorkspacePanels } from './workspace-panels'
@@ -65,8 +65,10 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const [directionEditor, setDirectionEditor] = useState<{ open: boolean, editing?: BusinessLineSummary }>()
   const [projectEditor, editProject] = useState<ProjectEditorInput>()
   const [searching, setSearching] = useState(false)
-  const [picking, setPicking] = useState(false)
-  const [actionError, setActionError] = useState('')
+  const { picking, actionError, setActionError, pickProject } = useWorkspaceProjectPicker(editProject)
+  const launcherModal = useLauncherModal()
+  const [launcherDismissed, setLauncherDismissed] = useState(() => hasCompletedLauncher())
+  const launcherOpen = launcherModal.open || (isDesktopRuntime() && ready && !!data && !launcherDismissed)
   const settings = useWorkspaceSettingsRoute()
   const settingsOpen = settings.open
   const git = useMemo(() => resolveGitRequest(data, gitRequest), [data, gitRequest])
@@ -88,8 +90,8 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   useEffect(() => { if (ready) void reload().catch(() => {}) }, [ready, reload, token])
   useEffect(() => { void detectAutomation() }, [])
   useLinearShortcuts({
-    enabled: !!data && !modalOpen && !settingsOpen && !searching,
-    settingsEnabled: !!data && !modalOpen && !searching,
+    enabled: !!data && !modalOpen && !settingsOpen && !searching && !launcherOpen,
+    settingsEnabled: !!data && !modalOpen && !searching && !launcherOpen,
     view,
     versionId,
     onSearch: () => setSearching(true),
@@ -114,29 +116,6 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     void reload().then(() => { if (token === generation()) navigate?.() }).catch(() => {})
   }
 
-  async function pickProject(target?: Project): Promise<void> {
-    if (picking) return
-    if (!isLocalGitAvailable()) {
-      if (target) {
-        setActionError(t('云端或网页模式下暂不支持追加本地目录，可直接新建或编辑云端项目。'))
-      } else {
-        setActionError('')
-        editProject({ kind: 'create-remote' })
-      }
-      return
-    }
-    setPicking(true)
-    setActionError('')
-    try {
-      const preview = await Desk.pickDirectory()
-      if (preview.path) editProject({ kind: 'import', preview, project: target })
-    } catch (problem) {
-      setActionError(readableError(problem))
-    } finally {
-      setPicking(false)
-    }
-  }
-
   function openCreateRequirement(dir?: string, target?: number, squadId?: number, plannedDate?: string): void {
     if (inPool && pool.current && !target) return pool.current.create()
     setPreset({ versionId: target, squadId, plannedDate })
@@ -153,8 +132,10 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
   const areaVersionId = source?.view === 'version' ? source.id : versionId
   const projectArea = projectView || (view === 'requirement' && fromProjects)
   const poolArea = inPool || (view === 'requirement' && (fromPool || (!source && !versionId)))
-  const breadcrumb = area === 'collab' ? t('协作空间') : poolArea ? t('需求池') : area === 'my-work' ? t('我的工作')
-    : area.startsWith('team-') ? t('组织与 Bot') : projectArea ? t('本地项目') : area === 'direction' ? t('业务线') : t('版本工作台')
+  const { breadcrumb, context } = resolveHeaderCopy({
+    area, poolArea, projectArea, view, fromProjects, projectName: projects.project?.name,
+    activeDirection, origin: source, areaVersionId, data,
+  })
   function goHome() {
     if (source) backToOrigin()
     else if (poolArea) showVersion(0)
@@ -164,12 +145,6 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
     else if (projectView) showProjects()
     else showDashboard()
   }
-
-  const context = view === 'requirement' && fromProjects ? projects.project?.name
-    : area === 'direction' ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
-      : area.startsWith('team-') ? (area === 'team-bots' ? t('Bot 机器') : area === 'team-workflow' ? t('编排流') : t('团队与成员'))
-        : source?.view === 'my-work' && source.section === 'inbox' ? t('收件箱')
-          : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
   const fullHeight = view === 'requirement' || inPool || projectView || teamView || collab || myWork
   const isVersionCanvas = !settingsOpen && (view === 'dashboard' || (view === 'version' && Boolean(versionId)))
   const myWorkSummary = useMyWorkSummary(data?.requirements)
@@ -207,7 +182,6 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
               onMyWork={() => showWorkspace(showMyWork)}
               myWorkSummary={{ active: area === 'my-work', pendingCount: myWorkSummary.pendingActionCount, openCount: myWorkSummary.myOpenReqs }}
             />
-            {ready && data && !settingsOpen && <KickoffNotice open={() => settings.openSection('ai')} />}
             {settingsOpen && (
               <SettingsIsland error={actionError}>
                 <WorkspaceSettingsPage
@@ -218,7 +192,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
                 />
               </SettingsIsland>
             )}
-            <WorkspacePanels hidden={settingsOpen} request={git} onClose={() => setGit(undefined)}
+            <WorkspacePanels hidden={settingsOpen} routeKey={view} request={git} onClose={() => setGit(undefined)}
               onProject={(id, source) => showProject(id, undefined, source)} onConflict={showRequirement}>
               <ScrollArea viewportProps={{ ref: viewport,
                 className: !data && (teamError || error) ? 'h-full overflow-y-auto' : fullHeight ? 'h-full overflow-hidden' : 'h-auto',
@@ -294,6 +268,15 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
         onShowProjects={() => showWorkspace(showProjects)}
       />
       <InviteClaimDialog onJoined={() => { showWorkspace(() => showTeam('team-squads')); void reload().catch(() => {}) }} />
+      {launcherOpen && (
+        <FirstRunLauncher
+          openerId={launcherModal.openerId}
+          onFinish={() => {
+            setLauncherDismissed(true)
+            launcherModal.closeLauncher()
+          }}
+        />
+      )}
     </SidebarProvider>
     </InboxProvider>
   )

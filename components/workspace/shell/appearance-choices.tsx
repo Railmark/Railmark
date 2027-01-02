@@ -3,6 +3,7 @@ import { Check, Palette, Pipette } from 'lucide-react'
 import { useId, useState } from 'react'
 import { ACCENTS, ACCENT_KEY, CUSTOM_ACCENT_KEY, HEX_COLOR } from '@/lib/appearance-catalog'
 import { saveAppearanceOption, useAccent, useCustomAccent } from '@/lib/appearance-options'
+import { Tip } from '@/components/ui/tip'
 import { readableError } from '@/lib/utils'
 import styles from './appearance.module.scss'
 
@@ -59,16 +60,18 @@ export function AppearanceChoices({ onError }: { onError: (message: string) => v
       <legend>{t('主色')} <span className={styles.hint}>{t('切换亮暗模式时保留')}</span></legend>
       {[{ id: 'default' as const, label: t('主题默认'), name: t('主题默认'), swatches: [] }, ...ACCENTS,
         { id: 'custom' as const, label: t('自定义'), name: t('自定义主色'), swatches: [] }].map(item => (
-        <label key={item.id} className={styles.choice} title={item.name}>
-          <input className="sr-only" type="radio" name={group + 'accent'} value={item.id} checked={accent === item.id}
-            aria-label={item.label} onChange={() => save(ACCENT_KEY, item.id)} />
-          <span className={styles.swatch} aria-hidden>
-            {item.id === 'custom' ? <><i style={{ backgroundColor: custom }} /><Pipette size={14} className="ms-1" /></>
-              : item.swatches.length ? item.swatches.map(color => <i key={color} style={{ backgroundColor: color }} />) : <Palette size={16} />}
-          </span>
-          <span className="truncate">{item.label}</span>
-          {accent === item.id && <span className={styles.tick} aria-hidden><Check size={9} /></span>}
-        </label>
+        <Tip key={item.id} content={item.name}>
+          <label className={styles.choice}>
+            <input className="sr-only" type="radio" name={group + 'accent'} value={item.id} checked={accent === item.id}
+              aria-label={item.label} onChange={() => save(ACCENT_KEY, item.id)} />
+            <span className={styles.swatch} aria-hidden>
+              {item.id === 'custom' ? <><i style={{ backgroundColor: custom }} /><Pipette size={14} className="ms-1" /></>
+                : item.swatches.length ? item.swatches.map(color => <i key={color} style={{ backgroundColor: color }} />) : <Palette size={16} />}
+            </span>
+            <span className="truncate">{item.label}</span>
+            {accent === item.id && <span className={styles.tick} aria-hidden><Check size={9} /></span>}
+          </label>
+        </Tip>
       ))}
       {accent === 'custom' && <CustomColor color={custom} onChange={hex => save(CUSTOM_ACCENT_KEY, hex)} />}
     </fieldset>

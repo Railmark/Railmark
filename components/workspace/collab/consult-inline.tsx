@@ -1,6 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { ArrowUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { t } from '@/lib/i18n'
 import type { ConsultDraft } from '@/lib/collab/guest-consult'
@@ -52,8 +53,8 @@ export function useInlineConsult(view: ReturnType<typeof useSession>, dock: bool
     : t('咨询不会推进流程，发送可能产生费用。')
   const header = draft && <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
     {reference && !invalidReference ? <button type="button" className="min-w-0 flex-1 truncate border-s-2 border-default ps-2 text-start"
-      title={quote} onClick={() => view.select(view.session.id, undefined, reference.id)}>
-      {actorName(view, reference.actorId)} · {quote}
+      onClick={() => view.select(view.session.id, undefined, reference.id)}>
+      <OverflowTip className="block truncate" text={quote}>{actorName(view, reference.actorId)} · {quote}</OverflowTip>
     </button> : <span className="flex-1">{draft.referenceId ? t('原消息不可用') : t('咨询')}</span>}
     <Button size="icon-xs" variant="ghost" title={t('取消咨询')} onClick={exit}><X /></Button>
   </div>

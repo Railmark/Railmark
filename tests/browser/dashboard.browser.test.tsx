@@ -141,7 +141,7 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
     await expect.element(dialog.getByText('全部业务')).not.toBeInTheDocument()
   })
 
-  it('renders the onboarding guide when workspace has zero versions and projects', async () => {
+  it('renders Empty State A when workspace has zero versions and projects', async () => {
     const data: Workspace = {
       versions: [],
       requirements: [],
@@ -151,6 +151,8 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
       versionSortMode: 'custom',
     }
     const onCreate = vi.fn()
+    const onPickProject = vi.fn()
+    const onCreateRequirement = vi.fn()
     await render(
       <Dashboard
         data={data}
@@ -158,16 +160,23 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
         onVersion={vi.fn()}
         onProjects={vi.fn()}
         onProject={vi.fn()}
+        onPickProject={onPickProject}
+        onCreateRequirement={onCreateRequirement}
       />,
     )
 
-    const guide = document.querySelector('ol[aria-label="版本启航时间线"]')
-    expect(guide?.querySelectorAll(':scope > li').length).toBe(2)
-    await expect.element(page.getByRole('button', { name: '导入项目目录' })).toBeVisible()
-    await expect.element(page.getByText('暂无本地项目')).toBeVisible()
+    await expect.element(page.getByRole('heading', { name: '还没有迭代版本' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '导入 Git 仓库' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: 'AI 拆解需求' })).toBeVisible()
     expect(document.querySelector('[aria-label="需关注的版本"]')).toBeNull()
-    await page.getByRole('button', { name: '新建版本' }).last().click()
-    expect(onCreate).toHaveBeenCalled()
+    expect(document.querySelectorAll('button').length).toBeGreaterThanOrEqual(3)
+    await expect.element(page.getByRole('button', { name: '新建版本', exact: true })).not.toBeInTheDocument()
+    await page.getByRole('button', { name: '新建首个版本' }).click()
+    expect(onCreate).toHaveBeenCalledTimes(1)
+    await page.getByRole('button', { name: '导入 Git 仓库' }).click()
+    expect(onPickProject).toHaveBeenCalledTimes(1)
+    await page.getByRole('button', { name: 'AI 拆解需求' }).click()
+    expect(onCreateRequirement).toHaveBeenCalledTimes(1)
   })
 
   it('orders pinned versions first to match sidebar version order', async () => {

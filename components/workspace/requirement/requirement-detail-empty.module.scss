@@ -1,0 +1,225 @@
+.inlineDoc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+}
+
+.attributionBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-height: 28px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.attributionLeft {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.attributionAvatar {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--wb-well, var(--surface-lane));
+  color: var(--foreground);
+  font-size: 10.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.attributionText {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.attributionAuthor {
+  font-weight: 560;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.attributionTime {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.afterAttribution {
+  margin: 0 0 14px;
+  min-width: 0;
+}
+
+.dirtyInline {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  padding-inline-start: 10px;
+  border-radius: 9999px;
+  background: var(--wb-shell, var(--surface));
+  box-shadow: -12px 0 10px -2px var(--wb-shell, var(--surface));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-workspace), visibility 0s linear var(--dur-micro);
+
+  &[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--dur-micro) var(--ease-workspace), visibility 0s linear 0s;
+  }
+}
+
+.dirtyDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--warning);
+  flex: none;
+}
+
+.dirtyLabel {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.inlineEditor {
+  :global(:is(.tiptap, .ProseMirror)) {
+    min-height: 112px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    caret-color: var(--accent);
+
+    :is(p, h2, h3, ul, ol, li, blockquote) {
+      border: 0;
+      outline: none;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    :is(p, h2, h3, ul, ol, li):is(:hover, :focus, :focus-within) {
+      border: 0;
+      outline: none;
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+}
+
+.bubbleMenu {
+  position: fixed;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 9999px;
+  border: 1px solid var(--wb-border, var(--border));
+  background: var(--wb-card, var(--surface));
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 14%, transparent), 0 1px 3px color-mix(in oklab, var(--foreground) 8%, transparent);
+  animation: rm-bubble-in var(--dur-press) var(--ease-workspace);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 26px;
+    min-width: 26px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { background: var(--wb-well, var(--surface-row-hover)); }
+    }
+    &:active { transform: scale(0.96); }
+    &[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-soft-foreground); }
+    &:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  }
+}
+
+.bubbleSep {
+  width: 1px;
+  height: 14px;
+  margin-inline: 3px;
+  background: var(--wb-divider, var(--border-subtle));
+  flex: none;
+}
+
+.bubbleComment {
+  padding-inline: 8px !important;
+  color: var(--accent-soft-foreground) !important;
+  white-space: nowrap;
+}
+
+@keyframes rm-bubble-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rm-bubble-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.backlogPill {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;
+  padding: 6px 8px 6px 12px; border-radius: 9999px; background: var(--wb-well, var(--surface-lane));
+  font-size: var(--text-xs); color: var(--muted);
+  strong { color: var(--foreground); font-weight: 560; }
+}
+
+.quickAddStrip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 16px; border-top: 1px solid var(--wb-divider, var(--table-cell-divider));
+}
+
+.workflowFrame {
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border-radius: 16px; border: 1px solid var(--wb-border, var(--table-tray-border)); background: var(--wb-tray, var(--table-tray-bg));
+  :global([data-running]) { border-radius: 0; background: transparent; }
+}
+
+.workflowHead {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  min-height: 40px; padding: 6px 10px 6px 12px; border-bottom: 1px solid var(--wb-divider, var(--table-cell-divider)); background: var(--wb-card, var(--surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dirtyInline {
+    transition: opacity var(--dur-reduced) ease-out, visibility 0s linear var(--dur-reduced);
+    &[data-open='true'] { transition: opacity var(--dur-reduced) ease-out, visibility 0s linear 0s; }
+  }
+  .bubbleMenu { animation: rm-bubble-fade var(--dur-reduced) ease-out; }
+  .bubbleMenu button { transition: background-color var(--dur-reduced) ease-out, color var(--dur-reduced) ease-out; &:active { transform: none; scale: none; } }
+}

@@ -25,10 +25,10 @@
   background: var(--surface);
   border-radius: var(--rm-radius-xl);
   transform-origin: var(--trigger-anchor-point, center top);
-  &[data-entering='true'] { animation: pop-in 180ms var(--ease-workspace) both; }
-  &[data-exiting='true'] { animation: pop-out 120ms var(--ease-exit) both; }
-  &[data-placement='top'][data-entering='true'] { animation: pop-in-top 180ms var(--ease-workspace) both; }
-  &[data-placement='top'][data-exiting='true'] { animation: pop-out-top 120ms var(--ease-exit) both; }
+  &[data-entering='true'] { animation: pop-in var(--dur-micro) var(--ease-workspace) both; }
+  &[data-exiting='true'] { animation: pop-out var(--dur-exit) var(--ease-exit) both; }
+  &[data-placement='top'][data-entering='true'] { animation: pop-in-top var(--dur-micro) var(--ease-workspace) both; }
+  &[data-placement='top'][data-exiting='true'] { animation: pop-out-top var(--dur-exit) var(--ease-exit) both; }
 }
 .anchoredDialog { display: flex; flex-direction: column; min-height: 0; padding: 0; }
 .popoverScroll { min-height: 0; max-height: min(70dvh, 580px); overscroll-behavior: contain; }
@@ -89,8 +89,8 @@
 .shapeCell {
   height: 42px; border-radius: 9999px; border: 1.5px solid transparent; background: transparent;
   display: grid; place-items: center; cursor: pointer;
-  transition: border-color 130ms var(--ease-workspace), background 130ms var(--ease-workspace), transform 120ms var(--ease-workspace);
-  &:hover { background: var(--surface-row-hover); transform: scale(1.05); }
+  transition: border-color var(--dur-micro) var(--ease-workspace), background var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
+  @media (hover: hover) and (pointer: fine) { &:hover { background: var(--surface-row-hover); transform: scale(1.05); } }
   &[aria-selected='true'] { border-color: color-mix(in oklab, var(--accent) 48%, transparent); background: var(--accent-soft); }
   &:focus-visible { @include tokens.focus-ring; }
 }
@@ -156,7 +156,7 @@
   .anchoredPopover {
     transform: none !important;
     &[data-entering='true'], &[data-placement='top'][data-entering='true'] { animation: pop-fade-in var(--dur-reduced) ease-out both; }
-    &[data-exiting='true'], &[data-placement='top'][data-exiting='true'] { animation: pop-fade-out var(--dur-reduced) ease-in both; }
+    &[data-exiting='true'], &[data-placement='top'][data-exiting='true'] { animation: pop-fade-out var(--dur-reduced) var(--ease-exit) both; }
   }
   .shapeCell:hover, .swatch[aria-pressed='true'] { transform: none; scale: none; }
 }

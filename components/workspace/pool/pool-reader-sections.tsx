@@ -7,6 +7,7 @@ import type { Requirement } from '@/lib/mygo'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { Tip } from '@/components/ui/tip'
 import { DeliveryGroups } from '../delivery/delivery-groups'
 import { CollabLaunch } from '../requirement/collab-launch'
 import { SubIssueList } from '../requirement/subissue-list'
@@ -23,10 +24,12 @@ export function ReaderCollab({ item, readOnly }: { item: Requirement, readOnly: 
   const bots = ids.flatMap(id => actors.find(a => a.id === id && a.kind === 'bot') ?? []).slice(0, 5)
   return <div className={styles.collab}>
     {!!bots.length && <div className={styles.bots}>
-      {bots.map(bot => <span key={bot.id} title={bot.displayName}>
-        <BotCharacterAvatar size={20} avatar={bot.botConfig?.avatar}
-          seed={{ id: bot.id, name: bot.displayName, role: bot.botRole }} />
-      </span>)}
+      {bots.map(bot => <Tip key={bot.id} content={bot.displayName}>
+        <span>
+          <BotCharacterAvatar size={20} avatar={bot.botConfig?.avatar}
+            seed={{ id: bot.id, name: bot.displayName, role: bot.botRole }} />
+        </span>
+      </Tip>)}
     </div>}
     <div className={styles.session}>
       {readOnly || item.state === 'canceled' ?
@@ -60,12 +63,12 @@ export function ReaderLinks({ item, readOnly, childrenItems, onOpen, onEdit, pro
   const projects = [...new Map(item.projects.map(project => [project.projectId, project])).values()]
   const compact = !item.parentId && !readOnly && !childrenItems.length && !projects.length && !projectEditor
   return <div className={compact ? styles.emptyLinks : undefined}>
-    {!item.parentId && (!readOnly || childrenItems.length > 0) && <div className="mt-4">
+    {!item.parentId && (!readOnly || childrenItems.length > 0) && <div className={styles.subissueWrap}>
       <SubIssueList parentId={item.id} parentRevision={item.revision} squadId={item.squadId}
         subIssues={childrenItems} onOpen={onOpen} readOnly={readOnly} pool />
     </div>}
     {projectEditor || (!readOnly || projects.length > 0) && <section className={styles.section}>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div className="flex min-h-7 flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">{t('关联项目')}</h3>
         <span className="me-auto text-xs text-muted tabular-nums">{projects.length}</span>
         {projects.length > 0 && <Button type="button" variant="ghost" size="xs" aria-expanded={expanded}
@@ -74,14 +77,19 @@ export function ReaderLinks({ item, readOnly, childrenItems, onOpen, onEdit, pro
           <Plus aria-hidden />{t('添加')}
         </Button>}
       </div>
-      {expanded ? <DeliveryGroups scope="version" requirementId={item.id} requirementRevision={item.revision} editable={!readOnly}
-        deliveries={item.projects} onProject={store.openProject} onGit={store.setGit} /> :
-        <div className="flex flex-wrap gap-2">
+      {expanded ? (
+        <div className="mt-2">
+          <DeliveryGroups scope="version" requirementId={item.id} requirementRevision={item.revision} editable={!readOnly}
+            deliveries={item.projects} onProject={store.openProject} onGit={store.setGit} />
+        </div>
+      ) : projects.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-2">
           {projects.map(project => <Button key={project.projectId} size="xs" variant="secondary" className="max-w-full"
             onClick={() => store.openProject(project.projectId)}>
             <FolderGit2 aria-hidden /><span className="truncate">{project.projectName}</span>
           </Button>)}
-        </div>}
+        </div>
+      ) : null}
     </section>}
   </div>
 }

@@ -2,9 +2,9 @@
 
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
-import { ChevronRight, Clock3, MessageSquarePlus } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
-import type { FormEvent } from 'react'
+import { ArrowUp, Bot, Clock3, GitCommitHorizontal } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useTeamStore } from '@/lib/cloud/team-store'
 import { CLOUD_LOGS_EVENT } from '@/lib/cloud/use-cloud-realtime'
 import type { LogEntry } from '@/lib/mygo'
 import { readableError } from '@/lib/utils'
@@ -14,7 +14,10 @@ import { displayDate } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
 import { Textarea } from '@/components/ui/textarea'
-import styles from './handoff.module.scss'
+import { Tip } from '@/components/ui/tip'
+import styles from './activity-timeline.module.scss'
+
+type ActivityFilter = 'all' | 'change' | 'note'
 
 export function useActivityLogs(id: number, updatedAt: string, saving = false) {
   const [result, setResult] = useState<LogEntry[]>()
@@ -48,69 +51,120 @@ export function useActivityLogs(id: number, updatedAt: string, saving = false) {
 export function Activity({ id, updatedAt, onChanged, readOnly = false }: {
   id: number, updatedAt: string, onChanged: () => void, readOnly?: boolean
 }) {
+  const actors = useTeamStore(state => state.actors)
   const text = useNoteDrafts(state => state.noteDrafts[id] ?? '')
   const setNoteDraft = useNoteDrafts(state => state.setNoteDraft)
   const saving = useNoteDrafts(state => state.savingNotes.has(id))
   const saveNote = useNoteDrafts(state => state.saveNote)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState(!!text)
-  const contentId = useId()
+  const [filter, setFilter] = useState<ActivityFilter>('all')
 
   const { result, loadError, retry } = useActivityLogs(id, updatedAt, saving)
 
-  async function addNote(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
+  const filtered = useMemo(() => {
+    if (!result) return undefined
+    if (filter === 'all') return result
+    if (filter === 'note') return result.filter(entry => entry.kind === 'note')
+    return result.filter(entry => entry.kind !== 'note')
+  }, [result, filter])
+
+  const submitNote = async (): Promise<void> => {
     if (!text.trim() || saving || readOnly) return
     setError('')
     try {
       await saveNote(id, text)
       onChanged()
-    } catch (error) {
-      setError(readableError(error))
+    } catch (err) {
+      setError(readableError(err))
     }
   }
 
+  function addNote(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    void submitNote()
+  }
+
+  function onComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault()
+      void submitNote()
+    }
+  }
+
+  function actorName(entry: LogEntry): string {
+    if (entry.kind === 'bot') return t('Bot 执行')
+    if (entry.kind !== 'note') return t('自动记录')
+    if (!entry.actorId) return t('工作日志')
+    return actors.find(a => a.id === entry.actorId)?.displayName ?? (t('成员 #') + entry.actorId)
+  }
+
+  function nodeGlyph(entry: LogEntry) {
+    if (entry.kind === 'bot') return <Bot aria-hidden="true" className="size-3" />
+    if (entry.kind === 'note') {
+      const name = entry.actorId ? actors.find(a => a.id === entry.actorId)?.displayName : undefined
+      return name ? name.slice(0, 1) : <Clock3 aria-hidden="true" className="size-3" />
+    }
+    return <GitCommitHorizontal aria-hidden="true" className="size-3" />
+  }
+
   return (
-    <section aria-label={t('修改日志')}>
-      <h2>
-        <button type="button" className={styles.toggle} aria-controls={contentId} aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Clock3 aria-hidden="true" className="size-4 shrink-0" />{t('修改日志')}
-          <span className="text-xs font-normal text-muted">{result?.length ?? '—'}</span>
-          <ChevronRight aria-hidden="true" className="ms-auto size-4 shrink-0" />
-        </button>
-      </h2>
-      <div id={contentId} hidden={!open}>
-        {!readOnly && <form onSubmit={addNote} className={styles.note}>
-          <Textarea aria-label={t('日志内容')} placeholder={t('记录本次改动或联调进展…')} rows={2} value={text}
-            disabled={saving} onChange={event => setNoteDraft(id, event.target.value)} />
-          <div className="my-2 flex justify-end">
-            <Button type="submit" size="xs" variant="ghost" disabled={saving || !text.trim()}>
-              <MessageSquarePlus />{saving ? t('保存中') : t('记一条日志')}
-            </Button>
+    <section aria-label={t('变更与日志')} className={styles.root}>
+      <div className={styles.head}>
+        <h2 className={styles.title}>
+          {t('变更与日志')}
+          <span className={styles.count}>{result?.length ?? '—'}</span>
+        </h2>
+        <div role="group" aria-label={t('筛选')} className={styles.filters}>
+          {(['all', 'change', 'note'] as const).map(item => (
+            <button key={item} type="button" className={styles.filterBtn}
+              aria-pressed={filter === item} onClick={() => setFilter(item)}>
+              {item === 'all' ? t('全部') : item === 'change' ? t('变更') : t('日志')}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!readOnly && (
+        <form onSubmit={addNote} className="space-y-1">
+          <div className={styles.composer}>
+            <Textarea aria-label={t('日志内容')} placeholder={t('记一条工作日志…')} rows={1}
+              className={styles.input} value={text} disabled={saving}
+              onKeyDown={onComposerKeyDown} onChange={event => setNoteDraft(id, event.target.value)} />
+            <Tip content={saving ? t('保存中') : t('记一条日志')}>
+              <Button type="submit" size="icon-xs" variant={text.trim() ? 'default' : 'ghost'}
+                aria-label={t('记一条日志')} className={styles.submitBtn} disabled={saving || !text.trim()}>
+                <ArrowUp aria-hidden="true" className="size-3.5" />
+              </Button>
+            </Tip>
           </div>
           <ErrorLine message={error} />
-        </form>}
-        {loadError && (
-          <div className="mb-2 space-y-2">
-            <ErrorLine message={t('日志读取失败：{0}', loadError)} />
-            <Button type="button" size="xs" variant="outline" onClick={retry}>{t('重试')}</Button>
-          </div>
-        )}
-        <ol>
-          {result?.map(entry => (
-            <li key={entry.id} className="border-t border-separator py-[9px]">
-              <div className="mb-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                <span>{entry.kind === 'bot' ? t('Bot 执行') : entry.kind === 'note' ? t('工作日志') : t('自动记录')}</span>
-                {entry.kind === 'note' && <span>{entry.actorId ? t('成员 #') + entry.actorId : t('历史记录 · 作者未知')}</span>}
-                <time dateTime={entry.createdAt}>{displayDate(entry.createdAt, 'time')}</time>
+        </form>
+      )}
+      {loadError && (
+        <div className="space-y-2">
+          <ErrorLine message={t('日志读取失败：{0}', loadError)} />
+          <Button type="button" size="xs" variant="outline" onClick={retry}>{t('重试')}</Button>
+        </div>
+      )}
+      {!result && !loadError ? (
+        <ContentSkeleton label={t('正在读取日志…')} />
+      ) : filtered && filtered.length > 0 ? (
+        <ol className={styles.list}>
+          {filtered.map(entry => (
+            <li key={entry.id} className={styles.item}>
+              <span className={styles.node} data-kind={entry.kind} aria-hidden="true">{nodeGlyph(entry)}</span>
+              <div className={styles.body}>
+                <div className={styles.meta}>
+                  <span className={styles.actor}>{actorName(entry)}</span>
+                  <time className={styles.time} dateTime={entry.createdAt}>{displayDate(entry.createdAt, 'time')}</time>
+                </div>
+                <p className={entry.kind === 'note' ? styles.quote : styles.text}>{entry.text}</p>
               </div>
-              <p className="rm-prose text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere">{entry.text}</p>
             </li>
           ))}
-          {!result && !loadError && <li><ContentSkeleton label={t('正在读取日志…')} /></li>}
-          {result?.length === 0 && <li className="py-6 text-center text-xs text-muted">{t('暂无日志记录')}</li>}
         </ol>
-      </div>
+      ) : !loadError && (
+        <p className={styles.empty}>{t('暂无日志记录')}</p>
+      )}
     </section>
   )
 }

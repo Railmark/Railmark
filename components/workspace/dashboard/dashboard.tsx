@@ -12,12 +12,14 @@ import { TabStage } from '@/components/ui/view-transition'
 import { DashboardToolbar } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
 import { boardData, needsAttention, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
+import { DashboardEmptyState } from './dashboard-empty-state'
 import { DashboardGroupedStream } from './dashboard-grouped-stream'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import { DashboardPreview } from './dashboard-preview'
 import { DashboardRisks } from './dashboard-risks'
 import { DashboardSchedule } from './dashboard-schedule'
-import { DashboardGuide, DashboardVersions } from './dashboard-versions'
+import { DashboardVersions } from './dashboard-versions'
+import emptyStyles from './dashboard-empty.module.scss'
 import styles from './dashboard.module.scss'
 import stream from './dashboard-stream.module.scss'
 
@@ -26,6 +28,7 @@ interface DashboardProps {
   session?: RefObject<DashboardSession | null>
   onCreate: () => void
   onCreateDirection?: () => void
+  onCreateRequirement?: () => void
   onVersion: (id: number) => void
   onDirection?: (direction: string) => void
   onRequirement?: (requirement: Requirement) => void
@@ -77,7 +80,7 @@ export function Dashboard(props: DashboardProps) {
   return <Workbench {...props} key={key} storageKey={key} />
 }
 
-function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onVersion, onDirection,
+function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onCreateRequirement, onVersion, onDirection,
   onRequirement, onProjects, onProject, onPickProject, onTeamSection }: DashboardProps & { storageKey: string }) {
   const today = useToday()
   const [state, setState] = useState(() => session?.current?.key === storageKey ? session.current : initial(storageKey))
@@ -172,18 +175,25 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onV
   return <section ref={workspace} className={styles.workspace} aria-label={t('版本工作台')}>
     <h1 className="sr-only" tabIndex={-1}>{t('版本工作台')}</h1>
     <DashboardToolbar view={view} direction={direction} status={status} directions={names} counts={model.counts}
+      versionsCount={data.versions.length}
       onView={changeView} onDirection={choose} onStatus={status => {
         scrollToTop()
         update({ status, expanded: true })
       }}
+      onResetFilters={() => {
+        scrollToTop()
+        update({ direction: '', status: 'all', expanded: true })
+      }}
       onCreate={onCreate} onCreateDirection={canManage ? onCreateDirection : undefined} />
     {showRiskArea && <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
       single={riskCount === 1} reset={() => choose('')} toggle={toggleRisk} locate={locate} preview={preview} />}
-    {!data.versions.length ? <DashboardGuide onProjects={onProjects} projectCount={data.projects.length}
-      onPickProject={onPickProject} /> : !rows.length ? <div className={styles.empty} role="status">
-      {t('当前筛选下没有版本')}
-      <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>
-      {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>{t('进入业务看板')}</Button>}
+    {!data.versions.length ? <DashboardEmptyState onCreate={onCreate} onProjects={onProjects} projectCount={data.projects.length}
+      onPickProject={onPickProject} onCreateRequirement={onCreateRequirement} /> : !rows.length ? <div className={emptyStyles.filteredEmpty} role="status">
+      <h2>{t('当前筛选下没有版本')}</h2>
+      <div className={emptyStyles.filteredActions}>
+        <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>
+        {direction && onDirection && <Button size="xs" variant="ghost" onClick={() => onDirection(direction)}>{t('进入业务看板')}</Button>}
+      </div>
     </div> : <>
       <div ref={board} className={styles.board}>
         <TabStage tabKey={view}>

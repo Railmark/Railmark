@@ -8,6 +8,7 @@ import (
 	"railmark/internal/automation/cli"
 	"railmark/internal/automation/direct"
 	"railmark/internal/automation/document"
+	"railmark/internal/automation/launcher"
 	"railmark/internal/automation/workspace"
 )
 
@@ -26,6 +27,9 @@ type (
 	Task                 = workspace.Task
 	Change               = workspace.Change
 	RunResult            = workspace.RunResult
+	LauncherToolStatus   = launcher.LauncherToolStatus
+	LauncherEnvironment  = launcher.LauncherEnvironment
+	LauncherInstallEvent = launcher.LauncherInstallEvent
 )
 
 func Detect() Capabilities {
@@ -86,4 +90,20 @@ func RunCode(ctx context.Context, provider, location string, task Task, progress
 
 func ServeFiles(dir string, in io.Reader, out io.Writer) error {
 	return workspace.ServeFiles(dir, in, out)
+}
+
+func DetectLauncherEnvironment() LauncherEnvironment {
+	return launcher.DetectEnvironment()
+}
+
+func InstallLauncherTool(ctx context.Context, toolID string, emit func(LauncherInstallEvent)) (LauncherToolStatus, error) {
+	return launcher.InstallTool(ctx, toolID, emit)
+}
+
+func CancelLauncherInstall(toolID string) {
+	launcher.CancelInstall(toolID)
+}
+
+func LauncherExternalURL(target, goOS string) (string, error) {
+	return launcher.ExternalTargetURL(target, goOS)
 }

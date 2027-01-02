@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { Plan, Step } from '@/lib/orchestration/plan'
 import type { Environment, Run } from '@/lib/orchestration/run'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tip } from '@/components/ui/tip'
 import { WorkflowDetails } from './workflow-parts'
 import { nodeOwner, workflowStepLabel } from './workflow-presentation'
 import styles from './workflow.module.scss'
@@ -63,11 +64,13 @@ export function WorkflowProgress({ plan, run, actors, current = 'active', waveRu
               const runningWithGroup = waveRunning && step.wave && step.wave === plan.steps[cursor]?.wave
               const state = index < cursor ? 'done' : runningWithGroup ? 'busy' : index === cursor ? current : 'pending'
               const { label, Icon } = states[state]
-              return <li ref={index === cursor ? active : undefined} key={step.id} data-state={state}
-                aria-current={index === cursor ? 'step' : undefined} title={label + ' · ' + owner}>
-                <Icon aria-hidden="true" className={state === 'busy' ? 'motion-safe:animate-spin' : undefined} />
-                <span>{labels.get(step.id)}</span><span className="sr-only"> · {label}</span>
-              </li>
+              return <Tip key={step.id} content={label + ' · ' + owner}>
+                <li ref={index === cursor ? active : undefined} data-state={state}
+                  aria-current={index === cursor ? 'step' : undefined}>
+                  <Icon aria-hidden="true" className={state === 'busy' ? 'motion-safe:animate-spin' : undefined} />
+                  <span>{labels.get(step.id)}</span><span className="sr-only"> · {label}</span>
+                </li>
+              </Tip>
             })}
           </ul>
         </li>)}

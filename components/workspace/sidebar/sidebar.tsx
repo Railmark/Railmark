@@ -12,6 +12,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { Skeleton } from '@heroui/react/skeleton'
 import { LoadingSwap } from '../shared/loading-swap'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { Sidebar as UISidebar, SidebarTrigger } from '@/components/ui/sidebar'
 import {
   SidebarContent, SidebarFooter, SidebarGroupAction, SidebarHeader, SidebarMenu, SidebarMenuButton,
@@ -125,14 +126,18 @@ export function Sidebar({
                 <SidebarMenuButton ref={dashboard} tooltip={t('版本工作台')} isActive={view === 'dashboard'} aria-label={t('版本工作台')}
                   aria-current={view === 'dashboard' ? 'page' : undefined} onClick={() => navigate(onDashboard)}>
                   <LayoutDashboard /><span>{t('版本工作台')}</span>
-                  <span className={styles.counter} title={t('进行中版本')}>{openVersions.length}</span>
+                  <Tip content={t('进行中版本')} side="right">
+                    <span className={styles.counter}>{openVersions.length}</span>
+                  </Tip>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton tooltip={t('需求池')} isActive={poolActive} aria-label={t('需求池')} aria-current={poolActive ? 'page' : undefined}
                   onClick={() => openVersion(0)}>
                   <ListTodo /><span>{t('需求池')}</span>
-                  <span className={styles.counter} title={t('未完成主需求')}>{pending}</span>
+                  <Tip content={t('未完成主需求')} side="right">
+                    <span className={styles.counter}>{pending}</span>
+                  </Tip>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarProjects count={projects.length} active={projectsActive} onProjects={openProjects} />

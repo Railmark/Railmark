@@ -5,7 +5,7 @@ import { t } from './i18n'
 
 export type PageArchetype = 'studio' | 'island'
 export type PageArchetypeOverride = 'inherit' | PageArchetype
-export type ArchetypeModuleId = 'collab' | 'pool' | 'requirement' | 'workflows' | 'projects' | 'squads' | 'members' | 'staffing' | 'bots'
+export type ArchetypeModuleId = 'collab' | 'pool' | 'requirement' | 'workflows' | 'projects' | 'squads' | 'members' | 'staffing' | 'bots' | 'myWork'
 
 export const ARCHETYPE_GLOBAL_KEY = 'railmark.page-archetype.v1'
 export const ARCHETYPE_OVERRIDES_KEY = 'railmark.page-archetype-overrides.v1'
@@ -14,7 +14,7 @@ const optionsChanged = 'railmark:appearance-options'
 const EMPTY_OVERRIDES: Partial<Record<ArchetypeModuleId, PageArchetypeOverride>> = {}
 
 const VALID_MODULES: readonly ArchetypeModuleId[] = [
-  'collab', 'pool', 'requirement', 'workflows', 'projects', 'squads', 'members', 'staffing', 'bots',
+  'collab', 'pool', 'requirement', 'workflows', 'projects', 'squads', 'members', 'staffing', 'bots', 'myWork',
 ]
 
 export interface ArchetypeModuleInfo {
@@ -33,6 +33,7 @@ export const ARCHETYPE_MODULES: readonly ArchetypeModuleInfo[] = [
   { id: 'members', get label() { return t('成员名册') }, get description() { return t('团队成员与可用席位') } },
   { id: 'staffing', get label() { return t('人员与版本') }, get description() { return t('按版本核对人员排期') } },
   { id: 'bots', get label() { return t('Bot 机器') }, get description() { return t('自动化角色与执行引擎') } },
+  { id: 'myWork', get label() { return t('我的工作') }, get description() { return t('待办事项与个人收件箱') } },
 ]
 
 function isArchetype(value: unknown): value is PageArchetype {
@@ -57,7 +58,7 @@ function readRaw(key: string): string | null {
 
 function readGlobal(): PageArchetype {
   const value = readRaw(ARCHETYPE_GLOBAL_KEY)
-  return isArchetype(value) ? value : 'studio'
+  return isArchetype(value) ? value : 'island'
 }
 
 let cachedOverridesRaw: string | null | undefined
@@ -98,7 +99,7 @@ function emitChange() {
 }
 
 export function useGlobalArchetype(): PageArchetype {
-  return useSyncExternalStore(subscribe, readGlobal, () => 'studio' as const)
+  return useSyncExternalStore(subscribe, readGlobal, () => 'island' as const)
 }
 
 export function useArchetypeOverrides(): Partial<Record<ArchetypeModuleId, PageArchetypeOverride>> {

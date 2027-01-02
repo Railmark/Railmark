@@ -288,7 +288,7 @@
 }
 .quickFilters {
   display: flex; align-items: center; gap: 2px;
-  padding: 0 6px 4px; color: var(--muted); font-size: var(--board-small);
+  padding: 0 8px 5px; color: var(--muted); font-size: var(--board-small);
   > span { margin-inline-start: auto; flex: none; }
   .choice { min-width: 0; }
   .choice :global(.select__trigger) { gap: 3px; }

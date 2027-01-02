@@ -242,3 +242,7 @@ button.role, button.flow {
 @media (hover: hover) {
   .pane:not(:hover, :focus-within) .task:not(:has(input)) .adjust { opacity: 0; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  button.role, button.flow { transition: background-color var(--dur-reduced) ease-out; }
+}

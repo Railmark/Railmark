@@ -3,6 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, TriangleAlert, ChevronRight } fro
 import { requirementStateLabel } from '@/lib/constants'
 import type { Requirement, Version } from '@/lib/mygo'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { OverflowTip } from '@/components/ui/tip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DirectionDot } from '../shared/direction-badge'
 import { StateGlyph } from '../shared/status'
@@ -30,17 +31,19 @@ export function useOwner(version: Version) {
 
 export function Person({ name, compact = false }: { name?: string, compact?: boolean }) {
   const label = name?.trim() || t('未指派')
-  return <span className={styles.person} title={label}>
+  return <span className={styles.person}>
     <span aria-hidden className={styles.avatar} data-tone={name ? (name.codePointAt(0) ?? 0) % 4 : undefined}>
       {name ? Array.from(label)[0] : '–'}
     </span>
-    <span className={compact ? `truncate ${styles.compact}` : 'truncate'}>{label}</span>
+    <OverflowTip as="span" className={compact ? styles.compact : undefined} text={label} />
   </span>
 }
 
 export function Direction({ name, showTitle = true }: { name: string, showTitle?: boolean }) {
-  return <span className={styles.direction} title={showTitle ? directionTitle(name) : undefined}>
-    <DirectionDot direction={name} className="size-1.5" /><span className="truncate">{directionTitle(name)}</span>
+  const label = directionTitle(name)
+  return <span className={styles.direction}>
+    <DirectionDot direction={name} className="size-1.5" />
+    {showTitle ? <OverflowTip as="span" text={label} /> : <span className="truncate">{label}</span>}
   </span>
 }
 
@@ -103,7 +106,7 @@ export function IssueColumns({ row, preview }: { row: Row, preview: (target: Pre
 export function IssueRow({ item, onClick, source }: { item: Requirement, source: string, onClick: () => void }) {
   return <button type="button" id={`dashboard-${source}-${item.id}`} className={styles.issue} onClick={onClick}>
     <span className="truncate font-mono text-muted">{item.key}</span>
-    <span title={item.title} className="truncate text-foreground">{item.title}</span>
+    <OverflowTip as="span" className="text-foreground" text={item.title} />
     <Direction name={directionOf(item)} />
     <IssueState item={item} />
     <Person name={item.assignee} />

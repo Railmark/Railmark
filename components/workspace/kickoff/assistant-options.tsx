@@ -8,6 +8,7 @@ import type { WizardState } from './use-wizard'
 export type DockOptions = {
   target: HTMLElement | null
   placement: 'inline' | 'floating'
+  rail?: boolean
   onMove: () => void
   onProperties?: () => void
   onCollapse: () => void
@@ -25,13 +26,15 @@ export function Options({
   w: WizardState
   dock?: DockOptions
   show: (page: Page) => void
-  expand: () => void
+  expand?: () => void
   reset: () => void
 }) {
   const label = l('对话选项', 'Conversation options')
   const choices = [
-    ...(dock?.placement === 'floating' ? [{ name: l('移入正文', 'Move inline'), Icon: PanelTopOpen, run: dock.onMove }] : []),
-    ...(dock ? [{ name: l('展开对话', 'Expand'), Icon: Maximize2, run: expand }] : []),
+    ...(dock && !dock.rail && dock.placement === 'floating'
+      ? [{ name: l('移入正文', 'Move inline'), Icon: PanelTopOpen, run: dock.onMove }]
+      : []),
+    ...(dock && !dock.rail && expand ? [{ name: l('展开对话', 'Expand'), Icon: Maximize2, run: expand }] : []),
     ...(dock?.onImport && !w.d.confirmed && !w.d.clarified
       ? [{ name: l('导入文档', 'Import document'), Icon: FileInput, run: dock.onImport }]
       : []),
@@ -42,7 +45,7 @@ export function Options({
         ]
       : []),
     ...(w.drafts.length ? [{ name: l('继续其他草稿', 'Other drafts'), Icon: History, run: () => show('drafts') }] : []),
-    ...(!dock && !w.issue && w.d.version && !w.d.request
+    ...(!w.issue && w.d.version && !w.d.request
       ? [{ name: l('另起草稿', 'New draft'), Icon: FileInput, run: reset }]
       : []),
   ]

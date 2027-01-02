@@ -158,10 +158,10 @@
 .wellTabsBar { height: 32px; min-height: 32px; padding: 0 2px 4px; background: transparent; border-bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
 .viewSeg { display: inline-flex; padding: 2px; border-radius: 9999px; background: var(--bot-chrome-track); flex-shrink: 0; }
 .viewSegBtn {
-  height: 22px; padding: 0 9px; border: 0; border-radius: 9999px; background: transparent; font-size: 11.5px; color: var(--muted); white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+  height: 22px; padding: 0 9px; border: 0; border-radius: 9999px; background: transparent; font-size: 11.5px; font-weight: 540; color: var(--muted); white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
   transition: background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
   &:hover { color: var(--foreground); }
-  &[aria-selected='true'] { background: var(--bot-chrome-thumb); color: var(--foreground); font-weight: 580; box-shadow: var(--bot-chrome-thumb-shadow); }
+  &[aria-selected='true'] { background: var(--bot-chrome-thumb); color: var(--foreground); box-shadow: var(--bot-chrome-thumb-shadow); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 .wellTabRight { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; flex-shrink: 0; }
@@ -207,10 +207,10 @@
 .triggerSeg { display: inline-flex; padding: 2px; border-radius: 9999px; background: var(--bot-chrome-track); }
 .triggerSegBtn {
   height: 22px; padding: 0 9px; border-radius: 9999px; border: 0; background: transparent;
-  font-size: 11px; color: color-mix(in oklab, var(--foreground) 68%, var(--muted)); white-space: nowrap; cursor: pointer;
+  font-size: 11px; font-weight: 540; color: color-mix(in oklab, var(--foreground) 68%, var(--muted)); white-space: nowrap; cursor: pointer;
   transition: background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace);
   &:hover { color: var(--foreground); }
-  &[aria-pressed='true'] { background: var(--bot-chrome-thumb); color: var(--foreground); font-weight: 560; box-shadow: var(--bot-chrome-thumb-shadow); }
+  &[aria-pressed='true'] { background: var(--bot-chrome-thumb); color: var(--foreground); box-shadow: var(--bot-chrome-thumb-shadow); }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 
@@ -239,11 +239,11 @@
 .railGuardList { display: flex; flex-direction: column; gap: 5px; }
 .railGuardItem {
   width: 100%; min-height: 29px; padding: 4px 10px; border: 1px solid var(--wb-border); border-radius: 9999px;
-  background: var(--wb-card); color: var(--muted); font-size: 11.5px; text-align: left;
+  background: var(--wb-card); color: var(--muted); font-size: 11.5px; font-weight: 520; text-align: left;
   display: flex; align-items: center; gap: 7px; cursor: pointer;
   transition: background var(--dur-micro) var(--ease-workspace), color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace);
   &:hover { background: var(--bot-card-hover); color: var(--foreground); }
-  &[aria-pressed='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 42%, var(--bot-well-divider)); color: var(--accent-soft-foreground); font-weight: 540; .railGuardCheck { background: var(--accent); color: var(--accent-foreground); } }
+  &[aria-pressed='true'] { background: var(--accent-soft); border-color: color-mix(in oklab, var(--accent) 42%, var(--bot-well-divider)); color: var(--accent-soft-foreground); .railGuardCheck { background: var(--accent); color: var(--accent-foreground); } }
   &:focus-visible { @include tokens.focus-ring(true); }
 }
 .railGuardCheck { width: 16px; height: 16px; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 11px; background: var(--surface-row-hover); flex-shrink: 0; }
@@ -267,6 +267,6 @@
 @container bot-well (max-width: 480px) { .wordCount { display: none; } .wellTabsBar { height: auto; flex-wrap: wrap; } .f2RuntimePod { padding: 0 8px; gap: 6px; } .triggerSegBtn { padding: 0 7px; } }
 @media (prefers-reduced-motion: reduce) {
   .workSheet[data-entering='true'] { animation: f2-fade-in var(--dur-reduced) ease-out both; }
-  .workSheet[data-closing='true'] { animation: f2-fade-out var(--dur-reduced) ease-in both; }
+  .workSheet[data-closing='true'] { animation: f2-fade-out var(--dur-reduced) var(--ease-exit) both; }
   .primaryPill:active, .avatarTrigger:hover, .avatarTrigger:active { transform: none; scale: none; }
 }

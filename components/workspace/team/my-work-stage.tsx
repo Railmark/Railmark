@@ -2,17 +2,18 @@
 
 import { ArrowLeft, ArrowUpRight, CheckCircle2, GitBranch, Inbox } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import type { TeamActor } from '@/lib/cloud/types'
 import { openSession } from '@/lib/collab/store'
 import type { CollabSession } from '@/lib/collab/types'
 import { requirementStateLabel } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { Requirement, Workspace } from '@/lib/mygo'
+import type { PageArchetype } from '@/lib/page-archetype'
 import type { GitRequest } from '@/lib/types'
 import { readableError } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { type ListPane, SeamlessPaneToggle } from '../shared/list-detail-split'
 import { nextRequirementAction, type WorkItem } from './my-work-model'
 import { MyWorkStageBody } from './my-work-stage-body'
@@ -29,6 +30,7 @@ const BASE_STATES = [
 
 export function MyWorkStage({
   pane,
+  archetype = 'studio',
   mobileDetail,
   item,
   data,
@@ -41,6 +43,7 @@ export function MyWorkStage({
   onGit,
 }: {
   pane: ListPane
+  archetype?: PageArchetype
   mobileDetail: boolean
   item?: WorkItem
   data: Workspace
@@ -57,13 +60,8 @@ export function MyWorkStage({
   const [toast, setToast] = useState('')
   const toastTimer = useRef<number | null>(null)
 
-  useEffect(() => {
-    setActionError('')
-  }, [item?.id])
-
-  useEffect(() => () => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current)
-  }, [])
+  useEffect(() => { setActionError('') }, [item?.id])
+  useEffect(() => () => { if (toastTimer.current) window.clearTimeout(toastTimer.current) }, [])
 
   function showToast(msg: string) {
     setToast(msg)
@@ -104,20 +102,22 @@ export function MyWorkStage({
 
   if (!item) {
     return (
-      <div className={styles.stageShell}>
-        {pane.collapsed ? (
-          <div className={styles.stageHeader}>
-            <SeamlessPaneToggle pane={pane} />
+      <div className={styles.stageShell} data-archetype={archetype}>
+        <div className={styles.stageInner}>
+          {pane.collapsed ? (
+            <div className={styles.stageHeader}>
+              <SeamlessPaneToggle pane={pane} />
+            </div>
+          ) : null}
+          <div className={styles.emptyStage}>
+            <Inbox className="size-5 text-muted" aria-hidden="true" />
+            <div className={styles.emptyTitle}>{t('当前无待处理或进行中事项')}</div>
+            <p className={styles.emptyBody}>{t('已全部清空，可前往需求池认领新需求或查看版本排期。')}</p>
+            <Button type="button" size="xs" variant="secondary" className="rounded-full px-3" onClick={() => onOpenVersion(0)}>
+              <span>{t('前往需求池')}</span>
+              <ArrowUpRight className="size-3" aria-hidden="true" />
+            </Button>
           </div>
-        ) : null}
-        <div className={styles.emptyStage}>
-          <Inbox className="size-5 text-muted" aria-hidden="true" />
-          <div className={styles.emptyTitle}>{t('当前无待处理或进行中事项')}</div>
-          <p className={styles.emptyBody}>{t('已全部清空，可前往需求池认领新需求或查看版本排期。')}</p>
-          <Button type="button" size="xs" variant="secondary" className="rounded-full px-3" onClick={() => onOpenVersion(0)}>
-            <span>{t('前往需求池')}</span>
-            <ArrowUpRight className="size-3" aria-hidden="true" />
-          </Button>
         </div>
       </div>
     )
@@ -134,113 +134,115 @@ export function MyWorkStage({
   const advanceAction = item.kind === 'requirement' ? nextRequirementAction(item.requirement.state) : null
 
   return (
-    <div className={styles.stageShell}>
-      <header className={styles.stageHeader}>
-        <div className={styles.headerLead}>
-          {pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null}
-          {!pane.desktop && mobileDetail ? (
-            <button type="button" className={styles.mobileBackBtn} onClick={onBackToList}>
-              <ArrowLeft className="size-3" aria-hidden="true" />
-              <span>{t('返回列表')}</span>
-            </button>
-          ) : null}
-          <div className={styles.headerMetaWrap}>
-            <div className={styles.headerMetaRow}>
-              <span className={listStyles.workBadge} data-tone={item.badgeTone}>{item.badge}</span>
-              <span className={listStyles.workKey}>{item.key}</span>
-              {item.secondaryTag ? <span className={styles.followTag}>{item.secondaryTag}</span> : null}
-              {item.version ? (
-                <button type="button" className={styles.versionPill} onClick={() => onOpenVersion(item.version!.id)}>
-                  <span>{item.version.name}</span>
-                  <ArrowUpRight className="size-3" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-            <h2 className={styles.stageTitle}>{item.title}</h2>
-          </div>
-        </div>
-
-        {showStateSwitcher && linkedReq ? (
-          <div className={styles.stateSwitcher} role="group" aria-label={t('状态')}>
-            {stateOptions.map(opt => (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={busy}
-                aria-pressed={linkedReq.state === opt.id}
-                className={styles.stateSegBtn}
-                onClick={() => void handleStateChange(linkedReq, opt.id)}
-              >
-                {opt.label()}
+    <div className={styles.stageShell} data-archetype={archetype}>
+      <div className={styles.stageInner}>
+        <header className={styles.stageHeader}>
+          <div className={styles.headerLead}>
+            {pane.collapsed ? <SeamlessPaneToggle pane={pane} /> : null}
+            {!pane.desktop && mobileDetail ? (
+              <button type="button" className={styles.mobileBackBtn} onClick={onBackToList}>
+                <ArrowLeft className="size-3" aria-hidden="true" />
+                <span>{t('返回列表')}</span>
               </button>
-            ))}
+            ) : null}
+            <div className={styles.headerMetaWrap}>
+              <div className={styles.headerMetaRow}>
+                <span className={listStyles.workBadge} data-tone={item.badgeTone}>{item.badge}</span>
+                <span className={listStyles.workKey}>{item.key}</span>
+                {item.secondaryTag ? <span className={styles.followTag}>{item.secondaryTag}</span> : null}
+                {item.version ? (
+                  <button type="button" className={styles.versionPill} onClick={() => onOpenVersion(item.version!.id)}>
+                    <span>{item.version.name}</span>
+                    <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+              <h2 className={styles.stageTitle}>{item.title}</h2>
+            </div>
+          </div>
+
+          {showStateSwitcher && linkedReq ? (
+            <div className={styles.stateSwitcher} role="group" aria-label={t('状态')}>
+              {stateOptions.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={linkedReq.state === opt.id}
+                  className={styles.stateSegBtn}
+                  onClick={() => void handleStateChange(linkedReq, opt.id)}
+                >
+                  {opt.label()}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </header>
+
+        {actionError ? <div role="alert" className={styles.errorBanner}>{actionError}</div> : null}
+
+        <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ className: styles.bodyScroll }}>
+          <MyWorkStageBody
+            item={item}
+            data={data}
+            actors={actors}
+            linkedSession={linkedSession}
+            onOpenProject={onOpenProject}
+            onGit={onGit}
+          />
+        </ScrollArea>
+
+        <footer className={styles.actionBar}>
+          <div>
+            {linkedReq ? (
+              <Button type="button" size="xs" variant="ghost" className="h-7 rounded-full px-2.5 text-xs text-muted"
+                onClick={() => onOpenRequirement(linkedReq)}>
+                <span>{t('打开需求详情')}</span>
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </Button>
+            ) : null}
+          </div>
+          <div className={styles.actionRight}>
+            {item.kind === 'collab_gate' ? (
+              <Button type="button" size="xs" className="h-7 rounded-full px-3 text-xs"
+                onClick={() => openSession(item.session.id, undefined, item.session.gate?.id)}>
+                <span>{t('前往协作处理')}</span>
+              </Button>
+            ) : item.kind === 'handoff' ? (
+              item.task.state === 'confirmed' && data.planning ? (
+                <>
+                  <Button type="button" size="xs" variant="secondary" className="h-7 rounded-full px-3 text-xs"
+                    onClick={() => onOpenRequirement(item.requirement)}>
+                    <span>{t('查看交接详情')}</span>
+                  </Button>
+                  <Button type="button" size="xs" disabled={busy} isPending={busy} className="h-7 rounded-full px-3 text-xs"
+                    onClick={() => void handleAcceptHandoff(item.requirement, item.task.round.revision)}>
+                    <span>{t('确认接手并继续')}</span>
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" size="xs" className="h-7 rounded-full px-3 text-xs"
+                  onClick={() => onOpenRequirement(item.requirement)}>
+                  <span>{t('前往处理交接')}</span>
+                </Button>
+              )
+            ) : advanceAction ? (
+              <Button type="button" size="xs" disabled={busy} isPending={busy} className="h-7 rounded-full px-3 text-xs"
+                onClick={() => void handleStateChange(item.requirement, advanceAction.nextState)}>
+                <GitBranch className="size-3" aria-hidden="true" />
+                <span>{advanceAction.label}</span>
+              </Button>
+            ) : null}
+          </div>
+        </footer>
+
+        {toast ? (
+          <div role="status" aria-live="polite" className={styles.floatingToast}>
+            <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
+            <span>{toast}</span>
           </div>
         ) : null}
-      </header>
-
-      {actionError ? <div role="alert" className={styles.errorBanner}>{actionError}</div> : null}
-
-      <ScrollArea className="min-h-0 flex-1" scrollbarSize="thin" viewportProps={{ className: styles.bodyScroll }}>
-        <MyWorkStageBody
-          item={item}
-          data={data}
-          actors={actors}
-          linkedSession={linkedSession}
-          onOpenProject={onOpenProject}
-          onGit={onGit}
-        />
-      </ScrollArea>
-
-      <footer className={styles.actionBar}>
-        <div>
-          {linkedReq ? (
-            <Button type="button" size="xs" variant="ghost" className="h-7 rounded-full px-2.5 text-xs text-muted"
-              onClick={() => onOpenRequirement(linkedReq)}>
-              <span>{t('打开需求详情')}</span>
-              <ArrowUpRight className="size-3" aria-hidden="true" />
-            </Button>
-          ) : null}
-        </div>
-        <div className={styles.actionRight}>
-          {item.kind === 'collab_gate' ? (
-            <Button type="button" size="xs" className="h-7 rounded-full px-3 text-xs"
-              onClick={() => openSession(item.session.id, undefined, item.session.gate?.id)}>
-              <span>{t('前往协作处理')}</span>
-            </Button>
-          ) : item.kind === 'handoff' ? (
-            item.task.state === 'confirmed' && data.planning ? (
-              <>
-                <Button type="button" size="xs" variant="secondary" className="h-7 rounded-full px-3 text-xs"
-                  onClick={() => onOpenRequirement(item.requirement)}>
-                  <span>{t('查看交接详情')}</span>
-                </Button>
-                <Button type="button" size="xs" disabled={busy} isPending={busy} className="h-7 rounded-full px-3 text-xs"
-                  onClick={() => void handleAcceptHandoff(item.requirement, item.task.round.revision)}>
-                  <span>{t('确认接手并继续')}</span>
-                </Button>
-              </>
-            ) : (
-              <Button type="button" size="xs" className="h-7 rounded-full px-3 text-xs"
-                onClick={() => onOpenRequirement(item.requirement)}>
-                <span>{t('前往处理交接')}</span>
-              </Button>
-            )
-          ) : advanceAction ? (
-            <Button type="button" size="xs" disabled={busy} isPending={busy} className="h-7 rounded-full px-3 text-xs"
-              onClick={() => void handleStateChange(item.requirement, advanceAction.nextState)}>
-              <GitBranch className="size-3" aria-hidden="true" />
-              <span>{advanceAction.label}</span>
-            </Button>
-          ) : null}
-        </div>
-      </footer>
-
-      {toast ? (
-        <div role="status" aria-live="polite" className={styles.floatingToast}>
-          <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success)]" aria-hidden="true" />
-          <span>{toast}</span>
-        </div>
-      ) : null}
+      </div>
     </div>
   )
 }

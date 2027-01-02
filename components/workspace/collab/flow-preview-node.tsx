@@ -1,11 +1,12 @@
 import { Check } from 'lucide-react'
+import { Tip } from '@/components/ui/tip'
 import type { TeamActor } from '@/lib/cloud/types'
 import type { CollabStage } from '@/lib/collab/types'
 import { getBotRoleDisplay } from '@/lib/cloud/bot-templates'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { capabilitySummary } from '@/lib/capabilities/policy'
-import type { previewSteps } from './flow-preview-steps'
+import { localizeStageTitle, type previewSteps } from './flow-preview-steps'
 import type { RunningFlowData } from './running-flow-data'
 import { MemberAvatar } from './group-avatar'
 import styles from './flow-preview-node.module.scss'
@@ -37,14 +38,14 @@ function subtitle(actor: TeamActor | undefined, title: string, { approval, polic
 export function PreviewNode({ data }: { data: PreviewNodeData }) {
   const { stage, step, runtime, members, index, active, select } = data
   const actor = members.find(member => member.id === stage.actorId)
-  const title = stage.title.trim()
+  const title = localizeStageTitle(stage.title)
   const number = String(index + 1).padStart(2, '0')
   const summary = runtime?.label ?? (step && subtitle(actor, title, step))
   const label = runtime ? [title, actor?.displayName, runtime.label].filter(Boolean).join(' · ') : step?.label
   const current = runtime && ['running', 'blocked', 'failed'].includes(runtime.status)
-  return <button type="button" className={styles.node} aria-pressed={active} data-confirm={!!step?.confirmation}
+  return <Tip content={label}><button type="button" className={styles.node} aria-pressed={active} data-confirm={!!step?.confirmation}
     data-status={runtime?.status} aria-current={current ? 'step' : undefined}
-    aria-label={number + ' ' + label} title={label} onClick={() => select(index)}>
+    aria-label={number + ' ' + label} onClick={() => select(index)}>
     {actor && <MemberAvatar actor={actor} size={28} />}
     <span className={styles.text}>
       <span className={styles.heading}>
@@ -55,19 +56,20 @@ export function PreviewNode({ data }: { data: PreviewNodeData }) {
         {runtime?.status === 'completed' && <Check size={13} aria-hidden />}{summary}
       </span>}
     </span>
-  </button>
+  </button></Tip>
 }
 
 export function PreviewDetail({ data }: { data: PreviewNodeData }) {
   const { stage, stages, step } = data
   if (!step) return null
   const { label, approval, next, policy, consult } = step
-  const target = stage.rejectTo && stages.find(item => item.id === stage.rejectTo)?.title.trim()
-  const inputs = stages.filter(item => item.id && stage.inputs?.includes(item.id)).map(item => item.title)
+  const target = stage.rejectTo && stages.find(item => item.id === stage.rejectTo)
+  const targetTitle = target && localizeStageTitle(target.title)
+  const inputs = stages.filter(item => item.id && stage.inputs?.includes(item.id)).map(item => localizeStageTitle(item.title))
   const details = [
     approval,
     next && t('通过 →') + ' ' + next,
-    target && t('退回 →') + ' ' + target,
+    targetTitle && t('退回 →') + ' ' + targetTitle,
     policy?.questions && t('结构化提问'),
     policy?.review && t('独立评审'),
     policy?.outputName && t('产物名称') + ' ' + policy.outputName,

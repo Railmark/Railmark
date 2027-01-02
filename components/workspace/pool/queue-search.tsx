@@ -3,6 +3,7 @@
 import { Search, X } from 'lucide-react'
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { requirementStateLabel } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { VersionFilters } from '../version/version-list-state'
@@ -52,7 +53,7 @@ export function QueueSearch({ anchor, query, onFilter, children, controls, activ
         <div ref={anchor} className={styles.searchField}>
           <Search size={14} aria-hidden />
           <input ref={input} type="text" aria-label={t('搜索需求池')} placeholder={t('搜索需求、编号或负责人')}
-            title={t('搜索编号、需求或经办人')} value={composing ?? query}
+            value={composing ?? query}
             onCompositionStart={e => setComposing(e.currentTarget.value)}
             onCompositionEnd={e => { setComposing(undefined); onFilter({ query: e.currentTarget.value }) }}
             onChange={e => {
@@ -75,12 +76,16 @@ export function QueueSearch({ anchor, query, onFilter, children, controls, activ
       </div>
       {active.length > 0 && <div className={styles.conditions}>
         {active.slice(0, 2).map(([label, patch]) =>
-          <button type="button" key={Object.keys(patch)[0]} title={label} aria-label={t('移除筛选：{0}', label)}
-            onClick={() => { onFilter(patch); input.current?.focus({ preventScroll: true }) }}>
-            <span className="truncate">{label}</span><X size={12} aria-hidden />
-          </button>)}
-        {more.length > 0 && <button type="button" className={styles.more} aria-label={t('查看其余 {0} 项筛选', more.length)}
-          title={more.map(([name]) => name).join(' · ')} onClick={onMore}>+{more.length}</button>}
+          <Tip key={Object.keys(patch)[0]} content={label}>
+            <button type="button" aria-label={t('移除筛选：{0}', label)}
+              onClick={() => { onFilter(patch); input.current?.focus({ preventScroll: true }) }}>
+              <span className="truncate">{label}</span><X size={12} aria-hidden />
+            </button>
+          </Tip>)}
+        {more.length > 0 && <Tip content={more.map(([name]) => name).join(' · ')}>
+          <button type="button" className={styles.more} aria-label={t('查看其余 {0} 项筛选', more.length)}
+            onClick={onMore}>+{more.length}</button>
+        </Tip>}
       </div>}
     </div>
   )

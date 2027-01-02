@@ -88,10 +88,10 @@ it('keeps the product signature separate from engineering, including on a narrow
   await expect.element(result.getByText(/产品 · 小周/)).toBeVisible()
   await expect.element(result.getByText(/研发 · 小林/)).toBeVisible()
   expect(result.getByText(/小周 #/).elements()).toHaveLength(1)
-  await button('打开属性和交接记录').click()
+  await button('打开属性').click()
   await expect.element(page.getByText('交接记录 · 6')).toBeVisible()
   await userEvent.keyboard('{Escape}')
-  await expect.element(button('打开属性和交接记录')).toHaveFocus()
+  await expect.element(button('打开属性')).toHaveFocus()
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
 })
 
@@ -123,8 +123,11 @@ it('filters the source queue and opens only the selected requirement', async () 
   await expect.element(page.getByRole('dialog').getByText('跨日对账')).toBeVisible()
 })
 
-it('protects an answer while moving versions remotely or selecting a different demand', async () => {
+it('protects an answer while moving versions remotely or selecting a different demand', async ({ onTestFinished }) => {
   const { WorkspaceApp } = await import('@/components/workspace/shell/workspace-app')
+  const { ARCHETYPE_GLOBAL_KEY, setGlobalArchetype } = await import('@/lib/page-archetype')
+  setGlobalArchetype('studio')
+  onTestFinished(() => localStorage.removeItem(ARCHETYPE_GLOBAL_KEY))
   await page.viewport(1440, 900)
   const { id } = await seed()
   const [first] = useWorkspace.getState().data!.requirements

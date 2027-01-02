@@ -7,6 +7,7 @@ import type { Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { CollapsePanel } from '@/components/ui/view-transition'
 import { actorInitials } from './squad-actor-picker'
 import { describeAssignment, memberLabel, pendingAssignment, scheduledDates, type StaffRow } from './staffing-data'
@@ -79,12 +80,10 @@ export function StaffingRow({ row, editable, data, onEdit, personal, versionScop
             const load = hasOverload || a.percent > 100 ? 'over' : a.percent >= 100 ? 'full' : 'normal'
             const width = `${Math.min(100, Math.max(a.percent, 0))}%`
             return (
-              <button
-                key={a.id}
+              <Tip key={a.id} content={canEdit ? `${describeAssignment(a)} · ${t('编辑')}` : describeAssignment(a)}><button
                 type="button"
                 disabled={!canEdit}
                 className={styles.segmentBtn}
-                title={canEdit ? `${describeAssignment(a)} · ${t('编辑')}` : describeAssignment(a)}
                 aria-label={canEdit ? t('编辑 {0} {1} {2}', fullLabel, version?.name ?? '', describeAssignment(a)) : describeAssignment(a)}
                 onClick={() => canEdit && onEdit(a)}
               >
@@ -98,7 +97,7 @@ export function StaffingRow({ row, editable, data, onEdit, personal, versionScop
                   </>
                 )}
                 {canEdit && <Pencil aria-hidden="true" className={`${styles.editIcon} size-3`} />}
-              </button>
+              </button></Tip>
             )
           })}
           {!assignments.length && <span className="text-muted">{!actorId ? t('待分工') : versionId ? t('已指派未入版') : t('未定版本')}</span>}

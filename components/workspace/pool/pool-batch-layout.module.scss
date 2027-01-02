@@ -128,3 +128,7 @@
   .version { min-height: 40px; padding-block: 6px; small { display: inline-block; margin: 0 0 0 8px; } }
   .plan > footer { padding: 8px 12px; gap: 4px; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .version::before { transition: background-color var(--dur-reduced) ease-out; }
+}

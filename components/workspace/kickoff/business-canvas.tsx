@@ -9,11 +9,14 @@ import {
   ArrowUpRight, ChevronRight, CircleAlert, CircleCheck, CircleMinus, ClipboardList, FileText,
   GitFork, Maximize, Minus, Plus, Sparkle,
 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { BusinessEdge, BusinessGraph, BusinessNode, BusinessRule } from '@/lib/kickoff/business'
 import { businessLayout, type BusinessLine } from '@/lib/kickoff/business-layout'
 import { label as l } from '@/lib/kickoff/draft'
+import { SimpleDisclosure } from './criteria-disclosure'
 import styles from './business.module.scss'
 
 type Sources = {
@@ -22,7 +25,7 @@ type Sources = {
   onLocate?: (index: number) => void
   onLocateCriterion?: (index: number) => void
 }
-type Props = Sources & { graph: BusinessGraph }
+type Props = Sources & { graph: BusinessGraph; actions?: ReactNode }
 type Card = Node<{ item: BusinessNode; active: boolean; select: (id: string) => void }, 'business'>
 type Link = Edge<BusinessLine, 'route'>
 const icons = { start: FileText, action: ClipboardList, decision: GitFork, stop: CircleMinus, failure: CircleAlert, success: CircleCheck }
@@ -33,8 +36,8 @@ function CardView({ data: { item, active, select }, positionAbsoluteX: x, positi
   const Icon = icons[item.kind]
   return <>
     <Handle type="target" position={Position.Left} />
-    <button type="button" className={styles.card + ' nodrag nopan'} data-kind={item.kind}
-      aria-pressed={active} data-inferred={item.inferred} onClick={() => select(item.id)} title={item.title}
+    <Tip content={item.title}><button type="button" className={styles.card + ' nodrag nopan'} data-kind={item.kind}
+      aria-pressed={active} data-inferred={item.inferred} onClick={() => select(item.id)}
       aria-label={[item.title, item.detail, status(item.inferred)].join(' · ')}
       onFocus={event => {
         if (!event.target.matches(':focus-visible')) return
@@ -45,7 +48,7 @@ function CardView({ data: { item, active, select }, positionAbsoluteX: x, positi
       }}>
       <strong><Icon aria-hidden /><span>{item.title}</span></strong>
       <small>{item.inferred && <b>{status(true)} · </b>}{item.detail}</small>
-    </button>
+    </button></Tip>
     <Handle type="source" position={Position.Right} />
   </>
 }
@@ -65,7 +68,7 @@ const nodeTypes = { business: CardView }
 const edgeTypes = { route: Route }
 const maxZoom = 2
 
-export default function BusinessCanvas({ graph, ...sources }: Props) {
+export default function BusinessCanvas({ graph, actions, ...sources }: Props) {
   const id = useId()
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -138,13 +141,20 @@ export default function BusinessCanvas({ graph, ...sources }: Props) {
     <div className={styles.toolbar}>
       <span><Sparkle aria-hidden />{l('引用 ' + count, 'Based on ' + count)}</span>
       <div>
-        <Button type="button" size="icon-xs" variant="ghost" title={l('缩小画布', 'Zoom out')}
-          disabled={zoom <= minZoom} onClick={() => { interacted.current = true; void instance?.zoomOut() }}><Minus /></Button>
+        <Tip content={l('缩小画布', 'Zoom out')}>
+          <Button type="button" size="icon-xs" variant="ghost" aria-label={l('缩小画布', 'Zoom out')}
+            disabled={zoom <= minZoom} onClick={() => { interacted.current = true; void instance?.zoomOut() }}><Minus /></Button>
+        </Tip>
         <span>{Math.round(zoom * 100)}%</span>
-        <Button type="button" size="icon-xs" variant="ghost" title={l('放大画布', 'Zoom in')}
-          disabled={zoom >= maxZoom} onClick={() => { interacted.current = true; void instance?.zoomIn() }}><Plus /></Button>
-        <Button type="button" size="icon-xs" variant="ghost" title={l('适配画布', 'Fit diagram')}
-          onClick={() => { interacted.current = false; void instance?.setViewport(viewport.fit) }}><Maximize /></Button>
+        <Tip content={l('放大画布', 'Zoom in')}>
+          <Button type="button" size="icon-xs" variant="ghost" aria-label={l('放大画布', 'Zoom in')}
+            disabled={zoom >= maxZoom} onClick={() => { interacted.current = true; void instance?.zoomIn() }}><Plus /></Button>
+        </Tip>
+        <Tip content={l('适配画布', 'Fit diagram')}>
+          <Button type="button" size="icon-xs" variant="ghost" aria-label={l('适配画布', 'Fit diagram')}
+            onClick={() => { interacted.current = false; void instance?.setViewport(viewport.fit) }}><Maximize /></Button>
+        </Tip>
+        {actions}
       </div>
     </div>
     <div ref={host} className={styles.canvas}>
@@ -165,8 +175,7 @@ export default function BusinessCanvas({ graph, ...sources }: Props) {
         <div>
           <SourceRows item={node} {...sources} />
           {node.detail.length > 20 && <p>{node.detail}</p>}
-          {!!transitions.length && <details className={styles.transitions}>
-            <summary>{l('分支依据','Branch sources')} · {transitions.length}</summary>
+          {!!transitions.length && <SimpleDisclosure summary={l('分支依据', 'Branch sources')} count={transitions.length} className={styles.transitions}>
             {transitions.map(({ edge }) => <div key={edge.target} className={styles.transition}>
               <button type="button" className={styles.jump} onClick={() => {
                 const position = layout.positions.get(edge.target)!
@@ -177,7 +186,7 @@ export default function BusinessCanvas({ graph, ...sources }: Props) {
               <span>{status(edge.inferred)}</span>
               <SourceRows item={edge} {...sources} />
             </div>)}
-          </details>}
+          </SimpleDisclosure>}
         </div>
       </div>
     </ScrollArea>

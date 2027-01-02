@@ -22,7 +22,6 @@ export function ProjectSearch({ projects, stats, patch, query, filter, layout = 
       <label className={styles.search}>
         <Search size={14} aria-hidden />
         <input aria-label={t('搜索项目')} ref={input} value={query} placeholder={compact ? t('搜索项目或路径') : t('搜索项目、路径或校验命令')}
-          title={compact ? t('搜索项目、路径或校验命令') : undefined}
           onChange={event => patch({ query: event.target.value, reading: false })} />
         {query && (
           <button type="button" aria-label={t('清空项目搜索')} onClick={() => {

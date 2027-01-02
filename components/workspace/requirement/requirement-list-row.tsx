@@ -7,6 +7,7 @@ import { normalizeDirectionName } from '@/lib/business-lines'
 import { deliveryIssues } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { OverflowTip } from '@/components/ui/tip'
 import { ChevronRight } from 'lucide-react'
 import { DeliveryGroups } from '../delivery/delivery-groups'
 import { DirectionBadge } from '../shared/direction-badge'
@@ -115,11 +116,10 @@ export function RequirementListRow({
           </div>
           <div className="col-span-2 flex min-w-0 flex-wrap items-center justify-end gap-1 text-xs [&>span]:min-w-0 [&>span]:max-w-40 @min-[36rem]:col-span-1 @min-[36rem]:gap-2">
             {!open && requirement.projects[0] && (
-              <span
-                className="hidden max-w-48 truncate font-mono text-xs text-muted @min-[38rem]:inline @min-[50rem]:max-w-68 @min-[72rem]:max-w-96"
-                title={`${requirement.projects[0].projectName}${requirement.projects[0].branch ? ` · ${requirement.projects[0].branch}` : ''}`}>
-                {requirement.projects[0].projectName}{requirement.projects[0].branch ? ` · ${requirement.projects[0].branch}` : ''}
-              </span>
+              <OverflowTip
+                className="hidden max-w-48 truncate font-mono text-xs text-muted @min-[38rem]:inline @min-[50rem]:max-w-68 @min-[72rem]:max-w-96">
+                {`${requirement.projects[0].projectName}${requirement.projects[0].branch ? ` · ${requirement.projects[0].branch}` : ''}`}
+              </OverflowTip>
             )}
             <RequirementMetaBadges
               subIssues={[]}

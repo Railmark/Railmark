@@ -1,0 +1,215 @@
+@use '../../../styles/mixins';
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  inline-size: 96px;
+  block-size: 28px;
+  min-block-size: 28px;
+  padding-inline: 9px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--board-small);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+
+  &:lang(en) {
+    inline-size: 108px;
+  }
+
+  &:hover {
+    background: var(--surface-row-hover);
+    border-color: var(--border);
+    color: var(--foreground);
+  }
+
+  &[data-active='true'] {
+    background: var(--board-selected);
+    border-color: var(--board-selected-edge);
+    color: var(--board-link);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--focus);
+  }
+
+  &:focus-visible {
+    @include mixins.focus-ring(true);
+  }
+}
+
+.label {
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.countSlot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--board-link);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  transition: opacity var(--dur-micro) var(--ease-workspace);
+
+  &[data-empty='true'] {
+    display: none;
+  }
+}
+
+.popover {
+  inline-size: 320px;
+  max-inline-size: calc(100vw - 24px);
+  padding: 0 !important;
+  border-radius: 16px;
+  overflow: hidden;
+
+  :global([role='dialog']) {
+    padding: 0 !important;
+    outline: none;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 14px;
+  font-size: var(--board-body);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--table-cell-divider);
+
+  h3 {
+    margin: 0;
+    font-size: var(--board-title);
+    font-weight: 600;
+    color: var(--foreground);
+  }
+}
+
+.resetBtn {
+  margin-inline-end: -8px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.groupLabel {
+  font-size: var(--board-small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bizChips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+
+  .chip {
+    inline-size: 100%;
+    min-inline-size: 0;
+    justify-content: flex-start;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 26px;
+  max-inline-size: 100%;
+  padding-inline: 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-secondary);
+  color: var(--foreground);
+  font-size: var(--board-small);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-workspace),
+    border-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+
+  &:hover {
+    background: var(--surface-row-hover);
+    border-color: var(--border);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--board-selected);
+    border-color: var(--board-selected-edge);
+    color: var(--board-link);
+  }
+
+  &:focus-visible {
+    @include mixins.focus-ring(true);
+  }
+}
+
+.chipCount {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--table-cell-divider);
+  font-size: var(--board-small);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .countSlot,
+  .chip {
+    transition: opacity var(--dur-reduced) ease-out,
+      color var(--dur-reduced) ease-out,
+      background-color var(--dur-reduced) ease-out,
+      border-color var(--dur-reduced) ease-out;
+    transform: none;
+    scale: none;
+  }
+}

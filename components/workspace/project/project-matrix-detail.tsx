@@ -6,6 +6,7 @@ import { hasBoundLocalGit } from '@/lib/workspace-adapter'
 import { localBranchName } from '@/lib/workspace-data'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { dateLabel } from '../dashboard/dashboard-data'
 import { Health, IssueState, Person, useOwner } from '../dashboard/dashboard-parts'
 import { FloatingInspectorTray } from '../shared/floating-island-tray'
@@ -28,9 +29,11 @@ function Branches({ item, projectId, directory, branch }: {
         const current = branch && localBranchName(name) === branch && group.some(link => link.directoryId === directory?.id)
         return (
           <span key={name} className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-mono" title={`${paths} · ${name || t('待绑定')}`}>
-              <span className="sr-only">{t('交付分支')} </span>{name || t('待绑定')}
-            </span>
+            <Tip content={`${paths} · ${name || t('待绑定')}`}>
+              <span className="truncate font-mono">
+                <span className="sr-only">{t('交付分支')} </span>{name || t('待绑定')}
+              </span>
+            </Tip>
             {current && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/12 px-1.5 py-0.5 text-[11px] font-medium text-accent-soft-foreground">
                 <GitBranch size={11} aria-hidden />{t('当前分支')}
@@ -63,9 +66,9 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
       header={(
         <div className={styles.inspHead}>
           <h2 aria-live="polite" className={styles.selection}>
-            <span className="truncate" title={project.name}>{project.name}</span>
+            <OverflowTip className="truncate">{project.name}</OverflowTip>
             <ChevronRight size={14} aria-hidden className="shrink-0 text-muted" />
-            <span className="truncate" title={version.name}>{version.name}</span>
+            <OverflowTip className="truncate">{version.name}</OverflowTip>
           </h2>
           <Health version={version} />
         </div>
@@ -113,9 +116,9 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
               </SelectContent>
             </Select>
           ) : directory && (
-            <div className={styles.dirPill} title={directory.path}>
+            <OverflowTip as="div" className={styles.dirPill} text={directory.path}>
               {directory.path.replace(/^\/(?:Users|home)\/[^/]+/, '~')}
-            </div>
+            </OverflowTip>
           )}
         </div>
 
@@ -133,16 +136,18 @@ export function MatrixDetail({ cell, project, directoryId, onDirectory, onEdit, 
                   className={styles.issue} onClick={() => onRequirement(item)}>
                   <div className={styles.issueTop}>
                     <IssueKeyBadge issueKey={item.key || '#' + item.id} className="shrink-0 font-normal" />
-                    <span title={item.title} className="min-w-0 flex-1 truncate font-medium">{item.title}</span>
+                    <OverflowTip className="min-w-0 flex-1 truncate font-medium">{item.title}</OverflowTip>
                     <ChevronRight className="shrink-0 text-muted" size={13} aria-hidden />
                   </div>
                   <div className={styles.issueMeta}>
                     <PriorityLabel priority={item.priority} />
                     <IssueState item={item} />
                     <Person name={item.assignee} />
-                    <span className="ms-auto font-mono text-muted" title={item.plannedDate}>
-                      <span className="sr-only">{t('计划日')} </span>{dateLabel(item.plannedDate ?? '')}
-                    </span>
+                    <Tip content={item.plannedDate} disabled={!item.plannedDate}>
+                      <span className="ms-auto font-mono text-muted">
+                        <span className="sr-only">{t('计划日')} </span>{dateLabel(item.plannedDate ?? '')}
+                      </span>
+                    </Tip>
                   </div>
                   <Branches item={item} projectId={project.id} directory={directory} branch={branch} />
                 </button>

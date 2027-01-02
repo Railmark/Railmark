@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Foc
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { requirementStateLabel } from '@/lib/constants'
 import { dateLabel, dueLabel, type Preview, type Row } from './dashboard-data'
@@ -61,13 +62,13 @@ function StageBreakdown({ row }: { row: Row }) {
       </div>
       <div className={styles.stageBar} role="img" aria-label={segments.map(s => `${s.label} ${s.count}`).join('、')}>
         {segments.map(seg => (
-          <span
-            key={seg.state}
-            className={styles.stageSegment}
-            data-stage={seg.state}
-            style={{ flexGrow: seg.count }}
-            title={`${seg.label} ${seg.count}`}
-          />
+          <Tip key={seg.state} content={`${seg.label} ${seg.count}`}>
+            <span
+              className={styles.stageSegment}
+              data-stage={seg.state}
+              style={{ flexGrow: seg.count }}
+            />
+          </Tip>
         ))}
       </div>
       <div className={styles.stageLegend}>
@@ -97,8 +98,8 @@ function RiskCard({ row, today, locate, preview }: Pick<Props, 'today' | 'locate
           {version.releaseDate ? <>{t('计划发布')} {dateLabel(version.releaseDate)}<span>{dueLabel(version, today)}</span></> : t('未排期')}
         </div>
         <div className={styles.title}>
-          <h3><button type="button" title={version.name} onClick={() => preview({ versionId })}>
-            <span className="truncate">{version.name}</span><ArrowUpRight aria-hidden size={15} />
+          <h3><button type="button" onClick={() => preview({ versionId })}>
+            <OverflowTip as="span" text={version.name} /><ArrowUpRight aria-hidden size={15} />
           </button></h3>
           <button type="button" className={styles.locate} aria-label={t('定位 {0}', version.name)} onClick={() => locate(versionId)}>
             <Focus size={13} aria-hidden /><span>{t('定位')}</span>
@@ -140,8 +141,8 @@ function RiskCard({ row, today, locate, preview }: Pick<Props, 'today' | 'locate
       }}>
         {pending.map(item => <button type="button" key={item.id} id={`dashboard-risk-${item.id}`}
           className={styles.ticket} onClick={() => preview({ versionId, issueId: item.id })}>
-          <span><span className="font-mono text-muted">{item.key}</span><span className="truncate" title={item.title}>{item.title}</span></span>
-          <span className="truncate" title={item.assignee}>{item.assignee || t('未指派')}</span><IssueState item={item} />
+          <span><span className="font-mono text-muted">{item.key}</span><OverflowTip as="span" text={item.title} /></span>
+          <OverflowTip as="span" text={item.assignee || t('未指派')} /><IssueState item={item} />
         </button>)}
         {!pending.length && <p className="py-2 text-muted">{t('当前范围没有未完成需求，风险标记来自版本。')}</p>}
       </ScrollArea>

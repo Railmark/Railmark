@@ -67,5 +67,20 @@
   "签署前澄清不得访问本地代码": "Clarification before sign-off cannot access local code",
   "签署前仅允许澄清和规格评审": "Only clarification and specification review are allowed before sign-off",
   "云端代码定位参数无效": "Invalid cloud code location parameters",
-  "云端交付目标或分支无效": "Invalid cloud delivery target or branch"
+  "云端交付目标或分支无效": "Invalid cloud delivery target or branch",
+  "正在准备安装 %s…": "Preparing to install %s...",
+  "%s 安装完成": "%s installed",
+  "%s 安装已完成，但未检测到可执行文件。请检查 PATH 或重启应用后重试": "%s finished installing, but its executable was not found. Check PATH or restart Railmark and try again",
+  "不支持一键安装：%s": "One-click installation is not supported for %s",
+  "当前系统暂不支持一键安装 Cua Driver，请前往官网下载安装": "One-click Cua Driver installation is not yet supported on this platform. Download it from the official site",
+  "当前系统暂不支持一键安装 Ego Lite，请前往官网下载安装": "One-click Ego Lite installation is not yet supported on this platform. Download it from the official site",
+  "未找到 npm，请先安装 Node.js": "npm was not found. Install Node.js first",
+  "未找到 npx，请先安装 Node.js": "npx was not found. Install Node.js first",
+  "未找到 %s，无法执行安装": "%s was not found, so installation cannot continue",
+  "安装 %s 失败：%s": "Failed to install %s: %s",
+  "安装 %s": "installation of %s",
+  "已打开 Ego Lite，请完成首次引导以注册 ego-browser 命令": "Opened Ego Lite. Complete first-run setup to register the ego-browser command",
+  "当前系统不支持打开辅助功能设置": "Opening Accessibility settings is not supported on this platform",
+  "未知的外部链接目标：%s": "Unknown external link target: %s",
+  "安装命令不能为空": "Install command cannot be empty"
 }

@@ -12,6 +12,7 @@ import type { Workspace } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { OverflowTip } from '@/components/ui/tip'
 import ui from '../dashboard/dashboard.module.scss'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { directions } from '../version/requirement-filters'
@@ -159,7 +160,7 @@ export function PoolToolbar({ data, filters, onFilter, onView, summary, attentio
           <Select aria-label={t('按版本筛选')} value={String(targetVersionId)} onValueChange={id => onFilter({ targetVersionId: +id })}>
             <SelectTrigger className={ui.filter} data-active={targetVersionId >= 0}>
               <Package size={13} aria-hidden /><SelectValue className={ui.filterValue}>
-                <span className="truncate" title={version?.name}>{version && version.id <= 0 ? version.name : version?.name.split(' ')[0] || t('待核对')}</span>
+                <OverflowTip className="truncate" text={version?.name}>{version && version.id <= 0 ? version.name : version?.name.split(' ')[0] || t('待核对')}</OverflowTip>
               </SelectValue>
             </SelectTrigger>
             <SelectContent className={ui.options}>{versions.map(v => <SelectItem value={String(v.id)} key={v.id} textValue={v.name}>{v.name}</SelectItem>)}</SelectContent>

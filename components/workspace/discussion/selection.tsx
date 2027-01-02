@@ -11,7 +11,12 @@ import styles from './discussion.module.scss'
 
 type Selection = { anchor: ReturnType<typeof selectedParts>, left: number, top: number }
 
-export function QuoteSelection({ editor, thread, open }: { editor: Editor, thread: Thread, open?: () => void }) {
+export function QuoteSelection({ editor, thread, open, hideFloatingButton = false }: {
+  editor: Editor
+  thread: Thread
+  open?: () => void
+  hideFloatingButton?: boolean
+}) {
   const [selection, select] = useState<Selection>()
   const { setBlocks, locations, active, rows } = thread
   useEffect(() => {
@@ -20,6 +25,7 @@ export function QuoteSelection({ editor, thread, open }: { editor: Editor, threa
     select(undefined)
     const blocks = passages(editor)
     setBlocks(blocks)
+    if (hideFloatingButton) return () => { setBlocks(undefined) }
     let frame = 0
     function update() {
       cancelAnimationFrame(frame)
@@ -47,7 +53,7 @@ export function QuoteSelection({ editor, thread, open }: { editor: Editor, threa
       window.removeEventListener('resize', update)
       setBlocks(undefined)
     }
-  }, [editor, setBlocks])
+  }, [editor, setBlocks, hideFloatingButton])
   useEffect(() => {
     if (editor.isDestroyed) return
     const root = editor.view.dom
@@ -74,7 +80,7 @@ export function QuoteSelection({ editor, thread, open }: { editor: Editor, threa
       root.removeEventListener('click', click)
     }
   }, [editor, rows, locations, active, open, thread.jumpFromPassage])
-  if (!selection) return null
+  if (hideFloatingButton || !selection) return null
   const { current, others } = thread.drafts.snapshot()
   const { anchor, top } = selection
   const key = destination({ anchor })

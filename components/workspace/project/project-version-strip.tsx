@@ -2,6 +2,7 @@ import { ArrowUpRight, GitBranchPlus } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import type { Version } from '@/lib/mygo'
 import { Meter } from '../dashboard/dashboard-parts'
+import { OverflowTip } from '@/components/ui/tip'
 import { matrixSchedule } from './project-matrix-data'
 import styles from './project-version-strip.module.scss'
 
@@ -53,7 +54,7 @@ export function ProjectVersionStrip({ versions, selectedVersionId, onSelectVersi
                 onClick={() => onSelectVersion?.(selected ? undefined : version.id)}
               >
                 <span className={styles.cardTop}>
-                  <strong className="truncate" title={version.name}>{version.name}</strong>
+                  <OverflowTip as="strong" className="truncate">{version.name}</OverflowTip>
                   <span className={styles.stat}>{done}/{total}</span>
                 </span>
                 <span className={styles.meterWrap} aria-hidden>

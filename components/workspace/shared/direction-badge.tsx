@@ -12,6 +12,7 @@ import {
   type BusinessLineTone,
   type BusinessLineToneId,
 } from '@/lib/business-lines'
+import { Tip } from '@/components/ui/tip'
 import { cn } from '@/lib/utils'
 
 function useDirectionTone(direction: string, toneOverride?: BusinessLineToneId): BusinessLineTone {
@@ -115,19 +116,23 @@ export function DirectionBadge({
 
   if (onClick) {
     return (
-      <button type="button" style={style} className={baseClass} title={t('业务线：{0}', label)} onClick={event => {
-        event.stopPropagation()
-        onClick()
-      }}>
-        {content}
-      </button>
+      <Tip content={t('业务线：{0}', label)}>
+        <button type="button" style={style} className={baseClass} onClick={event => {
+          event.stopPropagation()
+          onClick()
+        }}>
+          {content}
+        </button>
+      </Tip>
     )
   }
 
   return (
-    <span style={style} className={baseClass} title={t('业务线：{0}', label)}>
-      {content}
-    </span>
+    <Tip content={t('业务线：{0}', label)}>
+      <span style={style} className={baseClass}>
+        {content}
+      </span>
+    </Tip>
   )
 }
 
@@ -148,18 +153,19 @@ export function DirectionDots({
     .join('、')
 
   return (
-    <span
-      className={cn('inline-flex shrink-0 items-center gap-1', className)}
-      title={t('业务线：{0}', summary)}
-      aria-label={t('关联业务线：{0}', summary)}
-    >
-      <span className="inline-flex items-center -space-x-0.5">
-        {visible.map(item => (
-          <DirectionDot key={item.name} direction={item.name} className="size-1.5 ring-1 ring-surface" />
-        ))}
+    <Tip content={t('业务线：{0}', summary)}>
+      <span
+        className={cn('inline-flex shrink-0 items-center gap-1', className)}
+        aria-label={t('关联业务线：{0}', summary)}
+      >
+        <span className="inline-flex items-center -space-x-0.5">
+          {visible.map(item => (
+            <DirectionDot key={item.name} direction={item.name} className="size-1.5 ring-1 ring-surface" />
+          ))}
+        </span>
+        {extra > 0 && <span className="font-mono text-[11px] tabular-nums text-muted">+{extra}</span>}
       </span>
-      {extra > 0 && <span className="font-mono text-[11px] tabular-nums text-muted">+{extra}</span>}
-    </span>
+    </Tip>
   )
 }
 

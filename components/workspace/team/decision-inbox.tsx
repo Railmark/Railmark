@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import { openSession } from '@/lib/collab/store'
 import type { CollabSession } from '@/lib/collab/types'
@@ -17,9 +18,9 @@ export function DecisionInbox({ sessions }: { sessions: CollabSession[] }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning-soft-foreground">{t('协作确认')}</span>
-          <strong className="min-w-0 flex-1 truncate text-sm" title={s.name}>{s.name}</strong>
+          <OverflowTip as="strong" className="min-w-0 flex-1 truncate text-sm">{s.name}</OverflowTip>
         </div>
-        <p className="mt-1 truncate text-sm" title={s.gate?.reason}>{s.gate?.reason}</p>
+        <OverflowTip as="p" className="mt-1 truncate text-sm">{s.gate?.reason}</OverflowTip>
         <p className="mt-1 text-xs text-muted">{s.requirementKey} · {t('已等待 {0} 分钟', Math.max(0, Math.floor((now - Date.parse(start)) / 60000)))}</p>
       </div>
       <Button size="xs" className="rounded-full" onClick={() => openSession(s.id, undefined, s.gate?.id)}>{t('前往确认')}</Button>

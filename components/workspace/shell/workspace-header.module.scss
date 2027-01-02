@@ -3,7 +3,9 @@
 .tabsSlot {
   display: inline-flex;
   align-items: center;
-  min-inline-size: 0;
+  flex-shrink: 0;
+  min-inline-size: max-content;
+  overflow: visible;
   gap: 8px;
   --app-region: no-drag;
 
@@ -21,13 +23,15 @@
 
   // Segmented switcher styling inside the universal 44px top canvas header.
   :global(.tabs) {
-    min-inline-size: 0;
+    flex-shrink: 0;
+    min-inline-size: max-content;
     margin: 0;
   }
 
   :global(.tabs__list-container) {
     border: 0 !important;
     box-shadow: none !important;
+    overflow: visible !important;
   }
 
   :global([role='tablist']) {
@@ -35,16 +39,20 @@
     isolation: isolate;
     z-index: 0;
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 2px;
     padding: 2px;
     border-radius: 9999px;
     background: var(--surface-lane);
     border: 1px solid var(--border-subtle);
+    white-space: nowrap;
+    overflow: visible;
   }
 
   :global([role='tab']) {
     position: relative;
+    flex-shrink: 0;
     height: 24px !important;
     min-height: 24px;
     padding: 0 10px !important;
@@ -52,6 +60,7 @@
     background: transparent;
     font-size: var(--board-small) !important;
     font-weight: 500;
+    white-space: nowrap;
     color: var(--muted);
     transition: color var(--dur-micro) var(--ease-workspace);
 
@@ -197,6 +206,8 @@
 
 @media (max-width: 48rem) {
   .tabsSlot {
+    flex-shrink: 1;
+    min-inline-size: 0;
     overflow-x: auto;
     scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }

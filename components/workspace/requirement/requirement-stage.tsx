@@ -3,6 +3,7 @@
 import { Activity, ChevronUp, ClipboardCheck, FileCheck2, History, ListChecks, MessagesSquare, Package } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import { REQUIREMENT_STATES } from '@/lib/constants'
 import { latest } from '@/lib/collab/documents'
 import { openSession } from '@/lib/collab/store'
@@ -17,6 +18,7 @@ import { CollabLaunch, useRequirementSession } from './collab-launch'
 import { handoffActions, handoffActor } from './handoff-history'
 import { issueStage } from './issue-stage'
 import styles from './requirement-stage.module.scss'
+import emptyStyles from './requirement-detail-empty.module.scss'
 
 export function useStageDisclosure() {
   const [open, setOpen] = useState(false)
@@ -99,10 +101,26 @@ export function RequirementStage(props: Props) {
     : state === 'testing' ? ListChecks : state === 'in_progress' ? Activity : History
   const canLaunch = !item.parentId && !readOnly && !session && state !== 'canceled' && state !== 'done'
   const launch = canLaunch && state === 'todo'
+  if (state === 'backlog' && !open) {
+    return (
+      <section className={emptyStyles.backlogPill} aria-label={t('需求阶段')} tabIndex={-1} ref={root}>
+        <Package size={14} aria-hidden="true" className="shrink-0 text-muted" />
+        <strong>{title}</strong>
+        {note && <span className="truncate">{note}</span>}
+        <div className="ms-auto flex items-center gap-1.5">
+          {plan}
+          <Button type="button" size="xs" variant="ghost" className="rounded-full" aria-expanded={open}
+            aria-controls={id} onClick={() => setOpen(true)}>
+            <History aria-hidden="true" className="size-3.5" />{action}
+          </Button>
+        </div>
+      </section>
+    )
+  }
   return <section className={styles.stage} aria-label={t('需求阶段')} tabIndex={-1} ref={root}>
     <div className={styles.row}>
       <Icon size={18} aria-hidden />
-      <div className={styles.summary}><strong>{title}</strong>{note && <span title={note}>{note}</span>}</div>
+      <div className={styles.summary}><strong>{title}</strong>{note && <OverflowTip>{note}</OverflowTip>}</div>
       {!open && state === 'backlog' && plan ? plan :
        !open && launch ? <CollabLaunch requirement={item} onLeave={onLeave} stage /> :
        <Button type="button" size="xs" variant={open ? 'ghost' : 'default'} aria-expanded={open}

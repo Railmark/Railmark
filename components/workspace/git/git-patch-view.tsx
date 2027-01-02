@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useState } from 'react'
 import { Decoration, Diff, Hunk, parseDiff } from 'react-diff-view'
 import 'react-diff-view/style/index.css'
 import { Button } from '@/components/ui/button'
+import { OverflowTip } from '@/components/ui/tip'
 import styles from './git-patch.module.scss'
 import type { GitLineCount } from './git-commit-files'
 
@@ -67,7 +68,7 @@ export default function GitPatchView({ patch, showContext, onCount }: {
           const changes = <Hunk key={hunk.content} hunk={hunk} />
           return showContext ? [
             <Decoration key={'context-' + hunk.content}>
-              <code className={styles.context} title={hunk.content}>{hunk.content}</code>
+              <OverflowTip as="code" className={styles.context}>{hunk.content}</OverflowTip>
             </Decoration>,
             changes,
           ] : [changes]

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
+import { OverflowTip } from '@/components/ui/tip'
 import { EmptyPanel } from '../shared/empty-panel'
 import { LoadingSwap } from '../shared/loading-swap'
 import { GitAlerts, gitInProgressLabels } from './git-branch-actions'
@@ -182,9 +183,9 @@ export function GitWorkspace({
                 )}
 
                 {panel.base && panel.base !== (branch?.name || snapshot.branch) && (
-                  <span className={styles.basePill} title={panel.base}>
+                  <span className={styles.basePill}>
                     <span aria-hidden>←</span>
-                    <code className="truncate">{panel.base}</code>
+                    <OverflowTip as="code" className="truncate">{panel.base}</OverflowTip>
                   </span>
                 )}
 

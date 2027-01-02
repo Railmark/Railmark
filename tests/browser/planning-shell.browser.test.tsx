@@ -32,7 +32,10 @@ test('首页全局 C 打开需求表单，保存后在需求池回读标题、�
   ])
 })
 
-test('新空间收集首条需求、打开详情、返回需求池、切团队、原空间回读', async () => {
+test('新空间收集首条需求、打开详情、返回需求池、切团队、原空间回读', async ({ onTestFinished }) => {
+  const { ARCHETYPE_GLOBAL_KEY, setGlobalArchetype } = await import('@/lib/page-archetype')
+  setGlobalArchetype('studio')
+  onTestFinished(() => localStorage.removeItem(ARCHETYPE_GLOBAL_KEY))
   await page.viewport(1280, 820)
   await render(<div className="h-dvh"><WorkspaceApp /></div>)
   const pool = page.getByRole('button', { name: '需求池', exact: true })

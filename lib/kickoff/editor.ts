@@ -1,5 +1,5 @@
 import type { Requirement, SaveRequirementInput } from '../mygo'
-import { draftFor, type Draft } from './draft'
+import { draftFor, type DocumentContext, type Draft } from './draft'
 
 export interface EditorInput {
   issue?: Requirement
@@ -7,13 +7,53 @@ export interface EditorInput {
   links?: SaveRequirementInput['projects']
 }
 
+function buildDocumentContext(body?: Pick<SaveRequirementInput, 'background' | 'scope' | 'implementation'>): DocumentContext | undefined {
+  if (!body) return undefined
+  const background = body.background?.trim() || ''
+  const scope = body.scope?.trim() || ''
+  const implementation = body.implementation?.trim() || ''
+  const sections = [background, scope, implementation].filter(Boolean).length
+  if (!sections) return undefined
+  return {
+    ...(background ? { background } : {}),
+    ...(scope ? { scope } : {}),
+    ...(implementation ? { implementation } : {}),
+    sections,
+  }
+}
+
+export function normalizeIssueDraft(saved: Draft, issue?: Requirement): Draft {
+  if (!issue) return saved
+  const fresh = editorDraft({ issue })
+  const trimmed = saved.original.trim()
+  const legacyCopies = new Set([
+    [issue.title, issue.background, issue.scope, issue.implementation].filter(Boolean).join('\n').trim(),
+    [issue.title, issue.background, issue.implementation, issue.scope].filter(Boolean).join('\n').trim(),
+  ])
+  const isUnclarifiedCopy =
+    !saved.clarified &&
+    !saved.answers.length &&
+    !saved.confirmed &&
+    !saved.request &&
+    !saved.result &&
+    !!trimmed &&
+    legacyCopies.has(trimmed)
+  if (!isUnclarifiedCopy && saved.documentContext) return saved
+  return {
+    ...saved,
+    original: isUnclarifiedCopy ? '' : saved.original,
+    documentContext: fresh.documentContext ?? saved.documentContext,
+  }
+}
+
 export function editorDraft({ issue, seed, links }: EditorInput): Draft {
   const body = issue ?? seed
-  const original = body ? [body.title, body.background, body.scope, body.implementation].filter(Boolean).join('\n') : ''
-  const fresh = draftFor(original, issue)
-  if (issue || !seed) return fresh
+  const fresh = draftFor('', issue)
+  const documentContext = buildDocumentContext(body)
+  const withContext: Draft = documentContext ? { ...fresh, documentContext } : fresh
+  if (issue || !seed) return withContext
   return {
-    ...fresh,
+    ...withContext,
     seed: structuredClone(seed),
     versionId: seed.versionId,
     squadId: seed.squadId,
@@ -64,14 +104,12 @@ export function mergeEditor(d: Draft, next: Draft): Draft {
   const old = d.seed
   const title = seed.title !== old?.title ? seed.title : d.title
   const acceptance = seed.acceptance !== old?.acceptance ? seed.acceptance : d.acceptance
-  const original =
-    !d.clarified && !d.version && (!d.original || d.original === editorDraft({ seed: old }).original) ? next.original : d.original
   const reset = changed(d.targets, next.targets)
   if (!reset && !changed(seed, old)) return d
   const newBody =
     title !== d.title ||
     acceptance !== d.acceptance ||
-    (old?.background !== seed.background && seed.background !== d.original) ||
+    old?.background !== seed.background ||
     old?.implementation !== seed.implementation ||
     old?.scope !== seed.scope
   const structural =
@@ -89,7 +127,7 @@ export function mergeEditor(d: Draft, next: Draft): Draft {
     seed,
     title,
     acceptance,
-    original,
+    documentContext: next.documentContext,
     confirmed: !newBody && d.confirmed,
     versionId: next.versionId,
     squadId: next.squadId,

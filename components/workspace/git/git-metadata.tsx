@@ -5,6 +5,7 @@ import type { GitSnapshot } from '@/lib/mygo-git'
 import type { GitRequest, GitStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 
 export function GitMetadata({ request, snapshot, status, mergeTarget, operationsDisabled }: {
   request: GitRequest
@@ -37,7 +38,7 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
           <Button type="button" variant="ghost" size="xs" className="group max-w-full min-w-0 justify-start">
             <GitBranch aria-hidden="true" className="text-muted-foreground" />
             <span className="shrink-0 text-muted-foreground">{t('本地检出')}</span>
-            <span className="min-w-0 truncate font-mono" title={branch}>{branch}</span>
+            <OverflowTip className="min-w-0 truncate font-mono">{branch}</OverflowTip>
             <ChevronRight aria-hidden="true" className="size-3 text-muted-foreground group-aria-expanded:rotate-90 motion-safe:transition-transform" />
           </Button>
         </CollapsibleTrigger>
@@ -49,10 +50,12 @@ export function GitMetadata({ request, snapshot, status, mergeTarget, operations
             </span>
           ))}
           {status.trackingKnown && (
-            <span className="inline-flex items-center gap-0.5 tabular-nums" title={t('相对 {0}', status.upstream)}>
-              <ArrowUp aria-hidden="true" className="size-3" /><span className="sr-only">{t('领先')} </span>{status.ahead}
-              <ArrowDown aria-hidden="true" className="ms-1 size-3" /><span className="sr-only">{t('落后')} </span>{status.behind}
-            </span>
+            <Tip content={t('相对 {0}', status.upstream)}>
+              <span className="inline-flex items-center gap-0.5 tabular-nums">
+                <ArrowUp aria-hidden="true" className="size-3" /><span className="sr-only">{t('领先')} </span>{status.ahead}
+                <ArrowDown aria-hidden="true" className="ms-1 size-3" /><span className="sr-only">{t('落后')} </span>{status.behind}
+              </span>
+            </Tip>
           )}
           {mergeTarget && (
             <Button type="button" size="xs" variant="ghost" className="text-xs" disabled={operationsDisabled}

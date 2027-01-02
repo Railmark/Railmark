@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { ChevronRight } from 'lucide-react'
+import { OverflowTip } from '@/components/ui/tip'
 import { previewFlow } from '@/lib/collab/plan'
 import type { TeamWorkflow } from '@/lib/cloud/types'
 import type { Requirement } from '@/lib/mygo'
@@ -66,7 +67,7 @@ export function FlowPreview({ result, children }: { result: ReturnType<typeof us
         <div className={styles.members}>
           {members.map(actor => <div key={actor.id} className="flex min-w-0 items-center gap-1">
             <MemberAvatar actor={actor} size={26} />
-            <span className="truncate" title={actor.displayName}>{actor.displayName}</span>
+            <OverflowTip className="truncate">{actor.displayName}</OverflowTip>
             {actor.id === data.creatorActorId && <span className="text-muted">{t('发起人')}</span>}
           </div>)}
         </div>

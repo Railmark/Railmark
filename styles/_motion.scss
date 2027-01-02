@@ -7,6 +7,15 @@
   }
 }
 
+@keyframes rm-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes rm-panel-in {
   from {
     opacity: 0;
@@ -77,8 +86,11 @@
   .rm-arrow-nudge,
   .rm-interactive-row,
   [data-slot='sidebar-group-label'] {
-    transition-property: opacity, color, background-color, border-color;
-    transition-duration: var(--dur-reduced);
+    transition:
+      opacity var(--dur-reduced) ease-out,
+      color var(--dur-reduced) ease-out,
+      background-color var(--dur-reduced) ease-out,
+      border-color var(--dur-reduced) ease-out;
     transform: none;
     scale: none;
   }
@@ -95,6 +107,6 @@
   }
 
   .dropdown__popover[data-placement][data-exiting='true'] {
-    animation: rm-fade-in var(--dur-reduced) ease-in reverse;
+    animation: rm-fade-out var(--dur-reduced) var(--ease-exit);
   }
 }

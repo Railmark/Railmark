@@ -8,6 +8,7 @@ import type { Directory, Project } from '@/lib/mygo'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import styles from './git-branch-rail.module.scss'
 
 export interface GitProjectSwitcherProps {
@@ -119,24 +120,25 @@ export function GitProjectSwitcher({
                   const active = dir.id === activeDirectoryId
                   return (
                     <li key={dir.id}>
-                      <button
-                        type="button"
-                        aria-label={t('目录 {0}', dir.path)}
-                        aria-pressed={active}
-                        title={dir.path}
-                        className={cn(
-                          'flex w-full items-center gap-2 rounded-[10px] px-2 py-1 text-start font-mono text-[11px] transition-colors',
-                          active ? 'bg-(--board-selected) font-semibold text-(--git-highlight)' : 'text-muted hover:bg-(--surface-row-hover) hover:text-foreground',
-                        )}
-                        onClick={() => {
-                          setOpen(false)
-                          if (!active) onDirectory(dir.id)
-                        }}
-                      >
-                        <Folder size={12} aria-hidden="true" className="shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{shortPath(dir.path)}</span>
-                        {active && <Check size={12} aria-hidden="true" className="shrink-0" />}
-                      </button>
+                      <Tip content={dir.path}>
+                        <button
+                          type="button"
+                          aria-label={t('目录 {0}', dir.path)}
+                          aria-pressed={active}
+                          className={cn(
+                            'flex w-full items-center gap-2 rounded-[10px] px-2 py-1 text-start font-mono text-[11px] transition-colors',
+                            active ? 'bg-(--board-selected) font-semibold text-(--git-highlight)' : 'text-muted hover:bg-(--surface-row-hover) hover:text-foreground',
+                          )}
+                          onClick={() => {
+                            setOpen(false)
+                            if (!active) onDirectory(dir.id)
+                          }}
+                        >
+                          <Folder size={12} aria-hidden="true" className="shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{shortPath(dir.path)}</span>
+                          {active && <Check size={12} aria-hidden="true" className="shrink-0" />}
+                        </button>
+                      </Tip>
                     </li>
                   )
                 })}
@@ -144,8 +146,8 @@ export function GitProjectSwitcher({
             </div>
           ) : (
             <div className="mt-2 space-y-0.5 border-t border-(--wb-divider,var(--border-subtle)) px-2 pt-2 text-[11px] text-muted">
-              <div className="truncate font-mono" title={path}>{shortPath(path)}</div>
-              {remote && <div className="truncate font-mono opacity-80" title={remote}>{remote}</div>}
+              <OverflowTip as="div" className="truncate font-mono" text={path}>{shortPath(path)}</OverflowTip>
+              {remote && <OverflowTip as="div" className="truncate font-mono opacity-80">{remote}</OverflowTip>}
             </div>
           )}
         </Popover.Dialog>

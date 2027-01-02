@@ -4,6 +4,7 @@ import { CalendarClock, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { TeamActor } from '@/lib/cloud/types'
 import { t } from '@/lib/i18n'
+import { OverflowTip } from '@/components/ui/tip'
 import type { Version, Workspace } from '@/lib/mygo'
 import type { Assignment } from '@/lib/planning/types'
 import { Button } from '@/components/ui/button'
@@ -103,7 +104,7 @@ export function MyWorkSchedule({
       <div key={version.id} className={styles.schedRow}>
         <div className={styles.schedMain}>
           <div className={styles.schedTitleRow}>
-            <span className={styles.schedVersion} title={version.name}>{version.name}</span>
+            <OverflowTip className={styles.schedVersion}>{version.name}</OverflowTip>
             <span className={styles.schedDates}>{period}</span>
           </div>
           <div className={styles.schedSubRow}>

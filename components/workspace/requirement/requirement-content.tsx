@@ -1,11 +1,12 @@
 import { t } from '@/lib/i18n'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { ExternalLink, FileText } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { openExternalUrl } from '@/lib/cloud/runtime'
 import type { Requirement } from '@/lib/mygo'
 import { documentExtensions, readingDocument, validLink, type RequirementBody } from '@/lib/requirement-document'
 import styles from './requirement-document.module.scss'
+import emptyStyles from './requirement-detail-empty.module.scss'
 import { readableError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ErrorLine } from '@/components/ui/form-parts'
@@ -14,6 +15,7 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { QuoteSelection } from '../discussion/selection'
 import type { Thread } from '../discussion/use-discussion'
 import { EmptyPanel } from '../shared/empty-panel'
+import { RequirementAttributionBar, RequirementInlineDoc } from './requirement-inline-doc'
 
 type DiscussionView = { thread?: Thread, openDiscussion?: () => void }
 
@@ -26,8 +28,6 @@ export function RequirementDocumentView({ item, thread, openDiscussion }: { item
   const editor = useEditor({
     content, editable: false, extensions: documentExtensions, injectCSS: false, immediatelyRender: false,
     editorProps: {
-      // The table editing plugin would convert a drag into a cell selection. Preserve
-      // the browser's native text range (including partial cells) in this reader.
       handleDOMEvents: { mousedown: (_, e) => e.target instanceof Element && !!e.target.closest('td, th') },
       handleClick: (_, __, event) => {
         if (!(event.target instanceof Element)) return false
@@ -57,21 +57,44 @@ export function RequirementDocumentView({ item, thread, openDiscussion }: { item
   </>
 }
 
-export function RequirementContent({ requirement, onEdit, ...discussion }: { requirement: Requirement, onEdit?: () => void } & DiscussionView) {
+export function RequirementContent({ requirement, editable, onDirtyChange, onEdit, metaLead, afterAttribution, ...discussion }: {
+  requirement: Requirement
+  editable?: boolean
+  onDirtyChange?: (dirty: boolean) => void
+  onEdit?: () => void
+  metaLead?: ReactNode
+  afterAttribution?: ReactNode
+} & DiscussionView) {
   const [error, setError] = useState('')
   const hasContent = requirement.bodyDocument || [requirement.background, requirement.implementation, requirement.scope, requirement.acceptance].some(value => value.trim())
   return (
     <>
-      {hasContent ? <RequirementDocumentView item={requirement} {...discussion} /> : (
-        <EmptyPanel
-          variant="inline"
-          icon={<FileText aria-hidden="true" className="size-4" />}
-          title={t('暂无需求说明')}
-          body={t('可补充需求背景、实现逻辑、交付范围与验收条件。')}
-          action={onEdit && (
-            <Button type="button" size="sm" variant="outline" onClick={onEdit}>{t('补充需求内容')}</Button>
-          )}
+      {editable ? (
+        <RequirementInlineDoc
+          requirement={requirement}
+          onDirtyChange={onDirtyChange}
+          metaLead={metaLead}
+          afterAttribution={afterAttribution}
+          {...discussion}
         />
+      ) : (
+        <>
+          <RequirementAttributionBar requirement={requirement} metaLead={metaLead} />
+          {afterAttribution && <div className={emptyStyles.afterAttribution}>{afterAttribution}</div>}
+          {hasContent ? (
+            <RequirementDocumentView item={requirement} {...discussion} />
+          ) : (
+            <EmptyPanel
+              variant="inline"
+              icon={<FileText aria-hidden="true" className="size-4" />}
+              title={t('暂无需求说明')}
+              body={t('可补充需求背景、实现逻辑、交付范围与验收条件。')}
+              action={onEdit && (
+                <Button type="button" size="sm" variant="outline" onClick={onEdit}>{t('补充需求内容')}</Button>
+              )}
+            />
+          )}
+        </>
       )}
       {requirement.sourceUrl && (
         <div className="pt-2">

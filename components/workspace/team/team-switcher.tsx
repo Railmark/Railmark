@@ -12,6 +12,7 @@ import { useTeamStore } from '@/lib/cloud/team-store'
 import { readableError } from '@/lib/utils'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tip'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ErrorLine, Field } from '@/components/ui/form-parts'
 import { Input } from '@/components/ui/input'
@@ -84,11 +85,10 @@ export function TeamSwitcher() {
               <span className="text-[11px] font-normal text-muted">{ROLE_LABELS[active.role]}</span>
             )}
             {user && (
-              <span
+              <Tip content={t('云端已登录：{0}', user.name)}><span
                 aria-label={t('云端账号已登录')}
-                title={t('云端已登录：{0}', user.name)}
                 className="size-1.5 rounded-full bg-success"
-              />
+              /></Tip>
             )}
             <ChevronsUpDown aria-hidden="true" className="size-3.5 text-muted" />
           </span>

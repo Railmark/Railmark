@@ -7,6 +7,7 @@ import { isDesktopRuntime } from '@/lib/cloud/runtime'
 import { t } from '@/lib/i18n'
 import { Desk } from '@/lib/mygo'
 import { readableError } from '@/lib/utils'
+import { Tip } from '@/components/ui/tip'
 import { RailmarkAppIcon, RailmarkDualAppIcon } from '@/components/ui/railmark-icon'
 import styles from './appearance.module.scss'
 
@@ -43,22 +44,24 @@ export function AppIconSettings({ onError }: { onError: (message: string) => voi
         {APP_ICONS.map(item => {
           const checked = current === item.id
           return (
-            <label key={item.id} className={styles.iconPill} title={item.description}>
-              <input
-                className="sr-only"
-                type="radio"
-                name={group + 'app-icon'}
-                value={item.id}
-                checked={checked}
-                disabled={busy}
-                aria-label={item.label}
-                onChange={() => void selectIcon(item.id)}
-              />
-              {item.id === 'system'
-                ? <RailmarkDualAppIcon className={`${styles.iconThumb} size-[18px]`} />
-                : <RailmarkAppIcon variant={item.id} className={`${styles.iconThumb} size-[18px]`} />}
-              <span>{item.label}</span>
-            </label>
+            <Tip key={item.id} content={item.description}>
+              <label className={styles.iconPill}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={group + 'app-icon'}
+                  value={item.id}
+                  checked={checked}
+                  disabled={busy}
+                  aria-label={item.label}
+                  onChange={() => void selectIcon(item.id)}
+                />
+                {item.id === 'system'
+                  ? <RailmarkDualAppIcon className={`${styles.iconThumb} size-[18px]`} />
+                  : <RailmarkAppIcon variant={item.id} className={`${styles.iconThumb} size-[18px]`} />}
+                <span>{item.label}</span>
+              </label>
+            </Tip>
           )
         })}
       </div>
