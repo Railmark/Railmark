@@ -1,5 +1,8 @@
+'use client'
+
+import { Disclosure } from '@heroui/react/disclosure'
 import { t } from '@/lib/i18n'
-import { ChevronDown, ChevronRight, GitBranch, Layers } from 'lucide-react'
+import { GitBranch, Layers } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { useGitChecks } from '@/lib/git-checks'
 import type { Directory, Requirement, Version } from '@/lib/mygo'
@@ -8,7 +11,7 @@ import { localBranchName, topLevelRequirements } from '@/lib/workspace-data'
 import { useWorkspace } from '@/lib/workspace-store'
 import { Toggle } from '@/components/ui/toggle'
 import { OverflowTip } from '@/components/ui/tip'
-import { Fold, IssueState, Meter, Person } from '../dashboard/dashboard-parts'
+import { IssueState, Person } from '../dashboard/dashboard-parts'
 import { EmptyPanel } from '../shared/empty-panel'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { matrixSchedule } from './project-matrix-data'
@@ -69,7 +72,7 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement, varian
     <button type="button" id={`project-requirement-${item.id}`} className={`${styles.issue}${rowClass} rm-interactive-row`}
       onClick={() => onRequirement(item)}>
       <span className={styles.issueTitle}>
-        <IssueKeyBadge issueKey={item.key || '#' + item.id} className="min-w-0 font-normal wrap-anywhere" />
+        <IssueKeyBadge issueKey={item.key || '#' + item.id} className="whitespace-nowrap font-normal" />
         <OverflowTip className={styles.titleText} text={item.title}>
           {!!item.parentId && <span className="sr-only">{t('子需求')} </span>}
           {parentRef ? <><span className={styles.parentCrumb}>↳ {parentRef}</span><span>{item.title}</span></> : item.title}
@@ -80,7 +83,7 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement, varian
           const isCurrent = !!branch && activeBranches.has(localBranchName(branch))
           return (
             <span key={branch} className={branch ? 'font-mono' : 'text-warning-soft-foreground'}>
-              <GitBranch aria-hidden size={13} />
+              <GitBranch aria-hidden size={12} />
               <span className="sr-only">{t('交付分支')} </span>
               <OverflowTip className={`truncate ${styles.branchName}`} text={branch || undefined}>{branch || t('待绑定分支')}</OverflowTip>
               {isCurrent && <span className={styles.currentBranchPill}>{t('当前分支')}</span>}
@@ -90,7 +93,6 @@ function RequirementRow({ projectId, item, activeBranches, onRequirement, varian
       </span>
       <span className={styles.assignee}><Person name={item.assignee} /></span>
       <span className={styles.state}><IssueState item={item} /></span>
-      <ChevronRight aria-hidden size={13} className={styles.arrow} />
     </button>
   )
 }
@@ -112,11 +114,10 @@ function VersionGroup({ group, items, allRequirementsById, projectId, activeBran
   const childrenByParent = Map.groupBy(items.filter(item => item.parentId > 0 && parentIds.has(item.parentId)), item => item.parentId)
   const orphans = items.filter(item => item.parentId > 0 && !parentIds.has(item.parentId))
   return (
-    <section className={styles.group}>
-      <h3>
-        <button type="button" className={`${styles.version} rm-interactive-row`}
-          aria-expanded={open} aria-controls={controls} onClick={() => setOpen(!open)}>
-          <ChevronDown aria-hidden size={13} className={open ? 'rm-chevron' : 'rm-chevron -rotate-90'} />
+    <Disclosure isExpanded={open} onExpandedChange={setOpen} className={styles.group}>
+      <Disclosure.Heading level={3} className={styles.versionHeading}>
+        <Disclosure.Trigger className={styles.version} aria-controls={controls}>
+          <Disclosure.Indicator className={styles.versionChevron} />
           <span className={styles.versionName}>
             <strong>{name}</strong>
             {schedule && <span className={version.state === 'open' && version.health === 'off_track'
@@ -124,12 +125,11 @@ function VersionGroup({ group, items, allRequirementsById, projectId, activeBran
           </span>
           {total > 0 ? <span className={styles.progress}>
             <span>{total < group.items.length ? t('主需求已完成') : t('已完成')}</span>
-            <span aria-hidden><Meter done={done} total={total} /></span>
             <span className="font-mono">{done} / {total}</span>
-          </span> : <span className="shrink-0 text-muted">{t('仅子需求')}</span>}
-        </button>
-      </h3>
-      <Fold open={open} id={controls}>
+          </span> : <span className="ms-auto shrink-0 text-muted">{t('仅子需求')}</span>}
+        </Disclosure.Trigger>
+      </Disclosure.Heading>
+      <Disclosure.Content id={controls} inert={!open} className={styles.versionPanel}>
         {parents.map(parent => {
           const children = childrenByParent.get(parent.id)
           return (
@@ -153,8 +153,8 @@ function VersionGroup({ group, items, allRequirementsById, projectId, activeBran
               projectId={projectId} activeBranches={activeBranches} onRequirement={onRequirement} />
           )
         })}
-      </Fold>
-    </section>
+      </Disclosure.Content>
+    </Disclosure>
   )
 }
 

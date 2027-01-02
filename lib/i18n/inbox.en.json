@@ -90,5 +90,6 @@
   "跳转": "Open",
   "{0} 分钟前": "{0}m ago",
   "{0} 小时前": "{0}h ago",
-  "{0} 天前": "{0}d ago"
+  "{0} 天前": "{0}d ago",
+  "选择你的成员身份后查看待办": "Pick your profile to see your tasks"
 }

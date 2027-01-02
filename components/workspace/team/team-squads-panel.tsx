@@ -155,10 +155,10 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
   const empty = !selected && (
     <div className="p-3" role="status">
       <EmptyPanel variant="inline" icon={<Component className="size-4" />}
-        title={entries.length ? t('没有匹配的小团队') : isAdmin ? t('还没有小团队编组') : t('暂未加入任何小团队')}
+        title={entries.length ? t('没有匹配的小团队') : isAdmin ? t('还没有小团队') : t('暂未加入任何小团队')}
         body={entries.length ? t('可按团队名称、前缀、成员或 Bot 搜索。')
-          : isAdmin ? t('把需要协同的成员与 Bot 机器编入同一小团队，即可共享默认编排流。')
-            : t('请联系空间管理员将你编入对应小团队，编入后即可在此查看同组协作者、Bot 与默认编排流。')}
+          : isAdmin ? t('把需要协同的成员与 AI 助手编入同一小团队，即可共享默认自动化流程。')
+            : t('请联系管理员将你加入对应小团队，加入后即可在此查看同组成员、AI 助手与默认自动化流程。')}
         action={entries.length ? <Button type="button" size="xs" variant="outline" onClick={() => {
           updateSearch('')
           search.current?.focus()
@@ -170,7 +170,7 @@ export function TeamSquadsPage({ embedded, active = true, initialSquadId, onOpen
   return (
     <div className={cn(embedded ? organization.embedded : cn(board.workspace, '@container'), layout.squadTheme)}>
       {!embedded && <TeamPageHeader headingId="team-squads-title" title={t('小团队')} meta={isAdmin
-        ? t('{0} 个小团队 · {1} 位成员 · {2} 个 Bot', squads.length,
+        ? t('{0} 个小团队 · {1} 位成员 · {2} 个 AI 助手', squads.length,
           actors.filter(actor => actor.kind === 'human' && actor.enabled).length, actors.filter(actor => actor.kind === 'bot').length)
         : t('已加入 {0} 个小团队', entries.length)} />}
       {hasHeader && <WorkspaceHeaderSlot active={active} actions={createBtn} />}

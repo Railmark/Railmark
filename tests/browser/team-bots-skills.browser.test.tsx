@@ -48,7 +48,7 @@ describe('Bot Studio local search & skills.sh registry (browser)', () => {
       </div>,
     )
 
-    await page.getByRole('button', { name: '新建 Bot', exact: true }).click()
+    await page.getByRole('button', { name: '新建 AI 助手', exact: true }).click()
     const name = page.getByRole('textbox', { name: '新建 Bot 名称', exact: true })
     const prompt = page.getByRole('textbox', { name: '新建 Bot 执行规则草案' })
     await name.fill('我手写的专项 Bot')

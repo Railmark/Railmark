@@ -39,12 +39,14 @@ export function ProjectDirectoryHeader({ session, projects, grouped }: {
     <div className={styles.seamlessListHead}>
       <ProjectSearch layout="directory" projects={projects} stats={stats} query={state.query} filter={state.filter} patch={patch} />
       {groups.size > 0 && (
-        <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
-          aria-label={t('按目录分组')} title={t('按目录分组')}
-          className="ms-auto h-6 min-w-6 rounded-full px-1.5 text-xs"
-          onPressedChange={value => void changeGrouping(value)}>
-          <FolderTree size={13} aria-hidden />
-        </Toggle>
+        <Tip content={t('按目录分组')}>
+          <Toggle size="sm" pressed={grouped} disabled={saving} aria-busy={saving}
+            aria-label={t('按目录分组')}
+            className="ms-auto h-6 min-w-6 rounded-full px-1.5 text-xs"
+            onPressedChange={value => void changeGrouping(value)}>
+            <FolderTree size={13} aria-hidden />
+          </Toggle>
+        </Tip>
       )}
     </div>
   )
@@ -87,8 +89,14 @@ export function ProjectDirectory({ session, projects, grouped }: {
 
   return (
     <aside aria-label={t('项目导航')} className={styles.directory}>
+      {!folders.length && visible.length > 0 && (
+        <div className={styles.dirSectionHead}>
+          <span>{t('本地仓库')}</span>
+          <span className="font-mono tabular-nums">{visible.length}</span>
+        </div>
+      )}
       {folders.map(({ path, rows }) => (
-        <details className={styles.folder} key={path + ':' + state.query} open>
+        <details className={styles.folder} key={path} open>
           <Tip content={path}>
             <summary>
               <ChevronDown size={13} aria-hidden />

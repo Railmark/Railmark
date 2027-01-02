@@ -3,10 +3,11 @@ import type { Workspace } from '../mygo'
 import { ask } from './agent'
 import { compile, digest, existing, generateArrangement, optionsFor, requiredReviewers, revise } from './arrangement'
 import { readPreviewPolicies, checkRunners } from '../collab/plan'
-import { label as l, type Draft } from './draft'
+import { type Draft } from './draft'
 import { roster, materialize, stale, targetVersions } from './requirement'
 import { ensureCurrent, generation } from '../cloud/scope'
 import { createRunnerCheck } from '../consult/preflight'
+import { t } from '../i18n'
 
 export async function recommendOwner(scope: string, d: Draft) {
   if (!d.confirmed || d.phase !== 'clarify') throw stale()
@@ -18,14 +19,14 @@ export async function recommendOwner(scope: string, d: Draft) {
       ...d,
       phase: 'people' as const,
       owner: matches.length === 1 ? matches[0].id : undefined,
-      reason: l('原负责人，请核对成员身份', 'Previous owner, verify identity') + ' · ' + d.previousOwner,
+      reason: t('原负责人，请核对成员身份') + ' · ' + d.previousOwner,
     }
   }
   if (d.owner && (available.length <= 1 || (d.product && d.engineer)))
-    return { ...d, phase: 'people' as const, reason: l('保留已有负责人', 'Keeping the current owner') }
-  if (!available.length) throw Error(l('当前范围没有可用成员', 'No eligible member.'))
+    return { ...d, phase: 'people' as const, reason: t('保留已有负责人') }
+  if (!available.length) throw Error(t('当前范围没有可用成员'))
   if (available.length === 1 && member.id === available[0].id)
-    return { ...d, phase: 'people' as const, owner: member.id, reason: l('由本人接手', 'You will take this task.') }
+    return { ...d, phase: 'people' as const, owner: member.id, reason: t('由本人接手') }
   const reply = await ask(
     scope,
     d,
@@ -41,7 +42,7 @@ export async function recommendOwner(scope: string, d: Draft) {
     owner,
     product: d.product || selected(reply.productId),
     engineer: d.engineer || selected(reply.engineerId),
-    reason: owner ? reply.reason : l('请从可用成员中选择', 'Choose an eligible member.'),
+    reason: owner ? reply.reason : t('请从可用成员中选择'),
   }
 }
 
@@ -79,8 +80,8 @@ export async function recommendFlow(scope: string, d: Draft, ws: Workspace) {
   const flow = usable.find((f) => String(f.id) === reply?.choice) ?? usable[0]
   const reason = flow
     ? (String(flow.id) === reply?.choice && reply.reason) ||
-      l('按现有需求、小队和团队配置优先匹配', 'Matched using issue, squad and team settings.')
-    : l('没有可用流程，可改走人工或主动新建。', 'No available workflow. Choose manual or create one.')
+      t('按现有需求、小队和团队配置优先匹配')
+    : t('没有可用流程，可改走人工或主动新建。')
   return {
     ...d,
     phase: 'flows' as const,
@@ -141,10 +142,7 @@ export async function preview(d: Draft, ws: Workspace) {
     )
   )
     throw Error(
-      l(
-        '缺少强制独立审核人，不能开工。请核对流程审批设置。',
-        'Required independent approval is missing. Check workflow settings.',
-      ),
+      t('缺少强制独立审核人，不能开工。请核对流程审批设置。'),
     )
   const first = plan?.stages[0]
   const firstActor = plan?.actors.find((a) => a.id === first?.actorId)
@@ -200,10 +198,7 @@ export async function verifyExecution(d: Draft, p: Awaited<ReturnType<typeof pre
   if (!p.plan) return
   if (roster(d).cloud && !d.arrangement?.source)
     throw Error(
-      l(
-        '云端未授权需求专用流程，保留草稿。可选已有流程或人工。',
-        'This cloud team cannot run a private workflow. Use an existing workflow or manual handoff.',
-      ),
+      t('云端未授权需求专用流程，保留草稿。可选已有流程或人工。'),
     )
   const all = p.plan.stages.flatMap((stage) => [
     stage,

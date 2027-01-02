@@ -123,7 +123,7 @@ function Picker({ storageKey, compact, onEnter }: { storageKey: string, compact?
 
   return <>
     <Button size={compact ? 'icon-xs' : 'sm'} className="shrink-0 rounded-full" aria-label={t('新协作')}
-      title={t('新协作')} onClick={() => { pick(); setOpen(true) }}>
+      tooltip={t('新协作')} onClick={() => { pick(); setOpen(true) }}>
       <Plus />{!compact && t('新协作')}
     </Button>
     <Dialog open={open} onOpenChange={next => { if (!starting.current) setOpen(next) }}>
@@ -183,7 +183,12 @@ function Picker({ storageKey, compact, onEnter }: { storageKey: string, compact?
             {restriction && <p role="status" className="text-xs text-muted">{restriction}</p>}
             {!restriction && (options?.available.length ?
               <Button variant="secondary" size="sm" onClick={configure}>{t('选择编排流')}<ChevronRight /></Button>
-              : <p role="status" className="text-xs text-muted">{t('暂无其他可用编排')}</p>)}
+              : <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p role="status" className="text-xs text-muted">{t('尚未启用自动化流程')}</p>
+                  <Button variant="secondary" size="xs" onClick={() => { setOpen(false); onEnter?.(); useData.getState().openTeam('team-workflow') }}>
+                    {t('前往团队与 AI')}
+                  </Button>
+                </div>)}
           </>}
         </DialogBody>}
         {!configuring && <DialogFooter>
@@ -245,7 +250,16 @@ function Setup({ req, draft, options, onDraft, busy, start, enter, back, cancel,
       }}>
         {!existing && flow ? <FlowPreview result={result}>{fields}</FlowPreview> : fields}
         {existing && <p role="status" className="wrap-anywhere text-muted">{t('已有会话')} · {existing.name}</p>}
-        {!existing && (error || problem) && <p role="alert" className="text-xs text-danger">{displayError(problem || error)}</p>}
+        {!existing && (error || problem) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="alert" className="text-xs text-danger">{displayError(problem || error)}</p>
+            {!flow && !available.length && (
+              <Button type="button" size="xs" variant="secondary" onClick={() => { cancel(); useData.getState().openTeam('team-workflow') }}>
+                {t('前往团队与 AI')}
+              </Button>
+            )}
+          </div>
+        )}
       </form>
     </DialogBody>
     <DialogFooter className={styles.footer}>

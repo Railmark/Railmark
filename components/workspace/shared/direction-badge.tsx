@@ -54,6 +54,8 @@ export function DirectionBadge({
   count,
   active = false,
   subtle = false,
+  interactive = false,
+  disableTip = false,
   onClick,
   showEmpty = false,
   className,
@@ -63,6 +65,8 @@ export function DirectionBadge({
   count?: number
   active?: boolean
   subtle?: boolean
+  interactive?: boolean
+  disableTip?: boolean
   onClick?: () => void
   showEmpty?: boolean
   className?: string
@@ -108,32 +112,30 @@ export function DirectionBadge({
       : clean
         ? 'border-[var(--dir-border)] bg-[var(--dir-bg)] text-[var(--dir-fg)]'
         : 'border-dashed border-border bg-transparent text-muted',
-    !subtle && onClick && clean && !active && 'hover:bg-[color-mix(in_oklab,var(--dir-dot)_18%,transparent)] hover:border-[color-mix(in_oklab,var(--dir-dot)_44%,transparent)]',
-    !subtle && onClick && clean && active && 'hover:brightness-108',
-    !subtle && onClick && !clean && 'hover:bg-default/55 hover:text-foreground',
+    !subtle && (onClick || interactive) && clean && !active && 'hover:bg-[color-mix(in_oklab,var(--dir-dot)_20%,transparent)] hover:border-[color-mix(in_oklab,var(--dir-dot)_48%,transparent)] group-hover:bg-[color-mix(in_oklab,var(--dir-dot)_20%,transparent)] group-hover:border-[color-mix(in_oklab,var(--dir-dot)_48%,transparent)] group-data-[hovered=true]:bg-[color-mix(in_oklab,var(--dir-dot)_20%,transparent)] group-data-[hovered=true]:border-[color-mix(in_oklab,var(--dir-dot)_48%,transparent)]',
+    !subtle && (onClick || interactive) && clean && active && 'hover:brightness-108 group-hover:brightness-108',
+    !subtle && (onClick || interactive) && !clean && 'hover:bg-default/55 hover:text-foreground',
     className,
   )
 
   if (onClick) {
-    return (
-      <Tip content={t('业务线：{0}', label)}>
-        <button type="button" style={style} className={baseClass} onClick={event => {
-          event.stopPropagation()
-          onClick()
-        }}>
-          {content}
-        </button>
-      </Tip>
+    const btn = (
+      <button type="button" style={style} className={baseClass} onClick={event => {
+        event.stopPropagation()
+        onClick()
+      }}>
+        {content}
+      </button>
     )
+    return disableTip ? btn : <Tip content={t('业务线：{0}', label)}>{btn}</Tip>
   }
 
-  return (
-    <Tip content={t('业务线：{0}', label)}>
-      <span style={style} className={baseClass}>
-        {content}
-      </span>
-    </Tip>
+  const badge = (
+    <span style={style} className={baseClass}>
+      {content}
+    </span>
   )
+  return disableTip ? badge : <Tip content={t('业务线：{0}', label)}>{badge}</Tip>
 }
 
 export function DirectionDots({

@@ -114,7 +114,7 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
           triggerMode: 'manual', enabled: true,
         })
       }
-      studio.flashNotice(t('已初始化标准研发 4 角色矩阵'))
+      studio.flashNotice(t('已初始化标准 4 角色 AI 助手'))
     } catch (p) { studio.setError(readableError(p)) } finally { setInitializingMatrix(false) }
   }
 
@@ -137,7 +137,7 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
             onClick={studio.pauseCreate}>← {t('收起并保留草稿')}</button>
         ) : (
           <button type="button" className={styles.primaryPill} onClick={() => { studio.startCreate(); setMobileDetail(true) }}>
-            <Plus className="size-3.5" aria-hidden="true" /><span>{studio.hasPausedCreateDraft ? t('继续新建') : t('新建 Bot')}</span>
+            <Plus className="size-3.5" aria-hidden="true" /><span>{studio.hasPausedCreateDraft ? t('继续新建') : t('新建 AI 助手')}</span>
           </button>
         )
       ) : null}
@@ -147,7 +147,7 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
   return (
     <section aria-labelledby="team-bots-title" className={styles.studioRoot}
       data-workspace-dirty={studio.hasAnyDirty || studio.createDirty ? 'true' : undefined}>
-      <h1 id="team-bots-title" tabIndex={-1} className="sr-only">{t('Bot 机器')}</h1>
+      <h1 id="team-bots-title" tabIndex={-1} className="sr-only">{t('AI 助手')}</h1>
 
       {hasWorkspaceHeader ? (
         <WorkspaceHeaderSlot actions={headerActions} />
@@ -159,7 +159,7 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
 
       {studio.error ? <div className="px-4 pt-2"><ErrorLine message={studio.error} /></div> : null}
       {!studio.composingCreate && activeBot && pendingSquads > 0 ? (
-        <ErrorLine className="m-2" message={t('Bot 已创建，仍有 {0} 个小团队未加入。', pendingSquads)}
+        <ErrorLine className="m-2" message={t('AI 助手已创建，仍有 {0} 个小团队未加入。', pendingSquads)}
           action={<Button type="button" size="xs" variant="outline" isPending={studio.saving}
             onClick={() => void studio.retrySquads(activeBot.id)}>{t('重试加入')}</Button>} />
       ) : null}
@@ -178,14 +178,14 @@ export function TeamBotsPage({ botTarget, onOpenWorkflow, onOpenSquads }: {
             <BotCharacterAvatar avatar={{ shape: 'lightbulb', color: '#fb7185', material: 'fluffy', mood: 'happy' }} mode="live" size={64} />
             <BotCharacterAvatar avatar={{ shape: 'shield', color: '#2dd4bf', material: 'flat' }} mode="live" size={56} />
           </div>
-          <h2 className="text-base font-semibold">{t('还没有配置 Bot 机器')}</h2>
+          <h2 className="text-base font-semibold">{t('还没有配置 AI 助手')}</h2>
           <p className="max-w-md text-xs leading-relaxed text-muted">
-            {t('每台 Bot 绑定本机 CLI 执行器、专属 3D 形象与执行红线，供小团队与编排流节点直接指派调度。')}
+            {t('每个 AI 助手绑定本机 CLI 执行器、专属 3D 形象与执行规则，供小组与自动化流程节点直接指派。')}
           </p>
           {isAdmin ? (
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
               <button type="button" disabled={initializingMatrix} className={styles.primaryPill} style={{ height: 32, padding: '0 16px' }} onClick={() => void handleInitMatrix()}>
-                <Sparkles className="size-3.5" aria-hidden="true" /><span>{t('初始化标准研发 Bot 矩阵')}</span>
+                <Sparkles className="size-3.5" aria-hidden="true" /><span>{t('初始化标准 4 角色 AI 助手')}</span>
               </button>
               <button type="button" className={styles.pillBtn} style={{ height: 32, padding: '0 14px' }}
                 onClick={() => { studio.startCreate(studio.hasPausedCreateDraft ? undefined : 'custom'); setMobileDetail(true) }}>

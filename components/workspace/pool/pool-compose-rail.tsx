@@ -132,9 +132,18 @@ function ScheduleConflict({ date, version, method, choose }: {
   </div>
 }
 
-export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked, floating, submitVariant = 'default' }: {
+export function ComposeSubmitFooter({ expired, error = '', pending, blocked, invalid, method, submitVariant = 'default' }: {
+  expired: boolean; error?: string; pending: boolean; blocked?: boolean; invalid: boolean; method: Method; submitVariant?: 'default' | 'outline'
+}) {
+  return <footer className={railStyles.submit}>
+    <ErrorLine message={expired ? t('目标版本不可用，请重新选择') : error} />
+    <Button type="submit" variant={submitVariant} isPending={pending} disabled={pending || blocked || expired || (invalid && !method)}>{t('创建需求')}</Button>
+  </footer>
+}
+
+export function PoolComposeRail({ data, form, version, invalid, method, choose, pending, blocked, floating, hideFooter, submitVariant = 'default' }: {
   data: Workspace; form: Form; version?: Version; invalid: boolean
-  method: Method; choose: (method: Method) => void; pending: boolean; blocked?: boolean; floating?: boolean
+  method: Method; choose: (method: Method) => void; pending: boolean; blocked?: boolean; floating?: boolean; hideFooter?: boolean
   submitVariant?: 'default' | 'outline'
 }) {
   const { draft, update, error } = form
@@ -175,9 +184,6 @@ export function PoolComposeRail({ data, form, version, invalid, method, choose, 
         {invalid && version && <ScheduleConflict date={date} version={version} method={method} choose={choose} />}
       </fieldset>
     </ScrollArea>
-    <footer className={railStyles.submit}>
-      <ErrorLine message={expired ? t('目标版本不可用，请重新选择') : error} />
-      <Button type="submit" variant={submitVariant} isPending={pending} disabled={pending || blocked || expired || (invalid && !method)}>{t('创建需求')}</Button>
-    </footer>
+    {!hideFooter && <ComposeSubmitFooter expired={expired} error={error} pending={pending} blocked={blocked} invalid={invalid} method={method} submitVariant={submitVariant} />}
   </aside>
 }

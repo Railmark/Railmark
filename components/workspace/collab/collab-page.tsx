@@ -27,6 +27,7 @@ import { useRoomData } from './rooms'
 import type { ConsultDraft } from '@/lib/collab/guest-consult'
 import { scopeKey } from '@/lib/cloud/scope'
 import { useTeamStore } from '@/lib/cloud/team-store'
+import { useWorkspace as useAppWorkspace } from '@/lib/workspace-store'
 import { createConsultDrafts } from './drafts'
 import styles from './layout.module.scss'
 
@@ -248,17 +249,28 @@ function SessionSurface({ doc }: { doc?: CollabDoc }) {
 function EmptySession({ directory }: { directory: ReturnType<typeof useSessionQueue> }) {
   const view = useWorkspace()
   const hasRequirement = useHasStartableRequirement()
+  const workflows = useTeamStore(s => s.workflows)
+  const actors = useTeamStore(s => s.actors)
+  const activeTeamId = useTeamStore(s => s.activeTeamId)
+  const hasWorkflow = workflows.some(f => f.enabled && f.teamId === activeTeamId)
+  const hasBot = actors.some(a => a.teamId === activeTeamId && a.kind === 'bot' && a.enabled)
   const choose = view.sessions.length > 0
-  const canStart = !!view.myActorId && hasRequirement
+  const missingSetup = !choose && (!hasWorkflow || !hasBot)
+  const canStart = !!view.myActorId && hasRequirement && !missingSetup
   const listVisible = view.pane.desktop && !view.pane.collapsed
   return <ScrollArea className="min-h-0 flex-1">
     <div className="flex min-h-full flex-col items-center justify-center gap-3 p-6 text-center">
       <MessagesSquare className="size-9 text-muted" strokeWidth={1.5} aria-hidden />
       <div className="space-y-1.5">
-        <h2 className="text-[15px] font-semibold">{!choose ? t('暂无协作会话') :
-          directory.empty ? (listVisible ? t('试试其他关键词或筛选条件') : t('当前筛选下暂无会话')) : t('选择一个会话')}</h2>
+        <h2 className="text-[15px] font-semibold">{!choose
+          ? (missingSetup ? (!hasWorkflow ? t('尚未启用自动化流程') : t('尚未配置可用的 AI 助手')) : t('暂无协作会话'))
+          : directory.empty ? (listVisible ? t('试试其他关键词或筛选条件') : t('当前筛选下暂无会话')) : t('选择一个会话')}</h2>
         {!choose && <p className="max-w-sm text-[13px] text-muted">
-          {canStart ? t('选择一项需求，开始与 Bot 协作。') : t('在需求池中查看或创建需求。')}
+          {missingSetup
+            ? (!hasWorkflow
+                ? t('请先在「团队与 AI」中启用至少一条自动化流程，再发起协作。')
+                : t('请先在「团队与 AI」中启用至少一个 AI 助手并连接本机引擎，再发起协作。'))
+            : canStart ? t('选择一项需求，开始与 Bot 协作。') : t('在需求池中查看或创建需求。')}
         </p>}
       </div>
       {choose ? <div className="flex flex-wrap justify-center gap-2">
@@ -266,6 +278,11 @@ function EmptySession({ directory }: { directory: ReturnType<typeof useSessionQu
           <PanelLeft />{t('会话目录')}
         </Button>}
         <Button size="sm" variant="secondary" onClick={directory.clear}>{t('清除筛选')}</Button>
+      </div> : missingSetup ? <div className="flex flex-wrap justify-center gap-2">
+        <Button size="sm" onClick={() => useAppWorkspace.getState().openTeam(!hasWorkflow ? 'team-workflow' : 'team-bots')}>
+          {t('前往团队与 AI')}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={view.openPool}>{t('前往需求池')}</Button>
       </div> : canStart ? <NewCollab /> : <Button size="sm" onClick={view.openPool}>{t('前往需求池')}</Button>}
     </div>
   </ScrollArea>

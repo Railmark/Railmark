@@ -22,7 +22,7 @@ test('the workspace follows the primary language and switches in settings withou
     await expect.element(page.getByRole('tab', { name: 'Directory' })).toHaveAttribute('aria-selected', 'true')
     await expect.element(page.getByRole('tab', { name: 'Git workspace' })).toBeVisible()
     await expect.element(page.getByRole('tab', { name: 'Version matrix' })).not.toBeInTheDocument()
-    await page.getByRole('link', { name: /Workspace settings/ }).click()
+    await page.getByRole('link', { name: /Settings \(/ }).click()
     await expect.element(page.getByRole('radio', { name: 'Paper Light' })).toBeVisible()
     const version = makeVersion({ id: 1, name: 'v1.0', health: 'off_track' })
     useWorkspace.setState(({ data }) => ({ data: { ...data!, versions: [version] } }))

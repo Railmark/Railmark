@@ -47,16 +47,22 @@ test('按失效小队分组保留需求，切看板仍沿用工作状态筛选',
   await expect.element(page.getByText('收款')).not.toBeInTheDocument()
 })
 
-test('空团队可直接新建，模板标题不计作需求描述', async () => {
-  await page.viewport(1280, 820)
-  await render(<div className="h-dvh"><RequirementPool data={{ ...data, versions: [], requirements: [] }} onOpen={vi.fn()} /></div>)
-  await page.getByRole('button', { name: '新建需求' }).click()
-  expect(page.getByRole('dialog').elements()).toHaveLength(0)
-  await expect.element(page.getByRole('textbox', { name: '需求标题' })).toHaveFocus()
-  await page.getByRole('button', { name: '创建需求' }).click()
-  await expect.element(page.getByText('请填写需求标题')).toBeVisible()
-  await expect.element(page.getByText('请选择业务线')).toBeVisible()
-  await expect.element(page.getByText(/请补充需求描述/)).toBeVisible()
+test('空团队可仅填标题直接新建，不阻断空正文或无业务线', async () => {
+  const save = vi.spyOn(WorkspaceAdapter, 'saveRequirement').mockResolvedValue(99)
+  try {
+    await page.viewport(1280, 820)
+    await render(<div className="h-dvh"><RequirementPool data={{ ...data, versions: [], requirements: [] }} onOpen={vi.fn()} /></div>)
+    await page.getByRole('button', { name: '新建需求' }).click()
+    expect(page.getByRole('dialog').elements()).toHaveLength(0)
+    await expect.element(page.getByRole('textbox', { name: '需求标题' })).toHaveFocus()
+    await page.getByRole('button', { name: '创建需求' }).click()
+    await expect.element(page.getByText('请填写需求标题')).toBeVisible()
+    for (const msg of ['请选择业务线', '请联系管理员创建业务线', /请补充需求描述/]) await expect.element(page.getByText(msg)).not.toBeInTheDocument()
+    await page.getByRole('textbox', { name: '需求标题' }).fill('支持快捷创建')
+    await page.getByRole('button', { name: '创建需求' }).click()
+    await expect.poll(() => save.mock.calls.length).toBe(1)
+    expect(save.mock.calls[0][0]).toMatchObject({ title: '支持快捷创建', direction: '' })
+  } finally { save.mockRestore() }
 })
 
 test('未排期按版本筛选，保留已排期的 backlog，子任务搜索命中主项', async () => {
@@ -267,9 +273,7 @@ test('单选子项不能移版，可改派给指定同名成员，提交不包�
   const onClose = vi.fn()
   const plan = vi.fn().mockResolvedValue(undefined)
   try {
-    useTeamStore.setState({ actors: [12, 13].map(id => ({
-      id, teamId: 1, kind: 'human' as const, displayName: '小林', enabled: true,
-    })) })
+    useTeamStore.setState({ actors: [12, 13].map(id => ({ id, teamId: 1, kind: 'human' as const, displayName: '小林', enabled: true })) })
     useWorkspace.setState({ plan })
     await render(<BatchPlanning data={{ ...data, requirements: [item, { ...item, parentId: 1, id: 2, key: 'RM-2' }] }}
       initialVersionId={0} ids={[2]} onClose={onClose} />)
@@ -280,15 +284,11 @@ test('单选子项不能移版，可改派给指定同名成员，提交不包�
     await page.getByRole('option', { name: /小林 · #13/ }).click()
     await page.getByRole('button', { name: '确认调整' }).click()
     expect(plan).toHaveBeenCalledWith({ kind: 'batch', ids: [2], assigneeActorId: 13 }, 5)
-  } finally {
-    useWorkspace.setState(previous)
-    useTeamStore.setState(team)
-  }
+  } finally { useWorkspace.setState(previous); useTeamStore.setState(team) }
 })
 
 test('PoolPlanner 未修改时静默同步修订号，修改后并发变更仍提示重新预览', async () => {
-  const renderPool = (value: Workspace) =>
-    <PoolPlanner data={value} ids={[1]} single={2} onCancel={vi.fn()} onSaved={vi.fn()} />
+  const renderPool = (value: Workspace) => <PoolPlanner data={value} ids={[1]} single={2} onCancel={vi.fn()} onSaved={vi.fn()} />
   const view = await render(renderPool(data))
   await view.rerender(renderPool({ ...data, planning: { ...data.planning!, revision: 6 } }))
   await expect.element(page.getByText('规划已更新，请核对当前值并重新预览。')).not.toBeInTheDocument()

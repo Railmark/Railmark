@@ -26,7 +26,7 @@ describe('SidebarTeamMenu (browser)', () => {
       </SidebarProvider>,
     )
 
-    const parentBtn = page.getByRole('button', { name: '组织与 Bot' })
+    const parentBtn = page.getByRole('button', { name: '团队与 AI' })
     await expect.element(parentBtn).toHaveAttribute('aria-expanded', 'false')
 
     const submenu = document.getElementById('sidebar-team-submenu')
@@ -38,15 +38,15 @@ describe('SidebarTeamMenu (browser)', () => {
     expect(submenu?.getAttribute('data-open')).toBe('true')
     expect(submenu?.hasAttribute('inert')).toBe(false)
 
-    await page.getByRole('button', { name: '团队与成员' }).click()
+    await page.getByRole('button', { name: '成员', exact: true }).click()
     expect(onSelect).toHaveBeenCalledWith('team-squads')
 
-    await expect.element(page.getByRole('button', { name: '成员', exact: true })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: '团队与成员', exact: true })).not.toBeInTheDocument()
 
-    await page.getByRole('button', { name: /Bot 机器/ }).click()
+    await page.getByRole('button', { name: /AI 助手/ }).click()
     expect(onSelect).toHaveBeenCalledWith('team-bots')
 
-    await page.getByRole('button', { name: /编排流/ }).click()
+    await page.getByRole('button', { name: /自动化流程/ }).click()
     expect(onSelect).toHaveBeenCalledWith('team-workflow')
   })
 
@@ -63,9 +63,9 @@ describe('SidebarTeamMenu (browser)', () => {
       </SidebarProvider>,
     )
 
-    await page.getByRole('button', { name: '组织与 Bot' }).click()
-    await expect.element(page.getByRole('menuitemradio', { name: '团队与成员' })).toHaveAttribute('aria-checked', 'true')
-    const item = page.getByRole('menuitemradio', { name: /编排流/ })
+    await page.getByRole('button', { name: '团队与 AI' }).click()
+    await expect.element(page.getByRole('menuitemradio', { name: '成员' })).toHaveAttribute('aria-checked', 'true')
+    const item = page.getByRole('menuitemradio', { name: /自动化流程/ })
     await expect.element(item).toBeVisible()
     await item.click()
     expect(onSelect).toHaveBeenCalledWith('team-workflow')

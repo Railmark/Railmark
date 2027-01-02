@@ -80,7 +80,7 @@ describe('人工关卡与逐条验收', () => {
     const req = requestFor(start(plan, snapshot), { ...env, actors })
     expect(req.prompt).toContain('逐条映射原始诉求')
     expect(req.prompt).toContain('引用需求原句')
-    expect(req.provider).toBe('grok')
+    expect(req.provider).toBe('claude')
     expect(() => resolvePlan(ctx, { workflow: 'full', bindings: { clarifier: 2, spec_reviewer: 2 } })).toThrow()
   })
   it('临时专家只能向当前节点提供建议，禁止重复咨询和递归传递', () => {

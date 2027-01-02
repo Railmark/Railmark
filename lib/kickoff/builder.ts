@@ -3,8 +3,9 @@ import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
 import { ask } from './agent'
 import { generateArrangement } from './arrangement'
 import { privateCopy, pruneBots, roleFor, type BotIdea, type TaskRole } from './builder-actors'
-import { label as l, type Arrangement, type Draft } from './draft'
+import { type Arrangement, type Draft } from './draft'
 import { stale } from './requirement'
+import { t } from '../i18n'
 
 export { actorChoices, assignActor, assignBot, roleFor, type BotIdea, type TaskRole } from './builder-actors'
 export type BuilderTask = { id: string; role: TaskRole | 'review'; title: string }
@@ -36,24 +37,24 @@ export function workflowTasks(d: Draft, a: Arrangement) {
 }
 
 export function workflowProblem(name: string, tasks: BuilderTask[], multi: boolean) {
-  if (!name.trim() || name.trim().length > 80) return l('请填写流程名称，最多 80 个字符', 'Enter a workflow name up to 80 characters.')
-  if (!tasks.length) return l('至少添加一项任务', 'Add at least one task.')
+  if (!name.trim() || name.trim().length > 80) return t('请填写流程名称，最多 80 个字符')
+  if (!tasks.length) return t('至少添加一项任务')
   if (tasks.some(t => !t.title.trim() || t.title.trim().length > 80))
-    return l('请填写每项任务，最多 80 个字符', 'Enter each task name, up to 80 characters.')
+    return t('请填写每项任务，最多 80 个字符')
   if ([name, ...tasks.map(t => t.title)].some(detectMachineLeakReason))
-    return l('请移除源码、凭据或本机路径', 'Remove source, credentials and local paths.')
+    return t('请移除源码、凭据或本机路径')
   const roles = tasks.map(t => t.role)
   const coder = roles.indexOf('coder')
-  if (coder !== roles.lastIndexOf('coder')) return l('每个流程只能有一项研发实现任务', 'Use one implementation task per workflow.')
+  if (coder !== roles.lastIndexOf('coder')) return t('每个流程只能有一项研发实现任务')
   if (coder >= 0 && roles.indexOf('tester') <= coder)
-    return l('请在研发实现之后安排独立测试', 'Schedule independent testing after implementation.')
+    return t('请在研发实现之后安排独立测试')
   if (multi && coder >= 0 && (roles.indexOf('contract') < 0 || roles.lastIndexOf('contract') >= coder ||
       roles.indexOf('contract') !== roles.lastIndexOf('contract')))
-    return l('多目标交付需要在研发前安排一次接口契约检查', 'Add one contract check before multi-target implementation.')
+    return t('多目标交付需要在研发前安排一次接口契约检查')
   const first = roles.findIndex(r => r !== 'clarifier' && r !== 'spec_reviewer')
   if (first >= 0 && roles.slice(first).some(r => r === 'clarifier' || r === 'spec_reviewer'))
-    return l('请把需求澄清与评审放在交付任务之前', 'Place clarification and specification review before delivery.')
-  if (roles[0] === 'spec_reviewer') return l('需求评审前需要先澄清需求', 'Clarify the requirement before reviewing it.')
+    return t('请把需求澄清与评审放在交付任务之前')
+  if (roles[0] === 'spec_reviewer') return t('需求评审前需要先澄清需求')
 }
 
 export function manualWorkflow(d: Draft, name: string, rows: BuilderTask[], initial?: Arrangement): Arrangement {
@@ -76,8 +77,8 @@ export function manualWorkflow(d: Draft, name: string, rows: BuilderTask[], init
     for (const task of tasks) next.flow.nodes.find(n => n.id === task.id)!.data.title = task.title
     return next
   }
-  if (old && !old.serial) throw Error(l('请保留原流程的分支与审核节点', 'Preserve the workflow branches and review stages.'))
-  if (tasks.length > 16) throw Error(l('最多添加 16 项任务', 'Use at most 16 tasks.'))
+  if (old && !old.serial) throw Error(t('请保留原流程的分支与审核节点'))
+  if (tasks.length > 16) throw Error(t('最多添加 16 项任务'))
   const generated = generateArrangement(
     { ...d, phase: 'flows', rejected: true },
     { title, steps: tasks.map(({ title, role }) => ({ title, role, instructions: '' })) },
@@ -109,6 +110,6 @@ export async function draftBot(scope: string, d: Draft, a: Arrangement, nodeId: 
   const step = reply.steps?.[0]
   if (!step || reply.steps?.length !== 1 || step.role !== role || !step.instructions.trim() ||
       step.title.trim().length > 64 || step.instructions.length > 1800 || roleFor(d, a, nodeId) !== role)
-    throw Error(l('Bot 草稿与当前任务不匹配，请重试或手动填写', 'Bot draft does not match the task. Retry or enter it manually.'))
+    throw Error(t('Bot 草稿与当前任务不匹配，请重试或手动填写'))
   return { name: step.title.trim(), instructions: step.instructions.trim(), engine }
 }

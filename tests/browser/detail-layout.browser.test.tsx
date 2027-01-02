@@ -96,7 +96,9 @@ test('默认直编、划词 BubbleMenu 零跳动，Island 单一 18px 主壳含�
   await waitForLayout()
   await expect.element(page.getByRole('tab', { name: '交接' })).not.toBeInTheDocument()
   await expect.element(page.getByRole('tab', { name: /讨论/ })).not.toBeInTheDocument()
-  await expect.element(page.getByRole('complementary', { name: '需求属性' })).toBeVisible()
+  await expect.element(page.getByRole('tab', { name: '属性' })).toHaveAttribute('aria-selected', 'true')
+  await expect.element(page.getByRole('tab', { name: '变更与日志' })).toHaveAttribute('aria-selected', 'false')
+  await expect.element(page.getByRole('region', { name: '需求属性' })).toBeVisible()
   await expect.element(page.getByRole('button', { name: /版本：v2\.8 交付冲刺/ })).toBeVisible()
 
   const detailShell = layout().querySelector<HTMLElement>('[class*="detail"]')!
@@ -160,7 +162,8 @@ test('Island 保持交接和讨论常驻中岛，右副岛常驻展开变更与�
   expect(getComputedStyle(comment.element()).resize).toBe('none')
   await comment.fill('需要确认退款流水号')
 
-  // Activity Timeline is always expanded (no collapsed drawer button)
+  // Activity Timeline is a peer tab right after 属性, inside a stationary rounded insetCard
+  await page.getByRole('tab', { name: '变更与日志' }).click()
   const timeline = page.getByRole('region', { name: '变更与日志' })
   await expect.element(timeline).toBeVisible()
   const note = page.getByRole('textbox', { name: '日志内容' })

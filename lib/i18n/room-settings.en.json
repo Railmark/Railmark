@@ -148,5 +148,6 @@
   "执行完成": "Run completed",
   "邀请你加入群聊": "Invited you to a group",
   "文档已通过审批，请先按流程退回原节点再修订。": "This document is approved. Return to the original step through the workflow before revising it.",
-  "交付流程中，测试前需独立审批的节点请指定 Bot 执行。": "Assign a bot to each delivery step that requires independent approval before testing."
+  "交付流程中，测试前需独立审批的节点请指定 Bot 执行。": "Assign a bot to each delivery step that requires independent approval before testing.",
+  "文档已确认；如需修改，请先撤回确认。": "Approved. Reopen this step to make changes."
 }

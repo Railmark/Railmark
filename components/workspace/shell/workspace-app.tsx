@@ -174,7 +174,7 @@ function WorkspaceSession({ ready }: { ready: boolean }) {
           <div className={styles.canvasIsland} data-workbench={!isVersionCanvas || undefined} data-dashboard={(view === 'dashboard' || view === 'version' || inPool || view === 'team-bots' || view === 'team-workflow' || projectArea || teamOrganization || collab || myWork) && !settingsOpen}>
             <WorkspaceToolbar
               messages={data && <Messages />}
-              area={settingsOpen ? t('工作区设置') : breadcrumb}
+              area={settingsOpen ? t('偏好设置') : breadcrumb}
               context={settingsOpen ? undefined : context}
               details={!settingsOpen && view === 'requirement'} onHome={goHome}
               onContext={settingsOpen || view !== 'requirement' ? undefined : source ? backToOrigin : () => showVersion(versionId)}

@@ -80,6 +80,7 @@ test.each(['studio', 'island'] as const)('%s 已完成子任务保留计划日�
   useWorkspace.setState({ data, plan })
   await render(<div className="h-dvh"><RequirementPool data={data} onOpen={vi.fn()} /></div>)
   if (mode === 'studio') await button('安排版本 · 未入版').click()
+  else await button(/审阅 .*门店筛选/).click()
   await button('移到最近边界').click()
   const preview = page.getByRole('list', { name: '调整明细' })
   await expect.element(page.getByText('将改动 2 条子任务，含 1 条已完成')).toBeVisible()

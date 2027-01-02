@@ -116,11 +116,7 @@ async function runZeroShiftFlow(locale: AppLocale, palette?: string) {
     ? { installPrimary: '一键安装', log: '查看日志', cancel: '68% 取消', retry: '重试安装', step2: '能力与集成', apiOpen: '或配置云端 API Key 直连', apiBack: '返回本机 CLI 检测', installCap: '安装', settings: '打开设置', skip: '暂不配置，先浏览工作台' }
     : { installPrimary: 'Install', log: 'View log', cancel: '68% Cancel', retry: 'Retry', step2: 'Extensions', apiOpen: 'Or configure cloud API keys', apiBack: 'Back to local CLIs', installCap: 'Install', settings: 'Settings', skip: 'Skip for now' }
 
-  if (!palette) {
-    await page.getByRole('dialog').screenshot({ path: `../../.vitest/launcher/step1-${locale}.png` })
-  } else {
-    await page.getByRole('dialog').screenshot({ path: `../../.vitest/launcher/step1-${locale}-${palette}.png` })
-  }
+  await page.getByRole('dialog').screenshot({ path: palette ? `../../.vitest/launcher/step1-${locale}-${palette}.png` : `../../.vitest/launcher/step1-${locale}.png` })
 
   await page.getByRole('button', { name: txt.installPrimary }).first().click()
   const claudeJob = pending.get('claude')!
@@ -180,7 +176,10 @@ async function runZeroShiftFlow(locale: AppLocale, palette?: string) {
     await page.getByRole('dialog').screenshot({ path: `../../.vitest/launcher/step2-idle-${locale}.png` })
   }
 
-  // Trigger batch install (Ego Lite + Playwright are pre-selected)
+  // Default selection is empty so users are not forced to download ~350MB of extensions.
+  await expect.element(page.getByRole('button', { name: locale === 'zh-CN' ? '直接进入工作台' : 'Enter workspace' })).toBeVisible()
+  await page.getByText('Ego Lite').click()
+  await page.getByText('Playwright').click()
   await page.getByRole('button', { name: locale === 'zh-CN' ? '一键安装并进入 (2)' : 'Install selected (2)' }).click()
   pending.get('ego')!.ch.onmessage?.({ toolId: 'ego', percent: 64, line: 'downloading ego-browser-1.4.2.tar.gz' })
   await expect.element(page.getByText(locale === 'zh-CN' ? '排队中…' : 'Queued…')).toBeVisible()
@@ -259,6 +258,8 @@ it('uses plural CLIs label in en-US and Get link for non-installable extensions'
   const screen = await render(<FirstRunLauncher onFinish={() => {}} />)
   await expect.element(page.getByText('2 primary CLIs detected')).toBeVisible()
   await page.getByRole('navigation').getByRole('button', { name: /Extensions/ }).click()
+  await expect.element(page.getByRole('button', { name: 'Enter workspace' })).toBeVisible()
+  await page.getByText('Playwright').click()
   await expect.element(page.getByRole('button', { name: 'Install selected (1)' })).toBeVisible()
   await page.getByRole('button', { name: 'Get' }).first().click()
   expect(extSpy).toHaveBeenCalledWith('ego')

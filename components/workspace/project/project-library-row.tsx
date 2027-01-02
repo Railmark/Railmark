@@ -1,10 +1,10 @@
 import { t } from '@/lib/i18n'
 import { Label } from '@heroui/react/label'
 import { ListBox } from '@heroui/react/list-box'
-import { ChevronRight, FolderGit2, GitBranch, Terminal } from 'lucide-react'
+import { FolderGit2, GitBranch, Terminal } from 'lucide-react'
 import { useGitChecks } from '@/lib/git-checks'
 import type { Project } from '@/lib/mygo'
-import { OverflowTip } from '@/components/ui/tip'
+import { OverflowTip, Tip } from '@/components/ui/tip'
 import styles from './project-library.module.scss'
 
 export function ProjectRow({ project, count, current }: { project: Project, count: number, current: boolean }) {
@@ -14,17 +14,16 @@ export function ProjectRow({ project, count, current }: { project: Project, coun
   const status = useGitChecks(s => firstDir ? s.checks[firstDir.id]?.status : undefined)
   const dirty = status ? status.staged + status.unstaged + status.untracked + status.conflicted : 0
   const branch = status?.branch || project.gitBinding?.match?.branch || ''
+  // Keep clean repositories quiet: only surface warnings or offline states.
   const gitPill = status?.issue || project.gitBinding?.state === 'stale'
     ? { label: t('目录离线'), tone: 'danger' as const }
     : dirty > 0
       ? { label: t('{0} 项变更', dirty), tone: 'warning' as const }
-      : status
-        ? { label: t('无变更'), tone: 'success' as const }
-        : undefined
+      : undefined
 
   return (
     <ListBox.Item id={id} textValue={name} data-current={current} className={styles.row}>
-      <FolderGit2 aria-hidden size={16} />
+      <FolderGit2 aria-hidden size={15} />
       <span id={`project-link-${id}`} className={styles.repository}>
         <span className={styles.rowTop}>
           <Label className="min-w-0 flex-1"><OverflowTip className="block truncate">{name}</OverflowTip></Label>
@@ -47,8 +46,13 @@ export function ProjectRow({ project, count, current }: { project: Project, coun
           </span>
         </span>
       </span>
-      {!configured && <Terminal size={12} aria-label={t('未配置校验命令')} className="shrink-0 text-muted/45" />}
-      {configured && <ChevronRight aria-hidden size={13} className={styles.indicator} />}
+      {!configured && (
+        <Tip content={t('未配置校验命令')}>
+          <span className="inline-flex shrink-0 items-center text-muted" aria-label={t('未配置校验命令')}>
+            <Terminal size={12} aria-hidden />
+          </span>
+        </Tip>
+      )}
     </ListBox.Item>
   )
 }

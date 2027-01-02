@@ -14,9 +14,9 @@ import {
   businessRequest, issueBusinessRequest, loadBusinessGraph, loadIssueBusinessGraph,
   peekCachedBusinessGraph, type DraftBusinessRequest, type IssueBusinessRequest,
 } from '@/lib/kickoff/business-agent'
-import { label as l } from '@/lib/kickoff/draft'
 import { readDraft, savedFor, useKickoffScope } from '@/lib/kickoff/storage'
 import styles from './business-panel.module.scss'
+import { t } from '@/lib/i18n'
 
 const Canvas = lazy(() => import('./business-canvas'))
 export type FlowStageMode = 'closed' | 'inline' | 'full'
@@ -49,9 +49,9 @@ function usePreparedFlow(issue?: Requirement, draftId?: string): Prepared & { ca
 
   return useMemo(() => {
     void version
-    if (!scope) return { scope, topics: [], error: l('工作区加载中。', 'Workspace loading.') }
+    if (!scope) return { scope, topics: [], error: t('工作区加载中。') }
     const draft = (draftId ? readDraft(scope, draftId) : undefined) ?? (issue ? savedFor(scope, issue.id) : undefined)
-    if (!provider || !ref) return { scope, topics: [], error: l('请先在「需求助手」中绑定桌面端 Agent。', 'Link a desktop Agent in the assistant first.') }
+    if (!provider || !ref) return { scope, topics: [], error: t('请先在「需求助手」中连接桌面端 AI 助手。') }
     const binding = { provider, ref }
     if (draft?.confirmed && draft.clarified) {
       try {
@@ -64,10 +64,10 @@ function usePreparedFlow(issue?: Requirement, draftId?: string): Prepared & { ca
         const request = issueBusinessRequest(issue, scope, binding)
         return { scope, request, cached: peekCachedBusinessGraph(request.key, request.fingerprint, request.rules), topics: [] }
       } catch (err) {
-        return { scope, topics: [], error: err instanceof Error ? err.message : l('请先补充验收条件或正文要点。', 'Add acceptance criteria or body notes first.') }
+        return { scope, topics: [], error: err instanceof Error ? err.message : t('请先补充验收条件或正文要点。') }
       }
     }
-    return { scope, topics: [], error: l('在「需求助手」确认需求后，即可生成业务流程图。', 'Confirm the requirement in the assistant to generate its flow.') }
+    return { scope, topics: [], error: t('在「需求助手」确认需求后，即可生成业务流程图。') }
   }, [scope, issue, draftId, provider, ref, version])
 }
 
@@ -88,8 +88,8 @@ export function BusinessFlowTrigger({ issue, draftId, mode, onModeChange }: {
   return (
     <button type="button" className={styles.trigger} aria-expanded={mode !== 'closed'} data-empty={!nodes} onClick={() => onModeChange(next)}>
       <GitFork aria-hidden />
-      <span>{l('业务流程图', 'Business flow')}</span>
-      {nodes > 0 && <span className={styles.nodeCount}>· {nodes} {l('节点', nodes === 1 ? 'node' : 'nodes')}</span>}
+      <span>{t('业务流程图')}</span>
+      {nodes > 0 && <span className={styles.nodeCount}>· {nodes === 1 ? t('1 节点') : t('{0} 节点', nodes)}</span>}
     </button>
   )
 }
@@ -137,15 +137,15 @@ export function BusinessFlowStage({ issue, draftId, mode, onModeChange, onSelect
   const actions = (
     <>
       {mode !== 'full' && (
-        <Tip content={l('独占画布', 'Expand canvas')}>
+        <Tip content={t('独占画布')}>
           <Button type="button" size="xs" variant="ghost" onClick={() => onModeChange('full')}>
             <Maximize2 size={13} aria-hidden />
-            <span>{l('独占画布', 'Full canvas')}</span>
+            <span>{t('独占画布')}</span>
           </Button>
         </Tip>
       )}
-      <Tip content={l('收起流程图', 'Collapse diagram')}>
-        <Button type="button" size="icon-xs" variant="ghost" aria-label={l('收起流程图', 'Collapse diagram')} onClick={() => onModeChange('closed')}>
+      <Tip content={t('收起流程图')}>
+        <Button type="button" size="icon-xs" variant="ghost" aria-label={t('收起流程图')} onClick={() => onModeChange('closed')}>
           <X size={14} aria-hidden />
         </Button>
       </Tip>
@@ -153,40 +153,40 @@ export function BusinessFlowStage({ issue, draftId, mode, onModeChange, onSelect
   )
 
   return (
-    <section className={styles.stage} data-mode={mode} data-flow-full={mode === 'full' ? 'true' : undefined} aria-label={l('业务流程图', 'Business flow')}>
+    <section className={styles.stage} data-mode={mode} data-flow-full={mode === 'full' ? 'true' : undefined} aria-label={t('业务流程图')}>
       {mode === 'full' && (
         <div className={styles.fullHead}>
           <Button type="button" size="xs" variant="ghost" onClick={() => onModeChange('inline')}>
             <ArrowLeft size={14} aria-hidden />
-            {l('返回正文对照', 'Back to draft')}
+            {t('返回正文对照')}
           </Button>
-          <span className={styles.fullHint}>{l('桌面端本地缓存，不写入服务端', 'Cached locally on desktop · not saved to server')}</span>
+          <span className={styles.fullHint}>{t('桌面端本地缓存，不写入服务端')}</span>
         </div>
       )}
       <div className={styles.pod}>
         {graph && prepared.request ? (
-          <Suspense fallback={<div className={styles.notice} role="status"><Spinner color="current" />{l('加载画布…', 'Loading canvas…')}</div>}>
+          <Suspense fallback={<div className={styles.notice} role="status"><Spinner color="current" />{t('加载画布…')}</div>}>
             <Canvas graph={graph} rules={prepared.request.rules as BusinessRule[]} topics={prepared.topics}
               onLocate={onSelectAnswer} onLocateCriterion={onSelectCriterion} actions={actions} />
           </Suspense>
         ) : loading ? (
           <div className={styles.notice} role="status">
             <Spinner color="current" />
-            <strong>{l('正在生成业务流程图…', 'Generating business flow…')}</strong>
-            <small>{l('桌面端本地缓存，不写入服务端', 'Cached locally on desktop · not saved to server')}</small>
+            <strong>{t('正在生成业务流程图…')}</strong>
+            <small>{t('桌面端本地缓存，不写入服务端')}</small>
           </div>
         ) : (
           <div className={styles.notice}>
             <GitFork size={20} aria-hidden />
-            <strong>{l('按需生成业务流程图', 'Generate business flow on demand')}</strong>
+            <strong>{t('按需生成业务流程图')}</strong>
             <p className={errMsg ? styles.errorText : undefined}>
-              {errMsg || l('根据标题和验收条件或正文要点生成业务流程图。', 'Build a flow from the title and criteria or body notes.')}
+              {errMsg || t('根据标题和验收条件或正文要点生成业务流程图。')}
             </p>
-            <span className={styles.localTag}>{l('桌面端本地缓存，不写入服务端', 'Cached locally on desktop · not saved to server')}</span>
+            <span className={styles.localTag}>{t('桌面端本地缓存，不写入服务端')}</span>
             {prepared.request && (
               <Button type="button" size="sm" onClick={() => triggerGenerate(activeLoaded?.error ? 'retry' : 'auto')}>
                 {activeLoaded?.error && <RotateCw size={13} aria-hidden />}
-                {activeLoaded?.error ? l('重新生成', 'Retry') : l('生成业务流程图', 'Generate flow')}
+                {activeLoaded?.error ? t('重新生成') : t('生成业务流程图')}
               </Button>
             )}
           </div>

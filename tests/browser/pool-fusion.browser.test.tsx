@@ -29,7 +29,7 @@ const mount = () => render(<div className="h-dvh"><RequirementPool data={data} o
 const title = () => page.getByRole('textbox', { name: '需求标题' })
 
 async function describeIssue() {
-  await button(/请选择 业务线$/).click()
+  await button(/未归属.* 业务线$/).click()
   await page.getByRole('option', { name: /新建业务线/ }).click()
   await page.getByRole('textbox', { name: '新业务线名称' }).fill('退款通知')
   const editor = page.getByRole('textbox', { name: '需求正文' })

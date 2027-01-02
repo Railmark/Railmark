@@ -1,3 +1,6 @@
+import onboardingEnglish from './onboarding.en.json'
+import kickoffEnglish from './kickoff.en.json'
+import zeroConfigEnglish from './zero-config.en.json'
 import inboxEnglish from './inbox.en.json'
 import poolPlanningEnglish from './pool-planning.en.json'
 import capabilitySettingsEnglish from './capability-settings.en.json'
@@ -28,6 +31,9 @@ import detailEnglish from './requirement-detail.en.json'
 import canvasEnglish from './canvas.en.json'
 
 const english = {
+  ...onboardingEnglish,
+  ...kickoffEnglish,
+  ...zeroConfigEnglish,
   ...inboxEnglish,
   ...poolPlanningEnglish, ...backlogEnglish,
   ...dispatchEnglish, ...threadEnglish,

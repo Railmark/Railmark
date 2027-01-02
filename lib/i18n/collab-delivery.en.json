@@ -62,5 +62,7 @@
   "等待前置任务": "Waiting for dependencies",
   "研发中": "In development",
   "待研发": "Awaiting development",
-  "待复核": "Awaiting review"
+  "待复核": "Awaiting review",
+  "测试结果": "Test result",
+  "评审结果": "Review result"
 }

@@ -52,7 +52,7 @@ it('keeps pencils out of the reading path, edits in place, confirms before gener
   await button('查看业务流程图').click()
   await expect.element(page.getByRole('button', { name: /完成 ·/ })).toBeVisible()
   await userEvent.keyboard('{Escape}')
-  await expect.element(button('安排开工')).toBeVisible()
+  await expect.element(button('安排执行')).toBeVisible()
   calls.mockResolvedValueOnce(
     JSON.stringify({
       title,
@@ -76,7 +76,7 @@ it('keeps pencils out of the reading path, edits in place, confirms before gener
   expect(button('业务流程图').query()).toBeNull()
   await button('确认需求').click()
   await expect.poll(() => calls.mock.calls.filter((c) => JSON.parse(c[2]).operation === 'diagram').length).toBe(2)
-  await button('安排开工').click()
+  await button('安排执行').click()
   await expect.element(button('预览开工')).toBeEnabled()
   expect(readDraft(scope, saved.id)?.arrangement?.bots.length).toBe(1)
   await button('稍后安排').click()
@@ -146,15 +146,15 @@ it('no execution runtime leaves a real manual path and no automatic private bot 
   })
   await render(<KickoffEntry />)
   await button('需求助手').click()
-  await button('安排开工').click()
+  await button('安排执行').click()
   await expect.element(button('预览开工')).toBeEnabled()
   expect(readDraft(kickoffScope(), saved.id)?.manual).toBe(true)
   expect(calls).not.toHaveBeenCalled()
   await button('预览开工').click()
-  await expect.element(button('确认开工')).toBeVisible()
-  const confirm = button('确认开工').element() as HTMLButtonElement
+  await expect.element(button('开始执行')).toBeVisible()
+  const confirm = button('开始执行').element() as HTMLButtonElement
   expect(confirm.disabled).toBe(true)
   confirm.click()
-  await expect.element(button('确认开工')).toBeEnabled()
+  await expect.element(button('开始执行')).toBeEnabled()
   clean()
 })

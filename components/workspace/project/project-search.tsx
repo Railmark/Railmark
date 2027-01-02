@@ -1,6 +1,7 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useRef } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tip } from '@/components/ui/tip'
 import { t } from '@/lib/i18n'
 import type { Project } from '@/lib/mygo'
 import { matchesProject, projectFilters, type ProjectFilter } from './project-summary'
@@ -17,6 +18,12 @@ export function ProjectSearch({ projects, stats, patch, query, filter, layout = 
 }) {
   const input = useRef<HTMLInputElement>(null)
   const compact = layout === 'directory'
+  const trigger = (
+    <SelectTrigger className={styles.filterPill} data-active={filter !== 'all'}>
+      <SlidersHorizontal size={13} aria-hidden />
+      <SelectValue className={compact ? 'sr-only' : styles.filterValue}>{projectFilters[filter]}</SelectValue>
+    </SelectTrigger>
+  )
   return (
     <div className={layout === 'separate' ? styles.separate : styles.compound} data-compact={compact || undefined}>
       <label className={styles.search}>
@@ -31,9 +38,7 @@ export function ProjectSearch({ projects, stats, patch, query, filter, layout = 
         )}
       </label>
       <Select className={styles.statusSelect} aria-label={t('按项目状态筛选')} value={filter} onValueChange={key => patch({ filter: key as ProjectFilter, reading: false })}>
-        <SelectTrigger className={styles.filterPill} data-active={filter !== 'all'} title={compact ? projectFilters[filter] : undefined}>
-          <SlidersHorizontal size={13} aria-hidden /><SelectValue className={compact ? 'sr-only' : styles.filterValue}>{projectFilters[filter]}</SelectValue>
-        </SelectTrigger>
+        {compact ? <Tip content={projectFilters[filter]}>{trigger}</Tip> : trigger}
         <SelectContent className="min-w-44" align="end">
           {Object.entries(projectFilters).map(([key, name]) => (
             <SelectItem key={key} value={key} textValue={name}>

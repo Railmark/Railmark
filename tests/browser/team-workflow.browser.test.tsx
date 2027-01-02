@@ -119,10 +119,10 @@ describe('TeamWorkflowPage W3 dual-archetype (browser)', () => {
     await useTeamStore.getState().bootstrap()
     await render(<div className="h-dvh"><WorkspaceApp /></div>)
 
-    const organization = page.getByRole('button', { name: '组织与 Bot' })
+    const organization = page.getByRole('button', { name: '团队与 AI' })
     await expect.element(organization).toBeVisible()
     if (organization.element().getAttribute('aria-expanded') === 'false') await organization.click()
-    await page.getByRole('button', { name: /编排流/ }).first().click()
+    await page.getByRole('button', { name: /自动化流程/ }).first().click()
     await expect.element(page.getByRole('button', { name: '保存编排' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Bot 节点' }).click()

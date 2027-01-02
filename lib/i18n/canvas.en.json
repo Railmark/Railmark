@@ -104,5 +104,6 @@
   "下载本机副本": "Download local copy",
   "确认放弃本机更改": "Discard local changes",
   "采用云端版本": "Use cloud version",
-  "合并本机改名与批注": "Merge local name and comments"
+  "合并本机改名与批注": "Merge local name and comments",
+  "确认接口字段": "Confirm API fields"
 }

@@ -1,0 +1,12 @@
+{
+  "未归属业务线，可稍后补充": "No workstream yet (optional)",
+  "已自动预选可用引擎": "Preselected an available engine",
+  "默认使用已探测到的可用引擎": "Uses the detected available engine by default",
+  "切换默认引擎": "Switch default engine",
+  "当前默认 Bot 引擎均不可用，请先安装或配置任一可用引擎，或由负责人人工接手。": "No starter bot engine is available. Install or configure an engine, or let the owner handle this manually.",
+  "没有可用执行环境，可由负责人接手。": "No available runner. The owner can take over.",
+  "已按需求起草专用流程与所需 Bot。": "Drafted the workflow and missing bots for this issue.",
+  "使用需求助手前，请先验证并绑定可用 Agent。": "Verify and link an available Agent to use the requirements assistant.",
+  "用于需求澄清、人员与流程建议。": "Clarify requirements and suggest people and workflows.",
+  "验证仅发送一条测试消息，不读取仓库。": "Verification sends one test without reading repositories."
+}

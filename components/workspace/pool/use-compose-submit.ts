@@ -22,7 +22,7 @@ export interface SubmitParams {
   method: Method
   invalid: boolean
   noTitle: boolean
-  noBody: boolean
+  requireLine: boolean
   pending: boolean
   created: boolean
   conflict: boolean
@@ -51,7 +51,7 @@ export interface SubmitParams {
 
 export function useComposeSubmit(params: SubmitParams) {
   const {
-    form, type, direction, version, date, method, invalid, noTitle, noBody,
+    form, type, direction, version, date, method, invalid, noTitle, requireLine,
     pending, created, conflict, storageKey, others, scope, assistantId, snapshot,
     retry, titleRef, paperRef, island, setAttempted, setAttributes, setPersisted,
     setPendingRefresh, setCreated, onCreated,
@@ -60,20 +60,15 @@ export function useComposeSubmit(params: SubmitParams) {
   return async function create() {
     if (pending || created || conflict || island.submitted()) return
     setAttempted(true)
-    if (noTitle || !direction || noBody) {
+    if (noTitle || (requireLine && !direction)) {
       setAttributes(false)
       island.showPaper()
       requestAnimationFrame(() => {
         const field = noTitle
           ? titleRef.current
-          : paperRef.current?.querySelector<HTMLElement>(!direction ? '[data-business-line]' : '[contenteditable=true]')
+          : paperRef.current?.querySelector<HTMLElement>('[data-business-line]')
         field?.focus({ preventScroll: true })
-        if (field?.isContentEditable) {
-          const first = field.querySelector('p')
-          if (first) window.getSelection()?.collapse(first, 0)
-        }
-        const target = noBody && direction && !noTitle ? paperRef.current?.querySelector('[data-body-error]') : field
-        target?.scrollIntoView({ block: 'nearest' })
+        field?.scrollIntoView({ block: 'nearest' })
       })
       return
     }
@@ -89,7 +84,7 @@ export function useComposeSubmit(params: SubmitParams) {
       ...input,
       title: clean(input.title),
       category: type,
-      direction,
+      direction: direction ?? '',
       plannedDate: resolveDate(date, version, method),
     }, key))
     if (!id || generation() !== token) return

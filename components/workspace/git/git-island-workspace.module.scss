@@ -1,0 +1,277 @@
+.tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 5px;
+  border-radius: 20px;
+  background: var(--wb-tray, var(--table-tray-bg));
+  border: 1px solid var(--table-tray-border);
+  overflow: hidden;
+}
+
+.swap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 8px;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.leftRecess {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--wb-shell, var(--surface));
+  overflow: hidden;
+}
+
+.rightRecess {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--wb-shell, var(--surface));
+  overflow: hidden;
+}
+
+.branchBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.branchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding-inline: 9px !important;
+  border-radius: 10px !important;
+  background: var(--wb-well, var(--surface-lane)) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  justify-content: flex-start !important;
+}
+
+.modeSeg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: var(--wb-well, var(--surface-lane));
+  flex-shrink: 0;
+}
+
+.modeBtn {
+  height: 24px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 520;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+
+  &[aria-selected='true'] {
+    background: var(--wb-card, var(--surface));
+    color: var(--foreground);
+    font-weight: 590;
+    box-shadow: light-dark(
+      0 1px 2px rgba(15, 23, 42, 0.08),
+      0 1px 3px rgba(0, 0, 0, 0.32)
+    );
+  }
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-inline: 2px;
+  flex-shrink: 0;
+}
+
+.listScroll {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.diffModeSeg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: var(--wb-well, var(--surface-lane));
+  flex-shrink: 0;
+}
+
+.diffModeBtn {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 520;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-micro) var(--ease-workspace),
+    color var(--dur-micro) var(--ease-workspace);
+
+  &[aria-selected='true'] {
+    background: var(--wb-card, var(--surface));
+    color: var(--foreground);
+    font-weight: 580;
+  }
+}
+
+.emptyState {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 20px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.toast {
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--surface-lane);
+  color: var(--foreground);
+  font-size: 11.5px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.commitBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 15px;
+  background: var(--wb-shell, var(--surface));
+}
+
+.commitLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.commitInput {
+  flex: 1 1 auto;
+  min-width: 160px;
+  height: 30px !important;
+  border-radius: 9999px !important;
+  background: var(--wb-well, var(--surface-lane)) !important;
+  padding-inline: 12px !important;
+  font-size: 12px !important;
+}
+
+.commitReason {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.commitStat {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.commitRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.branchPopover {
+  width: 22rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 6px;
+}
+
+.branchDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(26rem, 70vh);
+  overflow-y: auto;
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(180px, 40%) minmax(0, 1fr);
+  }
+
+  .commitInput {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modeBtn,
+  .diffModeBtn {
+    transition-property: background-color, color, opacity;
+    transition-duration: var(--dur-reduced);
+    transition-timing-function: ease-out;
+  }
+}

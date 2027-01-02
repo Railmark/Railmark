@@ -45,7 +45,7 @@ describe('TeamSquadsPage (browser)', () => {
     )
 
     await expect.element(page.getByRole('navigation', { name: '小团队目录' }).getByText('核心交付小队')).toBeVisible()
-    await expect.element(page.getByText('1 个小团队 · 1 位成员 · 3 个 Bot')).toBeVisible()
+    await expect.element(page.getByText('1 个小团队 · 1 位成员 · 3 个 AI 助手')).toBeVisible()
 
     await page.getByRole('button', { name: '新建小团队' }).click()
     const dialog = page.getByRole('dialog', { name: '新建小团队' })
@@ -65,9 +65,10 @@ describe('TeamSquadsPage (browser)', () => {
     await expect.element(botList.getByText('编码 Bot')).toBeVisible()
     await botList.getByText('编码 Bot').click()
 
-    await page.getByRole('searchbox', { name: '搜索可编入的 Bot 机器' }).fill('Claude')
+    await page.getByRole('searchbox', { name: '搜索可编入的 Bot 机器' }).fill('测试验收')
     await expect.element(botList.getByText('测试验收 Bot')).toBeVisible()
     await expect.element(botList.getByText('需求分析 Bot')).not.toBeInTheDocument()
+    await expect.element(botList.getByText('编码 Bot')).not.toBeInTheDocument()
     await botList.getByText('测试验收 Bot').click()
 
     await page.getByRole('searchbox', { name: '搜索可编入的 Bot 机器' }).fill('')
@@ -83,7 +84,7 @@ describe('TeamSquadsPage (browser)', () => {
     await dialog.getByRole('button', { name: '创建小团队' }).click()
 
     await expect.element(page.getByRole('heading', { name: /支付前端小队/ })).toBeVisible()
-    await expect.element(page.getByText('2 个小团队 · 1 位成员 · 3 个 Bot')).toBeVisible()
+    await expect.element(page.getByText('2 个小团队 · 1 位成员 · 3 个 AI 助手')).toBeVisible()
 
     await page.getByRole('button', { name: '编入人 / Bot' }).click()
     await expect.element(page.getByText('编入 · 支付前端小队')).toBeVisible()

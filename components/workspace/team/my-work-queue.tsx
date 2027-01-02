@@ -99,12 +99,12 @@ export function MyWorkQueue({
           {items.length === 0 ? (
             <div className={styles.queueEmpty}>
               <p className={styles.queueEmptyTitle}>
-                {hasActiveFilter ? t('无匹配事项') : t('当前无待处理或进行中事项')}
+                {hasActiveFilter ? t('无匹配事项') : t('还没有待办事项')}
               </p>
               <p className={styles.queueEmptyBody}>
                 {hasActiveFilter
                   ? t('暂无符合条件的事项，可清空关键词或切换顶部筛选。')
-                  : t('已全部清空，可前往需求池认领新需求或查看版本排期。')}
+                  : t('暂时没有需要你确认或推进的事项。')}
               </p>
               {hasActiveFilter ? (
                 <button type="button" className={styles.clearFilterBtn} onClick={onClearFilter}>

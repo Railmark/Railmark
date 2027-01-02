@@ -6,13 +6,17 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { deriveBusinessLines, UNASSIGNED_DIRECTION, useBusinessLines } from '@/lib/business-lines'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import type { Requirement, Workspace } from '@/lib/mygo'
+import { resolveOnboardingMode, useColdStartStore } from '@/lib/onboarding/cold-start-store'
 import type { TeamView } from '@/lib/types'
+import { useWorkspace } from '@/lib/workspace-store'
 import { Button } from '@/components/ui/button'
 import { TabStage } from '@/components/ui/view-transition'
 import { DashboardToolbar } from './dashboard-business-directory'
 import { DashboardContextRail } from './dashboard-context-rail'
 import { boardData, needsAttention, type BoardView, type HealthFilter, type Preview } from './dashboard-data'
+import { DashboardDemoView } from './dashboard-demo-view'
 import { DashboardEmptyState } from './dashboard-empty-state'
+import { DashboardOnboarding } from './dashboard-onboarding'
 import { DashboardGroupedStream } from './dashboard-grouped-stream'
 import { readDashboardView, useDashboardKey } from './dashboard-preference'
 import { DashboardPreview } from './dashboard-preview'
@@ -92,6 +96,10 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onC
   const workspace = useRef<HTMLElement>(null)
   const catalog = useBusinessLines(s => s.catalog)
   const canManage = useTeamStore(s => s.teams.find(t => t.id === s.activeTeamId)?.role !== 'member')
+  const onboardingDismissed = useColdStartStore(s => s.dismissed)
+  const demoActive = useColdStartStore(s => s.demoActive)
+  const restoreOnboarding = useColdStartStore(s => s.restore)
+  const onboardingMode = resolveOnboardingMode({ dismissed: onboardingDismissed, demoActive }, data.versions.length)
   const names = useMemo(() => {
     const { lines, unassignedCount } = deriveBusinessLines(data.requirements, catalog)
     const result = lines.map(l => l.name)
@@ -187,8 +195,29 @@ function Workbench({ data, session, storageKey, onCreate, onCreateDirection, onC
       onCreate={onCreate} onCreateDirection={canManage ? onCreateDirection : undefined} />
     {showRiskArea && <DashboardRisks key={direction + ':' + status} risks={model.risks} today={today} open={showRisks}
       single={riskCount === 1} reset={() => choose('')} toggle={toggleRisk} locate={locate} preview={preview} />}
-    {!data.versions.length ? <DashboardEmptyState onCreate={onCreate} onProjects={onProjects} projectCount={data.projects.length}
-      onPickProject={onPickProject} onCreateRequirement={onCreateRequirement} /> : !rows.length ? <div className={emptyStyles.filteredEmpty} role="status">
+    {!data.versions.length ? (
+      onboardingMode === 'demo' ? (
+        <DashboardDemoView onCreateRequirement={onCreateRequirement} />
+      ) : onboardingMode === 'onboarding' ? (
+        <DashboardOnboarding
+          projectCount={data.projects.length}
+          requirementCount={data.requirements.length}
+          onPickProject={onPickProject ?? onProjects}
+          onCreateRequirement={onCreateRequirement}
+          onTeamSection={onTeamSection}
+          onOpenCollab={() => useWorkspace.getState().openCollab()}
+        />
+      ) : (
+        <DashboardEmptyState
+          onCreate={onCreate}
+          onProjects={onProjects}
+          projectCount={data.projects.length}
+          onPickProject={onPickProject}
+          onCreateRequirement={onCreateRequirement}
+          onRestoreOnboarding={restoreOnboarding}
+        />
+      )
+    ) : !rows.length ? <div className={emptyStyles.filteredEmpty} role="status">
       <h2>{t('当前筛选下没有版本')}</h2>
       <div className={emptyStyles.filteredActions}>
         <Button size="xs" variant="outline" onClick={() => update({ direction: '', status: 'all' })}>{t('清除筛选')}</Button>

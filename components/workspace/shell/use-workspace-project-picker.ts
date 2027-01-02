@@ -16,10 +16,10 @@ export function resolveHeaderCopy(params: {
 }) {
   const { area, poolArea, projectArea, view, fromProjects, projectName, activeDirection, origin, areaVersionId, data } = params
   const breadcrumb = area === 'collab' ? t('协作空间') : poolArea ? t('需求池') : area === 'my-work' ? t('我的工作')
-    : area.startsWith('team-') ? t('组织与 Bot') : projectArea ? t('本地项目') : area === 'direction' ? t('业务线') : t('版本工作台')
+    : area.startsWith('team-') ? t('团队与 AI') : projectArea ? t('本地项目') : area === 'direction' ? t('业务线') : t('版本工作台')
   const context = view === 'requirement' && fromProjects ? projectName
     : area === 'direction' ? (activeDirection === UNASSIGNED_DIRECTION ? t('未归属业务线') : activeDirection)
-      : area.startsWith('team-') ? (area === 'team-bots' ? t('Bot 机器') : area === 'team-workflow' ? t('编排流') : t('团队与成员'))
+      : area.startsWith('team-') ? (area === 'team-bots' ? t('AI 助手') : area === 'team-workflow' ? t('自动化流程') : t('成员'))
         : origin?.view === 'my-work' && origin.section === 'inbox' ? t('收件箱')
           : !poolArea && (area === 'version' || area === 'requirement') ? data?.versions.find(item => item.id === areaVersionId)?.name : undefined
   return { breadcrumb, context }

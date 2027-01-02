@@ -9,9 +9,10 @@ import type { GitLineCount } from './git-commit-files'
 
 const RENDER_LIMIT = 800
 
-export default function GitPatchView({ patch, showContext, onCount }: {
+export default function GitPatchView({ patch, showContext, viewType = 'unified', onCount }: {
   patch: string
   showContext?: boolean
+  viewType?: 'split' | 'unified'
   onCount?: (count: GitLineCount) => void
 }) {
   const files = useMemo(() => {
@@ -62,8 +63,11 @@ export default function GitPatchView({ patch, showContext, onCount }: {
   const gutterDigits = Math.max(4, String(lastLine).length)
   const shownChanges = visibleHunks.reduce((count, hunk) => count + hunk.changes.length, 0)
   return (
-    <div className={styles.patch} style={{ '--git-diff-gutter-digits': gutterDigits } as CSSProperties}>
-      <Diff viewType="unified" diffType={file.type} hunks={visibleHunks}>
+    <div
+      className={viewType === 'split' ? `${styles.patch} ${styles.split}` : styles.patch}
+      style={{ '--git-diff-gutter-digits': gutterDigits } as CSSProperties}
+    >
+      <Diff viewType={viewType} diffType={file.type} hunks={visibleHunks}>
         {hunks => hunks.flatMap(hunk => {
           const changes = <Hunk key={hunk.content} hunk={hunk} />
           return showContext ? [

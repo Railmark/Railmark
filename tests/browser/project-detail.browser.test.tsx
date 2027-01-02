@@ -159,7 +159,7 @@ it('窄容器容纳长路径、命令、分支和需求标题，读取异常不�
   expect(props.onRequirement).toHaveBeenCalledWith(item)
 })
 
-it('工作台 292px 目录卡显示名称与父目录，展开和复制使用原始路径，交付约定逐行对齐', async () => {
+it('工作台 292px 目录卡固定单行展示可读路径（零折叠零高度跳动），悬浮提示完整路径，复制使用原始路径且交付约定逐行对齐', async () => {
   vi.stubGlobal('mygo', { platform: 'darwin' })
   const copy = vi.spyOn(Desk, 'copyText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('denied'))
   const path = '/Users/demo/Library/Application Support/Railmark-Mock-W1tYQM/merchant-web'
@@ -171,29 +171,26 @@ it('工作台 292px 目录卡显示名称与父目录，展开和复制使用原
     await page.viewport(1100, 840)
     await render(<ProjectDetail {...props} project={item} />)
     const inspector = page.getByRole('complementary', { name: '项目信息' })
-    const toggle = button('merchant-web，展开完整路径')
-    const finder = button('在访达中打开')
-    const git = button('查看 Git')
-    await expect.element(inspector.getByText('…/Railmark-Mock-W1tYQM/')).toBeVisible()
-    await expect.element(inspector.getByText(path)).not.toBeVisible()
+    const [finder, git, copyBtn] = [button('在访达中打开'), button('查看 Git'), button('复制路径')]
+    const shortPath = inspector.getByText('~/Library/…/merchant-web')
+    await expect.element(button(/展开完整路径|收起完整路径/)).not.toBeInTheDocument()
+    await expect.element(shortPath).toBeVisible()
     await expect.element(finder).toBeVisible()
     await expect.element(inspector.getByText('main', { exact: true }).first()).toBeVisible()
     await document.fonts.ready
     const card = inspector.element()
-    expect(card.clientWidth).toBe(292)
-    expect(card.scrollWidth).toBe(card.clientWidth)
-    expect(card.clientHeight).toBeLessThan(310)
+    const initialHeight = card.clientHeight
+    expect([card.clientWidth, card.scrollWidth]).toEqual([292, 292])
+    expect(initialHeight).toBeLessThan(310)
     const branch = inspector.getByText('main', { exact: true }).first().element()
+    const titleEl = inspector.getByText('merchant-web', { exact: true }).element()
     const icon = (el: Element) => el.querySelector('svg')!
-    const center = (el: Element) => {
-      const { top, height } = el.getBoundingClientRect()
-      return top + height / 2
-    }
+    const center = (el: Element) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 }
     const checkAlignment = () => {
-      const repo = icon(toggle.element())
+      const repo = icon(titleEl.parentElement!)
       const checkout = icon(branch.parentElement!)
       expect(repo.getBoundingClientRect().left).toBeCloseTo(checkout.getBoundingClientRect().left, 0)
-      expect(center(repo)).toBeCloseTo(center(icon(button('复制路径').element())), 0)
+      expect(center(repo)).toBeCloseTo(center(icon(copyBtn.element())), 0)
       const row = [checkout, icon(finder.element()), icon(git.element()), finder.getByText('在访达中打开').element(),
         git.getByText('查看 Git').element(), branch].map(center)
       expect(Math.max(...row) - Math.min(...row)).toBeLessThanOrEqual(0.5)
@@ -211,16 +208,17 @@ it('工作台 292px 目录卡显示名称与父目录，展开和复制使用原
     checkAlignment()
     await git.hover()
     checkAlignment()
-    await toggle.hover()
+    await shortPath.hover()
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent(path)
+    expect(card.clientHeight).toBe(initialHeight)
     await inspector.screenshot({ path: '../../.vitest/review/studio-directory-hover.png' })
-    await toggle.click()
-    await expect.element(inspector.getByText(path)).toBeVisible()
-    await button('merchant-web，收起完整路径').click()
-    await button('复制路径').click()
+    await copyBtn.click()
     expect(copy).toHaveBeenCalledWith(path)
-    await button('复制路径').click()
-    await expect.element(inspector.getByText('复制失败，请手动复制')).toBeVisible()
+    expect(card.clientHeight).toBe(initialHeight)
+    await copyBtn.click()
+    await expect.element(inspector.getByText('复制失败')).toBeVisible()
     await expect.element(inspector.getByText(path)).toBeVisible()
+    expect(card.clientHeight).toBe(initialHeight)
     document.documentElement.classList.add('dark')
     await inspector.screenshot({ path: '../../.vitest/review/studio-directory-fallback.png' })
   } finally {
@@ -272,4 +270,27 @@ it('父需求被过滤或未关联本项目时，孤立子需求显示父级键�
   await page.getByRole('region', { name: /关联需求/ }).screenshot({ path: '../../.vitest/review/project-req-tree-mobile.png' })
   await button(/子需求.*已完结父项/).click()
   expect(props.onRequirement).toHaveBeenCalledWith(orphanFromDone)
+})
+
+it('交付约定支持原地编辑、枚举分组切换与未设置校验命令直达聚焦', async () => {
+  const { WorkspaceAdapter } = await import('@/lib/workspace-adapter')
+  const saveSpy = vi.spyOn(WorkspaceAdapter, 'saveProjectSettings').mockResolvedValue()
+  const reloadSpy = vi.spyOn(useWorkspace.getState(), 'reload').mockResolvedValue()
+  const onSaved = vi.fn()
+  await page.viewport(1100, 840)
+  await render(<ProjectDetail {...props} project={{ ...project, defaultGroup: 'frontend', verifyCommand: '' }} onSaved={onSaved} />)
+  await button('未设置 · 去配置').click()
+  const input = page.getByRole('textbox', { name: '校验命令' })
+  await expect.element(input).toBeVisible()
+  await expect.element(input).toHaveFocus()
+  const groupControl = page.getByRole('group', { name: '默认分组' })
+  await expect.element(groupControl.getByRole('button', { name: '前端' })).toHaveAttribute('aria-pressed', 'true')
+  await groupControl.getByRole('button', { name: '后端' }).click()
+  await expect.element(groupControl.getByRole('button', { name: '后端' })).toHaveAttribute('aria-pressed', 'true')
+  await input.fill('npm run typecheck')
+  await button('保存').click()
+  await expect.poll(() => saveSpy.mock.calls.length).toBe(1)
+  expect(saveSpy).toHaveBeenCalledWith(project.id, expect.objectContaining({ defaultGroup: 'backend', verifyCommand: 'npm run typecheck' }))
+  expect(reloadSpy).toHaveBeenCalledOnce()
+  expect(onSaved).toHaveBeenCalledWith(project.id)
 })

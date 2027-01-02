@@ -52,7 +52,7 @@ function nextReturn(entry: ReturnEntry | undefined, data: Workspace | null): Ret
 }
 
 export function useWorkspaceNavigation({ pool, view, activeDirection, versionId, requirementId, projectId, data, enterProject }: {
-  pool?: RefObject<RequirementNavigation | null>
+  pool?: RefObject<(RequirementNavigation & { resetToList?: () => void }) | null>
   enterProject: (id?: number) => void
   view: View
   activeDirection: string
@@ -168,8 +168,13 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
   }
 
   function showVersion(id: number, newRequirementId?: number): void {
+    if (!id && !newRequirementId && view === 'version' && !versionId && pool?.current?.resetToList) {
+      pool.current.resetToList()
+      return
+    }
     navigate(() => {
       setRoute(undefined)
+      if (!id && !newRequirementId) pool?.current?.resetToList?.()
       if (newRequirementId) {
         const { setFilters, setOpen } = useVersionLists.getState()
         setFilters(id, id ? emptyVersionFilters : { ...emptyVersionFilters, groupBy: 'membership' })
@@ -223,34 +228,15 @@ export function useWorkspaceNavigation({ pool, view, activeDirection, versionId,
       setRoute({ destination, entry: backEntry.previous })
       if (destination !== location) restorePosition(destination, backEntry.position)
       switch (target.view) {
-        case 'dashboard':
-          store.openDashboard()
-          break
-        case 'collab':
-          store.openCollab()
-          break
-        case 'my-work':
-          store.openMyWork(target.section)
-          break
-        case 'direction':
-          store.openDirection(target.name)
-          break
-        case 'projects':
-          store.openProjects()
-          break
-        case 'team-squads':
-        case 'team-members':
-        case 'team-staffing':
-        case 'team-bots':
-        case 'team-workflow':
-          store.openTeam(target.view)
-          break
-        case 'version':
-          store.openVersion(target.id)
-          break
-        case 'project':
-          store.openProject(target.id)
-          break
+        case 'dashboard': store.openDashboard(); break
+        case 'collab': store.openCollab(); break
+        case 'my-work': store.openMyWork(target.section); break
+        case 'direction': store.openDirection(target.name); break
+        case 'projects': store.openProjects(); break
+        case 'team-squads': case 'team-members': case 'team-staffing': case 'team-bots': case 'team-workflow':
+          store.openTeam(target.view); break
+        case 'version': store.openVersion(target.id); break
+        case 'project': store.openProject(target.id); break
         case 'requirement': {
           const requirement = store.data?.requirements.find(item => item.id === target.id)
           if (requirement) store.openRequirement(requirement.id, requirement.versionId, backEntry.source)

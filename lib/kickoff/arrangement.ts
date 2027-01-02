@@ -12,9 +12,10 @@ import { sha256Hex } from '../orchestration/hash'
 import { slotForBot } from '../orchestration/graph'
 import { isSlot, catalog } from '../orchestration/catalog'
 import type { Policy } from '../orchestration/plan'
-import { label as l, type Arrangement, type Draft, type Reply } from './draft'
+import { type Arrangement, type Draft, type Reply } from './draft'
 import { roster, stale } from './requirement'
 import { executionBindings, privateBot, privateId } from './builder-actors'
+import { t } from '../i18n'
 
 export const digest = (data: unknown) => sha256Hex(JSON.stringify(data))
 export function existing(flow: TeamWorkflow): Arrangement {
@@ -26,18 +27,18 @@ export function generateArrangement(d: Draft, reply: Reply, engine: BotEngine): 
   const { team, squad, actors } = roster(d)
   const bots: TeamActor[] = []
   const nodes: WorkflowNode[] = [
-    { id: 'trigger', type: 'workflowStage', position: { x: 0, y: 0 }, data: { kind: 'trigger', title: l('开工', 'Kickoff') } },
+    { id: 'trigger', type: 'workflowStage', position: { x: 0, y: 0 }, data: { kind: 'trigger', title: t('开工') } },
   ]
   const edges: TeamWorkflow['edges'] = []
   const edits: Record<string, string> = {}
   const steps = [...reply.steps]
   if (steps.some((s) => s.role === 'coder') && !steps.some((s) => s.role === 'tester'))
-    steps.push({ role: 'tester', title: l('独立测试', 'Independent tests'), instructions: catalog.tester.defaultPrompt })
+    steps.push({ role: 'tester', title: t('独立测试'), instructions: catalog.tester.defaultPrompt })
   if (d.targets.length > 1 && steps.some((s) => s.role === 'coder') && !steps.some((s) => s.role === 'contract'))
     steps.splice(
       steps.findIndex((s) => s.role === 'coder'),
       0,
-      { role: 'contract', title: l('共享契约', 'Shared contract'), instructions: catalog.contract.defaultPrompt },
+      { role: 'contract', title: t('共享契约'), instructions: catalog.contract.defaultPrompt },
     )
   for (const step of steps) {
     const role = step.role
@@ -119,7 +120,7 @@ export function compile(d: Draft, req: Requirement, a: Arrangement, { defaults, 
     for (const node of base.nodes) {
       const { approverId } = readAssignment(assignmentKey(scopeKey(), base.id, node.id))
       if ((approverId || node.data.kind === 'review') && !flow.nodes.some(n => n.id === node.id && n.data.kind === node.data.kind))
-        throw Error(l('流程必须保留原有的审核节点', 'Keep the required review stages.'))
+        throw Error(t('流程必须保留原有的审核节点'))
     }
   }
   if (a.source) {
@@ -159,7 +160,7 @@ export function compile(d: Draft, req: Requirement, a: Arrangement, { defaults, 
       (human && !humans.some((h) => h.id === stage.actorId)) ||
       (stage.approverId && !humans.some((h) => h.id === stage.approverId))
     )
-      throw Error(l('缺少可执行的成员或独立审核人', 'Missing eligible participant or independent reviewer.'))
+      throw Error(t('缺少可执行的成员或独立审核人'))
     const edit = stage.id && Object.hasOwn(a.edits, stage.id) && a.edits[stage.id]
     if (edit && stage.nodePolicy)
       stage.nodePolicy = { ...stage.nodePolicy, requirements: [stage.nodePolicy.requirements, edit].filter(Boolean).join('\n') }
@@ -239,6 +240,6 @@ export async function publishCopy(d: Draft) {
   }
   await useTeamStore
     .getState()
-    .saveWorkflow({ ...copy, name: copy.name + ' · ' + l('副本', 'Copy'), id: 0, teamId: team.id, isDefault: false })
+    .saveWorkflow({ ...copy, name: copy.name + ' · ' + t('副本'), id: 0, teamId: team.id, isDefault: false })
   ensureCurrent(epoch)
 }

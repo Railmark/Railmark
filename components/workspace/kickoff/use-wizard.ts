@@ -9,12 +9,13 @@ import { useWorkspace } from '@/lib/workspace-store'
 import { useCollab } from '@/lib/collab/store'
 import { ask, useAgent } from '@/lib/kickoff/agent'
 import { confirmKickoff, receipt } from '@/lib/kickoff/confirm'
-import { label as l, applyAnswer, confirmDraft, hasDocumentContext, type Draft, type Arrangement } from '@/lib/kickoff/draft'
+import { applyAnswer, confirmDraft, hasDocumentContext, type Draft, type Arrangement } from '@/lib/kickoff/draft'
 import { allDrafts, readDraft, savedFor, saveDraft, kickoffScope, rememberTyping, restoreTyping } from '@/lib/kickoff/storage'
 import { invalidSourceMessage, lookup, roster, stale, targetKey, validSource } from '@/lib/kickoff/requirement'
 import { preview, type Preview } from '@/lib/kickoff/controller'
 import { useEditorSync, type Props } from './use-editor-sync'
 import { saveRequirementOnly } from './use-wizard-save'
+import { t } from '@/lib/i18n'
 export type { Props } from './use-editor-sync'
 
 const hasContent = (d: Draft) => !!(d.original.trim() || d.answers.length || d.clarified || hasDocumentContext(d))
@@ -50,7 +51,7 @@ export function useWizard(props: Props & { scope: string; close: () => void; onS
   const canRetry = result?.status === 'failed' && !result.session
   const reconcile = () => void action(() => confirmKickoff(scope, d, d.digest!))
   const hasOwner = humans.some((h) => h.id === d.owner)
-  const title = l('需求助手', 'Requirements assistant')
+  const title = t('需求助手')
   const drafts = !props.embedded && !issue && !d.request
     ? allDrafts(scope).filter((row) => !row.issueId && !row.savedId && row.id !== d.id)
     : []
@@ -93,7 +94,7 @@ export function useWizard(props: Props & { scope: string; close: () => void; onS
       try {
         rememberTyping(scope, next)
         if (props.draftId !== d.id) props.onDraftId?.(d.id)
-      } catch { setError(l('无法暂存未发送的内容。', 'Unable to retain unsent text.')) }
+      } catch { setError(t('无法暂存未发送的内容。')) }
     }
     set(next)
   }
@@ -132,7 +133,7 @@ export function useWizard(props: Props & { scope: string; close: () => void; onS
       const fresh = clearProposal({ ...d, answers, confirmed: false })
       const reply = await ask(scope, fresh, 'clarify', '', { revisedAnswer: index })
       check()
-      if (!reply.acceptance?.trim()) throw Error(l('未能更新验收规则，请重试。', 'Could not update the acceptance criteria. Retry.'))
+      if (!reply.acceptance?.trim()) throw Error(t('未能更新验收规则，请重试。'))
       const next = { ...applyAnswer(fresh, '', reply), input: d.input }
       const saved = await saveDraft(scope, next)
       check(); setPlan(undefined); setAutoDiagram(false); syncEditor(saved); done()

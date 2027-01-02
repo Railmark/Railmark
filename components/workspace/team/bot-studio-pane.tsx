@@ -10,7 +10,7 @@ import { formatReasoningEffortBadge, normalizeReasoningEffortForModel } from '@/
 import { composeBotEffectivePrompt, findBuiltinSkill } from '@/lib/cloud/bot-skills-catalog'
 import { BOT_ENGINE_META, type BotBlueprint } from '@/lib/cloud/bot-templates'
 import { copyToClipboard } from '@/lib/cloud/runtime'
-import type { TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
+import type { BotEngine, TeamActor, TeamSquad, TeamWorkflow } from '@/lib/cloud/types'
 import { BOT_ROLE_PRESETS } from '@/lib/cloud/workflow-templates'
 import { t } from '@/lib/i18n'
 import { ScrollArea, ScrollViewport } from '@/components/ui/scroll-area'
@@ -90,6 +90,10 @@ export function BotStudioPane({
   const engineMeta = BOT_ENGINE_META[draft.botEngine]
   const detectedRunner = runnerSnapshot.runners.find(r => r.id === draft.botEngine)
   const isUnready = runnerSnapshot.runtime === 'desktop' && draft.botEngine !== 'grok' && draft.botEngine !== 'custom' && !detectedRunner?.available
+  const fallbackRunner = isUnready
+    ? runnerSnapshot.runners.find(r => r.available && r.id !== draft.botEngine && r.id in BOT_ENGINE_META)
+    : undefined
+  const fallbackEngine = fallbackRunner?.id as BotEngine | undefined
   const modelBadge = [draft.modelOverride.trim() || detectedRunner?.detectedModel || t('默认模型'), formatReasoningEffortBadge(draft.reasoningEffort)].filter(Boolean).join(' · ')
   const showDirtyBar = isDirty || dirtyCount > 0
   const showPolish = polishState && polishState.botId === bot.id
@@ -132,7 +136,7 @@ export function BotStudioPane({
           </button></Tip>
           <BotIdentity
             key={bot.id}
-            nameInput={{ 'aria-label': t('Bot 名称'), value: draft.name, readOnly: !isAdmin,
+            nameInput={{ 'aria-label': t('AI 助手名称'), value: draft.name, readOnly: !isAdmin,
               onChange: event => onPatchDraft({ name: event.target.value }) }}
             onRevertName={name => onPatchDraft({ name })}
           />
@@ -176,7 +180,7 @@ export function BotStudioPane({
                 aria-label={t('复制副本')} onClick={onDuplicate}>
                 <Copy className="size-3.5" aria-hidden="true" /><span>{t('复制副本')}</span>
               </button></Tip>
-              <Tip content={t('移除 Bot')}><button type="button" className={styles.dangerIconPill} aria-label={t('移除 Bot')} onClick={e => onOpenRemove(e.currentTarget)}>
+              <Tip content={t('移除 AI 助手')}><button type="button" className={styles.dangerIconPill} aria-label={t('移除 AI 助手')} onClick={e => onOpenRemove(e.currentTarget)}>
                 <Trash2 className="size-3.5" aria-hidden="true" />
               </button></Tip>
             </>
@@ -186,8 +190,14 @@ export function BotStudioPane({
 
       {isUnready ? (
         <div className={styles.degradedBanner} role="status">
-          <span>{t('本机未检测到 {0} 可执行文件，该 Bot 暂无法本地调度', engineMeta.label)}</span>
-          <div className="flex items-center gap-1.5">
+          <span>{t('本机未检测到 {0} 可执行文件，该 AI 助手暂无法本地运行', engineMeta.label)}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isAdmin && fallbackEngine ? (
+              <button type="button" className={styles.pillBtn} style={{ height: 24 }}
+                onClick={() => onPatchDraft({ botEngine: fallbackEngine, modelOverride: '', reasoningEffort: undefined })}>
+                {t('切换至本机 {0}', BOT_ENGINE_META[fallbackEngine].label)}
+              </button>
+            ) : null}
             {installCmd ? (
               <button type="button" className={styles.pillBtn} data-tone="amber" style={{ height: 24 }} onClick={() => void handleCopyInstall()}>
                 {copiedInstall ? t('已复制') : t('复制安装命令')}

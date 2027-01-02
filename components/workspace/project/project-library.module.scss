@@ -10,6 +10,44 @@
   background: var(--wb-stage, var(--surface-canvas));
 }
 .body { padding-top: 0; min-height: 0; display: flex; flex-direction: column; flex: 1; }
+.islandStage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  background: var(--wb-stage, var(--surface-canvas));
+}
+
+.islandTray {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--wb-tray, var(--table-tray-bg));
+  border: 1px solid var(--table-tray-border);
+  overflow: hidden;
+}
+
+.islandGitWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+
+  > section {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
 .splitStage { flex: 1 1 auto; min-height: 0; padding: 8px 12px 12px; display: flex; flex-direction: column; background: var(--wb-stage, var(--surface-canvas)); }
 .emptyWrap { padding: 16px var(--workspace-pad-x); flex: 1; min-height: 0; overflow-y: auto; }
 .gitWrap {
@@ -84,6 +122,8 @@
 
 .emptySplit [data-seamless-toggle='collapse'] { visibility: hidden; }
 .detailShell {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
   border-radius: 18px;
@@ -91,10 +131,19 @@
   border: 1px solid var(--wb-border, var(--table-cell-divider));
   overflow: hidden;
 }
-.detail { min-width: 0; padding: 0; }
-.library .back { display: none; }
+.library .back { display: none; align-self: flex-start; flex-shrink: 0; }
 .library .split[data-narrow] .back { display: inline-flex; margin: 10px 12px 0; }
 .directory { min-width: 0; padding: 0 10px 16px var(--workspace-pad-x); }
+
+.dirSectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
 
 .seamlessListHead {
   display: flex;
@@ -106,9 +155,9 @@
 
 .legend {
   margin-top: 10px;
-  padding: 9px 10px;
-  border-radius: 12px;
-  background: var(--surface-lane);
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--wb-card, var(--surface)) 58%, transparent);
   color: var(--muted);
   font-size: var(--board-small);
 }
@@ -151,28 +200,28 @@
   padding: 7.5px 9px;
   min-height: 50px;
   background: transparent;
+  border: 1px solid transparent;
   border-radius: 12px;
-  transition: background-color var(--dur-press) var(--ease-workspace), box-shadow var(--dur-press) var(--ease-workspace);
+  transition: background-color var(--dur-press) var(--ease-workspace), border-color var(--dur-press) var(--ease-workspace), box-shadow var(--dur-press) var(--ease-workspace);
   > svg:first-child { color: var(--muted); flex-shrink: 0; }
   &[data-hovered] { background: var(--surface-row-hover); }
   &[data-current=true] {
     background: var(--wb-card, var(--surface));
+    border-color: var(--wb-border, var(--border-subtle));
     color: var(--foreground);
-    box-shadow: inset 0 0 0 1px var(--wb-border, var(--border-subtle)), light-dark(0 1px 2px rgba(15, 23, 42, 0.055), 0 1px 3px rgba(0, 0, 0, 0.32));
+    box-shadow: light-dark(0 1px 2px rgba(15, 23, 42, 0.055), 0 1px 3px rgba(0, 0, 0, 0.32));
     > svg:first-child { color: var(--board-link); }
-    .indicator { opacity: 1; color: var(--board-link); }
     &[data-hovered] { background: var(--wb-card, var(--surface)); }
   }
   &[data-focus-visible] { @include mixins.focus-ring(true); }
 }
 
-.indicator { opacity: 0; flex-shrink: 0; }
 .repository {
   min-width: 0;
   flex: 1;
   display: grid;
   gap: 3px;
-  :global(.label) { font-size: 12.5px; font-weight: 600; color: var(--foreground); }
+  :global(.label) { font-size: 12.5px; font-weight: 560; color: var(--foreground); }
 }
 .rowTop { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .rowMeta {
@@ -191,11 +240,10 @@
   height: 18px;
   padding: 0 6px;
   border-radius: 9999px;
-  font-size: 10.5px;
-  font-weight: 560;
+  font-size: 11px;
+  font-weight: 520;
   white-space: nowrap;
   flex-shrink: 0;
-  &[data-tone='success'] { background: var(--success-soft); color: var(--success-soft-foreground); }
   &[data-tone='warning'] { background: var(--warning-soft); color: var(--warning-soft-foreground); }
   &[data-tone='danger'] { background: var(--danger-soft); color: var(--danger-soft-foreground); }
 }

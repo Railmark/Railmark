@@ -12,6 +12,7 @@ import {
 import shellStyles from '@/components/workspace/shell/shell.module.scss'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { appLocale, setAppLocale } from '@/lib/i18n'
+import { useColdStartStore } from '@/lib/onboarding/cold-start-store'
 import type { Workspace } from '@/lib/mygo'
 import { makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
@@ -80,12 +81,14 @@ describe('Dashboard responsive header & Empty State A', () => {
     setAppLocale('zh-CN')
     document.documentElement.lang = 'zh-CN'
     delete document.documentElement.dataset.launcherCover
+    useColdStartStore.getState().dismiss()
     useTeamStore.setState({ initialized: false })
     await useTeamStore.getState().bootstrap()
   })
 
   afterEach(() => {
     delete document.documentElement.dataset.launcherCover
+    useColdStartStore.getState().restore()
     document.documentElement.classList.remove('dark')
     document.documentElement.removeAttribute('data-palette')
     setAppLocale(initialLocale)
@@ -254,5 +257,29 @@ describe('Dashboard responsive header & Empty State A', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
     await waitFinite()
     await page.screenshot({ path: `${SHOTS}/empty-v2-zh-light-390x844.png` })
+  })
+
+  it('walks through cold-start onboarding, demo-notes-app relay, clearDemo, and dismiss/restore', async () => {
+    useColdStartStore.getState().restore()
+    await page.viewport(1280, 900)
+    await render(
+      <HeaderShell realChain>
+        <Dashboard data={empty} onCreate={vi.fn()} onCreateRequirement={vi.fn()} onVersion={vi.fn()} onProjects={vi.fn()} onProject={vi.fn()} onTeamSection={vi.fn()} />
+      </HeaderShell>,
+    )
+    await expect.element(page.getByRole('heading', { name: '90 秒跑通首单' })).toBeVisible()
+    await page.getByRole('button', { name: '载入示例项目体验' }).click()
+    await expect.element(page.getByText('demo-notes-app')).toBeVisible()
+    await expect.element(page.getByText('0 / 2')).toBeVisible()
+    await expect.element(page.getByText('2 / 3')).toBeVisible()
+    await page.getByRole('button', { name: '推进至下一阶段' }).click()
+    await expect.element(page.getByText('1 / 2')).toBeVisible()
+    await expect.element(page.getByText('3 / 3')).toBeVisible()
+    await page.getByRole('button', { name: '清空示例' }).click()
+    await expect.element(page.getByRole('heading', { name: '90 秒跑通首单' })).toBeVisible()
+    await page.getByRole('button', { name: '暂不引导' }).click()
+    await expect.element(page.getByRole('heading', { name: '还没有迭代版本' })).toBeVisible()
+    await page.getByRole('button', { name: '重新显示新手引导' }).click()
+    await expect.element(page.getByRole('heading', { name: '90 秒跑通首单' })).toBeVisible()
   })
 })

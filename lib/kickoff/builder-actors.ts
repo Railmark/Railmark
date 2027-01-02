@@ -6,8 +6,9 @@ import { isolatedEngine } from '../consult/labels'
 import { catalog, isSlot, type Slot } from '../orchestration/catalog'
 import { slotForBot } from '../orchestration/graph'
 import type { Policy, Step } from '../orchestration/plan'
-import { label as l, type Arrangement, type Draft } from './draft'
+import { type Arrangement, type Draft } from './draft'
 import { roster, stale } from './requirement'
+import { t } from '../i18n'
 
 export type TaskRole = Slot | 'custom'
 export type BotIdea = { name: string; engine: BotEngine; instructions: string }
@@ -17,10 +18,10 @@ export function privateBot(teamId: number, role: TaskRole, { name, engine, instr
   if (role !== 'custom' && !isSlot(role)) throw stale()
   const preset = role === 'custom' ? undefined : catalog[role]
   if (!name.trim() || name.trim().length > 64 || /[\r\n]/.test(name) || !instructions.trim() || instructions.length > 1800)
-    throw Error(l('请填写 Bot 名称和任务说明', 'Enter a bot name and instructions.'))
+    throw Error(t('请填写 Bot 名称和任务说明'))
   if ([name, instructions].some(detectMachineLeakReason))
-    throw Error(l('请移除源码、凭据或本机路径', 'Remove source, credentials and local paths.'))
-  if (!isolatedEngine(engine)) throw Error(l('请选择支持的执行引擎', 'Choose a supported engine.'))
+    throw Error(t('请移除源码、凭据或本机路径'))
+  if (!isolatedEngine(engine)) throw Error(t('请选择支持的执行引擎'))
   return {
     id: privateId(),
     teamId,
@@ -82,7 +83,7 @@ function canEdit(d: Draft) {
 export function assignActor(d: Draft, a: Arrangement, nodeId: string, actorId: number): Arrangement {
   canEdit(d)
   const actor = actorChoices(d, a, nodeId).find(b => b.id === actorId)
-  if (!actor) throw Error(l('该成员或 Bot 无法执行这项任务', 'This participant cannot perform the task.'))
+  if (!actor) throw Error(t('该成员或 Bot 无法执行这项任务'))
   const next = structuredClone(a)
   next.assignments = { ...next.assignments, [nodeId]: actor.id }
   if (actor.kind === 'bot' && !next.source) {
@@ -108,7 +109,7 @@ export function executionBindings(d: Draft, a: Arrangement, defaults: Policy, po
   for (const [id, actorId] of Object.entries(a.assignments ?? {})) {
     const locked = policy.bindings?.[id] ?? defaults.bindings?.[id]
     if (locked != null && locked !== actorId)
-      throw Error(l('该任务已指定执行人，请核对分工', 'The task has a required executor. Review assignments.'))
+      throw Error(t('该任务已指定执行人，请核对分工'))
     if (!actorChoices(d, a, id).some(actor => actor.id === actorId)) throw stale()
     bindings[id] = actorId
   }

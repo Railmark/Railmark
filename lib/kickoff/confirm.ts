@@ -9,12 +9,13 @@ import { useWorkspace } from '../workspace-store'
 import { readableError } from '../utils'
 import { digest } from './arrangement'
 import { preview, verifyExecution, type Preview } from './controller'
-import { label as l, type Draft, type Outcome } from './draft'
+import { type Draft, type Outcome } from './draft'
 import { kickoffScope, readDraft, saveDraft } from './storage'
 import { refreshRoster, roster, stale } from './requirement'
 import { bindingFor } from './agent'
+import { t } from '../i18n'
 
-const pending = () => l('启动待核实，请查看原协作记录', 'Start unconfirmed. Check the original session.')
+const pending = () => t('启动待核实，请查看原协作记录')
 export function receipt(s: CollabSession): Pick<Outcome, 'session' | 'status' | 'reason'> {
   const session = s.id
   const last = s.messages.at(-1)
@@ -40,7 +41,7 @@ async function dispatch(d: Draft, p: Preview): Promise<Outcome> {
     return { ...result, ...receipt(found) }
   }
   if (activeSession(sessions, d.savedId, d.arrangement.flow.id))
-    throw Error(l('已有活动协作，请先核对', 'An active session already exists.'))
+    throw Error(t('已有活动协作，请先核对'))
   if (!cloud && d.arrangement.bots.length)
     workflowSnapshot.privateRoles = { teamId: team.id, requirementId: req.id, bots: d.arrangement.bots }
   if (member.id !== creatorActorId) throw stale()
@@ -100,10 +101,10 @@ export async function confirmKickoff(scope: string, view: Draft, expected: strin
       const { ledger } = context()
       const list = await ledger.list()
       guard()
-      if (ledger.offline()) throw Error(l('请联网后再开工', 'Reconnect before starting.'))
+      if (ledger.offline()) throw Error(t('请联网后再开工'))
       const active = activeSession(list, p.req.id, d.arrangement!.flow.id)
       if (active && active.id !== d.request)
-        throw Error(l('该流程已有协作，请查看原记录', 'This workflow has an active session.'))
+        throw Error(t('该流程已有协作，请查看原记录'))
     }
     const request = d.request || d.previewRequest || crypto.randomUUID()
     const persist = async (change: Partial<Draft>) => {

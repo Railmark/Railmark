@@ -112,11 +112,11 @@ it('I 页面中编辑尚未保存的需求标题，新建空间不应直接丢�
   const current = team.getState().activeTeamId
   const teamsBefore = team.getState().teams
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-  await btn(/工作空间：个人研发空间/).click()
-  await page.getByText('新建工作空间', { exact: true }).click()
-  if (page.getByRole('textbox', { name: /工作空间名称/ }).query()) {
-    await page.getByRole('textbox', { name: /工作空间名称/ }).fill('临时团队')
-    await btn('创建工作空间').click()
+  await btn(/当前团队：个人研发空间/).click()
+  await page.getByText('新建团队', { exact: true }).click()
+  if (page.getByRole('textbox', { name: /团队名称/ }).query()) {
+    await page.getByRole('textbox', { name: /团队名称/ }).fill('临时团队')
+    await btn('创建团队').click()
   }
   console.log('I', current, team.getState().activeTeamId, confirm.mock.calls.length)
   if (team.getState().activeTeamId !== current) {

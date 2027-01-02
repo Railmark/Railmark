@@ -14,7 +14,7 @@ import { t } from '@/lib/i18n'
 import { catalog, slots } from '@/lib/orchestration/catalog'
 import { assignBot, draftBot, manualWorkflow, workflowProblem, workflowTasks } from '@/lib/kickoff/builder'
 import type { BotIdea, BuilderTask, TaskRole } from '@/lib/kickoff/builder'
-import { label as l, type Arrangement } from '@/lib/kickoff/draft'
+import { type Arrangement } from '@/lib/kickoff/draft'
 import { readableError } from '@/lib/utils'
 import { BotCharacterAvatar } from '../team/bot-character-avatar'
 import type { WizardState } from './use-wizard'
@@ -32,24 +32,24 @@ function Actions({ w, footer, onBack, onSave, save, bot, disabled }: Props & {
   save: () => Arrangement; bot?: boolean; disabled: boolean
 }) {
   const content = <>
-    <p>{bot ? l('仅用于这条需求，开工前保留为草稿。', 'A private draft for this requirement until kickoff.') :
-      l('只保存本次流程，不改变团队默认。', 'Team defaults will stay unchanged.')}</p>
+    <p>{bot ? t('仅用于这条需求，开工前保留为草稿。') :
+      t('只保存本次流程，不改变团队默认。')}</p>
     <Button type="button" variant="secondary" className={crew.subtle} disabled={w.busy} onClick={onBack}>
-      <ArrowLeft />{l('返回', 'Back')}
+      <ArrowLeft />{t('返回')}
     </Button>
     <Button type="button" className={crew.primary} disabled={w.busy || disabled} onClick={() => {
       try { onSave(save()) } catch (error) { w.setError(readableError(error)) }
-    }}>{bot ? l('填入此角色', 'Assign bot') : l('保存草稿', 'Save draft')}<Check /></Button>
+    }}>{bot ? t('填入此角色') : t('保存草稿')}<Check /></Button>
   </>
   return footer ? createPortal(content, footer) : <div className={crew.footer}>{content}</div>
 }
 
 function taskLabel(role: BuilderTask['role']) {
   switch (role) {
-    case 'review': return l('确认验收结果', 'Review acceptance')
-    case 'custom': return l('自定义任务', 'Custom task')
-    case 'coder': return l('研发实现', 'Implementation')
-    case 'tester': return l('独立测试', 'Independent tests')
+    case 'review': return t('确认验收结果')
+    case 'custom': return t('自定义任务')
+    case 'coder': return t('研发实现')
+    case 'tester': return t('独立测试')
     default: return t(catalog[role].label)
   }
 }
@@ -93,32 +93,32 @@ export function WorkflowBuilder(props: Props & { initial?: Arrangement }) {
   return <>
     <ScrollArea className="flex-1" viewportProps={{ size: 4 }}>
       <div className={styles.content}>
-        <h3>{initial ? l('编辑流程', 'Edit workflow') : l('手动新建流程', 'Create workflow manually')}</h3>
-        <label className={styles.field}>{l('流程名称', 'Workflow name')}
+        <h3>{initial ? t('编辑流程') : t('手动新建流程')}</h3>
+        <label className={styles.field}>{t('流程名称')}
           <Input value={name} maxLength={80} onChange={e => setName(e.target.value)} />
         </label>
         {source.serial ? <div className={styles.add}>
-          <OptionSelect options={taskOptions} label={l('任务类型', 'Task type')} value={role}
+          <OptionSelect options={taskOptions} label={t('任务类型')} value={role}
             onChange={value => setRole(value as TaskRole)} />
           <Button type="button" variant="secondary" onClick={add} disabled={limit || w.busy}>
-            <Plus />{l('添加任务', 'Add task')}
+            <Plus />{t('添加任务')}
           </Button>
-        </div> : <p className="text-muted">{l('保留原有分支和审核设置，可修改任务名称。', 'Rename tasks while preserving branches and reviews.')}</p>}
+        </div> : <p className="text-muted">{t('保留原有分支和审核设置，可修改任务名称。')}</p>}
         <ol className={styles.tasks}>
           {tasks.map(({ id, role, title }, i) => {
             const number = String(i + 1).padStart(2, '0')
             return <li key={id}>
               <span>{number}</span>
-              <Tip content={taskLabel(role)}><Input aria-label={l('任务', 'Task') + ' ' + number + ' · ' + taskLabel(role)}
+              <Tip content={taskLabel(role)}><Input aria-label={t('任务') + ' ' + number + ' · ' + taskLabel(role)}
                 value={title} maxLength={80}
                 ref={input => { if (input) inputs.current.set(id, input); else inputs.current.delete(id) }}
                 onChange={e => update(tasks.map(t => t.id === id ? { ...t, title: e.target.value } : t))} /></Tip>
               {source.serial && <>
-                <Button type="button" variant="ghost" size="icon-xs" tooltip={l('上移任务', 'Move up') + ' ' + number}
+                <Button type="button" variant="ghost" size="icon-xs" tooltip={t('上移任务') + ' ' + number}
                   disabled={!i || w.busy} onClick={() => move(i, -1)}><ArrowUp /></Button>
-                <Button type="button" variant="ghost" size="icon-xs" tooltip={l('下移任务', 'Move down') + ' ' + number}
+                <Button type="button" variant="ghost" size="icon-xs" tooltip={t('下移任务') + ' ' + number}
                   disabled={i === tasks.length - 1 || w.busy} onClick={() => move(i, 1)}><ArrowDown /></Button>
-                <Button type="button" variant="ghost" size="icon-xs" tooltip={l('删除任务', 'Remove task') + ' ' + number}
+                <Button type="button" variant="ghost" size="icon-xs" tooltip={t('删除任务') + ' ' + number}
                   disabled={w.busy} onClick={() => update(tasks.filter(t => t.id !== id))}><Trash2 /></Button>
               </>}
             </li>
@@ -150,28 +150,28 @@ export function BotBuilder(props: Props & { arrangement: Arrangement; nodeId: st
     <ScrollArea className="flex-1" viewportProps={{ size: 4 }}>
       <div className={styles.content}>
         <div className="flex items-center justify-between gap-1">
-          <h3>{ai ? l('AI 起草 Bot', 'Draft bot with AI') : l('手动新建 Bot', 'Create bot manually')}</h3>
+          <h3>{ai ? t('AI 起草 Bot') : t('手动新建 Bot')}</h3>
           {ai && <Button type="button" variant="ghost" size="xs" disabled={!w.agent || w.busy} onClick={generate}>
-            <Sparkles />{w.busy ? l('起草中…', 'Drafting…') : l('重新起草', 'Redraft')}
+            <Sparkles />{w.busy ? t('起草中…') : t('重新起草')}
           </Button>}
         </div>
         <div className={styles.target}>
           <BotCharacterAvatar seed={{ role: node?.data.botRole, name: idea.name || node?.data.title }} size={26} />
-          <span>{l('用于「', 'For “')}{node?.data.title}{l('」', '”')}</span>
+          <span>{t('用于「')}{node?.data.title}{t('」')}</span>
         </div>
         <div className={styles.identity}>
-          <label className={styles.field}>{l('Bot 名称', 'Bot name')}
-            <Input value={idea.name} maxLength={64} disabled={w.busy} placeholder={l('例如，Webhook 回归 Bot', 'E.g. Webhook regression bot')}
+          <label className={styles.field}>{t('Bot 名称')}
+            <Input value={idea.name} maxLength={64} disabled={w.busy} placeholder={t('例如，Webhook 回归 Bot')}
               onChange={e => setIdea({ ...idea, name: e.target.value })} />
           </label>
-          <div className={styles.field}>{l('执行引擎', 'Engine')}
-            <OptionSelect label={l('执行引擎', 'Engine')} disabled={w.busy} options={engines} value={idea.engine}
+          <div className={styles.field}>{t('执行引擎')}
+            <OptionSelect label={t('执行引擎')} disabled={w.busy} options={engines} value={idea.engine}
               onChange={engine => setIdea({ ...idea, engine: engine as BotIdea['engine'] })} />
           </div>
         </div>
-        <label className={styles.field}>{l('任务说明', 'Instructions')}
-          <Textarea aria-label={l('任务说明', 'Instructions')} value={idea.instructions} disabled={w.busy} maxLength={1800} rows={4}
-            placeholder={l('描述这个 Bot 负责的工作', 'Describe the work this bot will do')}
+        <label className={styles.field}>{t('任务说明')}
+          <Textarea aria-label={t('任务说明')} value={idea.instructions} disabled={w.busy} maxLength={1800} rows={4}
+            placeholder={t('描述这个 Bot 负责的工作')}
             onChange={e => setIdea({ ...idea, instructions: e.target.value })} />
         </label>
       </div>

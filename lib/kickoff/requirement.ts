@@ -1,5 +1,4 @@
 import type { Draft, Target } from './draft'
-import { label as l } from './draft'
 import type { Requirement, Workspace, Delivery } from '../mygo'
 import { requirementDocument, validLink } from '../requirement-document'
 import { currentMember } from '../collab/plan'
@@ -11,8 +10,9 @@ import { ensureCurrent, generation } from '../cloud/scope'
 import { isDesktopRuntime } from '../cloud/runtime'
 import { useWorkspace } from '../workspace-store'
 import { sha256Hex } from '../orchestration/hash'
+import { t } from '../i18n'
 
-export const stale = () => Error(l('需求、人员或方案已变化，请重新核对', 'The issue, people or plan changed. Review it again.'))
+export const stale = () => Error(t('需求、人员或方案已变化，请重新核对'))
 export function roster(d: Draft) {
   const state = useTeamStore.getState()
   const { team, member, cloud } = currentMember(state)
@@ -78,7 +78,7 @@ export function materialize(d: Draft, ws: Workspace): Requirement {
   const versionId = old?.versionId ?? d.versionId ?? 0
   if (versionId && !ws.versions.some((v) => v.id === versionId && v.state !== 'released')) throw stale()
   const assignee = humans.find((a) => a.id === d.owner)
-  if (!assignee) throw Error(l('请选择有权限的负责人', 'Choose an eligible owner.'))
+  if (!assignee) throw Error(t('请选择有权限的负责人'))
   const req: Requirement = old || {
     key: '',
     title: d.title,
@@ -141,10 +141,7 @@ export function validSource(source?: string) {
   return !!parsed.hostname && !parsed.username && !parsed.password
 }
 export const invalidSourceMessage = () =>
-  l(
-    '请在「交接与来源」中填写有效的 HTTP 或 HTTPS 链接，或清空原始链接。',
-    'Enter a valid HTTP or HTTPS link in the handoff settings or clear the source link.',
-  )
+  t('请在「交接与来源」中填写有效的 HTTP 或 HTTPS 链接，或清空原始链接。')
 
 export type Proof = { commit: string; files: string[]; key: string; term: string }
 export const targetKey = (p: Target) => JSON.stringify([p.projectId, p.directoryId, p.branch, p.group])
@@ -152,9 +149,9 @@ export async function lookup(d: Draft, target: Target, term: string, expected = 
   const token = generation()
   const ws = useWorkspace.getState().data
   if (!isDesktopRuntime() || !ws || roster(d).cloud || !d.targets.some((t) => targetKey(t) === targetKey(target)))
-    throw Error(l('当前没有已授权的本机读取范围，可继续澄清。', 'No local read permission. You can continue clarifying.'))
+    throw Error(t('当前没有已授权的本机读取范围，可继续澄清。'))
   const dir = linkOf(target, ws)
-  if (!dir.directoryId || !dir.branch) throw Error(l('未绑定可读取的分支', 'No readable branch linked.'))
+  if (!dir.directoryId || !dir.branch) throw Error(t('未绑定可读取的分支'))
   const raw = await GitOps.kickoffEvidence(
     gitScope(),
     dir.projectId,
@@ -177,7 +174,7 @@ export async function targetVersions(d: Draft, req: Requirement) {
   const token = generation()
   const result: string[] = []
   for (const p of req.projects) {
-    if (!p.directoryId || !p.branch) throw Error(l('请核对仓库及分支', 'Check the repository and branch.'))
+    if (!p.directoryId || !p.branch) throw Error(t('请核对仓库及分支'))
     const review = await GitOps.reviewGit(gitScope(), p.projectId, p.directoryId, p.path, p.baseBranch)
     ensureCurrent(token)
     if (!review.snapshot.branches.some((b) => b.ref === 'refs/heads/' + p.branch)) throw stale()

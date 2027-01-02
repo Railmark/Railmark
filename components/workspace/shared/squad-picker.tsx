@@ -33,7 +33,7 @@ export function SquadPicker({
         size={compact ? 'xs' : 'sm'}
         disabled={disabled}
         aria-label={t('归属小队：{0}', selected ? selected.name : t('未分配'))}
-        title={selected ? `${selected.name}（${selected.issuePrefix}）` : t('分配交付小队')}
+        tooltip={selected ? `${selected.name}（${selected.issuePrefix}）` : t('分配交付小队')}
         className={cn(
           compact ? 'h-6 max-w-36 px-1.5 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
           !selected && 'text-muted',

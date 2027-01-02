@@ -111,8 +111,8 @@ export function MyWorkStage({
           ) : null}
           <div className={styles.emptyStage}>
             <Inbox className="size-5 text-muted" aria-hidden="true" />
-            <div className={styles.emptyTitle}>{t('当前无待处理或进行中事项')}</div>
-            <p className={styles.emptyBody}>{t('已全部清空，可前往需求池认领新需求或查看版本排期。')}</p>
+            <div className={styles.emptyTitle}>{t('准备就绪，等待首项工作')}</div>
+            <p className={styles.emptyBody}>{t('写下第一条需求或导入项目后，这里会汇总待你确认与推进的工作。')}</p>
             <Button type="button" size="xs" variant="secondary" className="rounded-full px-3" onClick={() => onOpenVersion(0)}>
               <span>{t('前往需求池')}</span>
               <ArrowUpRight className="size-3" aria-hidden="true" />

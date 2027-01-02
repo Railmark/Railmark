@@ -9,10 +9,11 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAgent } from '@/lib/kickoff/agent'
 import { businessRequest, loadBusinessGraph } from '@/lib/kickoff/business-agent'
 import type { BusinessGraph } from '@/lib/kickoff/business'
-import { label as l, type Draft } from '@/lib/kickoff/draft'
+import { type Draft } from '@/lib/kickoff/draft'
 import styles from './business.module.scss'
 import panelStyles from './business-panel.module.scss'
 import type { FlowStageMode } from './business-panel'
+import { t } from '@/lib/i18n'
 
 const Canvas = lazy(() => import('./business-canvas'))
 type Props = {
@@ -29,11 +30,11 @@ export function BusinessFlow({ d, scope, auto, onLocate, onLocateCriterion, flow
   const agent = useAgent()
   const provider = agent?.provider, ref = agent?.ref
   const prepared = useMemo(() => {
-    if (!provider || !ref) return { error: l('请先绑定需求 Agent。', 'Link a requirements Agent first.') }
+    if (!provider || !ref) return { error: t('请先连接 AI 助手。') }
     try {
       return { request: businessRequest(d, scope, { provider, ref }) }
     } catch (error) {
-      return { error: error instanceof Error ? error.message : l('请先核对需求。', 'Review the requirement first.') }
+      return { error: error instanceof Error ? error.message : t('请先核对需求。') }
     }
   }, [d, scope, provider, ref])
   const fingerprint = prepared.request?.fingerprint
@@ -69,17 +70,17 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
     )
     return () => { current = false }
   }, [snapshot, attempt, auto])
-  const name = l('业务流程图', 'Business flow')
+  const name = t('业务流程图')
   const loading = request && !result
   const failure = error || result?.error
   const locate = (callback: Props['onLocate']) => callback && ((index: number) => {
     setOpen(false)
     callback(index)
   })
-  const label = loading ? l('正在生成业务流程图', 'Generating business flow')
-    : failure ? request ? l('业务流程图生成失败，查看并重试', 'Business flow failed. View and retry')
-      : l('业务流程图不可用', 'Business flow unavailable')
-    : result?.graph ? l('查看业务流程图', 'View business flow') : name
+  const label = loading ? t('正在生成业务流程图')
+    : failure ? request ? t('业务流程图生成失败，查看并重试')
+      : t('业务流程图不可用')
+    : result?.graph ? t('查看业务流程图') : name
   const isStageOpen = flowMode && flowMode !== 'closed'
   if (onFlowModeChange) {
     const count = result?.graph?.nodes.length ?? 0
@@ -93,15 +94,15 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
         {loading ? <Spinner color="current" aria-hidden /> : failure ? <CircleAlert aria-hidden /> : <GitFork aria-hidden />}
         <span>
           {loading
-            ? l('正在生成业务流程图…', 'Generating business flow…')
+            ? t('正在生成业务流程图…')
             : failure
-              ? l('生成失败 · 重试', 'Flow failed · Retry')
+              ? t('生成失败 · 重试')
               : count
-                ? l(`业务流程图 · ${count} 节点`, `Business flow · ${count} ${count === 1 ? 'node' : 'nodes'}`)
-                : l('展开业务流程图', 'Open business flow')}
+                ? count === 1 ? t('业务流程图 · 1 节点') : t('业务流程图 · {0} 节点', count)
+                : t('展开业务流程图')}
         </span>
         <span className={panelStyles.linkGo}>
-          {isStageOpen ? l('收起', 'Hide') : l('展开', 'Open')}
+          {isStageOpen ? t('收起') : t('展开')}
         </span>
       </button>
     )
@@ -110,7 +111,7 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
     <Button type="button" variant="ghost" size="xs" className={styles.trigger} aria-haspopup="dialog"
       data-failed={!!failure} aria-label={label} onClick={() => setOpen(true)}>
       {loading ? <Spinner color="current" aria-hidden /> : failure ? <CircleAlert aria-hidden /> : <GitFork aria-hidden />}
-      <span aria-live="polite">{failure && request ? l('流程图生成失败 · 重试', 'Diagram failed · Retry') : label}</span>
+      <span aria-live="polite">{failure && request ? t('流程图生成失败 · 重试') : label}</span>
       {result?.graph && <ArrowUpRight aria-hidden />}
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
@@ -125,16 +126,13 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
               onLocate={locate(onLocate)} onLocateCriterion={locate(onLocateCriterion)} />
           </Suspense> : loading ? <Loading /> :
             <div className={styles.notice}>
-              <p role={failure ? 'alert' : 'status'}>{failure || l(
-                '将已确认的标题、回答和验收条款发送给已绑定的 Agent，生成业务流程图。',
-                'Send the confirmed title, answers and acceptance criteria to your linked Agent to generate the diagram.',
-              )}</p>
+              <p role={failure ? 'alert' : 'status'}>{failure || t('将已确认的标题、回答和验收条款发送给已绑定的 Agent，生成业务流程图。')}</p>
               {request && <Button type="button" size="sm" onClick={() => {
                 setResult(undefined)
                 retry(value => value + 1)
               }}>
                 {failure && <RotateCw aria-hidden />}
-                {failure ? l('重试', 'Retry') : l('生成业务流程图', 'Generate diagram')}
+                {failure ? t('重试') : t('生成业务流程图')}
               </Button>}
             </div>}
         </section>
@@ -145,6 +143,6 @@ function Diagram({ title, request, error, onLocate, onLocateCriterion, topics, a
 
 function Loading() {
   return <div role="status" className={styles.notice}>
-    <Spinner color="current" />{l('正在整理业务流程…', 'Preparing the business flow…')}
+    <Spinner color="current" />{t('正在整理业务流程…')}
   </div>
 }

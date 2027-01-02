@@ -231,5 +231,8 @@
   "尚未关闭的评审意见": "Open review findings",
   "各步骤当时未核对的内容": "Items left unchecked at each step",
   "第 {0} 行": "Line {0}",
-  "重新选择文字可替换选段": "Select text to replace the existing excerpt."
+  "重新选择文字可替换选段": "Select text to replace the existing excerpt.",
+  "共 {0} 个确认点": "{0} checkpoints",
+  "查看问题": "View questions",
+  "当前离线，联网后才能开始执行或新建协作": "Reconnect before starting a run or creating a thread"
 }

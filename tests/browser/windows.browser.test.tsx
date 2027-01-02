@@ -35,7 +35,7 @@ it.each([['Win32', 'Ctrl + ', 'Control'], ['MacIntel', '⌘', 'Meta']])('shows m
   }
   await render(<Toolbar />)
   expect(document.querySelector('[aria-label^="搜索或命令"]')?.getAttribute('aria-label')).toBe('搜索或命令 (' + mod + 'K)')
-  expect(document.querySelector('[aria-label^="工作区设置"]')?.getAttribute('aria-label')).toBe('工作区设置 (' + mod + ',)')
+  expect(document.querySelector('[aria-label^="偏好设置"]')?.getAttribute('aria-label')).toBe('偏好设置 (' + mod + ',)')
   await userEvent.keyboard('{' + key + '>}k,{/' + key + '}')
   expect(search).toHaveBeenCalledTimes(1)
   expect(settings).toHaveBeenCalledTimes(1)

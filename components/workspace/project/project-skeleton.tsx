@@ -7,6 +7,7 @@ import { ListDetailSplit, useListPane } from '../shared/list-detail-split'
 import stage from '../team/my-work-stage.module.scss'
 import work from '../team/my-work.module.scss'
 import detail from './project-detail.module.scss'
+import island from './project-detail-island.module.scss'
 import library from './project-library.module.scss'
 import styles from './project-skeleton.module.scss'
 import strip from './project-version-strip.module.scss'
@@ -18,13 +19,12 @@ function Bar({ width, height = 10 }: { width: string | number, height?: number }
 function Directory() {
   return <div className={library.directory}>
     {[58, 72, 47, 54, 68, 61, 42].map((width, i) => (
-      <div key={width} className={library.row} style={{ minHeight: 52, marginBottom: 6 }} data-current={i === 0}>
+      <div key={width} className={library.row} style={{ minHeight: 50, marginBottom: 4 }} data-current={i === 0}>
         <Bar width={15} height={15} />
         <div className={styles.lines}>
           <Bar width={width + '%'} height={12} />
           <Bar width="42%" height={9} />
         </div>
-        <Bar width={36} height={18} />
       </div>
     ))}
   </div>
@@ -33,23 +33,22 @@ function Directory() {
 function Requirements() {
   return <div className={detail.stream}>
     <div className={strip.strip}>
-      <div className={strip.stripHead}><Bar width={80} /><Bar width={58} height={22} /></div>
+      <div className={strip.stripHead}><Bar width={80} /><Bar width={64} height={22} /></div>
       <div className={strip.grid}>
         {[64, 50].map(width => <div key={width} className={strip.card}>
           <div className={strip.cardMain}>
-            <div className={strip.cardTop} style={{ height: 19 }}><Bar width={width + '%'} height={12} /><Bar width={22} /></div>
-            <Bar width="100%" height={4} />
-            <div className={strip.cardMeta} style={{ height: 16 }}><Bar width="51%" /></div>
+            <div className={strip.cardTop}><Bar width={width + '%'} height={12} /><Bar width={32} /></div>
+            <Bar width="100%" height={3} />
+            <div className={strip.cardMeta}><Bar width="44%" /><Bar width="26%" /></div>
           </div>
-          <div className={strip.jumpBtn}><Bar width={38} /></div>
         </div>)}
       </div>
     </div>
-    <div className={detail.sectionHeading}><Bar width={72} height={13} /><Bar width={114} height={30} /></div>
+    <div className={detail.sectionHeading}><Bar width={72} height={13} /><Bar width={114} height={26} /></div>
     {[0, 1].map(group => <div key={group} className={detail.group}>
-      <div className={detail.version}><Bar width="32%" /><div className={detail.progress}><Bar width={78} /></div></div>
+      <div className={detail.version}><Bar width="32%" /><div className={detail.progress}><Bar width={54} /></div></div>
       {[82, 63, 73].map(width => <div key={width} className={detail.issue}>
-        <div className={detail.issueTitle}><Bar width="85%" /><Bar width={width + '%'} /></div>
+        <div className={detail.issueTitle}><Bar width={56} /><Bar width={width + '%'} /></div>
         <div className={detail.branches}><Bar width="73%" /></div>
         <div className={detail.assignee}><Bar width={46} /></div>
         <div className={detail.state}><Bar width={52} height={17} /></div>
@@ -64,25 +63,23 @@ function ProjectDetail({ desktop }: { desktop: boolean }) {
     <div className={detail.detail}>
       <div className={detail.heading}>
         <div className={detail.headingLeft}>
-          <div className={detail.repoBadge}><Bar width={28} height={28} /></div>
-          <div className={styles.lines}><Bar width="min(64%, 192px)" height={16} /></div>
+          <div className={detail.titleRow}><Bar width="min(38%, 140px)" height={16} /><Bar width={42} height={20} /></div>
         </div>
-        <div className={styles.actions}><Bar width={106} height={28} /><Bar width={68} /><Bar width={19} height={19} /></div>
+        <div className={styles.actions}><Bar width={96} height={28} /><Bar width={68} height={28} /><Bar width={24} height={24} /></div>
       </div>
       <div className={detail.studioBody}>
         <Requirements />
-        <div className={detail.island}>
-          <div className={detail.islandSec}>
-            <div className={detail.sectionHeading}><Bar width={72} /><Bar width={66} height={22} /></div>
-            <div className={detail.convSurface}>
-              <div className={styles.lines}><Bar width="64%" height={13} /><Bar width="44%" /></div>
-            </div>
-          </div>
-          <div className={detail.islandSec}>
-            <div className={detail.sectionHeading}><Bar width={60} /></div>
-            <div className={detail.convSurface}>
-              <div className={detail.conventions}>
-                {[48, 65, 56, 76].map(w => <div key={w} className={styles.convention}><Bar width={60} /><Bar width={w + '%'} /></div>)}
+        <div className={island.island}>
+          <div className={island.tray}>
+            <div className={island.trayHead}><Bar width={64} /><Bar width={66} height={20} /></div>
+            <div className={island.card}>
+              <div className={island.section}>
+                <div className={styles.lines}><Bar width="64%" height={13} /><Bar width="44%" /></div>
+              </div>
+              <div className={island.section}>
+                <div className={island.conventions}>
+                  {[48, 65, 56, 76].map(w => <div key={w} className={styles.convention}><Bar width={56} /><Bar width={w + '%'} /></div>)}
+                </div>
               </div>
             </div>
           </div>

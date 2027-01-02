@@ -71,18 +71,23 @@ export function TeamSwitcher() {
     <div className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
       <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
         <Button type="button" variant="ghost" size="sm"
-          title={t('{0}（点击切换工作空间）', active?.name ?? t('个人研发空间'))}
-          aria-label={t('工作空间：{0}', active?.name ?? t('个人研发空间'))}
-          className="h-9 w-full justify-between gap-2 rounded-lg px-2 text-start font-medium text-foreground hover:bg-default/65 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          aria-label={t('当前团队：{0}', `${active?.name ?? t('个人研发空间')} · ${active?.source === 'cloud' ? t('云端') : t('本地')}`)}
+          className="h-auto min-h-9 w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-start font-medium text-foreground hover:bg-default/65 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:min-w-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
           <span className="flex min-w-0 items-center gap-2">
             <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-border bg-surface px-1 font-mono text-[11px] font-semibold text-foreground group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:min-w-0 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:px-0">
               {active?.issuePrefix ?? 'RM'}
             </span>
-            <span className="min-w-0 truncate text-xs group-data-[collapsible=icon]:hidden">{active?.name ?? t('个人研发空间')}</span>
+            <span className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
+              <span className="text-[11px] font-normal leading-tight text-muted">{t('当前团队')}</span>
+              <span className="truncate text-xs leading-snug">{active?.name ?? t('个人研发空间')}</span>
+            </span>
           </span>
           <span className="flex shrink-0 items-center gap-1.5 group-data-[collapsible=icon]:hidden">
             {active && (
-              <span className="text-[11px] font-normal text-muted">{ROLE_LABELS[active.role]}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-default/70 px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted">
+                {active.source === 'cloud' ? <Cloud aria-hidden="true" className="size-2.5 text-accent" /> : null}
+                <span>{active.source === 'cloud' ? t('云端') : t('本地')}</span>
+              </span>
             )}
             {user && (
               <Tip content={t('云端已登录：{0}', user.name)}><span
@@ -94,7 +99,7 @@ export function TeamSwitcher() {
           </span>
         </Button>
         <Dropdown.Popover placement="top start" className="min-w-64">
-          <Dropdown.Menu render={renderScrollViewport} aria-label={t('切换工作空间')} selectionMode="single"
+          <Dropdown.Menu render={renderScrollViewport} aria-label={t('切换团队')} selectionMode="single"
             selectedKeys={active ? [`team:${active.id}`] : []}
             onAction={key => {
               setMenuOpen(false)
@@ -113,7 +118,10 @@ export function TeamSwitcher() {
                         {team.issuePrefix ?? 'RM'}
                       </span>
                       <span className="truncate">{team.name}</span>
-                      {team.source === 'cloud' && <Cloud aria-hidden="true" className="size-3 shrink-0 text-accent" />}
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-default/70 px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted">
+                        {team.source === 'cloud' && <Cloud aria-hidden="true" className="size-2.5 text-accent" />}
+                        <span>{team.source === 'cloud' ? t('云端') : t('本地')}</span>
+                      </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       <span className="text-[11px] text-muted">{ROLE_LABELS[team.role]}</span>
@@ -125,9 +133,9 @@ export function TeamSwitcher() {
             </Dropdown.Section>
             <Separator className="my-1" />
             <Dropdown.Section>
-              <Dropdown.Item key="action:new" id="action:new" textValue={t('新建工作空间')}>
+              <Dropdown.Item key="action:new" id="action:new" textValue={t('新建团队')}>
                 <span className="inline-flex items-center gap-2 text-foreground">
-                  <Plus aria-hidden="true" className="size-3.5 shrink-0" />{t('新建工作空间')}
+                  <Plus aria-hidden="true" className="size-3.5 shrink-0" />{t('新建团队')}
                 </span>
               </Dropdown.Item>
               <Dropdown.Item key="action:auth" id="action:auth" textValue={t('云端账号')}>
@@ -144,12 +152,12 @@ export function TeamSwitcher() {
       <Dialog open={creating} onOpenChange={next => { if (!next && !busy) setCreating(false) }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>{t('新建工作空间')}</DialogTitle>
-            <DialogDescription>{t('创建独立工作空间来管理版本、小团队、成员、Bot 机器与编排流。')}</DialogDescription>
+            <DialogTitle>{t('新建团队')}</DialogTitle>
+            <DialogDescription>{t('创建独立团队来管理版本、小组、成员、AI 助手与自动化流程。')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={e => void submitCreate(e)}>
             <DialogBody className="space-y-3">
-              <Field id="new-team-name" label={t('工作空间名称')} required>
+              <Field id="new-team-name" label={t('团队名称')} required>
                 <Input id="new-team-name" required placeholder={t('例如 支付业务线 / 交付中心')}
                   value={name} onChange={e => setName(e.target.value)} />
               </Field>
@@ -162,7 +170,7 @@ export function TeamSwitcher() {
             <DialogFooter>
               <Button type="button" variant="outline" disabled={busy} onClick={() => setCreating(false)}>{t('取消')}</Button>
               <Button type="submit" disabled={busy || !name.trim()} isPending={busy}>
-                {t('创建工作空间')}
+                {t('创建团队')}
               </Button>
             </DialogFooter>
           </form>

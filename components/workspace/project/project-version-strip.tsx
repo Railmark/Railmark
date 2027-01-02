@@ -27,7 +27,10 @@ export function ProjectVersionStrip({ versions, selectedVersionId, onSelectVersi
   return (
     <div className={styles.strip} role="region" aria-label={t('参与版本与交付进度')}>
       <div className={styles.stripHead}>
-        <span className={styles.stripTitle}>{t('参与版本与交付进度')}</span>
+        <div className={styles.stripTitleGroup}>
+          <span className={styles.stripTitle}>{t('参与版本')}</span>
+          <span className={styles.stripCount}>{t('{0} 个进行中', versions.length)}</span>
+        </div>
         {onSelectVersion && (
           <button
             type="button"
@@ -50,6 +53,7 @@ export function ProjectVersionStrip({ versions, selectedVersionId, onSelectVersi
               <button
                 type="button"
                 className={styles.cardMain}
+                data-has-jump={onVersion ? 'true' : undefined}
                 aria-pressed={selected}
                 onClick={() => onSelectVersion?.(selected ? undefined : version.id)}
               >
@@ -62,11 +66,13 @@ export function ProjectVersionStrip({ versions, selectedVersionId, onSelectVersi
                 </span>
                 <span className={styles.cardMeta}>
                   <span className={late ? styles.late : styles.schedule}>{schedule}</span>
-                  {missing > 0 && (
+                  {missing > 0 ? (
                     <span className={styles.warn}>
                       <GitBranchPlus size={11} aria-hidden />
                       {t('{0} 条未绑分支', missing)}
                     </span>
+                  ) : (
+                    <span className={styles.ready}>{t('分支已齐')}</span>
                   )}
                 </span>
               </button>
@@ -79,7 +85,7 @@ export function ProjectVersionStrip({ versions, selectedVersionId, onSelectVersi
                   onClick={() => onVersion(version.id)}
                 >
                   <span>{t('看板')}</span>
-                  <ArrowUpRight size={12} aria-hidden />
+                  <ArrowUpRight size={11} aria-hidden />
                 </button>
               )}
             </div>

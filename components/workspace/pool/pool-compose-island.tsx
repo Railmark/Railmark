@@ -135,7 +135,7 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
     </button>
   ) : null
 
-  function inspector(rail: ReactNode) {
+  function inspector(rail: ReactNode, submitFooter?: ReactNode) {
     if (!enabled) return rail
     const isChat = tab === 'chat'
     return (
@@ -207,6 +207,7 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
               </div>
               <div id={propsPanelId} role="tabpanel" hidden={isChat} className={styles.properties}>{rail}</div>
             </div>
+            {!closed && submitFooter}
           </FloatingInspectorTray>
         </div>
       </>
@@ -214,9 +215,9 @@ export function useComposeIsland({ form, type, stored, active, blocked, directio
   }
 
   return {
-    enabled, busy: enabled && busy, locked, submitted, modal, scope, flowMode, setFlowMode, confirmed,
+    enabled, busy: enabled && busy, locked, submitted, modal, scope, flowMode, setFlowMode, confirmed, tab, closed,
     reopenControl, inspector, onKeyDown, onReady,
-    canSubmit: !enabled || (tab === 'properties' && !closed),
+    canSubmit: !enabled || !locked,
     snapshot: { assistantId, assistantChecks }, clear, reset,
     showProperties: () => { if (enabled) openTab('properties') },
     showPaper: () => { if (modal) setCollapsed(true) },

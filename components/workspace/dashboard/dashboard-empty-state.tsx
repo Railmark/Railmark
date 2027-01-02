@@ -13,6 +13,7 @@ interface Props {
   onProjects: () => void
   onPickProject?: () => void
   onCreateRequirement?: () => void
+  onRestoreOnboarding?: () => void
 }
 
 export function DashboardEmptyState({
@@ -21,6 +22,7 @@ export function DashboardEmptyState({
   onProjects,
   onPickProject,
   onCreateRequirement,
+  onRestoreOnboarding,
 }: Props) {
   const uid = useId().replace(/:/g, '')
   const maskGradId = `rm-bp-fade-${uid}`
@@ -192,6 +194,17 @@ export function DashboardEmptyState({
             </Button>
           )}
         </div>
+        {onRestoreOnboarding && (
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            className="mt-3 rounded-full text-muted"
+            onClick={onRestoreOnboarding}
+          >
+            {t('重新显示新手引导')}
+          </Button>
+        )}
       </div>
     </div>
   )

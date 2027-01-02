@@ -14,8 +14,9 @@ import {
   type BusinessGraph,
   type BusinessRule,
 } from './business'
-import { label as l, type Draft } from './draft'
+import { type Draft } from './draft'
 import { kickoffScope, readDraft } from './storage'
+import { t } from '../i18n'
 
 type Binding = NonNullable<ReturnType<typeof bindingFor>>
 type BaseRequest = {
@@ -60,7 +61,7 @@ function checkDraftCurrent(request: DraftBusinessRequest) {
     const checked = businessRequest(saved, scope, agent)
     if (checked.fingerprint === fingerprint) return checked
   }
-  throw Error(l('需求或绑定已更新，请重新打开。', 'The requirement or Agent changed. Reopen the draft.'))
+  throw Error(t('需求或绑定已更新，请重新打开。'))
 }
 
 function checkIssueCurrent(request: IssueBusinessRequest) {
@@ -71,7 +72,7 @@ function checkIssueCurrent(request: IssueBusinessRequest) {
     const checked = issueBusinessRequest(live, scope, agent)
     if (checked.fingerprint === fingerprint) return checked
   }
-  throw Error(l('需求或绑定已更新，请刷新后重试。', 'The requirement or Agent changed. Refresh and retry.'))
+  throw Error(t('需求或绑定已更新，请刷新后重试。'))
 }
 
 export function peekCachedBusinessGraph(key: string, fingerprint: string, rules: BusinessRule[]): BusinessGraph | undefined {
@@ -135,7 +136,7 @@ async function generate(request: BaseRequest, check: () => BaseRequest, epoch: n
     // Diagram failures never invalidate the verified Agent used by the wizard.
     failed.add(fingerprint)
     if (failed.size > 64) failed.delete(failed.values().next().value!)
-    throw Error(l('业务流程图生成失败，可重试或继续安排开工。', 'Could not generate the diagram. Retry or continue to kickoff.'))
+    throw Error(t('业务流程图生成失败，可重试或继续安排开工。'))
   } finally {
     window.clearTimeout(timer)
   }
@@ -150,7 +151,7 @@ async function loadGraph(request: BaseRequest, check: () => BaseRequest, mode: '
   const running = pending.get(key)
   if (running) return running
   if (mode !== 'retry' && failed.has(checked.fingerprint))
-    throw Error(l('上次生成失败，可重试或继续安排开工。', 'Generation failed. Retry or continue to kickoff.'))
+    throw Error(t('上次生成失败，可重试或继续安排开工。'))
   if (mode === 'read') return
   const result = generate(checked, check, epoch).finally(() => pending.delete(key))
   pending.set(key, result)

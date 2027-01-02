@@ -18,6 +18,8 @@ import {
   saveThemePreference,
 } from '@/lib/themes'
 import { Tip } from '@/components/ui/tip'
+import { Button } from '@/components/ui/button'
+import { useColdStartStore } from '@/lib/onboarding/cold-start-store'
 import { cn, readableError } from '@/lib/utils'
 import { AppIconSettings } from './app-icon-settings'
 import { AppearanceChoices } from './appearance-choices'
@@ -74,6 +76,8 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
   ]
   const [pref, setPref] = useState<ThemePreference>(() => readThemePreference())
   const [savingMode, setSavingMode] = useState<OptionId | null>(null)
+  const [guideRestored, setGuideRestored] = useState(false)
+  const restoreOnboarding = useColdStartStore(s => s.restore)
   const current = pref.mode === 'system' ? 'system' : pref.mode === 'light' ? pref.lightThemeId : pref.darkThemeId
 
   useEffect(() => {
@@ -238,6 +242,26 @@ export function AppearanceSettingsPanel({ onError }: { onError: (message: string
         </div>
         <div className="px-4 py-3">
           <AppIconSettings onError={onError} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <div className="min-w-0 space-y-0.5">
+            <h3 className="text-sm font-semibold">{t('新手引导')}</h3>
+            <p className="text-xs text-muted">{t('在还没有版本的空白工作台重新显示三步引导与示例入口')}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {guideRestored && <span role="status" className="text-xs text-[var(--success-soft-foreground)]">{t('已恢复显示')}</span>}
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                restoreOnboarding()
+                setGuideRestored(true)
+              }}
+            >
+              {t('重新显示新手引导')}
+            </Button>
+          </div>
         </div>
         {isDesktop && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">

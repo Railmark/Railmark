@@ -2,7 +2,7 @@ import type { Requirement, SaveRequirementInput } from '../mygo'
 import type { TeamWorkflow, TeamActor } from '../cloud/types'
 import { BUILTIN_BOT_SKILLS } from '../cloud/bot-skills-catalog'
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
-import { appLocale } from '../i18n'
+import { appLocale, t } from '../i18n'
 
 export const label = (cn: string, en: string) => (appLocale === 'zh-CN' ? cn : en)
 export type Turn = 'clarify' | 'people' | 'flows' | 'create' | 'revise' | 'bot'
@@ -158,7 +158,7 @@ export function controllerInput(d: Draft, op: Turn, text: string, options: unkno
       detectMachineLeakReason(v),
     )
   )
-    throw Error(label('请移除源码、凭据或本机路径', 'Remove source, credentials and local paths.'))
+    throw Error(t('请移除源码、凭据或本机路径'))
   return JSON.stringify({
     operation: op,
     language: appLocale,
@@ -183,7 +183,7 @@ export function parseReply(raw: string): Reply {
     ) ||
     detectMachineLeakReason(raw)
   )
-    throw Error(label('Agent 返回无效，请重试', 'Invalid Agent response. Try again.'))
+    throw Error(t('Agent 返回无效，请重试'))
   return reply
 }
 
@@ -226,6 +226,6 @@ export function confirmDraft(d: Draft): Draft {
     !d.clarified || (!d.original.trim() && !hasDocumentContext(d) && !d.issueId && !d.title.trim()) || !d.title.trim() ||
     d.question.trim() || !d.acceptance.trim() || d.input?.trim()
   )
-    throw Error(label('请完成待确认事项并核对验收条件', 'Resolve pending decisions and review acceptance criteria.'))
+    throw Error(t('请完成待确认事项并核对验收条件'))
   return { ...d, title: d.title.trim(), acceptance: d.acceptance.trim(), confirmed: true }
 }

@@ -228,7 +228,7 @@ it('switches to manual after the runner disappears following save without creati
   await render(<KickoffEntry issue={useWorkspace.getState().data!.requirements[0]} />)
   await page.getByRole('button', { name: '需求助手' }).click()
   await page.getByRole('button', { name: '改走人工' }).click()
-  await page.getByRole('button', { name: '确认开工' }).click()
+  await page.getByRole('button', { name: '开始执行' }).click()
   await expect.element(page.getByText('已交给负责人')).toBeVisible()
   expect(save).toHaveBeenCalledTimes(1)
   expect(execute).not.toHaveBeenCalled()
@@ -280,11 +280,11 @@ it('preserves the existing editor fields across a manual kickoff', async () => {
   await btn('发送').click()
   await btn('核对草稿').click()
   await btn('确认需求').click()
-  await btn('安排开工').click()
+  await btn('安排执行').click()
   await btn('交付流程').click()
   await btn('人工处理').click()
   await btn('预览开工').click()
-  await btn('确认开工').click()
+  await btn('开始执行').click()
   await btn('查看需求').click()
   expect(save.mock.calls[0][4]).toMatchObject({
     title: '批量导入',

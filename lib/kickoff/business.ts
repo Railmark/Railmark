@@ -1,8 +1,8 @@
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
 import type { Requirement } from '../mygo'
-import { appLocale } from '../i18n'
+import { appLocale, t } from '../i18n'
 import { sha256Hex } from '../orchestration/hash'
-import { hasDocumentContext, label as l, type Draft } from './draft'
+import { hasDocumentContext, type Draft } from './draft'
 
 export type BusinessRule = { id: string; question: string; answer: string }
 type Evidence = { inferred: boolean; refs: string[] }
@@ -46,12 +46,12 @@ export function acceptanceLines(acceptance: string) {
 
 function finalizeBusinessPayload(title: string, rules: BusinessRule[], extraValues: string[] = []) {
   const payload = JSON.stringify({ operation: 'diagram', confirmed: true, language: appLocale, data: { title, rules } })
-  if (new TextEncoder().encode(payload).length > 48000) throw Error(l('规则过长，无法生成流程图。', 'Rules exceed the diagram limit.'))
+  if (new TextEncoder().encode(payload).length > 48000) throw Error(t('规则过长，无法生成流程图。'))
   if (
     !rules.length ||
     rules.some(({ question, answer }) => typeof question !== 'string' || typeof answer !== 'string' || !answer.trim()) ||
     [title, ...extraValues, ...rules.flatMap(r => [r.question, r.answer])].some(value => detectMachineLeakReason(value))
-  ) throw Error(l('请核对已确认的规则，移除源码、凭据或本机路径。', 'Check the rules for code, credentials or local paths.'))
+  ) throw Error(t('请核对已确认的规则，移除源码、凭据或本机路径。'))
   return { payload, rules }
 }
 
@@ -60,7 +60,7 @@ export function businessInput(d: Draft) {
     d.confirmed !== true || d.clarified !== true || !d.id || !d.title.trim() ||
     (!d.original.trim() && !hasDocumentContext(d) && !d.issueId && !d.title.trim()) ||
     !d.acceptance.trim() || d.question.trim() || d.input?.trim()
-  ) throw Error(l('请先确认需求', 'Confirm the requirement first.'))
+  ) throw Error(t('请先确认需求'))
 
   // Project links, repository evidence, candidate staffing, pending suggestions and
   // agent-generated assumptions never enter this second, read-only request.
@@ -73,7 +73,7 @@ export function businessInput(d: Draft) {
 
 export function requirementBusinessInput(requirement: Requirement) {
   const title = requirement.title.trim()
-  if (!title) throw Error(l('请先填写需求标题', 'Enter a requirement title first.'))
+  if (!title) throw Error(t('请先填写需求标题'))
   let lines = acceptanceLines(requirement.acceptance)
   if (!lines.length) {
     const body = [requirement.background, requirement.scope, requirement.implementation].filter(Boolean).join('\n')
@@ -83,13 +83,13 @@ export function requirementBusinessInput(requirement: Requirement) {
       .filter(Boolean)
       .slice(0, 24)
   }
-  if (!lines.length) throw Error(l('请先补充验收条件或正文要点。', 'Add acceptance criteria or key body points first.'))
+  if (!lines.length) throw Error(t('请先补充验收条件或正文要点。'))
   const rules: BusinessRule[] = lines.map((answer, i) => ({ id: 'C' + (i + 1), question: '', answer }))
   return finalizeBusinessPayload(title, rules, [requirement.acceptance])
 }
 
 function valid(value: unknown): asserts value {
-  if (!value) throw Error(l('业务流程图格式或依据无效', 'Invalid business diagram or rule source.'))
+  if (!value) throw Error(t('业务流程图格式或依据无效'))
 }
 function fields(value: unknown, names: string[]) {
   valid(value && typeof value === 'object' && !Array.isArray(value))

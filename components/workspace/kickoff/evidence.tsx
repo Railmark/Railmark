@@ -1,11 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { type Draft, label as l, type Target } from '@/lib/kickoff/draft'
+import { type Draft, type Target } from '@/lib/kickoff/draft'
 import { lookup, targetKey, type Proof } from '@/lib/kickoff/requirement'
 import { useWorkspace } from '@/lib/workspace-store'
 import { readableError } from '@/lib/utils'
 import { SimpleDisclosure } from './criteria-disclosure'
+import { t } from '@/lib/i18n'
 
 export function Evidence({ draft: d, update, disabled, managed }: {
   draft: Draft; update: (next: Draft) => void; disabled: boolean; managed?: boolean
@@ -65,10 +66,10 @@ export function Evidence({ draft: d, update, disabled, managed }: {
     ) ?? []
   return (
     <section className="space-y-2 text-xs">
-      {managed && <p>{l('项目和分支由需求属性管理。', 'Manage projects and branches in the requirement properties.')}</p>}
+      {managed && <p>{t('项目和分支由需求属性管理。')}</p>}
       {!d.issueId && !managed && (
         <select
-          aria-label={l('绑定项目', 'Link project')}
+          aria-label={t('绑定项目')}
           disabled={disabled}
           value=""
           className="w-full rounded-lg border bg-surface p-2"
@@ -77,7 +78,7 @@ export function Evidence({ draft: d, update, disabled, managed }: {
             if (choice) change([...d.targets, choice])
           }}
         >
-          <option value="">{l('关联本机项目（可选）', 'Link a local project (optional)')}</option>
+          <option value="">{t('关联本机项目（可选）')}</option>
           {choices.map((p, i) => (
             <option
               key={i}
@@ -103,7 +104,7 @@ export function Evidence({ draft: d, update, disabled, managed }: {
               ) : (
                 <>
                   <Input
-                    aria-label={l('开发分支', 'Development branch')}
+                    aria-label={t('开发分支')}
                     value={target.branch}
                     disabled={disabled}
                     onChange={(e) => change(d.targets.map((t, j) => (i === j ? { ...t, branch: e.target.value } : t)))}
@@ -115,7 +116,7 @@ export function Evidence({ draft: d, update, disabled, managed }: {
                     disabled={disabled}
                     onClick={() => change(d.targets.filter((_, j) => j !== i))}
                   >
-                    {l('移除', 'Remove')}
+                    {t('移除')}
                   </Button>
                 </>
               )}
@@ -123,7 +124,7 @@ export function Evidence({ draft: d, update, disabled, managed }: {
             {proof && (
               <SimpleDisclosure
                 className="wrap-anywhere"
-                summary={`${l('代码中找到相关实现线索，未在线上实测', 'Related code found. Not verified in production.')} · ${proof.term}`}
+                summary={`${t('代码中找到相关实现线索，未在线上实测')} · ${proof.term}`}
               >
                 <code>
                   {target.name} · {proof.commit}
@@ -142,8 +143,8 @@ export function Evidence({ draft: d, update, disabled, managed }: {
       {!!d.targets.length && (
         <div className="flex items-center gap-2">
           <Input
-            aria-label={l('查证关键词', 'Lookup keyword')}
-            placeholder={l('仅在已授权的提交中定位', 'Search authorized commits only')}
+            aria-label={t('查证关键词')}
+            placeholder={t('仅在已授权的提交中定位')}
             value={term}
             disabled={disabled}
             onChange={(e) => setTerm(e.target.value)}
@@ -162,12 +163,12 @@ export function Evidence({ draft: d, update, disabled, managed }: {
               setRevision((v) => v + 1)
             }}
           >
-            {l('只读查证', 'Check code')}
+            {t('只读查证')}
           </Button>
         </div>
       )}
       {d.lookup && !d.targets.length && (
-        <p>{l('尚未关联项目，现状待核实。可继续澄清。', 'No linked project. You can keep clarifying.')}</p>
+        <p>{t('尚未关联项目，现状待核实。可继续澄清。')}</p>
       )}
     </section>
   )

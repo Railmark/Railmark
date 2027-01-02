@@ -1,15 +1,16 @@
 'use client'
 
 import { t } from '@/lib/i18n'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { requirementType, requirementTypeLabel } from '@/lib/requirement-type'
-import { ArrowLeft, FileText, Pencil } from 'lucide-react'
+import { ArrowLeft, Check, Copy, FileText, Pencil } from 'lucide-react'
 import type { DetailRails } from './detail-layout'
-import type { Requirement } from '@/lib/mygo'
+import { Desk, type Requirement } from '@/lib/mygo'
 import { Button } from '@/components/ui/button'
 import { OverflowTip, Tip } from '@/components/ui/tip'
 import { directionOf, directionTitle } from '../dashboard/dashboard-data'
+import { PoolQuickSwitcher } from '../pool/pool-quick-switcher'
 import { IssueKeyBadge } from '../shared/issue-key-badge'
 import { Status, VersionStatus } from '../shared/status'
 import { CollabLaunch } from './collab-launch'
@@ -19,7 +20,7 @@ import type { RequirementEditTarget } from './requirement-inline-form'
 
 export function RequirementDetailHeader({
   rails, island, stageHistory, requirement, parent, released, readOnly, editing, busy,
-  backLabel, onBack, onOpenRequirement, onSummarize, onLeave,
+  backLabel, switcher, onBack, onOpenRequirement, onSummarize, onLeave,
 }: {
   stageHistory?: ReactNode
   rails: DetailRails
@@ -31,12 +32,26 @@ export function RequirementDetailHeader({
   editing?: RequirementEditTarget
   busy: boolean
   backLabel: string
+  switcher?: { rows: Requirement[], onSelect: (item: Requirement) => void }
   onBack: () => void
   onOpenRequirement: (requirement: Requirement) => void
   onSummarize: () => void
   onLeave?: (navigate: () => void) => void
 }) {
+  const [copied, setCopied] = useState('')
   const categoryText = `${directionTitle(directionOf(requirement))} · ${requirementTypeLabel(requirementType(requirement))}`
+
+  async function copyKey() {
+    if (!requirement.key) return
+    try {
+      try { await Desk.copyText(requirement.key) } catch { await navigator.clipboard.writeText(requirement.key) }
+      setCopied(t('已复制'))
+    } catch {
+      setCopied(t('复制失败'))
+    }
+    setTimeout(() => setCopied(''), 1800)
+  }
+
   return (
     <header className={styles.detailTopBar}>
       {rails.queue && <div className={styles.leftRailAction}>{rails.queue}</div>}
@@ -48,6 +63,14 @@ export function RequirementDetailHeader({
               <span>{backLabel}</span>
             </Button>
           </Tip>
+          {island && switcher && switcher.rows.length > 1 && (
+            <PoolQuickSwitcher
+              hideBack
+              rows={switcher.rows}
+              current={requirement}
+              onRead={item => onLeave ? onLeave(() => switcher.onSelect(item)) : switcher.onSelect(item)}
+            />
+          )}
           {parent && (
             <>
               <button type="button" className="inline-flex min-w-0 items-center gap-1 hover:text-foreground hover:underline"
@@ -58,7 +81,24 @@ export function RequirementDetailHeader({
               <span aria-hidden="true">/</span>
             </>
           )}
-          <IssueKeyBadge issueKey={requirement.key} />
+          {island && requirement.key ? (
+            <Tip content={t('复制需求编号')}>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="shrink-0 gap-1.5 rounded-full font-mono text-xs font-semibold text-accent-soft-foreground"
+                aria-label={t('复制需求编号')}
+                onClick={() => void copyKey()}
+              >
+                <span>{requirement.key}</span>
+                {copied === t('已复制') ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3 opacity-75" />}
+              </Button>
+            </Tip>
+          ) : (
+            <IssueKeyBadge issueKey={requirement.key} />
+          )}
+          {copied && <span role="status" className="shrink-0 text-[11px] text-muted">{copied}</span>}
           <span className={styles.detailDesc}>{categoryText}</span>
           {editing && !island && <Status state={requirement.state} />}
           {released && <VersionStatus state="released" />}

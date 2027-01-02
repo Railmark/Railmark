@@ -32,7 +32,7 @@ describe('F2 Bot Studio (browser)', () => {
     )
 
     await expect.element(page.getByRole('tablist', { name: '按角色筛选 Bot' })).not.toBeInTheDocument()
-    await expect.element(page.getByRole('textbox', { name: 'Bot 名称' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('textbox', { name: 'AI 助手名称' })).not.toBeInTheDocument()
     await expect.element(page.getByRole('button', { name: '编辑 Bot 名称' })).toBeInTheDocument()
     await expect.element(page.getByRole('button', { name: /阶段角色/ })).not.toBeInTheDocument()
 
@@ -71,10 +71,10 @@ describe('F2 Bot Studio (browser)', () => {
     )
 
     await page.getByRole('button', { name: '编辑 Bot 名称' }).click()
-    const nameInput = page.getByRole('textbox', { name: 'Bot 名称' })
+    const nameInput = page.getByRole('textbox', { name: 'AI 助手名称' })
     await nameInput.fill('需求分析 Bot (草稿)')
     await userEvent.keyboard('{Enter}')
-    await expect.element(page.getByRole('textbox', { name: 'Bot 名称' })).not.toBeInTheDocument()
+    await expect.element(page.getByRole('textbox', { name: 'AI 助手名称' })).not.toBeInTheDocument()
     await expect.element(page.getByRole('button', { name: /^保存修改/ })).toBeVisible()
 
     await page.getByRole('button', { name: /编码 Bot/ }).click()
@@ -128,7 +128,10 @@ describe('F2 Bot Studio (browser)', () => {
     let resolvePolish!: (v: Awaited<ReturnType<typeof botAssist.generateBotDraftClient>>) => void
     vi.mocked(botAssist.detectBotRunnersClient).mockResolvedValueOnce({
       runtime: 'desktop',
-      runners: [{ id: 'codex', available: true, binaryPath: '/usr/local/bin/codex', detectedModel: 'gpt-5.4', customGateway: false, gatewayHost: '', canAssist: true }],
+      runners: [
+        { id: 'codex', available: true, binaryPath: '/usr/local/bin/codex', detectedModel: 'gpt-5.4', customGateway: false, gatewayHost: '', canAssist: true },
+        { id: 'claude', available: true, binaryPath: '/usr/local/bin/claude', detectedModel: 'claude-sonnet-4-6', customGateway: false, gatewayHost: '', canAssist: true },
+      ],
       directProviders: [],
     })
     vi.mocked(botAssist.generateBotDraftClient).mockImplementationOnce(
@@ -153,7 +156,7 @@ describe('F2 Bot Studio (browser)', () => {
     const footRectInWell = footEl.getBoundingClientRect()
     expect(Math.abs((footRectInWell.left - wellRect.left) - (wellRect.right - footRectInWell.right))).toBeLessThanOrEqual(2)
     const avatarRect = page.getByRole('button', { name: '定制 Bot 3D 形象' }).element().getBoundingClientRect()
-    const removeRect = page.getByRole('button', { name: '移除 Bot' }).element().getBoundingClientRect()
+    const removeRect = page.getByRole('button', { name: '移除 AI 助手' }).element().getBoundingClientRect()
     const trayRect = page.getByRole('region', { name: '挂载 Skills' }).element().getBoundingClientRect()
     expect(Math.abs(avatarRect.left - wellRect.left)).toBeLessThanOrEqual(2)
     expect(Math.abs(removeRect.right - trayRect.right)).toBeLessThanOrEqual(2)
@@ -255,7 +258,7 @@ describe('F2 Bot Studio (browser)', () => {
     )
 
     const studioWellTop = page.getByRole('textbox', { name: 'Bot 执行规则 Prompt' }).element().closest('[class*="editorSurface"]')!.getBoundingClientRect().top
-    await page.getByRole('button', { name: '新建 Bot' }).click()
+    await page.getByRole('button', { name: '新建 AI 助手' }).click()
     await expect.element(page.getByRole('button', { name: /阶段角色/ })).not.toBeInTheDocument()
     const createWellTop = page.getByRole('textbox', { name: '新建 Bot 执行规则草案' }).element().closest('[class*="editorSurface"]')!.getBoundingClientRect().top
     expect(Math.abs(createWellTop - studioWellTop)).toBeLessThanOrEqual(2)
@@ -278,7 +281,7 @@ describe('F2 Bot Studio (browser)', () => {
     expect(assign).toHaveBeenCalledTimes(2)
     expect(assign.mock.calls[0]).toEqual(assign.mock.calls[1])
 
-    await page.getByRole('button', { name: '移除 Bot' }).click()
+    await page.getByRole('button', { name: '移除 AI 助手' }).click()
     const removeDialog = page.getByRole('alertdialog', { name: /移除 Bot「临时审计 Bot」/ })
     await expect.element(removeDialog).toBeVisible()
     await removeDialog.getByRole('button', { name: '改为停用（保留绑定）' }).click()
@@ -286,7 +289,7 @@ describe('F2 Bot Studio (browser)', () => {
     await removeDialog.getByRole('button', { name: '改为停用（保留绑定）' }).click()
     await expect.element(page.getByRole('switch', { name: '已停用', exact: true })).toBeVisible()
 
-    await page.getByRole('button', { name: '移除 Bot' }).click()
+    await page.getByRole('button', { name: '移除 AI 助手' }).click()
     await page.getByRole('alertdialog', { name: /移除 Bot「临时审计 Bot」/ }).getByRole('button', { name: '确认永久移除' }).click()
     await expect.element(page.getByRole('button', { name: /临时审计 Bot/ })).not.toBeInTheDocument()
   })

@@ -1,7 +1,8 @@
-import { beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { WorkspaceApp } from '@/components/workspace/shell/workspace-app'
+import { resetArchetypeOverrides, setGlobalArchetype } from '@/lib/page-archetype'
 import { useWorkspace } from '@/lib/workspace-store'
 import { makeDelivery, makeProject, makeReq, makeVersion } from './dashboard-fixture'
 
@@ -10,6 +11,9 @@ const heading = (name: string) => page.getByRole('heading', { name, exact: true 
 
 beforeEach(async () => {
   await page.viewport(1440, 900)
+  localStorage.clear()
+  resetArchetypeOverrides()
+  setGlobalArchetype('studio')
   useWorkspace.setState(useWorkspace.getInitialState(), true)
   localStorage.setItem('railmark.web_workspace.v1:web:1', JSON.stringify({
     projects: [makeProject(1, 'order-service'), makeProject(2, 'merchant-web')],
@@ -22,6 +26,11 @@ beforeEach(async () => {
   await expect.poll(() => useWorkspace.getState().data?.projects.length).toBe(2)
   await button('本地项目').click()
   await expect.element(heading('order-service')).toBeVisible()
+})
+
+afterEach(() => {
+  resetArchetypeOverrides()
+  setGlobalArchetype('studio')
 })
 
 test('从项目目录版本条进入选中的版本看板，返回时保留搜索、选中版本和焦点', async () => {
@@ -57,7 +66,7 @@ test('补齐校验命令后保留当前项目，清除筛选后仍能核对保�
 })
 
 test('设置中搜索项目和需求直接进入结果，Esc 只关闭最上层', async () => {
-  const settings = page.getByRole('link', { name: /工作区设置/ })
+  const settings = page.getByRole('link', { name: /偏好设置/ })
   const search = async (query: string) => {
     await settings.click()
     await expect.element(button('返回工作区')).toBeVisible()

@@ -3,8 +3,8 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { label as l } from '@/lib/kickoff/draft'
 import styles from './rail-assistant.module.scss'
+import { t } from '@/lib/i18n'
 
 export function SimpleDisclosure({
   summary,
@@ -60,7 +60,7 @@ export function CriteriaDisclosure({
   const [open, setOpen] = useState(initialOpen)
   const id = useId()
   if (!items.length) return null
-  const labelText = title ?? l('验收条件', 'Acceptance criteria')
+  const labelText = title ?? t('验收条件')
   const pickedInside = !!picked && picked.startsWith(rowPrefix)
   const expanded = open || pickedInside
   return (

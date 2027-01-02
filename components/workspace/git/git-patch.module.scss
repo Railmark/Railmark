@@ -57,3 +57,31 @@
 .patch :global(.diff-code-delete)::before {
   content: "−";
 }
+
+.split :global(.diff) {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.split :global(.diff-code-col) {
+  width: auto;
+}
+
+.split :global(.diff-line) :global(.diff-gutter:nth-child(3)) {
+  border-inline-start: 1px solid var(--table-cell-divider);
+}
+
+.split :global(.diff-code) {
+  padding-inline: 0.625rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.split :global(.diff-code-insert)::before,
+.split :global(.diff-code-delete)::before {
+  content: none;
+}
+
+.split :global(.diff-code-omit) {
+  background: var(--table-tray-bg);
+}

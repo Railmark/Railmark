@@ -24,8 +24,8 @@ test('首页全局 C 打开需求表单，保存后在需求池回读标题、�
   await form.getByLabelText(/业务线 \/ 方向/).fill('资金结算')
   await form.getByRole('button', { name: '创建需求' }).click()
   await expect.element(form).not.toBeInTheDocument()
-  const reader = page.getByRole('region', { name: '需求审阅' })
-  await expect.element(reader.getByRole('heading', { name: '提现进度通知' })).toBeVisible()
+  const reader = page.getByRole('article', { name: '需求详情' })
+  await expect.element(reader.getByRole('heading', { name: /提现进度通知/ })).toBeVisible()
   await expect.element(reader.getByText('到账后及时通知商户', { exact: true })).toBeVisible()
   expect((await WorkspaceAdapter.loadWorkspace()).requirements).toMatchObject([
     { title: '提现进度通知', direction: '资金结算', background: '到账后及时通知商户', versionId: 0 },
@@ -46,7 +46,7 @@ test('新空间收集首条需求、打开详情、返回需求池、切团队�
   await userEvent.keyboard('c')
   const input = page.getByRole('textbox', { name: /需求标题/ })
   await input.fill('退款失败允许重试')
-  await page.getByRole('button', { name: /请选择 业务线$/ }).click()
+  await page.getByRole('button', { name: /未归属.* 业务线$/ }).click()
   await page.getByRole('option', { name: /新建业务线/ }).click()
   await page.getByRole('textbox', { name: '新业务线名称' }).fill('支付')
   const body = page.getByRole('textbox', { name: '需求正文' })

@@ -24,8 +24,8 @@ export function KickoffNotice({ open }: { open: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-xs" role="status">
       {l(
-        '使用需求助手前，请先在 AI 设置中绑定 Agent。',
-        'Link an Agent in AI settings to use the requirements assistant.',
+        '使用需求助手前，请先验证并绑定可用 Agent。',
+        'Verify and link an available Agent to use the requirements assistant.',
       )}
       <Button type="button" size="xs" variant="outline" onClick={open}>
         {l('绑定 Agent', 'Link Agent')}
@@ -83,7 +83,7 @@ function BindingForm({ scope }: { scope: string }) {
   }, [busy])
   const error = feedback.kind === 'failed'
   const checking = detecting || loadingDirect
-  const selected = options.find((o) => o.id === (choice ?? bound?.provider))
+  const selected = options.find((o) => o.id === (choice ?? bound?.provider)) ?? (bound ? undefined : options[0])
   const active = options.find((o) => o.id === bound?.provider)
   const success = feedback.kind === 'verified' && feedback.id === active?.id
   const checkFailed = !success && (detectionError || directError)
@@ -171,7 +171,7 @@ function BindingForm({ scope }: { scope: string }) {
           }
         />
         <p className={styles.intro}>
-          {l('用于需求澄清、人员推荐和交付流程建议。', 'Clarify requirements and suggest people and delivery workflows.')}
+          {l('用于需求澄清、人员与流程建议。', 'Clarify requirements and suggest people and workflows.')}
         </p>
         {!desktop ? (
           <p>{l('请在桌面客户端绑定 Agent', 'Link your Agent in the desktop app.')}</p>
@@ -222,8 +222,8 @@ function BindingForm({ scope }: { scope: string }) {
             <p className={styles.safety}>
               <ShieldCheck aria-hidden="true" />
               <span>{l(
-                '验证仅发送一条测试消息，不读取仓库。执行 Bot 需单独授权。',
-                'Verification sends one test without reading repositories. Delivery bots require separate permission.',
+                '验证仅发送一条测试消息，不读取仓库。',
+                'Verification sends one test without reading repositories.',
               )}</span>
             </p>
           </>

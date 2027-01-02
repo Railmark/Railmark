@@ -5,11 +5,11 @@ import { Check, PencilLine, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { acceptanceLines } from '@/lib/kickoff/business'
-import { label as l } from '@/lib/kickoff/draft'
 import { AssistantAction } from './assistant-action'
 import { Source, editLabel, type Props } from './thread'
 import styles from './assistant.module.scss'
 import review from './review.module.scss'
+import { t } from '@/lib/i18n'
 
 // The hidden text mirror wraps at the same width, including on older WebKit.
 // Only the review pane scrolls, even with a multi-line title or a long clause.
@@ -36,7 +36,7 @@ function Criteria({ w }: Pick<Props, 'w'>) {
     field?.setSelectionRange(column, column)
   }, [d.acceptance])
 
-  const name = l('验收条件', 'Acceptance criteria')
+  const name = t('验收条件')
   const add = () => {
     if (!lines.at(-1)?.trim()) {
       container.current?.querySelectorAll('textarea')[lines.length - 1]?.focus()
@@ -50,11 +50,11 @@ function Criteria({ w }: Pick<Props, 'w'>) {
       <div className={review.section}>
         <h4>{name} <span>· {acceptanceLines(d.acceptance).length}</span></h4>
         <Button type="button" size="icon-xs" variant="ghost" disabled={busy} onClick={add}
-          title={l('添加验收条件', 'Add criterion')}><Plus /></Button>
+          aria-label={t('添加验收条件')}><Plus /></Button>
       </div>
       {lines.map((line, i) => (
         <Field key={i} disabled={busy} aria-label={lines.length === 1 ? name : name + ' ' + (i + 1)}
-          placeholder={l('填写验收条件', 'Enter a criterion')} value={line}
+          placeholder={t('填写验收条件')} value={line}
           onChange={({ currentTarget: input }) => {
             const pieces = input.value.split('\n')
             if (pieces.length > 1) {
@@ -94,7 +94,7 @@ export function Review({ w, setEdit }: Props) {
     <ScrollArea className={review.body} viewportProps={{ className: styles.scroll, tabIndex: 0, size: 18 }}>
       <Source d={d} />
       <div className={review.title}>
-        <Field aria-label={l('标题', 'Title')} placeholder={l('填写需求标题', 'Enter a title')}
+        <Field aria-label={t('需求标题')} placeholder={t('填写需求标题')}
           disabled={busy} value={d.title} onChange={e => patch({ title: e.target.value })} />
       </div>
       {d.answers.map((a, i) => (
@@ -106,25 +106,25 @@ export function Review({ w, setEdit }: Props) {
       ))}
       {same && !expanded ? (
         <button type="button" className={review.match} onClick={() => expand(true)}>
-          {l('验收条件与以上回答一致，单独编辑', 'Criteria match the answers. Edit separately')}
+          {t('验收条件与以上回答一致，单独编辑')}
         </button>
       ) : <Criteria w={w} />}
       {!!extra.length && <section className={review.assumption}>
-        <h4>{l('待核实 · 不在本次确认范围内', 'Unverified · excluded from confirmation')}</h4>
+        <h4>{t('待核实 · 不在本次确认范围内')}</h4>
         <p>{extra.join('\n')}</p>
         <div>
           <Button type="button" size="xs" variant="ghost" disabled={busy}
-            onClick={() => patch({ assumption: '' })}>{l('忽略', 'Dismiss')}</Button>
+            onClick={() => patch({ assumption: '' })}>{t('忽略')}</Button>
           <Button type="button" size="xs" variant="secondary" disabled={busy}
-            onClick={include}><Plus />{l('加入验收条件', 'Add to criteria')}</Button>
+            onClick={include}><Plus />{t('加入验收条件')}</Button>
         </div>
       </section>}
     </ScrollArea>
     <div className={styles.actions + ' ' + review.footer}>
-      <small>{l('确认后生成业务流程图', 'Generate a diagram after confirmation')}</small>
+      <small>{t('确认后生成业务流程图')}</small>
       <AssistantAction size="sm" disabled={blocked || busy} pending={w.activity === 'approve'}
-        progress={l('正在确认…', 'Confirming…')} onClick={w.approve}>
-        <Check />{l('确认需求', 'Confirm issue')}
+        progress={t('正在确认…')} onClick={w.approve}>
+        <Check />{t('确认需求')}
       </AssistantAction>
     </div>
   </>

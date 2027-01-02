@@ -88,5 +88,13 @@
   "版本健康状态": "Version status",
   "筛选（已启用 {0} 项）": "Filters ({0} active)",
   "已启用 {0} 项筛选": "{0} filters active",
-  "当前无筛选条件": "No filters applied"
+  "当前无筛选条件": "No filters applied",
+  "页面布局": "Page layout",
+  "分栏编辑": "Split view",
+  "表格总览": "Table view",
+  "{0} 页面布局": "{0} page layout",
+  "打开偏好设置": "Open settings",
+  "前往成员": "Go to Members",
+  "前往 AI 助手": "Go to Assistants",
+  "前往自动化流程": "Go to Workflows"
 }

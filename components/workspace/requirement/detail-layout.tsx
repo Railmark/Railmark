@@ -17,7 +17,7 @@ import railStyles from './requirement-detail-rails.module.scss'
 
 type CloseSheet = (after?: () => void) => void
 type Side = 'left' | 'right'
-export type DetailRailTab = 'properties' | 'assistant'
+export type DetailRailTab = 'properties' | 'activity' | 'assistant'
 const railsPreferenceKey = 'railmark.requirement-detail-rails.v1'
 
 function DetailRailToggle({ side, id, expanded, onToggle }: { side: Side, id: string, expanded: boolean, onToggle: () => void }) {
@@ -67,6 +67,7 @@ export type DetailRails = {
   narrow: boolean
   propertiesExpanded: boolean
   hasAssistant: boolean
+  hasActivity: boolean
   show: (tab: DetailRailTab) => void
 }
 
@@ -86,8 +87,10 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
   const queueId = id + '-queue'
   const propertiesId = id + '-properties'
   const propsTabId = id + '-tab-properties'
+  const activityTabId = id + '-tab-activity'
   const assistantTabId = id + '-tab-assistant'
   const propsPanelId = id + '-panel-properties'
+  const activityPanelId = id + '-panel-activity'
   const assistantPanelId = id + '-panel-assistant'
   const [width, setWidth] = useState(0)
   const [collapsed, setCollapsed] = useState({ left: false, right: false })
@@ -99,6 +102,13 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
   const trigger = useRef<HTMLElement | null>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const assistantEnabled = !!hasAssistant && !!assistant
+  const hasActivity = !!asideFooter
+  const tabs: DetailRailTab[] = [
+    'properties',
+    ...(hasActivity ? ['activity' as const] : []),
+    ...(assistantEnabled ? ['assistant' as const] : []),
+  ]
+  const hasTabs = tabs.length > 1
 
   useLayoutEffect(() => {
     try {
@@ -115,7 +125,8 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
 
   useLayoutEffect(() => {
     if (tab === 'assistant' && !assistantEnabled) setTab('properties')
-  }, [tab, assistantEnabled])
+    if (tab === 'activity' && !hasActivity) setTab('properties')
+  }, [tab, assistantEnabled, hasActivity])
 
   const pinned = width >= 968 && queue.available
   const narrow = width < (island ? 827 : 740)
@@ -144,7 +155,12 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
   }
   function show(next: DetailRailTab) {
     trigger.current = document.activeElement as HTMLElement
-    setTab(next === 'assistant' && !assistantEnabled ? 'properties' : next)
+    const resolved = next === 'assistant' && !assistantEnabled
+      ? 'properties'
+      : next === 'activity' && !hasActivity
+        ? 'properties'
+        : next
+    setTab(resolved)
     if (narrow) setOpen(true)
     else if (collapsed.right) persist({ ...collapsed, right: false })
   }
@@ -160,20 +176,22 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
         </Button>
       </Tip>
     ) : <DetailRailToggle side="right" id={propertiesId} expanded={propertiesExpanded} onToggle={() => toggle('right')} />,
-    narrow, propertiesExpanded, hasAssistant: assistantEnabled, show,
+    narrow, propertiesExpanded, hasAssistant: assistantEnabled, hasActivity, show,
   }
   const layout = { '--queue-track': (queueExpanded ? leftWidth : 0) + 'px', '--properties-track': (propertiesExpanded ? rightWidth : 0) + 'px' } as CSSProperties
+  const tabIdOf = (tKey: DetailRailTab) => tKey === 'properties' ? propsTabId : tKey === 'activity' ? activityTabId : assistantTabId
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const idx = Math.max(0, tabs.indexOf(tab))
     const next: DetailRailTab | undefined =
-      event.key === 'Home' ? 'properties'
-        : event.key === 'End' ? 'assistant'
-          : event.key === 'ArrowLeft' || event.key === 'ArrowRight'
-            ? (tab === 'properties' ? 'assistant' : 'properties')
-            : undefined
+      event.key === 'Home' ? tabs[0]
+        : event.key === 'End' ? tabs[tabs.length - 1]
+          : event.key === 'ArrowRight' ? tabs[(idx + 1) % tabs.length]
+            : event.key === 'ArrowLeft' ? tabs[(idx - 1 + tabs.length) % tabs.length]
+              : undefined
     if (!next) return
     event.preventDefault()
     setTab(next)
-    document.getElementById(next === 'properties' ? propsTabId : assistantTabId)?.focus()
+    document.getElementById(tabIdOf(next))?.focus()
   }
 
   const railNode = (
@@ -183,14 +201,21 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
       {!island && propertiesExpanded && <DetailDivider frame={container} width={rightWidth} max={maxRight} resize={setRight} />}
       <div className={railStyles.sideInner}>
         <div className={railStyles.railHead}>
-          {assistantEnabled ? (
+          {hasTabs ? (
             <div role="tablist" aria-label={t('属性与助手')} className={railStyles.railTabs}>
               <button id={propsTabId} type="button" role="tab" aria-selected={tab === 'properties'}
                 aria-controls={propsPanelId} tabIndex={tab === 'properties' ? 0 : -1}
                 className={railStyles.railTab} onKeyDown={onTabKeyDown} onClick={() => setTab('properties')}>{t('属性')}</button>
-              <button id={assistantTabId} type="button" role="tab" aria-selected={tab === 'assistant'}
-                aria-controls={assistantPanelId} tabIndex={tab === 'assistant' ? 0 : -1}
-                className={railStyles.railTab} onKeyDown={onTabKeyDown} onClick={() => setTab('assistant')}>{t('需求助手')}</button>
+              {hasActivity && (
+                <button id={activityTabId} type="button" role="tab" aria-selected={tab === 'activity'}
+                  aria-controls={activityPanelId} tabIndex={tab === 'activity' ? 0 : -1}
+                  className={railStyles.railTab} onKeyDown={onTabKeyDown} onClick={() => setTab('activity')}>{t('变更与日志')}</button>
+              )}
+              {assistantEnabled && (
+                <button id={assistantTabId} type="button" role="tab" aria-selected={tab === 'assistant'}
+                  aria-controls={assistantPanelId} tabIndex={tab === 'assistant' ? 0 : -1}
+                  className={railStyles.railTab} onKeyDown={onTabKeyDown} onClick={() => setTab('assistant')}>{t('需求助手')}</button>
+              )}
             </div>
           ) : <span className={railStyles.railStaticTitle}>{t('属性')}</span>}
           <div ref={setAssistantActionsHost} hidden={tab !== 'assistant'} className={railStyles.railActionsSlot} />
@@ -204,19 +229,35 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
           )}
         </div>
         <div id={propsPanelId} className={railStyles.propsPane}
-          role={assistantEnabled ? 'tabpanel' : 'complementary'}
-          aria-labelledby={assistantEnabled ? propsTabId : undefined}
-          aria-label={assistantEnabled ? undefined : t('需求属性')}
+          role={hasTabs ? 'tabpanel' : 'complementary'}
+          aria-labelledby={hasTabs ? propsTabId : undefined}
+          aria-label={hasTabs ? undefined : t('需求属性')}
           hidden={tab !== 'properties'}>
-          <div className={railStyles.propsScroll}>
-            {island ? <div className={railStyles.insetCard}>{aside(close)}</div> : aside(close)}
-          </div>
-          {asideFooter && (
-            <div className={railStyles.propsFootWrap}>
-              {island ? <div className={`${railStyles.insetCard} ${railStyles.timelineCard}`}>{asideFooter}</div> : asideFooter}
+          {island ? (
+            <div className={railStyles.insetCard}>
+              <ScrollArea scrollbarSize="thin" className={railStyles.cardScroll} viewportProps={{ size: 0, className: railStyles.cardViewport }}>
+                {aside(close)}
+              </ScrollArea>
             </div>
+          ) : (
+            <div className={railStyles.propsScroll}>{aside(close)}</div>
           )}
         </div>
+        {hasActivity && (
+          <div id={activityPanelId} className={railStyles.activityPane}
+            role="tabpanel" aria-labelledby={activityTabId}
+            hidden={tab !== 'activity'}>
+            {island ? (
+              <div className={railStyles.insetCard}>
+                <ScrollArea scrollbarSize="thin" className={railStyles.cardScroll} viewportProps={{ size: 0, className: railStyles.cardViewport }}>
+                  {asideFooter}
+                </ScrollArea>
+              </div>
+            ) : (
+              <div className={railStyles.propsScroll}>{asideFooter}</div>
+            )}
+          </div>
+        )}
         {assistantEnabled && (
           <div id={assistantPanelId} role="tabpanel" aria-labelledby={assistantTabId}
             className={railStyles.assistantPane} hidden={tab !== 'assistant'}>
@@ -228,12 +269,12 @@ export function DetailLayout({ queue, onOpen, header, aside, asideFooter, assist
   )
 
   return (
-    <article ref={container} className={styles.layout} data-island={island} style={layout}
+    <article ref={container} aria-label={t('需求详情')} className={styles.layout} data-island={island} style={layout}
       data-queue-expanded={queueExpanded} data-properties-expanded={propertiesExpanded}>
       {pinned && (
         <div id={queueId} className={styles.queueFrame} hidden={!queueExpanded}>
           <div className={styles.queueRail}>{list()}</div>
-          {queueExpanded && <DetailDivider frame={container} left width={leftWidth} max={leftLimit} resize={setLeft} />}
+          {!island && queueExpanded && <DetailDivider frame={container} left width={leftWidth} max={leftLimit} resize={setLeft} />}
         </div>
       )}
       <div className={styles.detail}>

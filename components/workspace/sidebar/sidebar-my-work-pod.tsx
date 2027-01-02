@@ -33,6 +33,7 @@ export function SidebarMyWorkPod({
 }) {
   const { myActor, waiting, myPendingHandoffs, pendingActionCount, myOpenReqs, totalPercent, overloaded } = summary
   const urgent = pendingActionCount > 0
+  const calmEmpty = Boolean(myActor && !urgent && !myOpenReqs && totalPercent === 0)
   const dotTone = overloaded ? 'danger' : urgent ? 'warn' : myOpenReqs > 0 ? 'accent' : 'calm'
   const filledTicks = totalPercent <= 0
     ? 0
@@ -96,32 +97,38 @@ export function SidebarMyWorkPod({
           <ArrowRight className={styles.podArrow} aria-hidden="true" />
         </span>
 
-        <span className={styles.chipGrid}>
-          <span className={styles.metricChip} data-tone={urgent ? 'urgent' : 'neutral'}>
-            <span>{t('待处理')}</span>
-            <strong className={styles.chipNum}>{pendingActionCount}</strong>
-          </span>
-          <span className={styles.metricChip} data-tone={myOpenReqs > 0 ? 'active' : 'neutral'}>
-            <span>{t('进行中')}</span>
-            <strong className={styles.chipNum}>{myOpenReqs}</strong>
-          </span>
-        </span>
+        {calmEmpty ? (
+          <span className={styles.calmHint}>{t('暂无待办')}</span>
+        ) : (
+          <>
+            <span className={styles.chipGrid}>
+              <span className={styles.metricChip} data-tone={urgent ? 'urgent' : 'neutral'}>
+                <span>{t('待处理')}</span>
+                <strong className={styles.chipNum}>{pendingActionCount}</strong>
+              </span>
+              <span className={styles.metricChip} data-tone={myOpenReqs > 0 ? 'active' : 'neutral'}>
+                <span>{t('进行中')}</span>
+                <strong className={styles.chipNum}>{myOpenReqs}</strong>
+              </span>
+            </span>
 
-        <span className={styles.gaugeBar}>
-          <span className={styles.gaugeLabel}>{t('负荷')}</span>
-          <span className={styles.gaugeRuler} aria-hidden="true">
-            {GAUGE_TICKS.map(index => (
-              <i
-                key={index}
-                className={styles.gaugeTick}
-                data-major={index % 4 === 3 || undefined}
-                data-filled={index < filledTicks || undefined}
-                data-over={overloaded && index < filledTicks || undefined}
-              />
-            ))}
-          </span>
-          <span className={styles.gaugeValue} data-over={overloaded || undefined}>{totalPercent}%</span>
-        </span>
+            <span className={styles.gaugeBar}>
+              <span className={styles.gaugeLabel}>{t('负荷')}</span>
+              <span className={styles.gaugeRuler} aria-hidden="true">
+                {GAUGE_TICKS.map(index => (
+                  <i
+                    key={index}
+                    className={styles.gaugeTick}
+                    data-major={index % 4 === 3 || undefined}
+                    data-filled={index < filledTicks || undefined}
+                    data-over={overloaded && index < filledTicks || undefined}
+                  />
+                ))}
+              </span>
+              <span className={styles.gaugeValue} data-over={overloaded || undefined}>{totalPercent}%</span>
+            </span>
+          </>
+        )}
       </span>
     </button>
   </LoadingSwap>

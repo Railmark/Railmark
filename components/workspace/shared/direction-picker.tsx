@@ -95,13 +95,18 @@ export function DirectionPicker({
             size="xs"
             disabled={busy || !!requirement.parentId}
             isPending={busy}
+            tooltip={t('业务线：{0}', current || t('未归属'))}
             aria-label={t('修改业务线（当前：{0}）', current || t('未归属'))}
             className={cn(
-              compact ? 'h-6 max-w-36 px-1 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
+              current
+                ? (compact
+                    ? 'group h-auto min-h-0 max-w-36 rounded-full !bg-transparent p-0 hover:!bg-transparent data-[hovered=true]:!bg-transparent data-[pressed=true]:!bg-transparent active:!bg-transparent'
+                    : 'group h-auto min-h-0 max-w-full justify-start rounded-full !bg-transparent p-0 hover:!bg-transparent data-[hovered=true]:!bg-transparent data-[pressed=true]:!bg-transparent active:!bg-transparent')
+                : (compact ? 'h-6 max-w-36 rounded-full px-1.5 text-xs font-normal' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs'),
             )}
           >
             {current ? (
-              <DirectionBadge direction={current} className="max-w-full" />
+              <DirectionBadge disableTip interactive direction={current} className="max-w-full" />
             ) : (
               <span className="inline-flex items-center gap-1 text-muted">
                 <Compass aria-hidden="true" className="size-3.5 shrink-0" />

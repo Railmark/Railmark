@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { FolderGit2, ListPlus, Package, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
-import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { scopeKey } from '@/lib/cloud/scope'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { SourceNavigation } from '../discussion/sources'
@@ -15,6 +15,7 @@ import type { Project, Requirement, Version } from '@/lib/mygo'
 import type { GitRequest } from '@/lib/types'
 import { DiscardChangesDialog } from '@/components/editors/discard-changes-dialog'
 import { useEditSession } from '../pool/edit-session'
+import type { Result } from '../pool/pool-result'
 import { BusinessFlowStage, BusinessFlowTrigger, type FlowStageMode } from '../kickoff/business-panel'
 import { RailAssistant } from '../kickoff/rail-assistant'
 import { useRequirementDraft } from '@/components/editors/use-requirement-draft'
@@ -37,6 +38,7 @@ import { Activity } from './activity'
 import { RequirementContent } from './requirement-content'
 import { RequirementDetailHeader, RequirementDetailTitle } from './requirement-detail-header'
 import { RequirementInlineForm, type RequirementEditTarget } from './requirement-inline-form'
+import { PoolTriageCard } from './pool-triage-card'
 import { RequirementProperties } from './requirement-properties'
 import { SubIssueList } from './subissue-list'
 import { Status } from '../shared/status'
@@ -46,7 +48,8 @@ import emptyStyles from './requirement-detail-empty.module.scss'
 
 interface DetailProps {
   fromPool?: boolean; ref?: Ref<RequirementNavigation>; requirement: Requirement; projects: Project[]
-  requirements: Requirement[]; versions: Version[]; onBack: () => void; backLabel: string; onChanged: () => void
+  requirements: Requirement[]; versions: Version[]; poolRows?: Requirement[]; onPoolSaved?: (result: Result) => void
+  onBack: () => void; backLabel: string; onChanged: () => void
   onOpenQueue?: (item: Requirement) => void; onOpenRequirement: (requirement: Requirement) => void
   onProject: (id: number, triggerId: string) => void; onGit: (request?: GitRequest) => void
 }
@@ -60,7 +63,7 @@ export function RequirementDetail(props: DetailProps) {
 }
 
 function DetailBody({
-  ref, fromPool, requirement, projects, requirements, versions, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit, queue, onOpenQueue,
+  ref, fromPool, requirement, projects, requirements, versions, poolRows, onPoolSaved, onBack, backLabel, onChanged, onOpenRequirement, onProject, onGit, queue, onOpenQueue,
 }: DetailProps & { queue: ReturnType<typeof useDetailQueue> }) {
   const island = usePageArchetype('requirement') === 'island'
   const thread = useDiscussion(requirement.id)
@@ -78,6 +81,11 @@ function DetailBody({
   const session = useEditSession(requirement, editor, fromPool ? editing : undefined, true)
   const [discard, setDiscard] = useState<{ run: () => void }>()
   const returnFocus = useRef<RequirementEditTarget>(undefined)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!fromPool || !rootRef.current) return
+    if (!rootRef.current.contains(document.activeElement)) rootRef.current.focus({ preventScroll: true })
+  }, [fromPool, requirement.id])
   const version = versions.find(item => item.id === requirement.versionId)
   const released = version?.state === 'released'
   const commentOnly = useCommentOnly()
@@ -122,20 +130,42 @@ function DetailBody({
   const flowFull = flowMode === 'full'
   const showStageBanner = !island && fromPool && !editing
   const mergeEmptyActions = editable && !requirement.parentId && !subIssues.length && !showEmptySubissues && !requirement.projects.length && editing !== 'request-projects' && !gitError
+  const switcherRows = poolRows ?? (queue.available ? queue.items : undefined)
+  const selectSwitch = onOpenQueue ?? onOpenRequirement
+  const showPoolTriage = island && fromPool && !locked && !requirement.parentId && !requirement.versionId
 
   return (
-    <>
+    <div
+      ref={rootRef}
+      tabIndex={fromPool ? -1 : undefined}
+      className="h-full min-h-0 outline-none"
+      onKeyDown={event => {
+        if (!fromPool || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing || editing) return
+        const target = event.target as HTMLElement | null
+        if (!target || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.closest('[contenteditable="true"]')) return
+        if (document.querySelector('[role=dialog],[role=listbox],[role=menu]')) return
+        event.stopPropagation()
+        leave(onBack)
+      }}
+    >
       <SourceNavigation value={onOpenRequirement}>
-        <DetailLayout queue={fromPool ? { ...queue, available: false } : queue} onOpen={onOpenQueue ?? onOpenRequirement} island={island} hasAssistant={assistantEnabled}
+        <DetailLayout queue={fromPool ? { ...queue, available: false } : queue} onOpen={selectSwitch} island={island} hasAssistant={assistantEnabled}
           header={rails => (
             <RequirementDetailHeader island={island} rails={rails} stageHistory={showStageBanner && disclosure.button}
               requirement={requirement} parent={parent} released={released} readOnly={locked} editing={editing} busy={editor.busy}
-              backLabel={backLabel} onBack={onBack} onOpenRequirement={onOpenRequirement}
+              backLabel={backLabel} switcher={switcherRows ? { rows: switcherRows, onSelect: selectSwitch } : undefined}
+              onBack={onBack} onOpenRequirement={onOpenRequirement}
               onSummarize={() => setSummarizing(true)} onLeave={leave} />
           )}
           aside={() => (
             <div className="min-w-0 space-y-2">
               <RequirementProperties requirement={requirement} version={version} versions={versions} hideHeader editing={!!editing || (fromPool ? locked : commentOnly)} />
+              {showPoolTriage && (
+                <>
+                  <Separator isDecorative />
+                  <PoolTriageCard requirement={requirement} rows={switcherRows} onSelectNext={selectSwitch} onSaved={onPoolSaved} />
+                </>
+              )}
               {!requirement.parentId && !!history?.length && <><Separator isDecorative /><HandoffHistory history={history} /></>}
             </div>
           )}
@@ -177,6 +207,11 @@ function DetailBody({
                             <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs" onClick={() => rails.show('properties')}>
                               <SlidersHorizontal aria-hidden="true" className="size-3" />{t('属性')}
                             </Button>
+                            {rails.hasActivity && (
+                              <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs" onClick={() => rails.show('activity')}>
+                                {t('变更与日志')}
+                              </Button>
+                            )}
                             {rails.hasAssistant && (
                               <Button type="button" size="xs" variant="ghost" className="h-6 rounded-full px-2 text-xs" onClick={() => rails.show('assistant')}>
                                 {t('需求助手')}
@@ -236,6 +271,6 @@ function DetailBody({
       </SourceNavigation>
       {!released && summarizing && <GitSummaryDialog requirementId={requirement.id} onClose={() => setSummarizing(false)} />}
       {discard && <DiscardChangesDialog onKeep={() => setDiscard(undefined)} onDiscard={() => { setDiscard(undefined); session.clear(); discard.run() }} />}
-    </>
+    </div>
   )
 }

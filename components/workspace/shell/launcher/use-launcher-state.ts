@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Channel } from 'mygo-runtime'
 import { create } from 'zustand'
 import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { syncLocalStarterEnginesFromTools } from '@/lib/cloud/starter-engine'
 import { Automation, type LauncherEnvironment, type LauncherInstallEvent, type LauncherToolStatus } from '@/lib/mygo-automation'
 import { readableError } from '@/lib/utils'
 
@@ -108,7 +109,9 @@ export function useLauncherState(onToolInstalled?: () => void) {
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   const [tools, setTools] = useState<Record<string, ToolRuntime>>(initialRuntime)
-  const [selectedCaps, setSelectedCaps] = useState<Set<string>>(() => new Set(['ego', 'playwright']))
+  const [selectedCaps, setSelectedCaps] = useState<Set<string>>(() => new Set<string>())
+  const toolsRef = useRef<Record<string, ToolRuntime>>(tools)
+  useEffect(() => { toolsRef.current = tools }, [tools])
   const [logTarget, setLogTarget] = useState<string | null>(null)
   const logTriggerRef = useRef<HTMLElement | null>(null)
   const channelsRef = useRef<Map<string, Channel<LauncherInstallEvent>>>(new Map())
@@ -117,7 +120,10 @@ export function useLauncherState(onToolInstalled?: () => void) {
 
   const applyEnv = useCallback((env: LauncherEnvironment) => {
     setPlatform(env.platform || 'darwin')
-    setTools(prev => mergeEnv(prev, env.tools || []))
+    const merged = mergeEnv(toolsRef.current, env.tools || [])
+    toolsRef.current = merged
+    setTools(merged)
+    if (isDesktopRuntime()) void syncLocalStarterEnginesFromTools(merged).catch(() => {})
     setSelectedCaps(prev => {
       const next = new Set(prev)
       for (const item of env.tools || []) {
@@ -174,19 +180,22 @@ export function useLauncherState(onToolInstalled?: () => void) {
       const result = await Automation.installLauncherTool(id, channel)
       if (cancelledRef.current.has(id)) return false
       const ok = Boolean(result?.available)
-      setTools(prev => ({
-        ...prev,
+      const updated = {
+        ...toolsRef.current,
         [id]: {
-          ...prev[id]!,
-          status: ok ? 'ready' : 'failed',
-          percent: ok ? 100 : prev[id]?.percent || 42,
+          ...toolsRef.current[id]!,
+          status: ok ? 'ready' as const : 'failed' as const,
+          percent: ok ? 100 : toolsRef.current[id]?.percent || 42,
           binaryPath: result?.binaryPath,
           model: result?.model,
           needsPerm: result?.needsPerm,
         },
-      }))
+      }
+      toolsRef.current = updated
+      setTools(updated)
       if (ok) {
         setSelectedCaps(prev => { const next = new Set(prev); next.delete(id); return next })
+        if (isDesktopRuntime()) void syncLocalStarterEnginesFromTools(updated).catch(() => {})
         onToolInstalled?.()
       }
       return ok

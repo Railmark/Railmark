@@ -3,8 +3,8 @@ import { Ellipsis, FileInput, History, Maximize2, PanelTopOpen, SlidersHorizonta
 import { Dropdown } from '@heroui/react/dropdown'
 import { Button } from '@/components/ui/button'
 import { renderScrollViewport } from '@/components/ui/scroll-area'
-import { label as l } from '@/lib/kickoff/draft'
 import type { WizardState } from './use-wizard'
+import { t } from '@/lib/i18n'
 export type DockOptions = {
   target: HTMLElement | null
   placement: 'inline' | 'floating'
@@ -29,24 +29,24 @@ export function Options({
   expand?: () => void
   reset: () => void
 }) {
-  const label = l('对话选项', 'Conversation options')
+  const label = t('对话选项')
   const choices = [
     ...(dock && !dock.rail && dock.placement === 'floating'
-      ? [{ name: l('移入正文', 'Move inline'), Icon: PanelTopOpen, run: dock.onMove }]
+      ? [{ name: t('移入正文'), Icon: PanelTopOpen, run: dock.onMove }]
       : []),
-    ...(dock && !dock.rail && expand ? [{ name: l('展开对话', 'Expand'), Icon: Maximize2, run: expand }] : []),
+    ...(dock && !dock.rail && expand ? [{ name: t('展开对话'), Icon: Maximize2, run: expand }] : []),
     ...(dock?.onImport && !w.d.confirmed && !w.d.clarified
-      ? [{ name: l('导入文档', 'Import document'), Icon: FileInput, run: dock.onImport }]
+      ? [{ name: t('导入文档'), Icon: FileInput, run: dock.onImport }]
       : []),
     ...(!w.d.request
       ? [
-          { name: l('项目查证', 'Project evidence'), Icon: SlidersHorizontal, run: () => show('proof') },
-          { name: l('Agent 设置', 'Agent settings'), Icon: Sparkles, run: () => show('settings') },
+          { name: t('项目查证'), Icon: SlidersHorizontal, run: () => show('proof') },
+          { name: t('Agent 设置'), Icon: Sparkles, run: () => show('settings') },
         ]
       : []),
-    ...(w.drafts.length ? [{ name: l('继续其他草稿', 'Other drafts'), Icon: History, run: () => show('drafts') }] : []),
+    ...(w.drafts.length ? [{ name: t('继续其他草稿'), Icon: History, run: () => show('drafts') }] : []),
     ...(!w.issue && w.d.version && !w.d.request
-      ? [{ name: l('另起草稿', 'New draft'), Icon: FileInput, run: reset }]
+      ? [{ name: t('另起草稿'), Icon: FileInput, run: reset }]
       : []),
   ]
   if (!choices.length) return null

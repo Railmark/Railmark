@@ -119,7 +119,7 @@ export async function review(browser, url, title) {
       await page.keyboard.press('Escape')
       await page.getByRole('dialog').waitFor({ state: 'hidden' })
       await page.keyboard.press('Control+,')
-      await page.getByRole('heading', { name: '工作区设置' }).waitFor()
+      await page.getByRole('heading', { name: '偏好设置' }).waitFor()
       await page.keyboard.press('Escape')
       await page.locator('#comment-input').waitFor()
     }

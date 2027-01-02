@@ -8,15 +8,25 @@ import { label as l, type Draft } from './draft'
 import { clearProposal } from './editor'
 import { roster, stale } from './requirement'
 
-async function availableEngine(scope: string): Promise<BotEngine | undefined> {
+function isEngineReady(
+  engine: BotEngine | undefined,
+  runners: Array<{ id: string; available: boolean }>,
+  directProviders?: Array<{ id: string; configured: boolean }>,
+): boolean {
+  if (!engine) return false
+  return engine === 'grok' || engine === 'custom'
+    ? !!directProviders?.some((p) => p.id === engine && p.configured)
+    : runners.some((r) => r.id === engine && r.available)
+}
+
+function pickAvailableEngine(
+  scope: string,
+  runners: Array<{ id: string; available: boolean }>,
+  directProviders?: Array<{ id: string; configured: boolean }>,
+): BotEngine | undefined {
   const preferred = bindingFor(scope)?.provider.replace(/^api:/, '')
-  const { runners, directProviders } = await detectBotRunnersClient()
-  const engines: BotEngine[] = ['codex', 'claude', 'pi', 'custom', 'grok']
-  const usable = engines.filter((e) =>
-    e === 'grok' || e === 'custom'
-      ? directProviders?.some((p) => p.id === e && p.configured)
-      : runners.some((r) => r.id === e && r.available),
-  )
+  const engines: BotEngine[] = ['claude', 'codex', 'gemini', 'opencode', 'antigravity', 'pi', 'custom', 'grok']
+  const usable = engines.filter((e) => isEngineReady(e, runners, directProviders))
   return usable.find((e) => e === preferred) ?? usable[0]
 }
 
@@ -43,15 +53,23 @@ export async function prepareDelivery(
     stage = await recommendFlow(scope, stage, workspace)
     check()
     if (stage.arrangement) return stage
-    const anyBot = actors.some((a) => a.kind === 'bot' && (!squad || squad.actorIds.includes(a.id)))
-    if (cloud || anyBot) return { ...stage, manual: true }
-    const engine = await availableEngine(scope)
+    if (cloud) return { ...stage, manual: true }
+    const detected = await detectBotRunnersClient()
     check()
+    const scopedBots = actors.filter((a) => a.kind === 'bot' && (!squad || squad.actorIds.includes(a.id)))
+    const hasReadyBot = scopedBots.some((a) => isEngineReady(a.botEngine, detected.runners, detected.directProviders))
+    if (hasReadyBot) return { ...stage, manual: true }
+    const engine = pickAvailableEngine(scope, detected.runners, detected.directProviders)
     if (!engine)
       return {
         ...stage,
         manual: true,
-        reason: l('没有可用执行环境，可由负责人接手。', 'No available runner. The owner can take over.'),
+        reason: scopedBots.length > 0
+          ? l(
+              '当前 Bot 绑定引擎均不可用，请先安装或配置可用引擎，或由负责人人工接手。',
+              'No starter bot engine is available. Install or configure an engine, or let the owner handle this manually.',
+            )
+          : l('没有可用执行环境，可由负责人接手。', 'No available runner. The owner can take over.'),
       }
     stage = { ...stage, botEngine: engine }
     progress(stage)

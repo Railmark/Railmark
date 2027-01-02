@@ -107,6 +107,11 @@
   &[data-over='true'] { color: var(--danger-soft-foreground); }
 }
 
+.calmHint {
+  display: block; padding: 2px 2px 0;
+  font-size: 11.5px; line-height: 1.35; color: var(--muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .myWorkPod {
     transition: opacity var(--dur-reduced) ease-out, border-color var(--dur-reduced) ease-out;

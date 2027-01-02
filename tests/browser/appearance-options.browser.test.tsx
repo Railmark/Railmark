@@ -79,6 +79,7 @@ test('all independent accents work in both polarities and survive remount withou
   await page.viewport(1120, 960)
   const app = await render(<Settings />)
   expect(page.getByText('侧栏布局').elements().length).toBe(0)
+  expect(page.getByText('页面布局').elements().length).toBe(0)
   expect(page.getByText('页面视图母版').elements().length).toBe(0)
   await expect.element(radio('主题默认')).toBeChecked()
   const palettes = new Set<string>()

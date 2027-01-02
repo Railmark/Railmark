@@ -13,7 +13,7 @@ export const BOT_ROLE_PRESETS: Record<BotRole, {
   planner: {
     get label() { return t('需求分析 Bot') },
     get defaultName() { return t('需求分析 Bot') },
-    defaultEngine: 'grok',
+    defaultEngine: 'claude',
     get description() { return t('阅读需求文档与关联仓库上下文，拆解技术方案与 Sub-issues 子任务。') },
     defaultPrompt: BOT_ROLE_DEFAULT_PROMPTS.planner,
   },
@@ -70,7 +70,8 @@ const STARTER_SKILLS: Record<BotRole, string[]> = {
   custom: [],
 }
 
-export function buildStarterBots(teamId: number, nextId: () => number): TeamActor[] {
+export function buildStarterBots(teamId: number, nextId: () => number, preferredEngine?: BotEngine): TeamActor[] {
+  const engine = preferredEngine ?? 'claude'
   const roles: BotRole[] = ['planner', 'coder', 'verifier']
   return roles.map(botRole => {
     const preset = BOT_ROLE_PRESETS[botRole]
@@ -81,7 +82,7 @@ export function buildStarterBots(teamId: number, nextId: () => number): TeamActo
       kind: 'bot',
       displayName: preset.defaultName,
       botRole,
-      botEngine: preset.defaultEngine,
+      botEngine: engine,
       botPrompt: preset.defaultPrompt,
       botConfig: skills.length > 0 ? { builtinSkillIds: skills } : undefined,
       triggerMode: 'manual',
@@ -90,7 +91,8 @@ export function buildStarterBots(teamId: number, nextId: () => number): TeamActo
   })
 }
 
-export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: number): TeamWorkflow {
+export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: number, preferredEngine?: BotEngine): TeamWorkflow {
+  const fallbackEngine = preferredEngine ?? 'claude'
   const findBot = (role: BotRole) => bots.find(b => b.botRole === role)
   const planner = findBot('planner')
   const coder = findBot('coder')
@@ -113,7 +115,7 @@ export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: numb
         title: planner?.displayName ?? t('需求分析 Bot'),
         subtitle: t('拆解技术方案与子任务'),
         botActorId: planner?.id,
-        botEngine: planner?.botEngine ?? 'grok',
+        botEngine: planner?.botEngine ?? fallbackEngine,
         botRole: 'planner',
         onPassState: 'in_progress',
       },
@@ -127,7 +129,7 @@ export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: numb
         title: coder?.displayName ?? t('编码 Bot'),
         subtitle: t('隔离 Worktree 实现变更'),
         botActorId: coder?.id,
-        botEngine: coder?.botEngine ?? 'codex',
+        botEngine: coder?.botEngine ?? fallbackEngine,
         botRole: 'coder',
         onPassState: 'testing',
       },
@@ -141,7 +143,7 @@ export function buildStarterWorkflow(teamId: number, bots: TeamActor[], id: numb
         title: verifier?.displayName ?? t('测试验收 Bot'),
         subtitle: t('运行校验命令并核对验收'),
         botActorId: verifier?.id,
-        botEngine: verifier?.botEngine ?? 'claude',
+        botEngine: verifier?.botEngine ?? fallbackEngine,
         botRole: 'verifier',
         onPassState: 'in_review',
       },

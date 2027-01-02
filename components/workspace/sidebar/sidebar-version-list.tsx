@@ -141,7 +141,7 @@ function SidebarVersionGroup({ label, released, actions, items, versionDirection
       onMove(await idsFromItems(event.items))
     },
     renderDropIndicator: target => (
-      <DropIndicator target={target} className={({ isDropTarget }) => cn('mx-2 h-0.5 rounded-full', isDropTarget && 'bg-foreground')} />
+      <DropIndicator target={target} className={({ isDropTarget }) => cn('pointer-events-none relative z-10 mx-2 -my-[2px] h-0.5 rounded-full', isDropTarget && 'bg-foreground')} />
     ),
   })
 

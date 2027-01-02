@@ -73,9 +73,9 @@ try {
   await page.keyboard.insertText('核对退款流水')
   if (await button('属性与创建').isVisible()) await button('属性与创建').click()
   await button('创建需求').click()
-  // A narrow pool shows the selected review pane in place of the queue after creation.
+  // A narrow pool shows the unified detail pane in place of the queue after creation.
   await page.getByRole('heading', { name: title, exact: true }).waitFor()
-  await button('打开详情').click()
+  if (await button('打开详情').count()) await button('打开详情').click()
   await page.locator('#comment-input').fill('支付团队原评论')
   await button('发送评论').click()
   await page.locator('#discussion').getByText('支付团队原评论', { exact: true }).waitFor()

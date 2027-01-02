@@ -64,12 +64,12 @@ export function ArchetypeSettings({ onError }: { onError?: (message: string) => 
   }[] = [
     {
       id: 'studio',
-      title: t('同底工作台'),
+      title: t('分栏编辑'),
       description: t('左窄目录 + 中央主画布 + 右侧伴随岛，适合聚焦单个对象深度编辑'),
     },
     {
       id: 'island',
-      title: t('全景浮动岛'),
+      title: t('表格总览'),
       description: t('全宽横向巡检表格托盘 + 右侧检视岛，适合多对象对比与快排'),
     },
   ]
@@ -118,14 +118,14 @@ export function ArchetypeSettings({ onError }: { onError?: (message: string) => 
 
   const overrideOptions: readonly { id: PageArchetypeOverride; label: string }[] = [
     { id: 'inherit', label: t('跟随全局') },
-    { id: 'studio', label: t('工作台') },
-    { id: 'island', label: t('浮动岛') },
+    { id: 'studio', label: t('分栏编辑') },
+    { id: 'island', label: t('表格总览') },
   ]
 
   return (
     <section aria-labelledby={headingId} className={styles.section}>
       <div className={styles.headingRow}>
-        <h3 id={headingId} className={styles.heading}>{t('页面视图母版')}</h3>
+        <h3 id={headingId} className={styles.heading}>{t('页面布局')}</h3>
         <p className={styles.subtitle}>{t('全局统一工作区结构，亦支持按模块例外微调')}</p>
       </div>
 
@@ -216,7 +216,7 @@ export function ArchetypeSettings({ onError }: { onError?: (message: string) => 
                     </div>
                     <div
                       role="radiogroup"
-                      aria-label={t('{0} 视图母版', mod.label)}
+                      aria-label={t('{0} 页面布局', mod.label)}
                       className={styles.segTrack}
                       onKeyDown={event => handleOverrideKey(event, mod.id, current)}
                     >

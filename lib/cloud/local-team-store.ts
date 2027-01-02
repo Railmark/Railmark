@@ -32,7 +32,7 @@ function buildStarterSquad(teamId: number, actors: TeamActor[], workflows: TeamW
     teamId,
     name: t('核心交付小队'),
     issuePrefix: 'CORE',
-    description: t('默认原子编组，已包含管理员与基础研发 Bot 机器。'),
+    description: t('默认团队，含管理员与基础开发助手。'),
     defaultWorkflowId: workflows[0]?.id,
     actorIds: actors.map(a => a.id),
   }

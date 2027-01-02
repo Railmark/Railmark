@@ -28,7 +28,7 @@ const NAV_ITEMS: Array<{ id: SettingsTab, label: string, Icon: typeof Palette }>
   { id: 'appearance', get label() { return t('外观与主题') }, Icon: Palette },
   { id: 'collab', get label() { return t('协作与通知') }, Icon: MessagesSquare },
   { id: 'ai', get label() { return t('AI 与模型') }, Icon: Bot },
-  { id: 'capabilities', get label() { return t('能力中心') }, Icon: Plug },
+  { id: 'capabilities', get label() { return t('工具与集成') }, Icon: Plug },
 ]
 
 export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: WorkspaceSettingsPageProps) {
@@ -56,7 +56,7 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
   const wizardButton = (
     <Button id="open-environment-wizard" type="button" variant="outline" size="xs" onClick={openFirstRunLauncher}
       className="shrink-0 rounded-full border-[var(--wb-border)] bg-[var(--wb-card)] px-3">
-      <Wrench aria-hidden="true" />{t('运行环境向导')}
+      <Wrench aria-hidden="true" />{t('环境检测')}
     </Button>
   )
 
@@ -76,7 +76,7 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
 
   return (
     <section aria-labelledby={settingsHeadingId} className="@container rm-enter mx-auto w-full max-w-[64rem] space-y-4">
-      <h1 id={settingsHeadingId} tabIndex={-1} className="sr-only">{t('工作区设置')}</h1>
+      <h1 id={settingsHeadingId} tabIndex={-1} className="sr-only">{t('偏好设置')}</h1>
       <WorkspaceHeaderSlot active={hasHeader} layer="settings" tabs={headerTabs} actions={actions} />
 
       {!hasHeader && (
@@ -115,7 +115,7 @@ export function WorkspaceSettingsPage({ section, onSection, onBack, onError }: W
         ) : section === 'browser' ? (
           <div className="space-y-4">
             <Button type="button" variant="ghost" size="sm" onClick={() => onSection('capabilities')}>
-              <ArrowLeft aria-hidden="true" />{t('返回能力中心')}
+              <ArrowLeft aria-hidden="true" />{t('返回工具与集成')}
             </Button>
             <BrowserSettingsPage embedded onBack={onBack} />
           </div>

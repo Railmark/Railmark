@@ -165,18 +165,20 @@ describe('Dashboard Business -> Version Workbench (browser)', () => {
       />,
     )
 
-    await expect.element(page.getByRole('heading', { name: '还没有迭代版本' })).toBeVisible()
-    await expect.element(page.getByRole('button', { name: '导入 Git 仓库' })).toBeVisible()
-    await expect.element(page.getByRole('button', { name: 'AI 拆解需求' })).toBeVisible()
+    await expect.element(page.getByRole('heading', { name: '90 秒跑通首单' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '导入本地 Git 仓库' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: '载入示例项目体验' })).toBeVisible()
     expect(document.querySelector('[aria-label="需关注的版本"]')).toBeNull()
     expect(document.querySelectorAll('button').length).toBeGreaterThanOrEqual(3)
     await expect.element(page.getByRole('button', { name: '新建版本', exact: true })).not.toBeInTheDocument()
+    await page.getByRole('button', { name: '导入本地 Git 仓库' }).click()
+    expect(onPickProject).toHaveBeenCalledTimes(1)
+    await page.getByRole('button', { name: '去写需求' }).click()
+    expect(onCreateRequirement).toHaveBeenCalledTimes(1)
+    await page.getByRole('button', { name: '暂不引导' }).click()
+    await expect.element(page.getByRole('heading', { name: '还没有迭代版本' })).toBeVisible()
     await page.getByRole('button', { name: '新建首个版本' }).click()
     expect(onCreate).toHaveBeenCalledTimes(1)
-    await page.getByRole('button', { name: '导入 Git 仓库' }).click()
-    expect(onPickProject).toHaveBeenCalledTimes(1)
-    await page.getByRole('button', { name: 'AI 拆解需求' }).click()
-    expect(onCreateRequirement).toHaveBeenCalledTimes(1)
   })
 
   it('orders pinned versions first to match sidebar version order', async () => {

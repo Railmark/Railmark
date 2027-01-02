@@ -160,6 +160,8 @@ it('auto-explodes when batch install finishes cleanly', async () => {
   const onFinish = vi.fn()
   const screen = await render(<FirstRunLauncher onFinish={onFinish} />)
   await page.getByRole('navigation').getByRole('button', { name: /能力与集成/ }).click()
+  await page.getByText('Ego Lite', { exact: true }).click()
+  await page.getByText('Playwright', { exact: true }).click()
   await page.getByRole('button', { name: '一键安装并进入 (2)' }).click()
 
   await vi.waitFor(() => expect(jobs.has('ego')).toBe(true))

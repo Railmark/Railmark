@@ -87,6 +87,20 @@
 .dropdown__popover:has(> .scroll-shadow) { overflow: hidden; }
 .dropdown__popover > .scroll-shadow { max-block-size: inherit; }
 
+/* 下拉菜单单选/多选勾选符统一居右（inline-end），消除左侧空白缩进，让头像/图标与操作项左边缘严格对齐。 */
+.menu-item {
+  padding-inline: 0.625rem;
+}
+.menu-item:has(.menu-item__indicator:not(.menu-item__indicator--submenu)) {
+  padding-inline-start: 0.625rem !important;
+  padding-inline-end: 1.875rem !important;
+}
+.menu-item__indicator:not(.menu-item__indicator--submenu) {
+  inset-inline-start: auto !important;
+  inset-inline-end: 0.55rem !important;
+  color: var(--accent);
+}
+
 @supports not selector(::-webkit-scrollbar) {
   :where(*) {
     scrollbar-width: thin;

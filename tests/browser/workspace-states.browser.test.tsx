@@ -45,10 +45,10 @@ it('keeps the selected page skeleton while loading, then shows a single useful e
   await button('本地项目').click()
   await expect.element(button('添加第一个项目')).toBeVisible()
   await page.screenshot({ path: '../../.vitest/review/projects-empty.png' })
-  await page.getByRole('link', { name: /工作区设置/ }).click()
+  await page.getByRole('link', { name: /偏好设置/ }).click()
   await expect.element(button('返回工作区')).toBeVisible()
   const header = document.querySelector('header:has(#open-workspace-settings)')!
-  expect(header.querySelector('[aria-current=page]')?.textContent).toBe('工作区设置')
+  expect(header.querySelector('[aria-current=page]')?.textContent).toBe('偏好设置')
   expect(header.querySelector('[aria-label=当前位置]')).toBeNull()
   await button('返回工作区').click()
   await expect.element(button('添加第一个项目')).toBeVisible()
@@ -88,10 +88,10 @@ it('preserves the board position for two, one and zero matching risks and scroll
 
 it('returns from a team workflow to the matching team, search and trigger', async () => {
   await open(Promise.resolve(empty))
-  const organization = button('组织与 Bot')
+  const organization = button('团队与 AI')
   await expect.element(organization).toBeVisible()
   if (organization.element().getAttribute('aria-expanded') === 'false') await organization.click()
-  await button('团队与成员').click()
+  await button('成员').click()
   await expect.element(page.getByRole('navigation', { name: '小团队目录' })).toBeVisible()
 
   const { squads, workflows } = useTeamStore.getState()
@@ -102,7 +102,7 @@ it('returns from a team workflow to the matching team, search and trigger', asyn
   const trigger = button(workflows[0].name)
   await trigger.click()
   await expect.element(page.getByRole('heading', { name: '编排流', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: '组织与 Bot', exact: true }).click()
+  await page.getByRole('link', { name: '团队与 AI', exact: true }).click()
   await expect.element(search).toHaveValue('PAY')
   await expect.element(page.getByRole('heading', { name: '支付组', exact: true })).toBeVisible()
   await expect.element(trigger).toHaveFocus()

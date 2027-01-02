@@ -189,5 +189,8 @@
   "首次启动 · 2 / 2": "First run · 2 / 2",
   "首次桌面控制前需完成受限模式与权限检测": "Verify bounded mode and permissions before first desktop action.",
   "验证中…": "Verifying…",
-  "默认引擎": "Default"
+  "默认引擎": "Default",
+  "工具与集成": "Integrations",
+  "环境检测": "Setup check",
+  "返回工具与集成": "Back to integrations"
 }

@@ -85,6 +85,27 @@ beforeEach(async () => {
     conflicted: 0,
     issue: '',
   } as GitSnapshot))
+  vi.spyOn(GitOps, 'reviewGit').mockImplementation(async (_scope, _projectId, directoryId) => ({
+    token: 'tok-' + directoryId,
+    snapshot: {
+      directoryId, branch: directoryId === 10 ? 'feat/api-v2' : 'main',
+      head: 'a'.repeat(40), upstream: 'origin/main', issue: '', checkedAt: '2027-01-02T12:00:00Z',
+      pushTarget: 'origin/main', trackingKnown: true, ahead: 1, behind: 0,
+      staged: 1, unstaged: 1, untracked: 0, conflicted: 0, inProgressOp: '',
+      remote: 'git@github.com:demo/alpha-api.git', stashCount: 0, baseIssue: '',
+      commits: [{ hash: 'aaaaaaa', fullHash: 'a'.repeat(40), subject: 'init', parents: '', author: 'demo', date: '2027-01-02T10:00:00Z', body: '' }],
+      moreCommits: false, historyIssue: '', releaseBase: '', releaseCommits: [], moreRelease: false,
+      branches: [{ name: 'feat/api-v2', ref: 'refs/heads/feat/api-v2', remote: false }, { name: 'main', ref: 'refs/heads/main', remote: false }],
+      branchesIssue: '', fetchError: '',
+    },
+  }))
+  vi.spyOn(GitOps, 'worktreeFiles').mockResolvedValue([
+    { path: 'src/api.ts', indexStatus: 'M', worktreeStatus: '', untracked: false, conflicted: false },
+  ])
+  vi.spyOn(GitOps, 'worktreeFilePatch').mockResolvedValue({
+    patch: 'diff --git a/src/api.ts b/src/api.ts\n--- a/src/api.ts\n+++ b/src/api.ts\n@@ -1 +1 @@\n-const v = 1\n+const v = 2\n',
+    issue: '',
+  })
 })
 
 afterEach(() => {
@@ -105,7 +126,14 @@ it('Studio (P1) uses seamless split with collapsible left directory and right co
   await expect.element(page.getByRole('complementary', { name: '项目信息' })).toBeVisible()
   await expect.element(page.getByText('feat/api-v2', { exact: true }).first()).toBeVisible()
   await expect.element(page.getByText('2 项变更').first()).toBeVisible()
+  // Clean repository (zeta-web) must not display a noisy green "无变更" pill.
+  await expect.element(page.getByText('无变更')).not.toBeInTheDocument()
   await expect.element(page.getByRole('region', { name: '参与版本与交付进度' })).toBeVisible()
+  // Right companion island collapse & expand toggle.
+  await page.getByRole('button', { name: '收起仓库与约定' }).click()
+  await expect.element(page.getByRole('button', { name: '展开仓库与约定' })).toBeVisible()
+  await page.getByRole('button', { name: '展开仓库与约定' }).click()
+  await expect.element(page.getByRole('complementary', { name: '项目信息' })).toBeVisible()
 
   const handle = page.getByRole('separator', { name: '调整列表与详情宽度' }).element()
   const nav = page.getByRole('complementary', { name: '项目导航' }).element()
@@ -185,31 +213,51 @@ it('栏内搜索与分组项目左边缘对齐，零匹配保留输入焦点，�
   await expect.element(search).toBeVisible()
 })
 
-it('Unified 03A embeds ProjectVersionStrip filtering, board jump, and ignores legacy island override', async () => {
+it('Island (Direction 02) renders shared 40px repo rail, right-edge aligned header actions, and direct workbench', async () => {
   setModuleArchetypeOverride('projects', 'island')
   const onVersion = vi.fn()
   await render(<Harness workspace={{ ...data, projects: [api, web] }} onVersion={onVersion} />)
 
-  expect(document.querySelector('[data-seamless="true"]')).not.toBeNull()
-  expect(document.querySelector('[data-floating-island-split]')).toBeNull()
-  await expect.element(page.getByRole('tab', { name: '版本矩阵' })).not.toBeInTheDocument()
+  // Shared 40px top repo capsule rail (no ListDetailSplit narrow left list!)
+  expect(document.querySelector('[data-seamless="true"]')).toBeNull()
+  const rail = page.getByRole('group', { name: '切换本地仓库' })
+  await expect.element(rail).toBeVisible()
+  expect(Math.round(rail.element().getBoundingClientRect().height)).toBeLessThanOrEqual(42)
 
+  // Right-edge pixel alignment: header rightmost button aligns with ProjectDetailIsland right edge (<= 1.5px)
+  const islandEl = page.getByRole('complementary', { name: '项目信息' }).element()
+  const headerGroup = page.getByRole('group', { name: '项目操作' }).element()
+  const rightmostBtn = [...headerGroup.querySelectorAll('button')].at(-1)!
+  await expect.poll(() => Math.abs(
+    rightmostBtn.getBoundingClientRect().right - islandEl.getBoundingClientRect().right,
+  )).toBeLessThanOrEqual(1.5)
+
+  // Switch repo via compact rail & verify All Repositories popover search
+  await rail.getByRole('button', { name: /zeta-web/ }).click()
+  await expect.element(page.getByRole('heading', { name: 'zeta-web', exact: true })).toBeVisible()
+  await expect.element(page.getByText('订单导出')).toBeVisible()
+
+  await rail.getByRole('button', { name: '全部仓库' }).click()
+  const search = page.getByRole('searchbox', { name: '搜索仓库或分支' })
+  await expect.element(search).toBeVisible()
+  await search.fill('alpha')
+  await page.getByRole('dialog', { name: '全部仓库' }).getByRole('button', { name: /alpha-api/ }).click()
+  await expect.element(page.getByRole('heading', { name: 'alpha-api', exact: true })).toBeVisible()
+
+  // Version strip filter & board jump still work identically inside direct workbench
   const strip = page.getByRole('region', { name: '参与版本与交付进度' })
   await expect.element(strip).toBeVisible()
-  await expect.element(strip.getByText('1 条未绑分支')).toBeVisible()
-
-  const v24Card = strip.getByRole('button', { name: /v2\.4/ }).first()
-  await v24Card.click()
-  await expect.element(v24Card).toHaveAttribute('aria-pressed', 'true')
-  await expect.element(page.getByRole('button', { name: /支付对账/ })).toBeVisible()
-
   await strip.getByRole('button', { name: '查看 v2.4 版本看板' }).click()
   expect(onVersion).toHaveBeenCalledWith(1)
 
-  await strip.getByRole('button', { name: /全部版本/ }).click()
-  await expect.element(strip.getByRole('button', { name: /全部版本/ })).toHaveAttribute('aria-pressed', 'true')
-
-  await page.getByRole('option', { name: /zeta-web/ }).click()
-  await expect.element(page.getByRole('heading', { name: 'zeta-web', exact: true })).toBeVisible()
-  await expect.element(page.getByText('订单导出')).toBeVisible()
+  // Rail persists across Git 工作区 tab switch & renders Split Diff by default
+  await page.getByRole('tab', { name: 'Git 工作区' }).click()
+  await expect.element(rail).toBeVisible()
+  await expect.element(page.getByRole('tab', { name: /变更/ })).toBeVisible()
+  await expect.element(page.getByRole('button', { name: '并排' })).toHaveAttribute('aria-selected', 'true')
+  await expect.element(page.getByRole('button', { name: '统一' })).toBeVisible()
+  await expect.element(page.getByText('const v = 2')).toBeVisible()
+  expect(document.querySelector('.diff-split')).not.toBeNull()
+  await page.getByRole('button', { name: '统一' }).click()
+  await expect.element(page.getByRole('button', { name: '统一' })).toHaveAttribute('aria-selected', 'true')
 })

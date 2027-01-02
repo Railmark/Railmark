@@ -1,29 +1,29 @@
 import { CircleCheck, CircleAlert, Clock3 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { label as l } from '@/lib/kickoff/draft'
 import { publishCopy } from '@/lib/kickoff/arrangement'
 import { openSession } from '@/lib/collab/store'
 import { BusinessFlow } from './business'
 import type { Props, WizardState } from './use-wizard'
 import styles from './assistant.module.scss'
+import { t } from '@/lib/i18n'
 
 export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] }) {
   const { d, result, team, issue, openIssue, close, busy, reconcile, review, advance } = w
   if (!result)
     return (
       <div className={styles.scroll}>
-        <p>{l('开工结果待核实，请核对原请求。', 'Check the original request before proceeding.')}</p>
+        <p>{t('开工结果待核实，请核对原请求。')}</p>
         <Button type="button" isPending={busy} onClick={reconcile}>
-          {l('核对原请求', 'Check original request')}
+          {t('核对原请求')}
         </Button>
       </div>
     )
   const titles = {
-    manual: l('已交给负责人', 'Assigned for manual work'),
-    pending: l('启动待核实', 'Awaiting confirmation'),
-    started: l('Bot 已启动', 'Bot started'),
-    waiting: l('等待人工处理', 'Waiting for a person'),
-    failed: l('执行未启动或失败', 'Not started or failed'),
+    manual: t('已交给负责人'),
+    pending: t('启动待核实'),
+    started: t('Bot 已启动'),
+    waiting: t('等待人工处理'),
+    failed: t('执行未启动或失败'),
   }
   const Icon =
     result.status === 'failed' ? CircleAlert : result.status === 'pending' || result.status === 'waiting' ? Clock3 : CircleCheck
@@ -39,23 +39,23 @@ export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] 
       <div className={styles.source}>
         <strong>{d.title}</strong>
         <p>
-          {l('负责人', 'Owner')} · {w.humans.find((a) => a.id === d.owner)?.displayName || '—'}
+          {t('负责人')} · {w.humans.find((a) => a.id === d.owner)?.displayName || '—'}
         </p>
         {d.arrangement && (
           <p>
-            {l('交付流程', 'Workflow')} · {d.arrangement.flow.name}
+            {t('交付流程')} · {d.arrangement.flow.name}
           </p>
         )}
         {d.savedId && (
           <p>
-            {l('需求编号', 'Issue')} · #{d.savedId}
+            {t('需求编号')} · #{d.savedId}
           </p>
         )}
       </div>
       <div className={styles.resultLinks}>
         {!!result.id && (issue || d.savedId) && (
           <Button type="button" variant="outline" size="sm" onClick={openIssue}>
-            {l('查看需求', 'Open issue')}
+            {t('查看需求')}
           </Button>
         )}
         {!!result.session && (
@@ -68,12 +68,12 @@ export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] 
               openSession(result.session!)
             }}
           >
-            {l('查看协作', 'Open session')}
+            {t('查看协作')}
           </Button>
         )}
         {d.intent && result.status === 'pending' && !result.session && (
           <Button type="button" disabled={busy} size="sm" onClick={reconcile}>
-            {l('核对原请求', 'Check original request')}
+            {t('核对原请求')}
           </Button>
         )}
         {w.canRetry && (
@@ -84,7 +84,7 @@ export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] 
               disabled={busy}
               onClick={() => (d.intent ? reconcile() : review(d.arrangement, { result: undefined }))}
             >
-              {l('重新核对并重试', 'Review and retry')}
+              {t('重新核对并重试')}
             </Button>
             <Button
               type="button"
@@ -101,7 +101,7 @@ export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] 
                 })
               }
             >
-              {l('改走人工', 'Switch to manual')}
+              {t('改走人工')}
             </Button>
           </>
         )}
@@ -118,7 +118,7 @@ export function Result({ w, onOpen }: { w: WizardState; onOpen: Props['onOpen'] 
               })
             }
           >
-            {d.published ? l('已另存', 'Copy saved') : l('另存为团队资产（非默认）', 'Save a non-default team copy')}
+            {d.published ? t('已另存') : t('另存为团队资产（非默认）')}
           </Button>
         )}
         <BusinessFlow d={d} scope={w.scope} />

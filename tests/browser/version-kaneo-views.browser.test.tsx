@@ -6,6 +6,7 @@ import { ProjectLibrary } from '@/components/workspace/project/project-library'
 import { useVersionLists } from '@/components/workspace/version/version-list-state'
 import { VersionView } from '@/components/workspace/version/version-view'
 import type { Delivery, Project, Requirement, Version } from '@/lib/mygo'
+import { resetArchetypeOverrides, setGlobalArchetype } from '@/lib/page-archetype'
 import { useWorkspace } from '@/lib/workspace-store'
 
 function makeProject(id: number, name: string, verifyCommand = 'npm run ci'): Project {
@@ -160,7 +161,10 @@ describe('VersionView Direction A alignment and ProjectLibrary', () => {
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1, key: 'RM-1' }))
   })
 
-  test('project directory, version strip and Git workspace share selection and filters', async () => {
+  test('project directory, version strip and Git workspace share selection and filters', async ({ onTestFinished }) => {
+    resetArchetypeOverrides()
+    setGlobalArchetype('studio')
+    onTestFinished(() => resetArchetypeOverrides())
     await page.viewport(1280, 800)
     const project1 = makeProject(7, 'railmark-desktop', 'npm run ci')
     const project2 = makeProject(8, 'railmark-docs', '')

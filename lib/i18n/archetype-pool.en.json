@@ -2,6 +2,9 @@
   "属性与排期": "Attributes & scheduling",
   "属性": "Attributes",
   "入版排期": "Release scheduling",
+  "需求详情": "Requirement details",
+  "状态：{0}": "Status: {0}",
+  "业务线：{0}": "Business line: {0}",
   "批量调整需求表": "Batch requirement planning table",
   "版本 / 计划日": "Release / Date",
   "共 {0} 条": "{0} total",
@@ -11,5 +14,14 @@
   "当前只搜索「{0}」的需求和子任务。": "Searching only issues and subtasks with the status “{0}”.",
   "在全部状态中搜索": "Search all statuses",
   "当天暂无排期": "Nothing scheduled for this day",
-  "请先填写需求标题": "Enter a title first"
+  "请先填写需求标题": "Enter a title first",
+  "返回需求池": "Back to backlog",
+  "快速切题": "Quick switch",
+  "搜索编号或标题": "Search key or title",
+  "搜索切换需求": "Search issues to switch",
+  "上一条": "Previous issue",
+  "下一条": "Next issue",
+  "安排版本 · {0}": "Schedule release · {0}",
+  "{0} 已移入 {1}": "{0} moved to {1}",
+  "{0} 已移出版本": "{0} removed from release"
 }

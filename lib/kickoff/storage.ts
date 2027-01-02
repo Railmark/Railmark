@@ -3,9 +3,10 @@ import { generation, scopeKey, ensureCurrent, subscribeScope } from '../cloud/sc
 import { desktopProfile } from '../cloud/desktop-profile'
 import { useTeamStore } from '../cloud/team-store'
 import { detectMachineLeakReason } from '../cloud/workflow-record-sanitize'
-import { label, type Draft } from './draft'
+import { type Draft } from './draft'
 import { discardBusinessGraph } from './business'
 import { mergeEditor } from './editor'
+import { t } from '../i18n'
 
 export function kickoffScope() {
   const s = useTeamStore.getState()
@@ -65,7 +66,7 @@ export function restoreTyping(scope: string, id: string | undefined, fresh: Draf
 }
 export function allDrafts(scope: string): Draft[] {
   const data = JSON.parse(localStorage.getItem(key(scope)) ?? '[]')
-  if (!Array.isArray(data)) throw Error(label('草稿数据不可读', 'Cannot read saved drafts.'))
+  if (!Array.isArray(data)) throw Error(t('草稿数据不可读'))
   return data
 }
 export function readDraft(scope: string, id: string) {
@@ -85,12 +86,12 @@ export async function saveDraft(scope: string, d: Draft) {
       JSON.stringify(d.arrangement ?? {}),
     ].some((value) => detectMachineLeakReason(value) === 'credential')
   )
-    throw Error(label('请移除凭据再保存草稿', 'Remove credentials before saving.'))
+    throw Error(t('请移除凭据再保存草稿'))
   const write = () => {
     ensureCurrent(token)
     const all = allDrafts(scope)
     const prior = all.find((v) => v.id === d.id)
-    if ((prior?.version ?? 0) !== d.version) throw Error(label('草稿已更新，请重新打开', 'Draft changed. Reopen it.'))
+    if ((prior?.version ?? 0) !== d.version) throw Error(t('草稿已更新，请重新打开'))
     const newPreview = d.phase === 'preview' &&
       (!d.previewRequest || prior?.previewRequest !== d.previewRequest || prior.proposalHash !== d.proposalHash)
     const next = { ...d, version: d.version + 1, previewRequest: newPreview ? crypto.randomUUID() : d.previewRequest }
@@ -109,7 +110,7 @@ export async function discardDraft(scope: string, id: string): Promise<void> {
   const epoch = generation()
   const discard = () => {
     ensureCurrent(epoch)
-    if (kickoffScope() !== scope) throw Error(label('工作区已切换', 'Workspace changed'))
+    if (kickoffScope() !== scope) throw Error(t('工作区已切换'))
     const rows = allDrafts(scope)
     const row = rows.find((d) => d.id === id)
     if (row && (row.issueId || row.intent || row.request || row.savedId || row.result)) return
@@ -135,7 +136,7 @@ export async function bindDraftToIssue(
   const targetId = 'issue-' + issueId
   const bind = () => {
     ensureCurrent(epoch)
-    if (kickoffScope() !== scope) throw Error(label('工作区已切换', 'Workspace changed'))
+    if (kickoffScope() !== scope) throw Error(t('工作区已切换'))
     const rows = allDrafts(scope)
     const prior = rows.find((d) => d.id === draftId)
     if (!prior) return rows.find((d) => d.id === targetId)

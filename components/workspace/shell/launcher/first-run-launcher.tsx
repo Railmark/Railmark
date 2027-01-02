@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { useAutomationConfiguration } from '@/components/automation/automation-settings-state'
+import { isDesktopRuntime } from '@/lib/cloud/runtime'
+import { syncLocalStarterEnginesFromTools } from '@/lib/cloud/starter-engine'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { RailmarkBrandMark } from './launcher-brand-icons'
@@ -74,6 +76,7 @@ export function FirstRunLauncher({ onFinish, openerId }: FirstRunLauncherProps) 
 
   const beginExit = useCallback((mode: 'explode' | 'dismiss') => {
     markLauncherCompleted()
+    if (isDesktopRuntime()) void syncLocalStarterEnginesFromTools(state.tools).catch(() => {})
     if (exitingRef.current) return
     exitingRef.current = true
 
@@ -87,7 +90,7 @@ export function FirstRunLauncher({ onFinish, openerId }: FirstRunLauncherProps) 
       blastTimerRef.current = null
       detonate()
     }, 75)
-  }, [detonate])
+  }, [detonate, state.tools])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

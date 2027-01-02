@@ -11,12 +11,15 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { TabStage } from '@/components/ui/view-transition'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import board from '../dashboard/dashboard.module.scss'
+import { usePageArchetype } from '@/lib/page-archetype'
 import { EmptyPanel } from '../shared/empty-panel'
 import { useHasWorkspaceHeader, WorkspaceHeaderSlot } from '../shell/workspace-header-layout'
 import { ListDetailSplit, SeamlessPaneToggle, useListPane } from '../shared/list-detail-split'
 import { ProjectDetail } from './project-detail'
 import { ProjectDirectory, ProjectDirectoryHeader } from './project-directory'
 import { ProjectGit } from './project-git'
+import { ProjectRepoRail } from './project-repo-rail'
+import { useInspectProjects } from './use-inspect-projects'
 import { projectViews, type ProjectSession, type ProjectView } from './use-project-session'
 import styles from './project-library.module.scss'
 
@@ -80,8 +83,10 @@ function ProjectTools({ session, onImport, importing }: LibraryProps) {
 export function ProjectLibrary(props: LibraryProps) {
   const { data, session, onImport, importing, onEdit, onRequirement, onVersion } = props
   const { state, choices, retained, project, directoryId, patch, select, git } = session
+  const isIsland = usePageArchetype('projects') === 'island'
   const listPane = useListPane('projects', !!project)
   const { versions, requirements, projects } = data
+  useInspectProjects(projects)
   const onDirectory = (id: number) => patch({ directoryId: id, projectId: project?.id })
   const onGit = (request: GitRequest) => git(request.directoryId)
   const list = () => patch({ reading: false })
@@ -125,7 +130,43 @@ export function ProjectLibrary(props: LibraryProps) {
         </div>
       )}
       <div className={styles.body}>
-        {!project && !directory ? empty : (
+        {!project && !directory ? empty : isIsland ? (
+          <div className={styles.islandStage}>
+            {projects.length > 0 && (
+              <ProjectRepoRail
+                projects={projects}
+                selectedId={project?.id}
+                onSelect={id => select(id, state.view)}
+              />
+            )}
+            <TabStage tabKey={state.view} className="flex min-h-0 flex-1 flex-col">
+              {state.view === 'git' && project ? (
+                <div className={styles.islandGitWrap}>
+                  <ProjectGit
+                    island
+                    project={project} projects={choices} onSelectProject={id => select(id, 'git')}
+                    directoryId={directoryId} onDirectory={onDirectory}
+                    onEdit={() => onEdit(project)} onRequirement={onRequirement}
+                    onBind={() => patch({ view: 'directory', reading: true })} onClose={() => patch({ view: 'directory' })}
+                  />
+                </div>
+              ) : project ? (
+                <div className={styles.islandTray}>
+                  <ProjectDetail
+                    key={project.id} project={project} requirements={requirements} versions={versions}
+                    backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)}
+                    onAddDirectory={() => onImport(project)} importing={importing}
+                    onRequirement={onRequirement} onGit={onGit}
+                    onSaved={id => session.retainSaved(id)}
+                    onVersion={id => { patch({ reading: true }); onVersion(id) }}
+                    selectedVersionId={state.versionId} onSelectVersion={versionId => patch({ versionId })}
+                    onOpenGitTab={() => git()}
+                  />
+                </div>
+              ) : empty}
+            </TabStage>
+          </div>
+        ) : (
           <TabStage tabKey={state.view} className="flex min-h-0 flex-1 flex-col">
             {state.view === 'git' && project ? (
               <div className={styles.gitWrap}>
@@ -154,20 +195,19 @@ export function ProjectLibrary(props: LibraryProps) {
                 >
                   {project ? (
                     <div className={styles.detailShell}>
-                      <ScrollArea scrollbarSize="thin" className="h-full" viewportProps={{ size: 0, className: styles.detail }}>
-                        <Button size="xs" variant="ghost" className={`${styles.back} rounded-full`} onClick={back}>
-                          <ChevronLeft aria-hidden />{t('返回项目列表')}
-                        </Button>
-                        <ProjectDetail
-                          key={project.id} project={project} requirements={requirements} versions={versions}
-                          backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)}
-                          onAddDirectory={() => onImport(project)} importing={importing}
-                          onRequirement={onRequirement} onGit={onGit}
-                          onVersion={id => { patch({ reading: true }); onVersion(id) }}
-                          selectedVersionId={state.versionId} onSelectVersion={versionId => patch({ versionId })}
-                          onOpenGitTab={() => git()} listToggle={expandToggle}
-                        />
-                      </ScrollArea>
+                      <Button size="xs" variant="ghost" className={`${styles.back} rounded-full`} onClick={back}>
+                        <ChevronLeft aria-hidden />{t('返回项目列表')}
+                      </Button>
+                      <ProjectDetail
+                        key={project.id} project={project} requirements={requirements} versions={versions}
+                        backLabel={t('返回项目列表')} onBack={back} onRename={() => onEdit(project)}
+                        onAddDirectory={() => onImport(project)} importing={importing}
+                        onRequirement={onRequirement} onGit={onGit}
+                        onSaved={id => session.retainSaved(id)}
+                        onVersion={id => { patch({ reading: true }); onVersion(id) }}
+                        selectedVersionId={state.versionId} onSelectVersion={versionId => patch({ versionId })}
+                        onOpenGitTab={() => git()} listToggle={expandToggle}
+                      />
                     </div>
                   ) : listPane.desktop && (
                     <div className={styles.detailShell}>{empty}</div>

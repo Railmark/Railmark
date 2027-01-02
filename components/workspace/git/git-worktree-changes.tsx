@@ -1,4 +1,5 @@
 import { ContentSkeleton } from '@/components/ui/content-skeleton'
+import type React from 'react'
 import { t } from '@/lib/i18n'
 import { Chip } from '@heroui/react/chip'
 import { ArrowLeft, CheckCircle2, PanelRightClose } from 'lucide-react'
@@ -123,10 +124,12 @@ export function GitWorktreeFileList({ directoryId, refreshKey, selectedPath, hid
   )
 }
 
-export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: {
+export function GitWorktreeDiffPane({ directoryId, file, refreshKey, viewType = 'unified', diffControls, onClose }: {
   directoryId: number
   file: GitWorktreeFile
   refreshKey: number
+  viewType?: 'split' | 'unified'
+  diffControls?: React.ReactNode
   onClose: () => void
 }) {
   const hasBoth = Boolean(file.indexStatus && (file.worktreeStatus || file.untracked))
@@ -166,6 +169,7 @@ export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: 
           <OverflowTip as="h3" className="min-w-0 truncate font-mono text-xs font-medium">{file.path}</OverflowTip>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          {diffControls}
           {hasBoth && (
             <Tabs value={stagedTab} onValueChange={v => setStagedTab(v as 'worktree' | 'staged')}>
               <TabsList aria-label={t('差异范围')}>
@@ -195,7 +199,7 @@ export function GitWorktreeDiffPane({ directoryId, file, refreshKey, onClose }: 
         {data && !data.issue && (
           data.patch ? (
             <Suspense fallback={<ContentSkeleton rows={8} label={t('正在渲染差异…')} />}>
-              <GitPatchView patch={data.patch} />
+              <GitPatchView patch={data.patch} viewType={viewType} />
             </Suspense>
           ) : <p className="p-2 text-muted-foreground">{t('此文件当前范围没有文本差异')}</p>
         )}

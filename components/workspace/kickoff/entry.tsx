@@ -9,7 +9,6 @@ import { ErrorLine } from '@/components/ui/form-parts'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useCommentOnly } from '@/lib/discussion/permission'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
-import { label as l } from '@/lib/kickoff/draft'
 import { useKickoffScope } from '@/lib/kickoff/storage'
 import { useWizard, type Props } from './use-wizard'
 import { KickoffSteps } from './steps'
@@ -18,6 +17,7 @@ import { CrewDialog } from './crew'
 import { Result } from './result'
 import { Options, type Page, type DockOptions } from './assistant-options'
 import styles from './assistant.module.scss'
+import { t } from '@/lib/i18n'
 
 export type { DockOptions } from './assistant-options'
 
@@ -33,7 +33,7 @@ export function KickoffEntry(props: Props) {
     <>
       <Button type="button" size="xs" variant="outline" onClick={() => setOpen(true)}>
         <Sparkles aria-hidden />
-        {l('需求助手', 'Requirements assistant')}
+        {t('需求助手')}
       </Button>
       {open && (
         <Session
@@ -65,14 +65,14 @@ function Session(props: Props & { scope: string; close: () => void; dock?: DockO
   const [edit, setEdit] = useState<{ index: number; text: string }>()
   const [review, setReview] = useState(false)
   if (!w) {
-    const text = l('团队或小队已变化，请重新核对', 'Team changed. Check your selection.')
+    const text = t('团队或小队已变化，请重新核对')
     if (dock) {
       return dock.target
         ? createPortal(
             <div className="p-4 text-sm">
               <p>{text}</p>
-              {dock.onProperties && <Button type="button" onClick={dock.onProperties}>{l('查看属性', 'Show properties')}</Button>}
-              <Button type="button" onClick={dock.onCollapse}>{l('收起需求助手', 'Collapse assistant')}</Button>
+              {dock.onProperties && <Button type="button" onClick={dock.onProperties}>{t('查看属性')}</Button>}
+              <Button type="button" onClick={dock.onCollapse}>{t('收起需求助手')}</Button>
             </div>,
             dock.target,
           )
@@ -81,7 +81,9 @@ function Session(props: Props & { scope: string; close: () => void; dock?: DockO
     return <Dialog open onOpenChange={close}><DialogContent><DialogTitle>{text}</DialogTitle></DialogContent></Dialog>
   }
   const { d, agent, error, busy, result } = w
-  if (w.crewOpen && !result && !w.d.intent && agent) return <CrewDialog wizard={w} onPause={w.pause} />
+  if (w.crewOpen && !result && !w.d.intent && agent) {
+    return <CrewDialog wizard={w} onPause={w.pause} onConnectAgent={() => { show('settings'); w.pause() }} />
+  }
   const settings = !result && (!agent || page === 'settings')
   const view = result || d.intent ? 'result' : settings ? 'settings'
     : page === 'chat' && d.confirmed && !edit ? 'summary'
@@ -98,26 +100,26 @@ function Session(props: Props & { scope: string; close: () => void; dock?: DockO
         {agent && !result && (page !== 'chat' || edit || view === 'review' ? (
           <Button type="button" variant="secondary" size="xs" disabled={busy}
             onClick={() => { if (edit) setEdit(undefined); else if (page !== 'chat') show('chat'); else setReview(false) }}>
-            {l('返回', 'Back')}
+            {t('返回')}
           </Button>
         ) : !d.confirmed && !!d.answers.length && (
           <Button type="button" variant="secondary" size="xs" onClick={() => show('history')}>
-            <History size={13} />{l('已回答', 'Answered')} {d.answers.length}
+            <History size={13} />{t('已回答')} {d.answers.length}
           </Button>
         ))}
         <div className={styles.tools}>
           {dock && !expanded && (inline ? (
-            <Button type="button" size="xs" variant="ghost" onClick={dock.onMove}><PanelRightOpen />{l('移至浮窗', 'Float')}</Button>
+            <Button type="button" size="xs" variant="ghost" onClick={dock.onMove}><PanelRightOpen />{t('移至浮窗')}</Button>
           ) : dock.onProperties && (
-            <Button type="button" size="xs" variant="ghost" onClick={dock.onProperties} aria-label={l('查看属性', 'Show properties')}>
-              <SlidersHorizontal /><span>{l('属性', 'Properties')}</span>
+            <Button type="button" size="xs" variant="ghost" onClick={dock.onProperties} aria-label={t('查看属性')}>
+              <SlidersHorizontal /><span>{t('属性')}</span>
             </Button>
           ))}
           {!expanded && <Options w={w} dock={dock} show={show} expand={() => expand(true)} reset={() => { resetView(); w.reset() }} />}
           {dock && !expanded ? (
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={l('收起需求助手', 'Collapse assistant')} onClick={dock.onCollapse}><ChevronUp /></Button>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('收起需求助手')} onClick={dock.onCollapse}><ChevronUp /></Button>
           ) : (
-            <Button type="button" variant="ghost" size="icon-xs" aria-label={l('关闭', 'Close')} disabled={busy && !expanded} onClick={dismiss}><X /></Button>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('关闭')} disabled={busy && !expanded} onClick={dismiss}><X /></Button>
           )}
         </div>
       </div>
@@ -139,7 +141,7 @@ function Session(props: Props & { scope: string; close: () => void; dock?: DockO
       )}
       {!dock && (
         <div className={styles.exit}>
-          <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={dismiss}>{result ? l('关闭', 'Close') : l('保存退出', 'Save and close')}</Button>
+          <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={dismiss}>{result ? t('关闭') : t('保存退出')}</Button>
         </div>
       )}
     </div>

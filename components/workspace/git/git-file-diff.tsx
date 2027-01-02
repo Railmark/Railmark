@@ -17,13 +17,14 @@ function PatchLoading() {
   )
 }
 
-export function GitFileDiff({ directoryId, hash, index, path, header, showContext, onCount }: {
+export function GitFileDiff({ directoryId, hash, index, path, header, showContext, viewType = 'unified', onCount }: {
   directoryId: number
   hash: string
   index: number
   path: string
   header?: ReactNode
   showContext?: boolean
+  viewType?: 'split' | 'unified'
   onCount?: (count: GitLineCount) => void
 }) {
   const [data, setData] = useState<GitFilePatch>()
@@ -57,7 +58,7 @@ export function GitFileDiff({ directoryId, hash, index, path, header, showContex
         {data && !data.issue && (
           data.patch ? (
             <Suspense fallback={<PatchLoading />}>
-              <GitPatchView patch={data.patch} showContext={showContext ?? Boolean(header)} onCount={onCount} />
+              <GitPatchView patch={data.patch} showContext={showContext ?? Boolean(header)} viewType={viewType} onCount={onCount} />
             </Suspense>
           ) : <p className="p-2 text-muted-foreground">{t('此文件没有文本差异')}</p>
         )}

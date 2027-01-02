@@ -12,6 +12,7 @@ import { EmptyPanel } from '../shared/empty-panel'
 import styles from './project-git.module.scss'
 
 interface ProjectGitProps {
+  island?: boolean
   project: Project
   projects?: Project[]
   onSelectProject?: (projectId: number) => void
@@ -24,7 +25,7 @@ interface ProjectGitProps {
 }
 
 export function ProjectGit({
-  project, projects, onSelectProject, directoryId, onClose, onBind = onClose, onDirectory, onEdit, onRequirement,
+  island, project, projects, onSelectProject, directoryId, onClose, onBind = onClose, onDirectory, onEdit, onRequirement,
 }: ProjectGitProps) {
   const desktop = isDesktopRuntime()
   const cloud = isCloudWorkspaceActive()
@@ -54,6 +55,7 @@ export function ProjectGit({
   return (
     <section aria-label={t('Git 工作区')} className={styles.workspace}>
       <GitPanelContent key={JSON.stringify([project.id, id, path, binding?.identity, project.defaultBaseBranch])}
+        island={island}
         request={{ projectId: project.id, directoryId: id, path, name: project.name }}
         workspace={{ directories, onDirectory, onEdit, onRequirement, onBind, projects, onSelectProject }}
         onClose={onClose} onConflict={onRequirement} />

@@ -413,5 +413,6 @@
   "适配画布": "Fit view",
   "没有匹配的编排流": "No matching workflows",
   "清除搜索": "Clear search",
-  "切换编排流": "Switch workflow"
+  "切换编排流": "Switch workflow",
+  "跨仓库接口字段": "Shared API fields"
 }

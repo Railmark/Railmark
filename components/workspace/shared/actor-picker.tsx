@@ -4,13 +4,13 @@ import { renderScrollViewport } from '@/components/ui/scroll-area'
 import { t } from '@/lib/i18n'
 import { Dropdown } from '@heroui/react/dropdown'
 import { Header } from '@heroui/react/header'
-import { Check, User, UserMinus } from 'lucide-react'
+import { User, UserMinus } from 'lucide-react'
 import type { TeamActor } from '@/lib/cloud/types'
 import { useTeamStore } from '@/lib/cloud/team-store'
 import { BOT_ENGINE_LABELS } from '@/lib/cloud/workflow-templates'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { BotEngineIcon } from '../team/bot-engine-avatar'
+import { BotCharacterAvatar } from '../team/bot-character-avatar'
 import { actorInitials } from '../team/squad-actor-picker'
 
 function ActorItem({ actor }: { actor: TeamActor }) {
@@ -20,8 +20,12 @@ function ActorItem({ actor }: { actor: TeamActor }) {
       {isBot ? (
         <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
-            <BotEngineIcon engine={actor.botEngine} className="size-3.5 shrink-0" />
-            <span className="truncate">{actor.displayName}</span>
+            <BotCharacterAvatar
+              size={18}
+              avatar={actor.botConfig?.avatar}
+              seed={{ id: actor.id, name: actor.displayName, role: actor.botRole }}
+            />
+            <span className="truncate text-xs">{actor.displayName}</span>
           </span>
           {actor.botEngine && (
             <span className="shrink-0 font-mono text-[10px] text-muted">
@@ -34,20 +38,18 @@ function ActorItem({ actor }: { actor: TeamActor }) {
           <span
             aria-hidden="true"
             className={cn(
-              'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
+              'inline-flex size-4.5 shrink-0 items-center justify-center rounded-full text-[9.5px] font-semibold leading-none',
               actor.userId ? 'bg-accent-soft text-accent-soft-foreground' : 'bg-default text-foreground',
             )}
           >
             {actorInitials(actor.displayName)}
           </span>
-          <span className="truncate">{actor.displayName}</span>
-          <span className="text-xs text-muted">#{actor.id} {actor.jobs?.join(" · ")}</span>
+          <span className="truncate text-xs">{actor.displayName}</span>
+          <span className="text-[11px] text-muted">#{actor.id}{actor.jobs?.length ? ` · ${actor.jobs.join(' · ')}` : ''}</span>
           {!actor.userId && <span className="shrink-0 text-[10px] text-muted">{t('占位')}</span>}
         </span>
       )}
-      <Dropdown.ItemIndicator>
-        {({ isSelected }) => isSelected ? <Check aria-hidden="true" className="size-3.5" /> : null}
-      </Dropdown.ItemIndicator>
+      <Dropdown.ItemIndicator />
     </Dropdown.Item>
   )
 }
@@ -58,6 +60,7 @@ export function ActorPicker({
   squadId = 0,
   disabled = false,
   compact = false,
+  className,
   onChange,
 }: {
   actorId?: number
@@ -66,6 +69,7 @@ export function ActorPicker({
   squadId?: number
   disabled?: boolean
   compact?: boolean
+  className?: string
   onChange: (name: string, id: number) => void
 }) {
   const all = useTeamStore(state => state.actors)
@@ -91,13 +95,18 @@ export function ActorPicker({
         size={compact ? 'xs' : 'sm'}
         disabled={disabled}
         aria-label={t('负责人：{0}', value || t('未指定'))}
-        title={value ? t('指派给：{0}', value) : t('指派负责人或 Bot')}
+        tooltip={value ? t('负责人：{0}', value) : t('指派负责人或 Bot')}
         className={cn(
-          compact ? 'h-6 max-w-28 px-1.5 text-xs' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
+          compact ? 'h-6 max-w-full justify-start rounded-full px-1.5 text-xs font-normal' : '-ms-1.5 h-7 max-w-full justify-start px-1.5 text-xs',
           !value && 'text-muted',
+          className,
         )}>
-        {isBot ? (
-          <BotEngineIcon engine={matched?.botEngine} className="size-3.5 shrink-0" />
+        {isBot && matched ? (
+          <BotCharacterAvatar
+            size={18}
+            avatar={matched.botConfig?.avatar}
+            seed={{ id: matched.id, name: matched.displayName, role: matched.botRole }}
+          />
         ) : matched ? (
           <span
             aria-hidden="true"
@@ -150,8 +159,11 @@ export function ActorPicker({
           )}
           {value && (
             <Dropdown.Item key="__clear__" id="__clear__" textValue={t('取消指派')}>
-              <span className="inline-flex items-center gap-1.5 text-muted">
-                <UserMinus aria-hidden="true" className="size-3.5" />{t('取消指派')}
+              <span className="inline-flex items-center gap-2 text-xs text-muted">
+                <span className="inline-flex size-4.5 shrink-0 items-center justify-center">
+                  <UserMinus aria-hidden="true" className="size-3.5" />
+                </span>
+                <span>{t('取消指派')}</span>
               </span>
             </Dropdown.Item>
           )}

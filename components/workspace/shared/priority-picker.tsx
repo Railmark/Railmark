@@ -60,7 +60,7 @@ export function PriorityPicker({ requirement, compact = false, pill = false, cla
           size={pill ? 'xs' : compact ? 'icon-sm' : 'xs'}
           disabled={busy}
           aria-label={t('修改优先级（当前：{0}）', priorityLabel(current))}
-          title={t('优先级：{0}', priorityLabel(current))}
+          tooltip={t('优先级：{0}', priorityLabel(current))}
           className={pill ? cn('h-5 min-w-10 justify-center rounded-full px-2 text-[11px] font-medium', meta.pillClass, className) : className}
         >
           {busy ? <Spinner /> : pill ? (current === 'none' ? <PriorityGlyph priority="none" /> : meta.short) : compact ? <PriorityGlyph priority={current} /> : <PriorityLabel priority={current} />}
@@ -70,7 +70,10 @@ export function PriorityPicker({ requirement, compact = false, pill = false, cla
             onAction={key => save(String(key))}>
             {PRIORITIES.map(item => (
               <Dropdown.Item id={item.id} key={item.id} textValue={item.label}>
-                <PriorityLabel priority={item.id} />
+                <span className="flex min-w-0 flex-1 items-center">
+                  <PriorityLabel priority={item.id} />
+                </span>
+                <Dropdown.ItemIndicator />
               </Dropdown.Item>
             ))}
           </Dropdown.Menu>

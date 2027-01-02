@@ -18,9 +18,9 @@ import styles from './sidebar.module.scss'
 type TeamMenuView = Exclude<TeamView, 'team-members' | 'team-staffing'>
 
 const TEAM_SECTIONS: { view: TeamMenuView, label: string, icon: typeof Users }[] = [
-  { view: 'team-squads', get label() { return t('团队与成员') }, icon: Users },
-  { view: 'team-bots', get label() { return t('Bot 机器') }, icon: Bot },
-  { view: 'team-workflow', get label() { return t('编排流') }, icon: GitFork },
+  { view: 'team-squads', get label() { return t('成员') }, icon: Users },
+  { view: 'team-bots', get label() { return t('AI 助手') }, icon: Bot },
+  { view: 'team-workflow', get label() { return t('自动化流程') }, icon: GitFork },
 ]
 
 function isTeamView(view?: View): view is TeamView {
@@ -59,13 +59,13 @@ export function SidebarTeamMenu({ view, onSelect }: {
                 size="icon-sm"
                 data-slot="sidebar-menu-button"
                 data-active={activeTeamView}
-                aria-label={t('组织与 Bot')}
+                aria-label={t('团队与 AI')}
                 className="justify-center [&>svg]:size-4"
               >
                 <Network aria-hidden="true" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="right">{t('组织与 Bot')}</TooltipContent>
+            <TooltipContent side="right">{t('团队与 AI')}</TooltipContent>
           </Tooltip>
           <Dropdown.Popover
             placement="right top"
@@ -73,7 +73,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
             UNSTABLE_portalContainer={typeof document === 'undefined' ? undefined : document.body}
           >
             <Dropdown.Menu render={renderScrollViewport}
-              aria-label={t('组织与 Bot 子菜单')}
+              aria-label={t('团队与 AI 子菜单')}
               selectionMode="single"
               selectedKeys={activeTeamView && menuView ? [menuView] : []}
               onAction={key => onSelect(String(key) as TeamView)}
@@ -114,7 +114,7 @@ export function SidebarTeamMenu({ view, onSelect }: {
         onClick={() => setExpanded(prev => !prev)}
       >
         <Network aria-hidden="true" />
-        <span className="flex-1 text-start">{t('组织与 Bot')}</span>
+        <span className="flex-1 text-start">{t('团队与 AI')}</span>
         <ChevronRight
           aria-hidden="true"
           className={cn('rm-chevron size-3.5 shrink-0 text-muted transition-transform', expanded && 'rotate-90')}

@@ -109,7 +109,7 @@ export function WorkspaceToolbar({
           </Button>
         </Tip>
         {messages}
-        <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('工作区设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>
+        <SettingsLink id={settingsTriggerId} href={settingsRoute} label={t('偏好设置 ({0})', chord(','))} open={settingsOpen} onToggle={onSettings}>
           <Settings aria-hidden="true" />
         </SettingsLink>
       </div>

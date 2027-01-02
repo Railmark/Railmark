@@ -54,13 +54,13 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     vi.spyOn(Navigator.prototype, 'platform', 'get').mockReturnValue('MacIntel')
     await render(<UnifiedSettingsHarness />)
 
-    const gearBtn = page.getByRole('link', { name: '工作区设置 (⌘,)' })
+    const gearBtn = page.getByRole('link', { name: '偏好设置 (⌘,)' })
     await expect.element(gearBtn).toBeVisible()
     await expect.element(page.getByRole('link', { name: 'AI 设置' })).not.toBeInTheDocument()
     await expect.element(page.getByRole('link', { name: '网页读取' })).not.toBeInTheDocument()
 
     await gearBtn.click()
-    await expect.element(page.getByRole('heading', { name: '工作区设置' })).toBeVisible()
+    await expect.element(page.getByRole('heading', { name: '偏好设置' })).toBeVisible()
     expect(page.getByText('页面视图母版').elements().length).toBe(0)
 
     const lightCard = page.getByRole('radio', { name: /GitHub 亮色/ })
@@ -98,7 +98,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await expect.element(page.getByText('轨道二 · 本地 Agent Runner')).toBeVisible()
     expect(window.location.hash).toBe('#/settings/ai')
     expect(page.getByRole('region', { name: '网页读取设置' }).elements()).toHaveLength(0)
-    await page.getByRole('tab', { name: '能力中心' }).click()
+    await page.getByRole('tab', { name: '工具与集成' }).click()
     expect(window.location.hash).toBe('#/settings/capabilities')
     await expect.element(page.getByText('请在桌面端检测和管理本机工具。')).toBeVisible()
     await expect.element(page.getByRole('button', { name: '添加目标' })).not.toBeInTheDocument()
@@ -106,7 +106,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     expect(window.location.hash).toBe('#/settings/browser')
     await expect.element(page.getByRole('region', { name: '网页读取设置' })).toBeVisible()
     await expect.element(page.getByRole('button', { name: '重新检测' })).toBeDisabled()
-    await page.getByRole('button', { name: '返回能力中心' }).click()
+    await page.getByRole('button', { name: '返回工具与集成' }).click()
     expect(window.location.hash).toBe('#/settings/capabilities')
 
     await userEvent.keyboard('{Escape}')
@@ -120,9 +120,9 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     setAppLocale('en-US')
     try {
       await render(<UnifiedSettingsHarness />)
-      await expect.element(page.getByRole('tab', { name: 'Capability center' })).toHaveAttribute('aria-selected', 'true')
+      await expect.element(page.getByRole('tab', { name: 'Integrations' })).toHaveAttribute('aria-selected', 'true')
       await expect.element(page.getByText('Ego Lite', { exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'Back to capability center' }).click()
+      await page.getByRole('button', { name: 'Back to integrations' }).click()
       await expect.element(page.getByText('Use the desktop app to detect and manage local tools.')).toBeVisible()
       expect(page.getByRole('tab').elements()).toHaveLength(4)
       const settings = document.querySelector('section[aria-labelledby="workspace-settings-heading"]')!
@@ -144,7 +144,7 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
           <WorkspaceHeaderProvider settingsOpen={route.open}>
             <div className="w-full min-w-0">
               <WorkspaceToolbar
-                area={route.open ? '工作区设置' : '版本工作台'}
+                area={route.open ? '偏好设置' : '版本工作台'}
                 details={false}
                 onHome={() => route.close(false)}
                 onSearch={vi.fn()}
@@ -169,10 +169,10 @@ describe('Unified Workspace Settings & Single Toolbar Gear (browser)', () => {
     await render(<DesktopHeaderHarness />)
     const header = page.getByRole('banner')
     await expect.element(header.getByText('背景页标签')).toBeVisible()
-    await page.getByRole('link', { name: /工作区设置/ }).click()
+    await page.getByRole('link', { name: /偏好设置/ }).click()
     await expect.element(header.getByRole('tab', { name: '外观与主题' })).toBeVisible()
     await expect.element(header.getByRole('tab', { name: 'AI 与模型' })).toBeVisible()
-    await expect.element(header.getByRole('tab', { name: '能力中心' })).toBeVisible()
+    await expect.element(header.getByRole('tab', { name: '工具与集成' })).toBeVisible()
     await expect.element(header.getByRole('tab', { name: '协作与通知' })).toBeVisible()
     await expect.element(header.getByRole('button', { name: '返回工作区' })).toBeVisible()
     await expect.element(header.getByText('背景页标签')).not.toBeInTheDocument()

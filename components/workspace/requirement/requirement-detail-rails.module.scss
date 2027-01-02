@@ -13,11 +13,11 @@
       border-bottom: 0; background: transparent; align-items: center;
     }
     .railTabs {
-      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 2px;
+      display: inline-flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 2px;
       padding: 2px; border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 4.5%, transparent);
     }
     .railTab {
-      height: 25px; padding: 0 11px; border-radius: 9999px; font-size: 12px; font-weight: 560;
+      height: 25px; padding: 0 10px; border-radius: 9999px; font-size: 11.5px; font-weight: 560;
       border: 1px solid transparent; box-shadow: none;
       &[aria-selected='true'] {
         background: var(--wb-card); border-color: var(--wb-border); color: var(--foreground);
@@ -25,9 +25,7 @@
         &::after { content: none; }
       }
     }
-    .propsPane { gap: 5px; overflow-y: auto; }
-    .propsScroll { flex: none; overflow: visible; padding: 0; }
-    .propsFootWrap { flex: 1 0 auto; max-height: none; overflow: visible; padding: 0; background: transparent; border-top: 0; }
+    .propsPane, .activityPane { overflow: hidden; }
     .assistantPane { border-radius: 12px; border: 1px solid var(--wb-border); background: var(--wb-card); }
   }
 
@@ -42,18 +40,25 @@
 }
 
 .sideInner { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; height: 100%; width: 100%; }
-.insetCard { border-radius: 12px; border: 1px solid var(--wb-border); background: var(--wb-card); padding: 10px 13px 12px; min-width: 0; }
-.timelineCard { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 0; }
+
+/* Stationary 12px rounded card frame: border & corners never move; inner ScrollArea scrolls inside */
+.insetCard {
+  display: flex; flex-direction: column; flex: 1 1 0%; min-width: 0; min-height: 0;
+  border-radius: 12px; border: 1px solid var(--wb-border); background: var(--wb-card);
+  overflow: hidden;
+}
+.cardScroll { flex: 1 1 0%; min-height: 0; }
+.cardViewport { padding: 10px 13px 14px; overscroll-behavior: contain; }
 
 .railHead {
   display: flex; flex: none; align-items: stretch; gap: 6px;
   height: 46px; min-height: 46px; padding: 0 8px 0 12px;
   border-bottom: 1px solid var(--table-cell-divider); background: var(--paper);
 }
-.railTabs { display: flex; align-items: stretch; gap: 14px; min-width: 0; flex: 1; }
+.railTabs { display: flex; align-items: stretch; gap: 12px; min-width: 0; flex: 1; }
 .railTab {
   position: relative; display: inline-flex; align-items: center; gap: 5px; height: 100%; padding: 0 2px;
-  font-size: 13px; font-weight: 560; color: var(--muted); white-space: nowrap;
+  font-size: 12.5px; font-weight: 560; color: var(--muted); white-space: nowrap;
   cursor: pointer; background: transparent; border: 0;
   transition: color var(--dur-micro) var(--ease-workspace), background-color var(--dur-micro) var(--ease-workspace), border-color var(--dur-micro) var(--ease-workspace), box-shadow var(--dur-micro) var(--ease-workspace), transform var(--dur-press) var(--ease-workspace);
   @media (hover: hover) and (pointer: fine) { &:hover { color: var(--foreground); } }
@@ -71,12 +76,8 @@
 .railActionsSlot { display: flex; align-items: center; gap: 4px; flex: none; margin-inline-start: auto; &[hidden] { display: none; } }
 .railCloseBtn { align-self: center; flex: none; color: var(--muted); }
 
-.propsPane { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; &[hidden] { display: none; } }
+.propsPane, .activityPane { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; min-height: 0; &[hidden] { display: none; } }
 .propsScroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 14px; }
-.propsFootWrap {
-  flex: none; max-height: 46%; overflow-y: auto; padding: 8px 14px 10px;
-  background: var(--surface); border-top: 1px solid var(--table-cell-divider);
-}
 .assistantPane { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; &[hidden] { display: none; } }
 
 .divider {

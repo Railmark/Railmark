@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { changeTask, preview } from '@/lib/kickoff/controller'
-import { label as l } from '@/lib/kickoff/draft'
 import { saveDraft } from '@/lib/kickoff/storage'
 import { previewSteps } from '../collab/flow-preview-steps'
 import type { WizardState } from './use-wizard'
 import type { Plan } from './crew-summary'
 import styles from './crew.module.scss'
+import { t } from '@/lib/i18n'
 
 const Canvas = dynamic(() => import('../collab/flow-preview-canvas'), { ssr: false })
 
@@ -61,29 +61,29 @@ function Task({ w, plan, index, step }: {
       <strong>{stage.title}</strong><span className="text-muted">{actor?.displayName}</span>
       {editable && <Button size="xs" variant="ghost" className={styles.adjust} disabled={busy}
         onClick={() => setInstruction(instruction === undefined ? '' : undefined)}>
-        {instruction === undefined ? <><Pencil />{l('调整任务', 'Edit task')}</> : <><X />{l('取消', 'Cancel')}</>}
+        {instruction === undefined ? <><Pencil />{t('调整任务')}</> : <><X />{t('取消')}</>}
       </Button>}
     </div>
     {editable && instruction !== undefined &&
       <div className="flex flex-wrap items-center gap-1.5">
         <Input autoFocus className="min-w-32 flex-1 rounded-full bg-surface" value={instruction}
           disabled={busy} onChange={e => setInstruction(e.target.value)}
-          aria-label={l('调整说明', 'Adjustment')} placeholder={l('只调整当前任务', 'Change only this task')} />
+          aria-label={t('调整说明')} placeholder={t('只调整当前任务')} />
         <Button type="button" className={styles.primary} size="xs" disabled={busy || !instruction.trim()} onClick={revise}>
-          <Sparkles />{l('仅调整该节点', 'Adjust this node')}
+          <Sparkles />{t('仅调整该节点')}
         </Button>
       </div>}
     <p className="text-muted">
       {[
         step.approval,
-        l('通过 → ', 'Pass → ') + (pass || l('完成', 'Complete')),
+        t('通过 → {0}', pass || t('完成')),
         step.next,
-        back && l('退回 → ', 'Return → ') + back,
-        step.policy?.review && l('独立评审', 'Independent review'),
-        step.policy?.questions && l('结构化提问', 'Structured questions'),
-        step.policy?.outputName && l('产物 ', 'Output ') + step.policy.outputName,
-        inputs.length > 0 && l('上游产物 ', 'Inputs ') + inputs.join('、'),
-        step.consult && l('可咨询 ', 'Consult ') + step.consult,
+        back && t('退回 → {0}', back),
+        step.policy?.review && t('独立评审'),
+        step.policy?.questions && t('结构化提问'),
+        step.policy?.outputName && t('产物 {0}', step.policy.outputName),
+        inputs.length > 0 && t('上游产物 {0}', inputs.join('、')),
+        step.consult && t('可咨询 {0}', step.consult),
       ].filter(Boolean).join(' · ')}
     </p>
     {diff && <div role="status">
@@ -103,10 +103,10 @@ export function Manual({ w }: { w: WizardState }) {
   const { d, humans } = w
   return <ScrollArea className="flex-1" viewportProps={{ size: 6 }}>
     <article className="space-y-4 px-1.5 py-2">
-      <h3>{l('人工处理', 'Manual handoff')}</h3>
-      <p>{l('负责人', 'Owner')} · {humans.find(h => h.id === d.owner)?.displayName || l('待选择', 'Unassigned')}</p>
-      <p>{l('确认后只交给负责人，不启动 Bot。', 'Confirmation assigns the issue to its owner. No bots will run.')}</p>
-      <h3>{l('验收条件', 'Acceptance criteria')}</h3>
+      <h3>{t('人工处理')}</h3>
+      <p>{t('负责人')} · {humans.find(h => h.id === d.owner)?.displayName || t('未分配')}</p>
+      <p>{t('确认后只交给负责人，不启动 Bot。')}</p>
+      <h3>{t('验收条件')}</h3>
       <p className="whitespace-pre-wrap text-muted">{d.acceptance}</p>
     </article>
   </ScrollArea>

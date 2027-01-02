@@ -4,7 +4,7 @@ import { ContentSkeleton } from '@/components/ui/content-skeleton'
 import { t } from '@/lib/i18n'
 import { Popover } from '@heroui/react/popover'
 import { ArrowRight, Copy, Info, X } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { GitOps, type GitCommit, type GitCommitFiles } from '@/lib/mygo-git'
 import { readableError } from '@/lib/utils'
 import { displayDate } from '@/lib/workspace-data'
@@ -73,7 +73,7 @@ export function useCommitFiles(directoryId: number, hash?: string) {
 }
 
 export function GitCommitDiffPane({
-  directoryId, commit, data, error, onRetry, fileIndex, counts, onSelectFile, onCopyHash, onClose, onCount,
+  directoryId, commit, data, error, onRetry, fileIndex, counts, viewType = 'unified', diffControls, onSelectFile, onCopyHash, onClose, onCount,
 }: {
   directoryId: number
   commit: GitCommit
@@ -82,6 +82,8 @@ export function GitCommitDiffPane({
   onRetry: () => void
   fileIndex: number
   counts: Record<number, GitLineCount>
+  viewType?: 'split' | 'unified'
+  diffControls?: ReactNode
   onSelectFile: (index: number) => void
   onCopyHash: (hash: string) => void
   onClose: () => void
@@ -96,6 +98,7 @@ export function GitCommitDiffPane({
         <GitChangedFilesBar files={files} fileIndex={fileIndex} counts={counts} onSelectFile={onSelectFile} />
 
         <div className="flex shrink-0 items-center gap-1">
+          {diffControls}
           <Tip content={commit.fullHash}><code className="font-mono text-[11px] text-(--git-highlight)">{commit.hash}</code></Tip>
           <Button type="button" size="icon-xs" variant="ghost" className="rounded-full"
             aria-label={t('复制完整哈希')} title={t('复制完整哈希')} onClick={() => onCopyHash(commit.fullHash)}>
@@ -135,6 +138,7 @@ export function GitCommitDiffPane({
           path={activeFile.path}
           header={null}
           showContext
+          viewType={viewType}
           onCount={onCount}
         />
       )}

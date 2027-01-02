@@ -197,5 +197,10 @@
   "已全部清空，可前往需求池认领新需求或查看版本排期。": "All clear. Open the Backlog to pick up new issues or check your schedule.",
   "暂无符合条件的事项，可清空关键词或切换顶部筛选。": "No items match your current filter. Clear the search or switch tabs.",
   "刚刚": "Just now",
-  "加载更多": "Load more"
+  "加载更多": "Load more",
+  "工作量": "Workload",
+  "平均占用 {0}%": "Avg {0}%",
+  "当前占用 {0}%": "Allocated {0}%",
+  "等 {0} 人可审核通过": "& {0} can approve",
+  "未添加": "None"
 }

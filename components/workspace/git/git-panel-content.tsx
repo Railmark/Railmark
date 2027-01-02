@@ -25,11 +25,13 @@ import { GitMetadata } from './git-metadata'
 import { GitPanelExtraActions } from './git-panel-extra-actions'
 import { GitPanelFooter } from './git-panel-footer'
 import { GitScrollArea } from './git-scroll-area'
+import { GitIslandWorkspace } from './git-island-workspace'
 import { GitWorkspace, type GitWorkspaceOptions } from './git-workspace'
 import { useGitPanel } from './use-git-panel'
 
 type GitPanelProps = {
   request: GitRequest
+  island?: boolean
   onClose: () => void
   onConflict: (requirement: Requirement, source: GitRequest) => void
 } & ({
@@ -40,7 +42,7 @@ type GitPanelProps = {
 } | { workspace: GitWorkspaceOptions })
 
 export function GitPanelContent(props: GitPanelProps) {
-  const { request, workspace, onClose, onConflict } = props
+  const { request, island, workspace, onClose, onConflict } = props
   const { directoryId, delivery } = request
   const [historyLayout, setHistoryLayout] = useState<Layout>()
   const [filesLayout, setFilesLayout] = useState<Layout>()
@@ -149,7 +151,10 @@ export function GitPanelContent(props: GitPanelProps) {
           }}>{t('重新核对本地状态')}</Button>
         </div>
       )}
-      {workspace ? (
+      {workspace ? island ? (
+        <GitIslandWorkspace request={request} options={workspace} panel={panel} dirtyCount={dirtyCount}
+          renderBranches={renderBranches} metadata={metadata} />
+      ) : (
         <GitWorkspace request={request} options={workspace} panel={panel} dirtyCount={dirtyCount}
           renderBranches={renderBranches} metadata={metadata}
           abortReview={panel.abortReview} aborting={aborting}

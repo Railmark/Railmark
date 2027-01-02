@@ -8,7 +8,6 @@ import { ErrorLine } from '@/components/ui/form-parts'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useIsDesktopRuntime } from '@/lib/cloud/runtime'
 import { useCommentOnly } from '@/lib/discussion/permission'
-import { label as l } from '@/lib/kickoff/draft'
 import { useKickoffScope } from '@/lib/kickoff/storage'
 import { useWizard, type Props } from './use-wizard'
 import { Options, type Page } from './assistant-options'
@@ -18,6 +17,7 @@ import { CrewDialog } from './crew'
 import { KickoffSteps } from './steps'
 import { Result } from './result'
 import styles from './rail-assistant.module.scss'
+import { t } from '@/lib/i18n'
 
 export interface RailAssistantProps extends Props {
   headerActionsTarget?: HTMLElement | null
@@ -50,10 +50,10 @@ function RailSession(props: RailAssistantProps & { scope: string }) {
     return (
       <div className={styles.rail}>
         <div className={styles.scroll}>
-          <p>{l('团队或小队已变化，请重新核对。', 'Team changed. Check your selection.')}</p>
+          <p>{t('团队或小队已变化，请重新核对。')}</p>
           {onSwitchToProperties && (
             <Button type="button" size="sm" variant="outline" onClick={onSwitchToProperties}>
-              {l('查看属性', 'Show properties')}
+              {t('查看属性')}
             </Button>
           )}
         </div>
@@ -62,7 +62,9 @@ function RailSession(props: RailAssistantProps & { scope: string }) {
   }
 
   const { d, agent, error, busy, result } = w
-  if (w.crewOpen && !result && !d.intent && agent) return <CrewDialog wizard={w} onPause={w.pause} />
+  if (w.crewOpen && !result && !d.intent && agent) {
+    return <CrewDialog wizard={w} onPause={w.pause} onConnectAgent={() => { show('settings'); w.pause() }} />
+  }
 
   const settings = !result && (!agent || page === 'settings')
   const view = result || d.intent
@@ -98,12 +100,12 @@ function RailSession(props: RailAssistantProps & { scope: string }) {
           }}
         >
           <ArrowLeft size={12} aria-hidden />
-          {l('返回', 'Back')}
+          {t('返回')}
         </button>
       ) : showAnswered ? (
         <button type="button" className={styles.metaPill} onClick={() => show('history')}>
           <History size={12} aria-hidden />
-          {l('已回答', 'Answered')} {d.answers.length}
+          {t('已回答')} {d.answers.length}
         </button>
       ) : null}
       <Options

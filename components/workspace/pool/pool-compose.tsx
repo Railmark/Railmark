@@ -11,7 +11,7 @@ import { REQUIREMENT_STATES } from '@/lib/constants'
 import { t } from '@/lib/i18n'
 import type { Workspace } from '@/lib/mygo'
 import { outside } from '@/lib/planning/workspace'
-import { canSaveDocument, requirementDocument, templateBody } from '@/lib/requirement-document'
+import { requirementDocument, templateBody } from '@/lib/requirement-document'
 import { creationTypes, type RequirementType } from '@/lib/requirement-type'
 import { isLocalGitAvailable } from '@/lib/workspace-adapter'
 import { BusinessFlowStage, BusinessFlowTrigger } from '../kickoff/business-panel'
@@ -23,7 +23,7 @@ import { readPoolDrafts, savePoolDrafts, type PoolDraft } from './pool-compose-d
 import { PoolComposeHeader } from './pool-compose-header'
 import { useComposeIsland } from './pool-compose-island'
 import dock from './pool-compose-island.module.scss'
-import { PoolComposeRail } from './pool-compose-rail'
+import { ComposeSubmitFooter, PoolComposeRail } from './pool-compose-rail'
 import { useComposeRetryRef, useComposeSubmit } from './use-compose-submit'
 import styles from './pool-compose.module.scss'
 import pool from './pool.module.scss'
@@ -93,9 +93,9 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   const method = decision?.range === range ? decision.method : undefined
   const choose = (next: Method) => setDecision(next ? { range, method: next } : undefined)
   const selected = lines.find(l => l.id === draft.businessLineId)
-  const direction = customLine && canCreateLine ? clean(draft.direction) : selected?.name
+  const direction = customLine && canCreateLine ? clean(draft.direction) : (selected?.name ?? '')
   const island = useComposeIsland({
-    form, type, stored, direction: direction ?? '', plannedDate: resolveDate(date, version, method),
+    form, type, stored, direction, plannedDate: resolveDate(date, version, method),
     active: visible && !importing && !created, blocked: conflict || busy || pendingRefresh,
     onImport: isLocalGitAvailable() ? () => setImporting(true) : undefined,
     onOpen: id => { setCreated(true); savePoolDrafts(storageKey, others); onCreated(id, true) },
@@ -104,9 +104,10 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   const edited = dirty || customLine || !!decision || !!stored || !!assistantId
   const pending = busy || pendingRefresh || island.busy
   const blocked = conflict || island.locked
-  const noLine = !lines.length && !canCreateLine
+  const expired = !!draft.versionId && !version
+  const requireLine = customLine && canCreateLine
   const noTitle = !clean(draft.title)
-  const noBody = !canSaveDocument(draft)
+  const submitVariant = island.confirmed || (island.enabled && island.tab === 'chat') ? 'outline' : 'default'
   const retry = useComposeRetryRef({ draft, links, decision, key: stored?.retryKey })
   const snapshot = (): PoolDraft => ({ draft, links, customLine, decision, assistantId, assistantChecks, retryKey: retry.current.key })
 
@@ -144,7 +145,7 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
   }, [storageKey, visible, created, draft, links, customLine, decision, edited, onEdits, assistantId, assistantChecks])
 
   const create = useComposeSubmit({
-    form, type, direction, version, date, method, invalid, noTitle, noBody,
+    form, type, direction, version, date, method, invalid, noTitle, requireLine,
     pending, created, conflict, storageKey, others, scope: island.scope, assistantId,
     snapshot, retry, titleRef: title, paperRef: paper, island,
     setAttempted, setAttributes, setPersisted, setPendingRefresh, setCreated, onCreated,
@@ -172,7 +173,6 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
         event.preventDefault()
         if (document.activeElement?.closest('[data-kickoff-view]')) return
         if (island.canSubmit) void create()
-        else island.showProperties()
       }}>
       {fullFlow ? <div className={styles.paperFull}><BusinessFlowStage draftId={assistantId} mode={island.flowMode} onModeChange={island.setFlowMode} /></div> : (
         <ScrollArea inert={island.modal} className={styles.paper} viewportProps={{ size: 0 }}>
@@ -191,6 +191,12 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
                 <div className="flex flex-wrap items-center gap-2">
                   <OtherDrafts drafts={others} onSelect={switchDraft} disabled={pending || blocked} />
                   {island.reopenControl}
+                  {island.enabled && island.closed && (
+                    <Button type="submit" size="xs" variant={submitVariant} isPending={pending}
+                      disabled={pending || blocked || expired || (invalid && !method)}>
+                      {t('创建需求')}
+                    </Button>
+                  )}
                 </div>
               </div>
               <input id={visible ? 'request-title' : undefined} ref={title} className={styles.title} required aria-label={t('需求标题')}
@@ -202,26 +208,28 @@ function ComposeForm({ data, preset, plannedDate, visible, requestedLane, reques
                 {customLine && canCreateLine ? <>
                   <Input data-business-line autoFocus aria-label={t('新业务线名称')} className="h-8 min-w-0 flex-1 text-xs" required placeholder={t('新业务线名称')} value={draft.direction} aria-invalid={attempted && !direction} onChange={e => update({ direction: e.target.value, businessLineId: 0 })} />
                   <Button type="button" size="xs" variant="ghost" onClick={() => { update({ direction: '', businessLineId: 0 }); setCustomLine(false) }}>{t('改选已有')}</Button>
-                </> : <Select aria-label={t('业务线')} className={styles.lineChoice} value={String(selected?.id ?? 0)} disabled={noLine || pending || blocked} onValueChange={id => { setCustomLine(id === 'create'); update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' }) }}>
-                  <SelectTrigger aria-label={t('业务线')} data-business-line aria-required aria-invalid={attempted && !direction}><GitBranch size={13} aria-hidden />{t('业务线')}<SelectValue /></SelectTrigger>
+                </> : <Select aria-label={t('业务线')} className={styles.lineChoice} value={String(selected?.id ?? 0)} disabled={pending || blocked} onValueChange={id => { setCustomLine(id === 'create'); update({ businessLineId: Number(id) || 0, direction: lines.find(l => l.id === +id)?.name || '' }) }}>
+                  <SelectTrigger aria-label={t('业务线')} data-business-line aria-invalid={attempted && requireLine && !direction}><GitBranch size={13} aria-hidden />{t('业务线')}<SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0" disabled>{t('请选择')}</SelectItem>
+                    <SelectItem value="0">{lines.length ? t('未归属') : t('未归属业务线')}</SelectItem>
                     {lines.map(item => <SelectItem key={item.id} value={String(item.id)} textValue={item.name}>{item.name}</SelectItem>)}
                     {canCreateLine && <SelectItem value="create">{t('新建业务线…')}</SelectItem>}
                   </SelectContent>
                 </Select>}
                 <BusinessFlowTrigger draftId={assistantId} mode={island.flowMode} onModeChange={island.setFlowMode} />
-                {(noLine || (attempted && !direction)) && <span role="alert" className={styles.error}>{noLine ? t('请联系管理员创建业务线') : customLine && canCreateLine ? t('请填写新业务线名称') : t('请选择业务线')}</span>}
+                {attempted && requireLine && !direction && <span role="alert" className={styles.error}>{t('请填写新业务线名称')}</span>}
               </div>
             </fieldset>
             <BusinessFlowStage draftId={assistantId} mode={island.flowMode} onModeChange={island.setFlowMode} />
-            {attempted && noBody && <p role="alert" className={styles.error} data-body-error>{t('请补充需求描述，模板标题不计入正文。')}</p>}
             {visible && <RequirementComposer embedded initial={initial.draft} draft={draft} busy={pending || blocked} actions={null} onChange={update} onReady={island.onReady} template={type} />}
           </div>
         </ScrollArea>
       )}
-      {island.inspector(<PoolComposeRail {...{ data, form, version, invalid, method, choose, pending, blocked }}
-        floating={island.enabled} submitVariant={island.confirmed ? 'outline' : 'default'} />)}
+      {island.inspector(
+        <PoolComposeRail {...{ data, form, version, invalid, method, choose, pending, blocked }}
+          floating={island.enabled} hideFooter={island.enabled} submitVariant={submitVariant} />,
+        <ComposeSubmitFooter expired={expired} error={form.error} pending={pending} blocked={blocked} invalid={invalid} method={method} submitVariant={submitVariant} />,
+      )}
     </form>}
   </section>
 }

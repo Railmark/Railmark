@@ -62,9 +62,9 @@ it('requires an explicit successful Agent verification and keeps drafts separate
   const codex = page.getByRole('radio', { name: /Codex/ })
   const claude = page.getByRole('radio', { name: /Claude Code/ })
   const bind = page.getByRole('button', { name: '验证并绑定' })
-  await expect.element(bind).toBeDisabled()
-  await page.getByText('Codex').click()
+  // First available option is preselected automatically so users don't face a blank radio group.
   await expect.element(codex).toBeChecked()
+  await expect.element(bind).toBeEnabled()
   expect(call).not.toHaveBeenCalled()
   await bind.click()
   await expect.element(page.getByRole('button', { name: '正在验证…' })).toBeDisabled()
